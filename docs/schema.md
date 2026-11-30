@@ -177,3 +177,22 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
   `deleg_doers.wa_alerts_off` (one person), plus the Settings email toggles above.
 - **Nothing fails quietly**: a WhatsApp problem never stops the email, and the reason is written to
   `wa_log` as `kind = 'task_wa'`, `status = 'failed'` — readable in Admin → WhatsApp.
+
+## Birthdays — 30 Nov 2026
+
+- **`deleg_birthdays` new columns**: `emp_code`, `mobile`, `email`, `active` (false = left the
+  company, never greeted), `photo_req_at` (when we last asked them for a photo), `greeted_year`
+  (the last year a wish went out — one wish per person per year), `greet_note` (a line added to
+  their wish), `photo_token` (the one-person secret in the photo link).
+- **Storage bucket `birthday-photos`** — **private**. Nothing is public: the module reads a photo
+  through a signed URL from the edge function, never straight from the bucket.
+- **Edge function `bday-api`** — the module's only back end (list, add/edit, ask for a photo,
+  send a wish now, auto-send on/off, failed sends). Checks the Rugs Zone session token and
+  refuses anybody who is not an admin.
+- **Edge function `bday-photo`** — the public page `birthday-photo.html` calls it with `?t=<photo_token>`:
+  it answers the person's first name, takes one JPG/PNG/WebP (max 8 MB) and puts it in the bucket.
+  No session, no key in the page — the token is the only way in.
+- **WhatsApp template `rz_birthday_wish`** — the approved template the wish goes out on.
+- **Cron `birthday-greetings-daily`** — 03:30 UTC (09:00 IST) every day; it only sends when
+  auto-send is switched on in the module, and it skips anybody whose `greeted_year` is this year
+  or whose `active` is false.
