@@ -3496,7 +3496,7 @@ const ACT_URL='https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/rz-activate
 const _abN=applyBoot;applyBoot=function(b){_abN(b);S.trackFrom={};(b.depts||[]).forEach(d=>{S.trackFrom[d.id]=d.track_from?Date.parse(d.track_from):0})};
 const teamActive=id=>!!(S.trackFrom&&S.trackFrom[id]);
 function emailActivate(deptId,on){if(!on&&!confirm('Switch off work tracking for '+(deptId==='all'?'all teams':dept(deptId).name)+'? Needs owner / To assign counts, auto-assign and buddy stop for it.'))return;
- fetch(ACT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'emailActivate',token:TOKEN,dept_id:deptId,on:!!on})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'Failed');S.trackFrom={};(j.data.email||[]).forEach(d=>{S.trackFrom[d.id]=d.track_from?Date.parse(d.track_from):0});toast(on?'✅ Activated — work counts from now':'Switched off');render()}).catch(e=>toast('Could not change: '+e.message))}
+ fetch(MAIL_API_URL?MAIL_API_URL.replace(/\/+$/,'')+'/rz-activate':ACT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'emailActivate',token:TOKEN,dept_id:deptId,on:!!on})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'Failed');S.trackFrom={};(j.data.email||[]).forEach(d=>{S.trackFrom[d.id]=d.track_from?Date.parse(d.track_from):0});toast(on?'✅ Activated — work counts from now':'Switched off');render()}).catch(e=>toast('Could not change: '+e.message))}
 function activationBox(){const rows=DEPTS.map(d=>{const on=teamActive(d.id);return`<tr><td><span class="ddot" style="background:${d.color}"></span> ${esc(d.name)}</td><td>${on?`<span class="tag t-done">Active</span> <small style="color:var(--muted)">since ${esc(tLong(S.trackFrom[d.id]))}</small>`:'<span class="tag t-late">Not active</span>'}</td><td class="nowrap">${on?`<button class="btn" data-actoff="${d.id}">Switch off</button>`:`<button class="btn pri" data-acton="${d.id}">✅ Activate now</button>`}</td></tr>`}).join('');
  return `<section class="box" style="margin-bottom:12px"><h3>Work tracking — Activate <span><button class="btn pri" data-acton="all" style="padding:3px 9px">Activate all teams</button></span></h3><p class="lead" style="margin:0 0 8px;font-size:12.5px">Until a team is activated, its mail still shows, but nothing counts as pending work: no Needs owner / To assign numbers, no auto-assign by domain and no buddy. Work counts only for mail that arrives after you press Activate.</p><div class="atable"><table><thead><tr><th>Team</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`}
 const _paN=pageAdmin;pageAdmin=function(){const h=_paN();return adminTab==='depts'?h.replace('<section class="box"><h3>Departments <span>',activationBox()+'<section class="box"><h3>Departments <span>'):h};
@@ -3951,7 +3951,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-11-30-5';
+const APP_BUILD='2026-11-30-8';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4854,8 +4854,8 @@ function seeMine(t){const p=who(ME);
 /* 20 Nov 2026: a mailbox somebody sees ONLY the critical mail of. Priya is CRM for the whole company
    but Vinay's ordinary mail is not hers to read - the critical ones are, because there is nobody
    else in that mailbox to catch them. person id -> the departments this applies to. */
-const CRIT_ONLY={pr:['dmvkxxow5']};
-function critOnly(t){const l=t&&CRIT_ONLY[ME];return !!l&&l.indexOf(t.dept)>=0&&!critOf(t).length}
+const CRIT_ONLY={pr:['dmvkxxow5'],'neha@rugscreation.com':['alpha','mkt','dmvkv30v5','dmvkv9w9k','dmvkxxow5']};   /* Neha (CRM, 30 Nov 2026), keyed by LOGIN because her id is made by Admin -> Users: critical mail only in every team she monitors */
+function critOnly(t){const l=t&&(CRIT_ONLY[ME]||CRIT_ONLY[String((who(ME)||{}).login||'').toLowerCase()]);return !!l&&l.indexOf(t.dept)>=0&&!critOf(t).length}
 const _seeM=t=>seeMine(t)&&!critOnly(t);
 const _ivMine=inView;inView=function(t){return _seeM(t)&&_ivMine(t)};
 const _imMine=isInboxMail;isInboxMail=function(t){return _seeM(t)&&_imMine(t)};
@@ -7253,7 +7253,7 @@ const RULES = [
   },
   {
     id: 'R33', g: 'Roles', k: 'fx', n: 'Critical-only - one person sees just the critical mail of a mailbox',
-    now: () => 'Built for Priya on Vinay\'s mailbox. Priya has left, so nobody holds it.', who: 'Nobody at the moment.',
+    now: () => 'Neha (CRM) sees only the critical mail of Team Alpha, Marketing, Team Pulse, Team Nexus and Vinay.', who: 'Neha.',
     brk: ['It is in the code keyed to a person id (CRIT_ONLY), so giving it to somebody else is a code change.']
   },
   {
@@ -10859,22 +10859,34 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="
  function thr(id){try{return S.threads.find(function(t){return t.id==id})}catch(e){return null}}
  function q(s,r){return (r||document).querySelector(s)}
  function body(m){return String(m&&m.body||'').trim()}
+ var EXP={},LASTK='';
+ function expSet(t){return EXP[t.id]||(EXP[t.id]=new Set((t.msgs||[]).map(function(_,i){return i}).slice(-3)))}
+ function oneBody(t,m,mi){
+  try{
+   if(m.light)return (body(m)?'<p style="white-space:pre-wrap">'+esc(body(m).slice(0,1200))+'</p>':'')+'<p style="color:var(--muted)">⏳ Opening this mail…</p>';
+   if((!m.by&&!isInternal(m.email))||m.raw){
+    var fr='<div class="raw"><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Original email" data-pics="'+(picsOk(m)?1:0)+'" srcdoc="'+esc(picHTML(m,m.raw||originalHTML(m)))+'"></iframe></div>';
+    return fr+attHTML(m,t)}
+   return (m.html?'<div class="rich">'+noPriv(m.html)+'</div>':'<p>'+esc(m.body)+'</p>')+(m.sig&&!/data-sig=/.test(m.html||'')?'<div class="sig"><small>Signature</small>'+sigView(m.sig)+'</div>':'')+trailHTML(m.trail)+attHTML(m,t)
+  }catch(e){return '<p style="white-space:pre-wrap">'+esc(body(m))+'</p>'}}
  function html(t){
-  var ms=(t.msgs||[]).slice().reverse(),h='';
-  var need=!t.full&&ms.some(function(m){return !m.full});
-  if(need&&!LOADING[t.id]&&typeof liveOpen==='function'){LOADING[t.id]=1;try{liveOpen(t,{force:true}).then(function(){LOADING[t.id]=0;draw()},function(){LOADING[t.id]=0})}catch(e){LOADING[t.id]=0}}
-  ms.forEach(function(m,i){
-   var who=esc(m.from||m.email||'(unknown)'),when=m.at?esc(tLong(m.at)):'';
-   var to=m.to?'<div class="p2m">To: '+esc(String(m.to).slice(0,200))+(m.cc?' · Cc: '+esc(String(m.cc).slice(0,200)):'')+'</div>':'';
-   var at=(m.atts&&m.atts.length)?'<div class="p2m">📎 '+m.atts.map(function(a){return esc(a.name||a.filename||'file')}).join(', ')+' <i>(open this mail normally to download)</i></div>':'';
-   var b=body(m);
-   h+='<article class="p2mail"><div class="p2h"><b>'+who+'</b><span>'+when+'</span></div>'+to+at+'<div class="p2b">'+(b?esc(b):'<i>'+(LOADING[t.id]?'Loading the full mail…':'(no text)')+'</i>')+'</div></article>';
-  });
+  var ex=expSet(t),h='';
+  var need=!t.full&&(t.msgs||[]).some(function(m){return !m.full});
+  if(need&&!LOADING[t.id]&&typeof liveOpen==='function'){LOADING[t.id]=1;try{liveOpen(t,{force:true}).then(function(){LOADING[t.id]=0;draw()},function(){LOADING[t.id]=0;draw()})}catch(e){LOADING[t.id]=0}}
+  (t.msgs||[]).map(function(m,i){return {m:m,i:i}}).reverse().forEach(function(x){
+   var m=x.m,i=x.i,open=ex.has(i);
+   h+='<article class="p2mail'+(open?'':' p2c')+'"><div class="p2h" data-p2tog="'+i+'"><b>'+esc(m.from||m.email||'(unknown)')+'</b><span>'+(m.at?esc(tLong(m.at)):'')+'</span></div>'+
+    (m.to?'<div class="p2m">'+esc((m.email||'')+' → '+String(m.to).slice(0,160))+(m.cc?' · Cc: '+esc(String(m.cc).slice(0,160)):'')+'</div>':'')+
+    (open?'<div class="p2b">'+oneBody(t,m,i)+'</div>':'<div class="p2m">'+esc(body(m).replace(/\s+/g,' ').slice(0,140))+'</div>')+'</article>'});
   return h}
- function draw(){
+ function draw(force){
   var el=q('#read2');if(!el)return;var t=thr(PAIR);
   if(!t){close();return}
-  el.innerHTML='<div class="p2top"><span class="p2tag">Beside · read only</span><span class="sp"></span><button class="btn" data-p2copy title="Put the newest mail\'s text into the reply you are writing">Copy text into reply</button><button class="btn" data-p2close aria-label="Close this mail">✕ Close</button></div><h2 class="p2sub">'+esc(cleanSub(t.sub))+'</h2><div class="p2body">'+html(t)+'</div>'}
+  var ex=expSet(t),key=[PAIR,t.msgs.length,t.msgs.map(function(m){return (m.raw||'').length+(m.light?'L':'F')}).join(','),Array.from(ex).join('.'),LOADING[t.id]?1:0].join('|');
+  if(!force&&key===LASTK&&el.firstChild)return;LASTK=key;
+  el.innerHTML='<div class="p2top"><span class="p2tag">Beside · read only</span><span class="sp"></span><button class="btn" data-p2copy title="Put the newest mail\'s text into the reply you are writing">Copy text into reply</button><button class="btn" data-p2close aria-label="Close this mail">✕ Close</button></div><h2 class="p2sub">'+esc(cleanSub(t.sub))+'</h2><div class="p2body">'+html(t)+'</div>';
+  try{fitFrames()}catch(e){}
+  try{if(t.msgs.some(function(m){return /rmcid:/.test(m.raw||'')})&&typeof loadCidPics==='function')loadCidPics(t,{all:true});setTimeout(function(){try{cidLive()}catch(e){}},0)}catch(e){}}
  function sync(){
   var rd=q('#read');
   if(!PAIR||!rd||!wide()||(typeof app!=='undefined'&&app!=='mail')){var o=q('#read2');if(o)o.remove();document.body.classList.remove('pair2');addBtn();return}
@@ -10885,16 +10897,17 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="
   var t=q('#read .rtitle');if(!t||t.querySelector('[data-beside]'))return;
   var b=document.createElement('button');b.className='btn';b.setAttribute('data-beside','');b.title='Read a second mail beside this one (or Ctrl+click a mail in the list)';b.textContent='⧉ Open beside';
   var mx=t.querySelector('.maxb');mx?t.insertBefore(b,mx):t.appendChild(b)}
- function close(){PAIR=null;PICK=false;document.body.classList.remove('pairpick');sync()}
+ function close(){PAIR=null;LASTK='';PICK=false;document.body.classList.remove('pairpick');sync()}
  function openBeside(id){
   if(!wide()){toast('Two mails side by side needs a wider screen');return}
   if(typeof openId!=='undefined'&&id==openId){toast('That mail is already open on the left');return}
   var t=thr(id);if(!t)return;
-  PAIR=id;PICK=false;document.body.classList.remove('pairpick');sync()}
+  PAIR=id;LASTK='';PICK=false;document.body.classList.remove('pairpick');sync()}
  document.addEventListener('click',function(e){
   var tg=e.target;if(!tg||!tg.closest)return;
   var b=tg.closest('[data-beside]');
   if(b){e.preventDefault();e.stopPropagation();PICK=!PICK;document.body.classList.toggle('pairpick',PICK);if(PICK)toast('Now click the mail you want to see beside this one (Esc to cancel)');return}
+  var tgl=tg.closest('[data-p2tog]');if(tgl){e.preventDefault();e.stopPropagation();var tt=thr(PAIR);if(tt){var xs=expSet(tt),ii=+tgl.getAttribute('data-p2tog');xs.has(ii)?xs.delete(ii):xs.add(ii);draw(true)}return}
   if(tg.closest('[data-p2close]')){e.preventDefault();e.stopPropagation();close();return}
   if(tg.closest('[data-p2copy]')){e.preventDefault();e.stopPropagation();
    var ed=q('.dlg .editor, .scrim .editor');var t=thr(PAIR);
@@ -10922,7 +10935,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="
   '.read2 .p2mail{border-bottom:1px solid var(--line);padding:10px 0}',
   '.read2 .p2h{display:flex;gap:10px;align-items:baseline;justify-content:space-between}',
   '.read2 .p2h span,.read2 .p2m{font-size:12px;color:var(--muted)}',
-  '.read2 .p2b{white-space:pre-wrap;word-break:break-word;margin-top:6px;font-size:14px;line-height:1.5}',
+  '.read2 .p2b{word-break:break-word;margin-top:6px;font-size:14px;line-height:1.5}',
+  '.read2 .p2h{cursor:pointer}.read2 .p2c .p2m{cursor:pointer}.read2 .raw iframe{width:100%}',
   'body.pairpick .list .m{cursor:copy;outline:1px dashed var(--accent,#c8501e);outline-offset:-3px}',
   /* the Reply / Forward window stops covering the screen while a second mail is open */
   'body.pair2 .scrim:has(.dlg[aria-label^="Reply"]),body.pair2 .scrim:has(.dlg[aria-label="Forward"]){background:transparent;backdrop-filter:none;pointer-events:none;place-items:end start;padding:0 0 8px 8px}',

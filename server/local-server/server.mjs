@@ -84,6 +84,20 @@ http.createServer(async (rq, rs) => {
         return rs.end(gz || body);
       }
     }
+    /* 30 Nov 2026: the "Activate now" switch. It used to call the cloud function rz-activate, which looks the
+       session up in the OLD cloud database - so even the real admin got "only the admin can do this". Now it is
+       answered here, against the office database, with the same admin check as the Server page. */
+    if (pj.action === "emailActivate") {
+      const me = await adminOf(pj.token);
+      const hh = { ...SRV_CORS, "content-type": "application/json" };
+      if (!me) { log("REFUSED emailActivate -> 403 not an admin session"); rs.writeHead(403, hh); return rs.end(JSON.stringify({ ok: false, error: "Only the Rugs Email admin can do this" })); }
+      const all = !pj.dept_id || pj.dept_id === "all";
+      if (all) await pool.query("update public.rm_departments set track_from = $1", [pj.on ? new Date().toISOString() : null]);
+      else await pool.query("update public.rm_departments set track_from = $1 where id = $2", [pj.on ? new Date().toISOString() : null, String(pj.dept_id)]);
+      log("admin: emailActivate", all ? "all" : pj.dept_id, pj.on ? "ON" : "OFF", "by", me.name);
+      const d = (await pool.query("select id, name, track_from from public.rm_departments order by created_at")).rows;
+      rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, data: { email: d, by: me.name } }));
+    }
     const res = await H[pick(rq.url, pj)](req);
     const out = Buffer.from(await res.arrayBuffer());
     /* 23 Nov 2026: a refused request used to leave NOTHING in server-log.txt, which is why
