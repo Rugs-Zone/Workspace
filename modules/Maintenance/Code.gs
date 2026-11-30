@@ -230,7 +230,7 @@ const FORMS = {
 };
 
 /* ---------- web app ---------- */
-function doGet(e) {
+function doGetOld_(e) {
   const q = (e && e.parameter) || {}, f = String(q.f || '').toUpperCase();
   const mode = { f: FORMS[f] ? f : '', m: String(q.m || '').replace(/[^\w]/g, '') };
   const t = HtmlService.createTemplateFromFile('index');
