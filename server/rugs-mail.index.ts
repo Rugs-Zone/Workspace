@@ -705,6 +705,38 @@ async function outOfOffice(t0: number) {
   return n;
 }
 
+/* 30 Nov 2026: HANDOVER (rule R40) - a colleague has left, so mail ADDRESSED TO THEIR LOGIN is routed when it arrives.
+   Settings key "handover" (rm_settings, admin-only, off until on:true): { on, from (ISO date), login, special:[domains],
+   special_to:<user id>, others_to:<user id>, dept, reply }.  Mail from a "special" buyer domain -> special_to + ONE auto-reply;
+   everything else -> others_to in the team dept. Threads somebody else already owns are never touched. */
+async function handover(t0: number) {
+  const { data: st } = await sb.from("rm_settings").select("value").eq("key", "handover").maybeSingle();
+  const h: any = st?.value;
+  if (!h || !h.on || !h.login || !h.from || Date.parse(h.from) > Date.now()) return 0;
+  const login = low(h.login);
+  const { data: left } = await sb.from("rm_users").select("id").eq("login", login).maybeSingle();
+  const { data: spec } = h.special_to ? await sb.from("rm_users").select("*").eq("id", h.special_to).maybeSingle() : { data: null };
+  const doms = (h.special || []).map((x: string) => low(x).replace(/^@/, "")).filter(Boolean);
+  const { data: ts } = await sb.from("rm_threads").select("mailbox,gmail_thread_id,counterpart_email,last_msg_at,handover_at,owner_id").contains("to_addrs", [login]).eq("has_in", true).gt("last_msg_at", h.from).order("last_msg_at", { ascending: false }).limit(60);
+  let n = 0;
+  for (const t of ts || []) {
+    if (Date.now() - t0 > DEADLINE_MS) break;
+    if (t.handover_at && Date.parse(t.handover_at) >= Date.parse(t.last_msg_at)) continue;
+    if (t.owner_id && t.owner_id !== left?.id) { await sb.from("rm_threads").update({ handover_at: t.last_msg_at }).eq("mailbox", t.mailbox).eq("gmail_thread_id", t.gmail_thread_id); continue; }
+    const em = low(t.counterpart_email), dom = em.split("@")[1] || "";
+    const isSpecial = !!spec && doms.some((d: string) => dom === d || dom.endsWith("." + d));
+    const patch: any = { handover_at: t.last_msg_at, status: "open" };
+    if (isSpecial) patch.owner_id = spec.id; else { if (h.others_to) patch.owner_id = h.others_to; if (h.dept) patch.dept_id = h.dept; }
+    await sb.from("rm_threads").update(patch).eq("mailbox", t.mailbox).eq("gmail_thread_id", t.gmail_thread_id);
+    await log(t.mailbox, t.gmail_thread_id, null, "rule", "Handover - " + (isSpecial ? "to " + (spec.name || "") : "to Team " + (h.dept || "")));
+    n++;
+    if (isSpecial && !t.handover_at && h.reply && em && !isOwn(em) && !/no-?reply|mailer-daemon|notification|bounce/.test(em)) {
+      try { await send(spec, { mailbox: t.mailbox, threadId: t.gmail_thread_id, to: em, html: String(h.reply).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>"), text: h.reply, auto: true }); } catch (e) { console.log("handover reply", (e as Error).message); }
+    }
+  }
+  return n;
+}
+
 // full conversation straight from Gmail (HTML as received, pasted cid pictures from the whole conversation inlined)
 async function threadFull(box: string, tid: string, ids?: any) {   // 19 Nov 2026: ids = open these older mails of a long trail in full
     const { data: m } = await sb.from("rm_messages").select("gmail_id,direction,body_text,sent_at").eq("mailbox", box).eq("gmail_thread_id", tid).order("sent_at");
@@ -760,6 +792,7 @@ async function cronRun(t0: number) {
     for (const d of order) { if (Date.now() - t0 > DEADLINE_MS) break; try { out.push(await syncBox(d.mailbox, t0)); } catch (e) { await sb.from("rm_mailboxes").upsert({ mailbox: d.mailbox, status: "error", note: String((e as Error).message).slice(0, 300) }, { onConflict: "mailbox" }); out.push({ mailbox: d.mailbox, error: (e as Error).message }); } }
     for (const d of order) { if (Date.now() - t0 > DEADLINE_MS) break; try { if (await gmailOn(d.mailbox)) out.push(await historySync(d.mailbox, t0)); } catch (e) { out.push({ mailbox: d.mailbox, history_error: String((e as Error).message).slice(0, 200) }); } }
     try { out.push({ rules: await applyRules() }); } catch (e) { out.push({ rules: (e as Error).message }); }
+    try { out.push({ handover: await handover(t0) }); } catch (e) { out.push({ handover: (e as Error).message }); }
     try { out.push({ ooo: await outOfOffice(t0) }); } catch (e) { out.push({ ooo: (e as Error).message }); }
     await sb.from("rm_presence").delete().lt("at", new Date(Date.now() - 600000).toISOString());
     try { await tagTopics(); } catch { /* ignore */ }
