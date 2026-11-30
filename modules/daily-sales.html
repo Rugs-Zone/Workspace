@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Sales</title>
+<style>html,body{margin:0;padding:16px;background:#eef0f4}</style></head>
+<body><div id="daily-sales"></div>
+<script>
+(function (global) {
+  'use strict';
+
+  var config = {
+    source: 'supabase',
+    apiUrl: 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/sales-api',
+    apiKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFzYmdmam5neHNhYm5uemd4dWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzOTE2NjMsImV4cCI6MjEwMzk2NzY2M30.u7fq2LkYITL1vv2RjZogUTeZGTpwtoDlWpIsYagYxbo',
+    refreshMs: 5 * 60 * 1000,
+    cols: { date: 1, company: 2, amount: 3 },
+    days: 14,
+    groups: [
+      { id: 'export',   title: 'Export',        currency: 'USD', companies: ['Rugs Creation'] },
+      { id: 'domestic', title: 'Domestic',      currency: 'INR', companies: ['GrhaMoy', 'Gauvins Home Pvt Ltd'] },
+      { id: 'sis',      title: 'Shop in Shop',  currency: 'INR', companies: ['Monalisa', 'Suvidha Stores', 'Ram Garments', 'Ecom'] }
+    ],
+    // "Domestic total" in the email = every INR company
+    domesticAll: ['GrhaMoy', 'Gauvins Home Pvt Ltd', 'Monalisa', 'Suvidha Stores', 'Ram Garments', 'Ecom']
+  };
+
+  /* ------------------------------------------------------------ helpers */
+  function parseCSV(text) {
+    var rows = [], row = [], cur = '', q = false, i, c;
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (c !== '\r') cur += c;
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  function parseDate(v) {
+    if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    var s = String(v == null ? '' : v).trim(), m;
+    if (!s) return null;
+    if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return new Date(+m[3], +m[1] - 1, +m[2]);
+    if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return new Date(+m[1], +m[2] - 1, +m[3]);
+    var d = new Date(s);
+    return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function parseAmount(v) {
+    var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+
+  var DAY = 86400000;
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function dayIdx(a, b) { return Math.round((a - b) / DAY); }
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dayLabel(d, withYear) {
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: withYear ? 'numeric' : undefined });
+  }
+
+  function sym(cur) { return cur === 'USD' ? '$' : '₹'; }
+  function full(n, cur) {
+    var a = Math.abs(n);
+    if (a >= 1e10) return compact(n, cur);
+    return (n < 0 ? '−' : '') + sym(cur) + Math.round(a).toLocaleString(cur === 'USD' ? 'en-US' : 'en-IN');
+  }
+  function compact(n, cur) {
+    var a = Math.abs(n), s = n < 0 ? '−' : '', p = sym(cur), v;
+    if (cur === 'USD') {
+      if (a >= 1e9) { v = (a / 1e9).toFixed(1) + 'B'; } else if (a >= 1e6) { v = (a / 1e6).toFixed(2) + 'M'; } else if (a >= 1e3) { v = (a / 1e3).toFixed(1) + 'K'; } else v = String(Math.round(a));
+      return s + p + v;
+    }
+    if (a >= 1e7) v = (a / 1e7).toFixed(2) + ' Cr'; else if (a >= 1e5) v = (a / 1e5).toFixed(2) + ' L'; else if (a >= 1e3) v = (a / 1e3).toFixed(1) + 'K'; else v = String(Math.round(a));
+    return s + p + v;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* --------------------------------------------------------------- data */
+  function fetchRows(cfg) {
+    var sso = (typeof window !== 'undefined' && window.__RC_SSO__) || {};
+    var key = sso.anonKey || cfg.apiKey;
+    var api = sso.supabaseUrl ? sso.supabaseUrl + '/functions/v1/sales-api' : cfg.apiUrl;
+    if (!sso.sessionToken) return Promise.reject(new Error('Open Daily Sales from inside Rugs Zone (sign-in not found).'));
+    return fetch(api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, apikey: key },
+      body: JSON.stringify({ session_token: sso.sessionToken })
+    }).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Server error'); return j.data; });
+  }
+
+  /** Pure calculation. `today` = report date. */
+  function compute(rows, cfg, today) {
+    today = today || new Date();
+    var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var y = addDays(t0, -1);
+    var dist = t0.getDay() === 0 ? 6 : t0.getDay() - 1;
+    var weekStart = addDays(t0, -dist);
+    var monthStart = new Date(t0.getFullYear(), t0.getMonth(), 1);
+    var pwStart = addDays(weekStart, -7), pwEnd = addDays(t0, -7);
+    var pmStart = new Date(t0.getFullYear(), t0.getMonth() - 1, 1);
+    var pmLast = new Date(t0.getFullYear(), t0.getMonth(), 0);
+    var pmEnd = new Date(t0.getFullYear(), t0.getMonth() - 1, Math.min(t0.getDate(), pmLast.getDate()));
+    var pDay = addDays(y, -7);
+    var N = cfg.days;
+
+    var co = {}, names = [];
+    cfg.groups.forEach(function (g) { g.companies.forEach(function (n) { names.push(n); co[n] = { lastDay: 0, week: 0, month: 0, pLastDay: 0, pWeek: 0, pMonth: 0, series: new Array(N).fill(0), reported: false, everRows: false }; }); });
+
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i], name = String(r[cfg.cols.company] || '').trim();
+      if (!co.hasOwnProperty(name)) continue;
+      var d = parseDate(r[cfg.cols.date]); if (!d) continue;
+      var a = parseAmount(r[cfg.cols.amount]), c = co[name], t = d.getTime();
+      c.everRows = true;
+      if (t === y.getTime()) { c.lastDay += a; c.reported = true; }
+      if (t === pDay.getTime()) c.pLastDay += a;
+      if (d >= weekStart && d <= t0) c.week += a;
+      if (d >= pwStart && d <= pwEnd) c.pWeek += a;
+      if (d >= monthStart && d <= t0) c.month += a;
+      if (d >= pmStart && d <= pmEnd) c.pMonth += a;
+      var k = N - 1 - dayIdx(y, d);
+      if (k >= 0 && k < N) c.series[k] += a;
+    }
+
+    function agg(list) {
+      var o = { lastDay: 0, week: 0, month: 0, pLastDay: 0, pWeek: 0, pMonth: 0, series: new Array(N).fill(0) };
+      list.forEach(function (n) { var c = co[n]; ['lastDay', 'week', 'month', 'pLastDay', 'pWeek', 'pMonth'].forEach(function (f) { o[f] += c[f]; }); c.series.forEach(function (v, j) { o.series[j] += v; }); });
+      return o;
+    }
+    var sisGroup = cfg.groups.filter(function (g) { return g.id === 'sis'; })[0];
+    var tot = {
+      export: agg(['Rugs Creation']),
+      domestic: agg(cfg.domesticAll),
+      sis: agg(sisGroup.companies),
+      home: agg(['GrhaMoy', 'Gauvins Home Pvt Ltd'])
+    };
+    var unreported = names.filter(function (n) { return co[n].everRows && !co[n].reported; });
+    var any = rows.length > 1;
+    return {
+      companies: co, totals: tot, unreported: unreported, hasRows: any,
+      asOf: t0, yesterday: y,
+      // kept for quick checks / old callers
+      exportLastDay: tot.export.lastDay, domesticLastDay: tot.domestic.lastDay,
+      sis: { lastDay: tot.sis.lastDay, week: tot.sis.week, month: tot.sis.month }
+    };
+  }
+
+  /* ----------------------------------------------------------------- UI */
+  var CSS = "@import url('https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans/index.css');" +
+    '.ds{--ink:#1b2540;--ink2:#566079;--line:#dfe3ea;--wash:#eef0f4;--panel:#fff;--thread:#27427a;--thread-lo:#c3cde4;--up:#1d6b63;--down:#b2402b;--alert-bg:#fbeeea;' +
+    'font-family:"Instrument Sans Variable","Instrument Sans",system-ui,"Segoe UI",sans-serif;color:var(--ink);max-width:1080px;margin:0 auto;font-size:14px;line-height:1.45}' +
+    '.ds *{box-sizing:border-box}.ds button,.ds input{font:inherit;color:inherit}' +
+    '.ds-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}' +
+    '.ds-title{margin:0;font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.1}' +
+    '.ds-sub{margin:4px 0 0;color:var(--ink2);font-size:13px}' +
+    '.ds-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
+    '.ds-btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:550}' +
+    '.ds-btn:hover{border-color:var(--thread)}.ds-btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}' +
+    '.ds-btn:focus-visible,.ds-date:focus-visible{outline:2px solid var(--thread);outline-offset:2px}' +
+    '.ds-date{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 8px;font-size:13px}' +
+    '.ds-field{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px}' +
+    '.ds-alert{display:flex;gap:10px;align-items:flex-start;background:var(--alert-bg);border:1px solid #efc9bf;border-left:4px solid var(--down);border-radius:8px;padding:10px 12px;margin-bottom:14px;color:#6f2616;font-size:13.5px}' +
+    '.ds-alert b{font-weight:650}' +
+    '.ds-demo{background:#fff6d6;border:1px solid #ecd98a;color:#6b5600;border-radius:8px;padding:7px 12px;font-size:12.5px;margin-bottom:14px}' +
+    '.ds-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}' +
+    '.ds-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}' +
+    '.ds-phead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:14px 16px 0}' +
+    '.ds-phead h3{margin:0;font-size:15px;font-weight:650}.ds-phead span{color:var(--ink2);font-size:12.5px}' +
+    '.ds-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:10px 4px 14px}' +
+    '.ds-m{padding:4px 12px;min-width:0;border-left:1px solid var(--line)}.ds-m:first-child{border-left:0}' +
+    '.ds-m small{display:block;color:var(--ink2);font-size:12px}' +
+    '.ds-num{display:block;font-size:clamp(17px,2.4vw,25px);font-weight:650;letter-spacing:-.015em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15;margin:2px 0}' +
+    '.ds-delta{display:inline-block;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}' +
+    '.ds-up{color:var(--up)}.ds-down{color:var(--down)}.ds-flat{color:var(--ink2)}' +
+    '.ds-vs{display:block;color:var(--ink2);font-size:11.5px}' +
+    '.ds-tablewrap{overflow-x:auto}' +
+    '.ds table{width:100%;border-collapse:collapse;min-width:760px}' +
+    '.ds caption{text-align:left;padding:14px 16px 8px;font-size:15px;font-weight:650}' +
+    '.ds th{font-size:12px;font-weight:600;color:var(--ink2);text-align:right;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}' +
+    '.ds td{padding:9px 12px;border-bottom:1px solid var(--wash);text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}' +
+    '.ds th:first-child,.ds td:first-child{text-align:left;overflow-wrap:anywhere;max-width:230px}' +
+    '.ds tr.ds-group td{background:var(--wash);font-weight:650;font-size:12.5px;color:var(--ink);padding:6px 12px}' +
+    '.ds tr.ds-sub td{font-weight:650;border-top:1px solid var(--line);background:#fafbfc}' +
+    '.ds .ds-co{font-weight:550}.ds .ds-miss{display:block;color:var(--down);font-size:11.5px;font-weight:600}' +
+    '.ds .ds-bar{display:block;height:3px;background:var(--wash);border-radius:2px;margin-top:5px;min-width:60px}' +
+    '.ds .ds-bar i{display:block;height:100%;background:var(--thread);border-radius:2px}' +
+    '.ds .ds-strip{display:block;margin-left:auto}.ds .ds-peak{display:block;color:var(--ink2);font-size:11px;margin-top:2px}' +
+    '.ds .ds-strip rect{fill:var(--thread-lo)}.ds .ds-strip rect.on{fill:var(--thread)}' +
+    '.ds-first .ds-strip rect{transform-box:fill-box;transform-origin:bottom;animation:dsGrow .5s ease-out both}' +
+    '@keyframes dsGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}' +
+    '.ds-note{color:var(--ink2);font-size:12px;margin:10px 2px 0}' +
+    '.ds-state{padding:28px 16px;text-align:center;color:var(--ink2);border:1px dashed var(--line);border-radius:10px;background:var(--panel)}' +
+    '.ds-err{color:#6f2616;border-color:#efc9bf;background:var(--alert-bg)}' +
+    '.ds-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:9}' +
+    '@media(max-width:560px){.ds-title{font-size:22px}.ds-metrics{grid-template-columns:1fr}.ds-m{border-left:0;border-top:1px solid var(--line);padding:8px 12px}.ds-m:first-child{border-top:0}}' +
+    '@media(prefers-reduced-motion:reduce){.ds-first .ds-strip rect{animation:none}}';
+
+  function injectCSS() {
+    if (document.getElementById('ds-css')) return;
+    var s = document.createElement('style'); s.id = 'ds-css'; s.textContent = CSS; document.head.appendChild(s);
+  }
+
+  function pct(cur, prev) {
+    if (!prev) return cur ? 'new' : null;
+    return (cur - prev) / Math.abs(prev);
+  }
+  function deltaHtml(cur, prev) {
+    var p = pct(cur, prev);
+    if (p === null) return '<span class="ds-delta ds-flat">no change</span>';
+    if (p === 'new') return '<span class="ds-delta ds-up">▲ new (none before)</span>';
+    var r = Math.round(p * 100);
+    if (r === 0) return '<span class="ds-delta ds-flat">● 0%</span>';
+    var big = Math.abs(r) > 999 ? '999+' : String(Math.abs(r));
+    return p > 0 ? '<span class="ds-delta ds-up">▲ +' + big + '%</span>' : '<span class="ds-delta ds-down">▼ −' + big + '%</span>';
+  }
+
+  function strip(series, cur, name) {
+    var W = 84, H = 26, n = series.length, bw = 4, gap = (W - n * bw) / (n - 1), max = Math.max.apply(null, series.map(function (v) { return Math.max(v, 0); })) || 1, out = '';
+    series.forEach(function (v, i) {
+      var h = Math.max(v > 0 ? 2 : 1, Math.round((Math.max(v, 0) / max) * H));
+      out += '<rect class="' + (i === n - 1 ? 'on' : '') + '" x="' + (i * (bw + gap)).toFixed(1) + '" y="' + (H - h) + '" width="' + bw + '" height="' + h + '" rx="1"/>';
+    });
+    return '<svg class="ds-strip" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(name) + ' sales, last ' + n + ' days, highest ' + esc(compact(max, cur)) + '">' + out + '</svg>' +
+      '<span class="ds-peak">high ' + esc(compact(max, cur)) + '</span>';
+  }
+
+  function metric(label, cur, prev, currency, vs) {
+    return '<div class="ds-m"><small>' + label + '</small><span class="ds-num" title="' + esc(full(cur, currency)) + '">' + esc(Math.abs(cur) >= 1e9 ? compact(cur, currency) : full(cur, currency)) + '</span>' +
+      deltaHtml(cur, prev) + '<span class="ds-vs">' + vs + '</span></div>';
+  }
+
+  function heroPanel(title, sub, t, currency) {
+    return '<section class="ds-panel" aria-label="' + esc(title) + '"><div class="ds-phead"><h3>' + esc(title) + '</h3><span>' + esc(sub) + '</span></div><div class="ds-metrics">' +
+      metric('Yesterday', t.lastDay, t.pLastDay, currency, 'vs same day last week') +
+      metric('This week', t.week, t.pWeek, currency, 'vs same days last week') +
+      metric('This month', t.month, t.pMonth, currency, 'vs same days last month') + '</div></section>';
+  }
+
+  function companyRow(n, c, currency, share) {
+    var miss = c.everRows && !c.reported;
+    return '<tr><td><span class="ds-co">' + esc(n) + '</span>' + (miss ? '<span class="ds-miss">No entry for yesterday</span>' : '') + (!c.everRows ? '<span class="ds-vs">No data in sheet yet</span>' : '') + '</td>' +
+      '<td>' + strip(c.series, currency, n) + '</td>' +
+      '<td>' + esc(full(c.lastDay, currency)) + '</td><td>' + esc(full(c.week, currency)) + '</td>' +
+      '<td>' + esc(full(c.month, currency)) + (share !== null ? '<span class="ds-bar" title="' + Math.round(share * 100) + '% of domestic month"><i style="width:' + Math.max(0, Math.min(100, share * 100)).toFixed(1) + '%"></i></span>' : '') + '</td>' +
+      '<td>' + deltaHtml(c.month, c.pMonth) + '</td></tr>';
+  }
+
+  function totalRow(label, t, currency, cls) {
+    return '<tr class="' + cls + '"><td>' + esc(label) + '</td><td>' + strip(t.series, currency, label) + '</td><td>' + esc(full(t.lastDay, currency)) + '</td><td>' + esc(full(t.week, currency)) + '</td><td>' + esc(full(t.month, currency)) + '</td><td>' + deltaHtml(t.month, t.pMonth) + '</td></tr>';
+  }
+
+  function render(el, res, cfg, stamp, demo) {
+    var co = res.companies, T = res.totals, g = {};
+    cfg.groups.forEach(function (x) { g[x.id] = x; });
+    var html = '';
+    if (demo) html += '<div class="ds-demo">Sample data, not your real sales.</div>';
+    if (!res.hasRows) {
+      el.querySelector('.ds-body').innerHTML = '<div class="ds-state">No sales entries found in the sheet yet.</div>';
+      el.querySelector('.ds-sub').textContent = 'Updated ' + stamp;
+      return;
+    }
+    if (res.unreported.length) {
+      html += '<div class="ds-alert" role="status"><span aria-hidden="true">⚠</span><span><b>No entry for ' + esc(dayLabel(res.yesterday)) + ':</b> ' + res.unreported.map(esc).join(', ') + '. Their numbers show as 0 until entered.</span></div>';
+    }
+    html += '<div class="ds-hero">' + heroPanel('Export', 'Rugs Creation · USD', T.export, 'USD') + heroPanel('Domestic', 'All INR companies · INR', T.domestic, 'INR') + '</div>';
+
+    var dm = T.domestic.month || 0;
+    function share(n) { return dm > 0 ? Math.max(0, co[n].month) / dm : null; }
+    html += '<section class="ds-panel"><div class="ds-tablewrap"><table><caption>By company</caption><thead><tr><th scope="col">Company</th><th scope="col">Last ' + cfg.days + ' days</th><th scope="col">Yesterday</th><th scope="col">This week</th><th scope="col">This month</th><th scope="col">Month vs last month</th></tr></thead><tbody>';
+    html += '<tr class="ds-group"><td colspan="6">Export (USD)</td></tr>' + companyRow('Rugs Creation', co['Rugs Creation'], 'USD', null);
+    html += '<tr class="ds-group"><td colspan="6">Domestic (INR)</td></tr>';
+    g.domestic.companies.forEach(function (n) { html += companyRow(n, co[n], 'INR', share(n)); });
+    html += '<tr class="ds-group"><td colspan="6">Shop in Shop (INR)</td></tr>';
+    g.sis.companies.forEach(function (n) { html += companyRow(n, co[n], 'INR', share(n)); });
+    html += totalRow('Total Shop in Shop', T.sis, 'INR', 'ds-sub');
+    html += totalRow('Domestic total (all INR)', T.domestic, 'INR', 'ds-sub');
+    html += '</tbody></table></div></section>';
+    html += '<p class="ds-note">Yesterday = sales dated ' + esc(dayLabel(res.yesterday)) + '. Week runs Monday to the report date. Strips: one bar per day, darkest bar = yesterday, each strip scaled to its own high. Blue line under month = share of domestic month.</p>';
+
+    var body = el.querySelector('.ds-body');
+    body.innerHTML = html;
+    el.querySelector('.ds-sub').textContent = 'Sales of ' + dayLabel(res.yesterday, true) + ' · updated ' + stamp;
+  }
+
+  function summaryText(res) {
+    var T = res.totals;
+    function line(l, t, c) { return l + ': ' + full(t.lastDay, c) + ' yesterday | ' + full(t.week, c) + ' week | ' + full(t.month, c) + ' month'; }
+    var co = res.companies, out = ['Daily Sales, ' + dayLabel(res.yesterday, true), '', line('Export (Rugs Creation)', T.export, 'USD'), line('Domestic total', T.domestic, 'INR'), ''];
+    ['GrhaMoy', 'Gauvins Home Pvt Ltd', 'Monalisa', 'Suvidha Stores', 'Ram Garments', 'Ecom'].forEach(function (n) { out.push(n + ': ' + full(co[n].lastDay, 'INR') + ' | month ' + full(co[n].month, 'INR')); });
+    if (res.unreported.length) out.push('', 'No entry yet: ' + res.unreported.join(', '));
+    return out.join('\n');
+  }
+
+  function sample(cfg) {
+    var rows = [['Timestamp', 'Date', 'Company Name', 'Amount', 'Email']], base = { 'Rugs Creation': 80000, 'GrhaMoy': 90000, 'Gauvins Home Pvt Ltd': 900000, 'Monalisa': 6000, 'Suvidha Stores': 35000, 'Ram Garments': 4000, 'Ecom': 12000 };
+    var t = new Date();
+    for (var d = 1; d <= 70; d++) {
+      var dt = addDays(t, -d), ds = (dt.getMonth() + 1) + '/' + dt.getDate() + '/' + dt.getFullYear();
+      Object.keys(base).forEach(function (n, i) {
+        if (d === 1 && n === 'Ram Garments') return; // shows the missing-entry alert
+        rows.push(['', ds, n, Math.round(base[n] * (0.55 + ((d * 7 + i * 3) % 11) / 12)), '']);
+      });
+    }
+    return rows;
+  }
+
+  function stress(rows, cfg) { // break-ui: huge, negative, zero, tiny, missing
+    var out = [rows[0]], y = addDays(new Date(), -1), ds = (y.getMonth() + 1) + '/' + y.getDate() + '/' + y.getFullYear();
+    var vals = { 'Rugs Creation': 987654321.99, 'GrhaMoy': -4500, 'Gauvins Home Pvt Ltd': 1234567890123, 'Monalisa': 0, 'Suvidha Stores': 0.4, 'Ram Garments': null, 'Ecom': 99999999 };
+    Object.keys(vals).forEach(function (n) { if (vals[n] !== null) out.push(['', ds, n, vals[n], '']); });
+    out.push(['', '1/1/2020', 'Ram Garments', 5, '']);
+    return out;
+  }
+
+  function mount(target, opts) {
+    var cfg = Object.assign({}, config, opts || {});
+    var el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) throw new Error('DailySales: mount target not found');
+    injectCSS();
+    el.classList.add('ds', 'ds-first');
+    el.innerHTML =
+      '<div class="ds-top"><div><h2 class="ds-title">Daily Sales</h2><p class="ds-sub">Loading…</p></div>' +
+      '<div class="ds-tools"><label class="ds-field">Report date <input type="date" class="ds-date"></label>' +
+      '<button class="ds-btn" data-a="copy">Copy summary</button><button class="ds-btn" data-a="refresh">Refresh</button>' +
+      '<button class="ds-btn" data-a="worst" aria-pressed="false">Worst case</button></div></div>' +
+      '<div class="ds-body" aria-live="polite"><div class="ds-state">Loading sales…</div></div>';
+
+    var cache = null, worst = false, demo = false, last = null, timer, dateInput = el.querySelector('.ds-date');
+    dateInput.value = iso(new Date());
+
+    function toast(m) {
+      var t = document.createElement('div'); t.className = 'ds-toast'; t.setAttribute('role', 'status'); t.textContent = m; el.appendChild(t);
+      setTimeout(function () { t.remove(); }, 1800);
+    }
+
+    function draw() {
+      if (!cache) return;
+      var p = dateInput.value.split('-'), day = p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : new Date();
+      last = compute(worst ? stress(cache, cfg) : cache, cfg, day);
+      render(el, last, cfg, new Date().toLocaleTimeString(), demo);
+      setTimeout(function () { el.classList.remove('ds-first'); }, 700);
+    }
+
+    function load() {
+      if (demo) { cache = sample(cfg); return draw(); }
+      el.querySelector('.ds-sub').textContent = 'Loading…';
+      return fetchRows(cfg).then(function (rows) { cache = rows; draw(); })
+        .catch(function (e) {
+          el.querySelector('.ds-body').innerHTML = '<div class="ds-state ds-err" role="alert">Could not load sales. ' + esc(e.message) + '<br><br><button class="ds-btn" data-a="demo">Preview with sample data</button></div>';
+          el.querySelector('.ds-sub').textContent = 'Not loaded';
+        });
+    }
+
+    function copy() {
+      if (!last) return toast('Nothing to copy yet');
+      var txt = summaryText(last);
+      function fallback() { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? 'Summary copied' : 'Copy blocked, select the numbers manually'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Summary copied'); }, fallback); else fallback();
+    }
+
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-a]'); if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'refresh') load();
+      if (a === 'copy') copy();
+      if (a === 'demo') { demo = true; load(); }
+      if (a === 'worst') { worst = !worst; b.setAttribute('aria-pressed', String(worst)); b.textContent = worst ? 'Real data' : 'Worst case'; draw(); }
+    });
+    dateInput.addEventListener('change', draw);
+    load();
+    if (cfg.refreshMs) timer = setInterval(load, cfg.refreshMs);
+    return { refresh: load, destroy: function () { clearInterval(timer); el.innerHTML = ''; } };
+  }
+
+  global.DailySales = { config: config, mount: mount, compute: compute, parseCSV: parseCSV, _parseDate: parseDate, _summary: summaryText };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.DailySales;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>DailySales.mount('#daily-sales');</script>
+</body></html>
