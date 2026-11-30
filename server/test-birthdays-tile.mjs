@@ -73,7 +73,7 @@ if (!hookState) {
       onView: src.indexOf('if (view === "birthdays") loadBirthdaysFrame();') >= 0,
       inViews: /ALL_VIEWS = \["myday", "birthdays"/.test(src),
       refresh: src.indexOf("birthdays: function () { birthdaysFrameLoaded = false") >= 0,
-      focus: /embed-focus", view === "birthdays"/.test(src),
+      focus: /embed-focus",[^;]*view === "birthdays"/.test(src),   /* anywhere in the list - another module may be named first */
       sso: src.indexOf('sessionToken: d.session_token || ""') >= 0 && src.indexOf("isAdmin: !!d.is_admin") >= 0
     };
   });
