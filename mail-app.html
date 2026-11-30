@@ -3937,7 +3937,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-11-28-23';
+const APP_BUILD='2026-11-30-1';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4001,7 +4001,10 @@ function mentionsMe(t){const first=(who(ME)?.name||'').split(' ')[0].toLowerCase
 function toMe(t){const mine=myAddrs();if(!mine.length)return false;return (t.to||[]).some(a=>mine.includes(String(a).toLowerCase()))||t.msgs.some(m=>{const x=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase();return mine.some(a=>x.includes(a))})}
 // conversations off: one row per mail (the row still opens its conversation)
 function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=view.type==='all'||(view.type==='box'&&view.folder==='inbox');const out=[];
- rows.forEach(t=>{const mine=m=>sentByUs(m,t);   /* __sentmine */   /* what WE sent, as the Sent folder counts it */
+ rows.forEach(t=>{const _pv=(()=>{try{const p=who(ME);return !p||p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role)}catch(e){return true}})();
+  /* 30 Nov 2026 (R15): a colleague's mail to the team box (designer@ -> Team Pulse) is "our side" but it is THEIR sent mail,
+     so it must not be a row in a member's Sent. Only mine, or mail nobody can be named for, is. */
+  const mine=m=>sentByUs(m,t)&&(_pv||(m.by?m.by===ME:(()=>{const w=sentWho(m,t);return !w||w===ME})()));   /* __sentmine */   /* what WE sent, as the Sent folder counts it */
   const ms=t.msgs.filter(m=>sent?mine(m):inb?recvMsg(m,t):true);const lastIn=[...t.msgs].reverse().find(m=>recvMsg(m,t));
   if(!ms.length){out.push(t);return}
   ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=String(m.body||'').replace(/\s+/g,' ').slice(0,200);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
