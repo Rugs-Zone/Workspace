@@ -65,17 +65,45 @@ function srchRank(t, o) {
   if (all(F.att)) return 3;
   return 4;
 }
+/* __srchdate 30 Nov 2026: SEARCH RESULTS ARE NEWEST FIRST, like Gmail and like Outlook's
+   "Newest on top".
+   Until today the order was "best match first": where the words hit decided it (subject,
+   then sender/To, then the mail text, then an attachment name, then "the server found it
+   somewhere we have not loaded"), and the date only decided things INSIDE one of those
+   five groups. Searching a person's name therefore put an old mail whose SUBJECT held the
+   name above today's mail FROM that person - reported by Viney Beniwal, who searched
+   "mudita": a mail of October 2025 came out on top and today's came out LAST.
+   Best match is not thrown away: it is now a choice, View - Sort by - Best match, and
+   when it is picked this wrapper behaves exactly as it did before. With any other Sort
+   (Date, which is the default, From, Subject, Size) the rows keep the order the app has
+   already put them in, so a search obeys the same Sort and Order as every other list. */
+const SRCH_MATCH = () => { try { return typeof LV === 'function' && LV().sort === 'match'; } catch (e) { return false; } };
 const _lrSrch = listRows;
 listRows = function () {
   const r = _lrSrch.apply(this, arguments);
   let raw = ''; try { raw = ($('#q') ? $('#q').value : '').trim(); } catch (e) { }
   if (!raw) return r;                            /* every other view is untouched */
+  if (!SRCH_MATCH()) return r;                   /* date order - the app has already sorted these rows the person's own way */
   const o = parseQ(raw), k = t => rowWhen(t);
+  let asc = false; try { asc = (typeof LV === 'function' && LV().dir === 'asc'); } catch (e) { }
   /* 27 Nov: ...and two mails sent in the same second are ordered by their Gmail id, so a
      search result never swaps two rows between one redraw and the next. */
   const tie = (a, b) => (typeof rowTie === 'function' ? rowTie(b, a) : 0);
-  return r.slice().sort((a, b) => (srchRank(a, o) - srchRank(b, o)) || (k(b) - k(a)) || tie(a, b));
+  return r.slice().sort((a, b) => (srchRank(a, o) - srchRank(b, o)) || (asc ? k(a) - k(b) : k(b) - k(a)) || tie(a, b));
 };
+/* "Best match" is not one of the four names the View button knows, so it would print
+   "View: undefined" - say what it really is. */
+if (typeof vmLabel === 'function') {
+  const _vmlSrch = vmLabel;
+  vmLabel = function () {
+    let t = 'View'; try { t = String(_vmlSrch.apply(this, arguments)); } catch (e) { }
+    if (!SRCH_MATCH()) return t;
+    /* the button prints the Sort only when it is not the shipped one, and it knows four
+       names - Date, From, Subject, Size - so "match" came out as an empty gap. */
+    const rest = t.replace(/^View:\s*/, '').replace(/^,\s*/, '').trim();
+    return 'View: Best match' + (rest ? ', ' + rest : '');
+  };
+}
 
 /* ============================================================ 5 · folder tag = */
 /* On a search result, "where will I find this?" is the first question. */

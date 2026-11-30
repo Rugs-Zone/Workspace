@@ -93,6 +93,7 @@ button{cursor:pointer;border:0;background:none}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--pane);border-color:var(--fg)}
 .chip .k{margin-left:4px;opacity:.75}
 .msgs{flex:1;overflow-y:auto}
+.msgs>.m{content-visibility:auto;contain-intrinsic-size:auto 66px}   /* rows off screen are not laid out */
 .day{padding:10px 16px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .m{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:11px 14px 11px 12px;border-left:3px solid transparent;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
 .m:hover{background:var(--hover)}
@@ -1423,6 +1424,19 @@ function trailEditHTML(t){const tr=trailOf(t);return tr.map((q,i)=>trailBlock(q,
 /* 28 Nov 2026: clean a To / Cc / Bcc box. People type "a@x.com; b@y.com", add a trailing comma or paste
    "Name <a@x.com>". Gmail wants one comma list of plain addresses, so take every address out and join with ", ". */
 function normRcpt(v){try{const a=String(v||'').match(/[^\s<>,;"'()\[\]]+@[^\s<>,;"'()\[\]]+/g)||[];const seen=new Set(),o=[];a.forEach(x=>{x=x.replace(/[.]+$/,'');const k=x.toLowerCase();if(/^[^@]+@[^@]+\.[^@.]+$/.test(x)&&!seen.has(k)){seen.add(k);o.push(x)}});return o.join(', ')}catch(e){return String(v||'')}}
+
+/* 30 Nov 2026: normRcpt used to DROP anything that was not an address, so "aamir" typed beside real
+   addresses vanished and the mail went without him (Viney Beniwal). fixRcpt turns a typed NAME of a
+   colleague into their login, and reports whatever it cannot read so the mail is NOT sent without them. */
+function fixRcpt(raw){const ok=[],bad=[];
+ try{String(raw||'').split(/[,;\n]+/).forEach(tok=>{tok=tok.trim();if(!tok)return;
+  const n=normRcpt(tok);if(n){const _left=tok.replace(/[^\s<>,;"'()\[\]]+@[^\s<>,;"'()\[\]]+/g,'');if(/@/.test(_left)){bad.push(_left.trim().split(/\s+/).find(w=>/@/.test(w))||tok);return}ok.push(n);return}
+  let hit=null;try{const k=tok.toLowerCase().replace(/[^a-z ]/g,'').trim().split(/\s+/)[0];
+   if(k){const c=PEOPLE.filter(p=>p.active!==false&&p.login&&String(p.name||'').toLowerCase().split(/\s+/)[0]===k);
+    if(c.length===1)hit=c[0].login;
+    else{const f=PEOPLE.filter(p=>p.active!==false&&p.login&&String(p.name||'').toLowerCase()===tok.toLowerCase());if(f.length===1)hit=f[0].login}}}catch(e){}
+  if(hit)ok.push(hit);else bad.push(tok)})}catch(e){}
+ return {v:normRcpt(ok.join(', ')),bad}}
 function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true){
  const tr=noTrail?[]:trailOf(t);t.msgs.push({from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd});t.last=Date.now();
  /* __noautotake:start 26 Nov 2026: REPLYING NEVER CHANGES THE OWNER. This line used to take an
@@ -1669,12 +1683,12 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    if(ctr)ctr.checked=!!(trailBox()&&trailBox().querySelector('[data-qm]'));
    keep()}})}
  q('[data-dr]').onclick=()=>{const s=q('#cs').value.trim(),b=text();if(!s&&!b&&!ed.querySelector('img')){toast('Nothing to save');return}const d={to:q('#ct').value,sub:s,body:b,html:html(),at:Date.now()};draftId(o);d.id=o.did;DRAFT_GONE.delete(o.did);{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}save();L.innerHTML='';toast('Draft saved');render()};
- q('[data-send]').onclick=()=>{const toRaw=q('#ct').value.trim(),toV=normRcpt(toRaw);if(!toV){toast(toRaw?'That address does not look right - check the To box':'Add who it goes to');return}
-  {const ccRaw=q('#cc').value.trim();if(ccRaw&&!normRcpt(ccRaw)){toast('That address does not look right - check the Cc box');return}}
+ q('[data-send]').onclick=()=>{const toRaw=q('#ct').value.trim(),_fxT=fixRcpt(toRaw),toV=_fxT.v;if(_fxT.bad.length){toast('"'+_fxT.bad[0].slice(0,40)+'" is not an email address - type the full address, like name@rugscreation.com');return}if(!toV){toast(toRaw?'That address does not look right - check the To box':'Add who it goes to');return}
+  {const ccRaw=q('#cc').value.trim();if(ccRaw){const _fxC=fixRcpt(ccRaw);if(_fxC.bad.length||!_fxC.v){toast('"'+(_fxC.bad[0]||ccRaw).slice(0,40)+'" is not an email address - check the Cc box');return}}}
   if(!text()&&!ed.querySelector('img,table')){toast('Write something first');return}
   const p=q('#cp')?.value.trim(),dv=q('#cpd')?.value;if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
   {const k=o.did?S.drafts.findIndex(x=>x.id===o.did):(o.draft!=null?o.draft:-1);if(k>=0)S.drafts.splice(k,1);if(o.did)DRAFT_GONE.add(o.did)}
-  const subV=q('#cs').value.trim(),bodyV=text(),htmlV=html(),withSig=!!q('#cSig').value,ccV=normRcpt(q('#cc').value),q0={cf:q('#cf').value};L.innerHTML='';
+  const subV=q('#cs').value.trim(),bodyV=text(),htmlV=html(),withSig=!!q('#cSig').value,ccV=fixRcpt(q('#cc').value).v,q0={cf:q('#cf').value};L.innerHTML='';
   if(t){t.cc=ccV;if(o.fwd)t._fwdTo=toV;else t._replyTo=toV;sendReply(t,bodyV||'(picture)',p,dv,o.fwd,true,htmlV,withSig)}else{const dId=q0.cf,nid=Math.max(0,...S.threads.map(x=>+x.id||0))+1;const nt=T(nid,dId,toV,toV,subV||'(no subject)',bodyV.slice(0,160),0,{owner:ME,status:'open'});nt.msgs=[{from:who(ME).name,by:ME,email:mailOf(dept(dId)),at:Date.now(),body:bodyV,html:htmlV,sig:withSig?pickSig():'',trail:[]}];nt.last=Date.now();nt.hist=[{t:'s',txt:`New mail sent by ${who(ME).name} from ${mailOf(dept(dId))}`,at:Date.now()}];nt.cc=ccV;nt._local=true;nt.box=mailOf(dept(dId));S.threads.push(nt);ensureLabels();save();liveSend(nt,nt.msgs[0],false,true);toast('Sent ✓ — it is in Sent');app='mail';view={type:'box',dept:dId,folder:'sent'};openId=nid;render()}};
  if(o.files&&o.files.length)try{addFiles(o.files)}catch(e){toast('The file could not be attached')}
  /* 17 Nov 2026: the original mail's files, fetched only when they are actually wanted */
@@ -3937,7 +3951,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-11-30-1';
+const APP_BUILD='2026-11-30-4';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4029,8 +4043,10 @@ const _lrOne=listRows;listRows=function(){try{convDedupe()}catch(e){}return _lrO
 const _openOne=open;open=function(id){if(id!==openId&&!window.__openOneMail){const t=T_(id);if(t&&t.msgs&&t.msgs.length)openMsgs[t.id]=new Set(t.msgs.map((_,i)=>i).slice(-3))}return _openOne(id)};   /* 25 Nov 2026: the newest THREE bodies (heavy-thread rule step 3) - was the newest one only */
 /* --- the View menu (above the mail list) --- */
 const VM_GROUPS=()=>[
- ['sort','Sort by',[['date','Date'],['from','From'],['subject','Subject'],['size','Size']]],
- ['dir','Order',LV().sort==='date'||LV().sort==='size'?[['desc',LV().sort==='size'?'Largest first':'Newest first'],['asc',LV().sort==='size'?'Smallest first':'Oldest first']]:[['asc','A to Z'],['desc','Z to A']]],
+ /* __srchmatchmenu 30 Nov 2026: a search is newest-first now (see __srchdate). The old
+    order - where the words hit decides, date only inside one group - is this choice. */
+ ['sort','Sort by',[['date','Date'],['from','From'],['subject','Subject'],['size','Size'],['match','Best match']]],
+ ['dir','Order',LV().sort==='date'||LV().sort==='size'||LV().sort==='match'?[['desc',LV().sort==='size'?'Largest first':'Newest first'],['asc',LV().sort==='size'?'Smallest first':'Oldest first']]:[['asc','A to Z'],['desc','Z to A']]],
  ['vf','Show',[['all','All'],['unread','Unread'],['att','Has attachments'],['flag','Flagged'],['men','@Mentions me'],['tome','To me']]],
  ['pane','Reading pane',[['right','Right'],['bottom','Bottom'],['off','Off']],'wide'],
  ['lines','Preview',[[0,'No preview'],[1,'1 line'],[2,'2 lines']]]];
@@ -7963,17 +7979,45 @@ function srchRank(t, o) {
   if (all(F.att)) return 3;
   return 4;
 }
+/* __srchdate 30 Nov 2026: SEARCH RESULTS ARE NEWEST FIRST, like Gmail and like Outlook's
+   "Newest on top".
+   Until today the order was "best match first": where the words hit decided it (subject,
+   then sender/To, then the mail text, then an attachment name, then "the server found it
+   somewhere we have not loaded"), and the date only decided things INSIDE one of those
+   five groups. Searching a person's name therefore put an old mail whose SUBJECT held the
+   name above today's mail FROM that person - reported by Viney Beniwal, who searched
+   "mudita": a mail of October 2025 came out on top and today's came out LAST.
+   Best match is not thrown away: it is now a choice, View - Sort by - Best match, and
+   when it is picked this wrapper behaves exactly as it did before. With any other Sort
+   (Date, which is the default, From, Subject, Size) the rows keep the order the app has
+   already put them in, so a search obeys the same Sort and Order as every other list. */
+const SRCH_MATCH = () => { try { return typeof LV === 'function' && LV().sort === 'match'; } catch (e) { return false; } };
 const _lrSrch = listRows;
 listRows = function () {
   const r = _lrSrch.apply(this, arguments);
   let raw = ''; try { raw = ($('#q') ? $('#q').value : '').trim(); } catch (e) { }
   if (!raw) return r;                            /* every other view is untouched */
+  if (!SRCH_MATCH()) return r;                   /* date order - the app has already sorted these rows the person's own way */
   const o = parseQ(raw), k = t => rowWhen(t);
+  let asc = false; try { asc = (typeof LV === 'function' && LV().dir === 'asc'); } catch (e) { }
   /* 27 Nov: ...and two mails sent in the same second are ordered by their Gmail id, so a
      search result never swaps two rows between one redraw and the next. */
   const tie = (a, b) => (typeof rowTie === 'function' ? rowTie(b, a) : 0);
-  return r.slice().sort((a, b) => (srchRank(a, o) - srchRank(b, o)) || (k(b) - k(a)) || tie(a, b));
+  return r.slice().sort((a, b) => (srchRank(a, o) - srchRank(b, o)) || (asc ? k(a) - k(b) : k(b) - k(a)) || tie(a, b));
 };
+/* "Best match" is not one of the four names the View button knows, so it would print
+   "View: undefined" - say what it really is. */
+if (typeof vmLabel === 'function') {
+  const _vmlSrch = vmLabel;
+  vmLabel = function () {
+    let t = 'View'; try { t = String(_vmlSrch.apply(this, arguments)); } catch (e) { }
+    if (!SRCH_MATCH()) return t;
+    /* the button prints the Sort only when it is not the shipped one, and it knows four
+       names - Date, From, Subject, Size - so "match" came out as an empty gap. */
+    const rest = t.replace(/^View:\s*/, '').replace(/^,\s*/, '').trim();
+    return 'View: Best match' + (rest ? ', ' + rest : '');
+  };
+}
 
 /* ============================================================ 5 · folder tag = */
 /* On a search result, "where will I find this?" is the first question. */
@@ -10803,3 +10847,84 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="
  .catch(function(er){toast('Not deleted: '+er.message)})},true);
 })();
 /* __hidemsg:end */</script>
+<script>/* __pair2:start  30 Nov 2026 - TWO MAILS AT ONCE. Ctrl+click a mail (or press "Open beside" and click one) and it opens
+   read-only on the right of the reading pane. While it is open the Reply / Forward window floats at the bottom-left,
+   so the person can read the second mail while writing. Nothing here changes the mail being answered. */
+(function(){
+ var PAIR=null,PICK=false,LOADING={};
+ function wide(){return window.innerWidth>=1000}
+ function thr(id){try{return S.threads.find(function(t){return t.id==id})}catch(e){return null}}
+ function q(s,r){return (r||document).querySelector(s)}
+ function body(m){return String(m&&m.body||'').trim()}
+ function html(t){
+  var ms=(t.msgs||[]).slice().reverse(),h='';
+  var need=!t.full&&ms.some(function(m){return !m.full});
+  if(need&&!LOADING[t.id]&&typeof liveOpen==='function'){LOADING[t.id]=1;try{liveOpen(t,{force:true}).then(function(){LOADING[t.id]=0;draw()},function(){LOADING[t.id]=0})}catch(e){LOADING[t.id]=0}}
+  ms.forEach(function(m,i){
+   var who=esc(m.from||m.email||'(unknown)'),when=m.at?esc(tLong(m.at)):'';
+   var to=m.to?'<div class="p2m">To: '+esc(String(m.to).slice(0,200))+(m.cc?' · Cc: '+esc(String(m.cc).slice(0,200)):'')+'</div>':'';
+   var at=(m.atts&&m.atts.length)?'<div class="p2m">📎 '+m.atts.map(function(a){return esc(a.name||a.filename||'file')}).join(', ')+' <i>(open this mail normally to download)</i></div>':'';
+   var b=body(m);
+   h+='<article class="p2mail"><div class="p2h"><b>'+who+'</b><span>'+when+'</span></div>'+to+at+'<div class="p2b">'+(b?esc(b):'<i>'+(LOADING[t.id]?'Loading the full mail…':'(no text)')+'</i>')+'</div></article>';
+  });
+  return h}
+ function draw(){
+  var el=q('#read2');if(!el)return;var t=thr(PAIR);
+  if(!t){close();return}
+  el.innerHTML='<div class="p2top"><span class="p2tag">Beside · read only</span><span class="sp"></span><button class="btn" data-p2copy title="Put the newest mail\'s text into the reply you are writing">Copy text into reply</button><button class="btn" data-p2close aria-label="Close this mail">✕ Close</button></div><h2 class="p2sub">'+esc(cleanSub(t.sub))+'</h2><div class="p2body">'+html(t)+'</div>'}
+ function sync(){
+  var rd=q('#read');
+  if(!PAIR||!rd||!wide()||(typeof app!=='undefined'&&app!=='mail')){var o=q('#read2');if(o)o.remove();document.body.classList.remove('pair2');addBtn();return}
+  var el=q('#read2');
+  if(!el){el=document.createElement('section');el.id='read2';el.className='read2';el.setAttribute('aria-label','Second mail, for reference');rd.insertAdjacentElement('afterend',el)}
+  document.body.classList.add('pair2');draw();addBtn()}
+ function addBtn(){
+  var t=q('#read .rtitle');if(!t||t.querySelector('[data-beside]'))return;
+  var b=document.createElement('button');b.className='btn';b.setAttribute('data-beside','');b.title='Read a second mail beside this one (or Ctrl+click a mail in the list)';b.textContent='⧉ Open beside';
+  var mx=t.querySelector('.maxb');mx?t.insertBefore(b,mx):t.appendChild(b)}
+ function close(){PAIR=null;PICK=false;document.body.classList.remove('pairpick');sync()}
+ function openBeside(id){
+  if(!wide()){toast('Two mails side by side needs a wider screen');return}
+  if(typeof openId!=='undefined'&&id==openId){toast('That mail is already open on the left');return}
+  var t=thr(id);if(!t)return;
+  PAIR=id;PICK=false;document.body.classList.remove('pairpick');sync()}
+ document.addEventListener('click',function(e){
+  var tg=e.target;if(!tg||!tg.closest)return;
+  var b=tg.closest('[data-beside]');
+  if(b){e.preventDefault();e.stopPropagation();PICK=!PICK;document.body.classList.toggle('pairpick',PICK);if(PICK)toast('Now click the mail you want to see beside this one (Esc to cancel)');return}
+  if(tg.closest('[data-p2close]')){e.preventDefault();e.stopPropagation();close();return}
+  if(tg.closest('[data-p2copy]')){e.preventDefault();e.stopPropagation();
+   var ed=q('.dlg .editor, .scrim .editor');var t=thr(PAIR);
+   if(!ed){toast('Open Reply first, then copy');return}
+   if(!t){return}
+   var m=(t.msgs||[]).slice(-1)[0],tx=body(m);if(!tx){toast('That mail has no text to copy');return}
+   ed.insertAdjacentHTML('beforeend','<blockquote style="margin:8px 0;padding-left:10px;border-left:3px solid #ccc;color:#555">'+esc(tx).replace(/\n/g,'<br>')+'</blockquote><br>');toast('Copied into your reply');return}
+  var row=tg.closest('.list .m[data-open]');
+  if(row&&(PICK||e.ctrlKey||e.metaKey)&&q('#read')){e.preventDefault();e.stopPropagation();openBeside(row.getAttribute('data-open'))}
+ },true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&PICK){PICK=false;document.body.classList.remove('pairpick')}});
+ try{var _rr=renderRead;renderRead=function(){var r=_rr.apply(this,arguments);try{sync()}catch(e){}return r}}catch(e){}
+ window.rzPair=function(){return {pair:PAIR,picking:PICK,wide:wide()}};
+ var st=document.createElement('style');st.id='pair2css';
+ st.textContent=[
+  '.read2{flex:1;min-width:0;background:var(--pane);display:flex;flex-direction:column;min-height:0;border-left:3px solid var(--accent,#c8501e)}',
+  '.read2 .p2top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}',
+  '.read2 .p2top .sp{flex:1}',
+  '.read2 .p2tag{font-size:12px;font-weight:600;color:var(--accent,#c8501e);white-space:nowrap}',
+  '.read2 .p2top{flex-wrap:wrap}.read2 .p2top .btn{white-space:nowrap;padding:4px 10px;font-size:12px}',
+  'body.pair2 #main>.list{width:300px!important;flex:0 0 300px!important;min-width:260px}',
+  'body.pair2 #main>.read{flex:1 1 0;min-width:0}.read2{flex:1 1 0}',
+  '.read2 .p2sub{margin:10px 16px 4px;font-size:17px;line-height:1.3}',
+  '.read2 .p2body{flex:1;min-height:0;overflow:auto;padding:4px 16px 70px}',
+  '.read2 .p2mail{border-bottom:1px solid var(--line);padding:10px 0}',
+  '.read2 .p2h{display:flex;gap:10px;align-items:baseline;justify-content:space-between}',
+  '.read2 .p2h span,.read2 .p2m{font-size:12px;color:var(--muted)}',
+  '.read2 .p2b{white-space:pre-wrap;word-break:break-word;margin-top:6px;font-size:14px;line-height:1.5}',
+  'body.pairpick .list .m{cursor:copy;outline:1px dashed var(--accent,#c8501e);outline-offset:-3px}',
+  /* the Reply / Forward window stops covering the screen while a second mail is open */
+  'body.pair2 .scrim:has(.dlg[aria-label^="Reply"]),body.pair2 .scrim:has(.dlg[aria-label="Forward"]){background:transparent;backdrop-filter:none;pointer-events:none;place-items:end start;padding:0 0 8px 8px}',
+  'body.pair2 .scrim:has(.dlg[aria-label^="Reply"]) .dlg,body.pair2 .scrim:has(.dlg[aria-label="Forward"]) .dlg{pointer-events:auto;width:min(640px,calc(50vw - 20px));max-height:66vh;box-shadow:0 8px 30px rgba(0,0,0,.35)}'
+ ].join('\n');
+ document.head.appendChild(st);
+})();
+/* __pair2:end */</script>

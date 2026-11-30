@@ -89,6 +89,9 @@ const setup = await page.evaluate(() => {
     T(11, "IO 4815 private to Gulab", [inc(D(64), "gulab only")], { owner: "gulab" })
   ];
   S.settings = {}; S.lvOf = {};
+  /* 30 Nov 2026: a search is newest-first now (__srchdate, Viney/Mudita). "Best match" -
+     the order every check below was written for - is a Sort choice, so pick it here. */
+  S.prefs = Object.assign({}, S.prefs, { lv: { sort: "match", dir: "desc" } });
   ME = "adm";
   app = "mail";                      /* the app starts on Home, and Home has no mail list */
   view = { type: "box", dept: "ta", folder: "inbox" };

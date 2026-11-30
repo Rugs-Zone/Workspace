@@ -475,3 +475,33 @@ answer never enters `S.threads`.
 - [ ] `rzMySent()` in the console reports how many were found and for whom.
 - [ ] The server must be on 2026-11-28-d (Admin → 🖥 Server); before that the group simply
       stays empty and nothing breaks.
+
+## 30 Nov 2026 — search order (Viney / "mudita"), app 2026-11-30-3
+
+**Reported:** Viney Beniwal searched for a mail from Mudita. An October 2025 mail came out
+on top and today's mail from her came out **last**.
+
+**Cause:** search results were ordered *best match first*, not by date — where the words hit
+decided the order (0 subject, 1 sender/To, 2 mail text, 3 attachment name, 4 found by the
+server in a part we have not loaded) and the date only decided things **inside** one of
+those five groups. So an old mail with "Mudita" in its **subject** beat today's mail
+**from** Mudita. Code: the `listRows` wrapper in the `__srch` block.
+
+**Now:** a search is **newest first**, like Gmail and like Outlook's "Newest on top", and it
+obeys the person's own View → Sort by / Order like every other list (Oldest first still
+means oldest first). Nothing about who may see a mail changed — the order is decided on
+rows the ownership chain has already filtered.
+
+**Best match is not gone:** View ▾ → Sort by → **Best match** gives the old order back, and
+the Order group under it then reads Newest/Oldest first.
+
+**For the tester**
+1. Search a colleague's first name. The newest mail must be row 1, oldest at the bottom.
+2. View ▾ → Order → Oldest first: the list flips, oldest at the top.
+3. View ▾ → Sort by → Best match: subject hits come first again, and the View button reads
+   "View: Best match" (it must never read "View:" with a gap).
+4. Clear the search box: the Inbox is unchanged, newest first.
+
+**Files:** `server/mail-search.view.js` (marker `__srchdate`), `server/patch-search-date-first.js`
+(marker `__srchmatchmenu`, the View-menu half), `server/test-search-date-first.mjs` (31 checks).
+`server/test-search-rank.mjs` now picks Best match before its ranking checks (62 checks).
