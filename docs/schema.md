@@ -147,3 +147,33 @@ The daily rate has gone by email since 24 Nov (`fx_recipients`, edge function `f
   `fxWaSettings`, `fxWaSendTest` (your own number only), `fxWaSendNow` (admin button), and
   `fxWaTemplate`; `fxState` now also returns `wa: { recipients, settings, last_sent, template,
   my_phone }`. The deployed source is kept in `server/fx-api.index.ts`.
+
+## Delegation and reminders on WhatsApp — 30 Nov 2026
+
+Every task email the Workspace sends now also goes on WhatsApp, at the same moment, to the same
+person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one database trigger.
+
+- **Trigger `rz_wa_task_from_email_trg`** on `deleg_outbox` (after insert) → function
+  `rz_wa_task_from_email()`; the SQL is kept in `server/sql-wa-task-from-email.sql`.
+  `deleg_outbox` is where every task email passes through (`queueEmail`), so email and WhatsApp
+  cannot drift apart, and **an email type switched off in Settings → Email notifications switches
+  its WhatsApp off with it** (no email row, no WhatsApp).
+- **What goes** — by subject, which `deleg-api` writes exactly:
+  | Email | WhatsApp kind | Template | Who |
+  |---|---|---|---|
+  | `New Task Assigned:` | `confirm` | `rz_task_followup` (Mark as done / Revision / Submit proof) | the person who got the task |
+  | `Task due soon:` | `reminder` | `rz_reminder` (OK) | the same person |
+  | `Task Completed:` | `reminder` | `rz_reminder` | the person who delegated it |
+  | `Your pending tasks -` | `reminder` | `rz_reminder` | each person, 9:30 AM and 5:30 PM |
+  The director's EA copy (`[Copy for …]`) is an email only, and no other email is touched.
+  Within the 24-hour window the same words go as plain text instead of a template.
+- **The message** is built from the task row when there is one: the task, `· due 02 Dec, 06:00 PM`
+  and `· from Vinay`; the pending list reads "You have 4 pending tasks — …" with the three nearest.
+- **One open question per task**: a second `New Task Assigned` for a task that still has a waiting
+  `confirm` ask writes nothing, so nobody gets the same thing twice on the phone.
+- **The buttons already work**: `wa-webhook` records Mark as done / Revision (with a date) /
+  Submit proof against the task, so a task can be closed from WhatsApp. Proved live on 30 Nov.
+- **Switches**: `wa_cloud.enabled` (all of WhatsApp), `wa_cloud.task_wa = false` (just this),
+  `deleg_doers.wa_alerts_off` (one person), plus the Settings email toggles above.
+- **Nothing fails quietly**: a WhatsApp problem never stops the email, and the reason is written to
+  `wa_log` as `kind = 'task_wa'`, `status = 'failed'` — readable in Admin → WhatsApp.
