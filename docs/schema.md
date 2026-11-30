@@ -119,3 +119,31 @@ poor fit for a plain notice), `rz_on_whatsapp_v2` (UTILITY, no buttons — the "
 **Not logged:** the short conversational acknowledgements `wa-webhook` sends inside a chat
 ("Noted, thank you") do not touch these tables, so they are not in `wa_log`. Capturing those needs
 a change inside `wa-webhook` itself.
+
+## USD–INR Rates on WhatsApp — 30 Nov 2026
+
+The daily rate has gone by email since 24 Nov (`fx_recipients`, edge function `fx-api`, cron
+`fx-usd-inr-10am` at 04:30 UTC = 10:00 IST). Since 30 Nov the same rate also goes on WhatsApp.
+
+- **`fx_wa_recipients`** — the WhatsApp list and nothing else: `phone` (digits only in E.164
+  order, `919XXXXXXXXX`, unique), `name`, `active`, `stopped_at`, `last_sent_at`, `last_status`,
+  `last_error`, `added_by`, `created_at`. RLS on with **no policies** — only `fx-api` (service
+  role) reads or writes it. It is **not** the staff list: nobody is written to who is not on it,
+  and `deleg_doers` / `rz_staff_wa` are not touched.
+- **Template `rz_fx_daily`** (MARKETING, `en`, one `{{1}}` body variable, footer "Reply STOP to
+  stop these daily updates.", no buttons) — created 30 Nov, **APPROVED**. `{{1}}` is one line,
+  e.g. `30 Nov: 1 USD = ₹93.15 (▲ 0.21 vs yesterday). Week ₹92.52–₹93.15, month ₹92.52–₹94.91.`
+- **How it is sent** — `fx-api` posts to the Cloud API itself with the `wa_cloud` settings (the
+  same number and token as `wa-webhook`); `rz_msg_outbox` and the dispatcher are **not** used, so
+  `send_outbox` stays off and no other queue is released. Template when the 24-hour window is
+  shut (the normal case at 10 AM), plain text when the person wrote to us in the last day.
+  Every send is written to `wa_log` with `kind = 'fx_rate'`, `ref_id = 'FX-<date>'`.
+- **STOP** — before each send, a reply beginning "stop" or "unsubscribe" in `rz_wa_inbox` from
+  that number (newer than the row) switches `active` off, writes `stopped_at` and logs
+  `skipped_opt_out`. Nothing is ever sent to a number that said stop.
+- **Settings in `deleg_meta`** — `fx_wa_settings` (`{enabled}`, unset = on), `fx_wa_last_sent`
+  (one send a day), `fx_wa_tpl` (the Meta approval status, re-asked every 30 minutes).
+- **`fx-api` actions** (the screen, with a Workspace session token): `fxWaSave`, `fxWaDelete`,
+  `fxWaSettings`, `fxWaSendTest` (your own number only), `fxWaSendNow` (admin button), and
+  `fxWaTemplate`; `fxState` now also returns `wa: { recipients, settings, last_sent, template,
+  my_phone }`. The deployed source is kept in `server/fx-api.index.ts`.

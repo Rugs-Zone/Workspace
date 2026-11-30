@@ -4,7 +4,9 @@
  * Covers what the brief asked for: hero + change, the five KPI cards with their dates,
  * the chart and its 30/90/365 toggle, the day table and its CSV, the recipients panel
  * (add / pause / resume / remove / master switch / send test / last sent), the WhatsApp
- * card being disabled, the loading / empty / error states, and the break-UI cases
+ * numbers card now that it is live (30 Nov 2026: add / pause / remove / switch / test /
+ * send now / waiting for Meta / refused by Meta / nobody on the list / members get no
+ * "send now"), the loading / empty / error states, and the break-UI cases
  * (90-character email addresses, no recipients at all, 365 rows, 390px phone).
  *
  *   node server/test-fx-rates.js
@@ -46,7 +48,19 @@ function makeState(days, opts) {
       { id: 'r3', email: 'priya@rugscreation.com', name: null, active: false }
     ],
     settings: opts.settings === undefined ? { enabled: true } : opts.settings,
-    last_sent: opts.last_sent === undefined ? '2026-11-24' : opts.last_sent
+    last_sent: opts.last_sent === undefined ? '2026-11-24' : opts.last_sent,
+    /* the WhatsApp half, live since 30 Nov 2026 */
+    wa: {
+      recipients: opts.waRecipients !== undefined ? opts.waRecipients : [
+        { id: 'w1', phone: '919876543210', name: 'Vinay Chugh', active: true, last_status: 'sent', last_sent_at: '2026-11-24T04:30:00Z' },
+        { id: 'w2', phone: '919812345678', name: null, active: true, last_status: 'failed', last_error: 'Template name does not exist in the translation' },
+        { id: 'w3', phone: '919000000000', name: 'Khushbu', active: false, stopped_at: '2026-11-29T05:00:00Z' }
+      ],
+      settings: opts.waSettings === undefined ? { enabled: true } : opts.waSettings,
+      last_sent: opts.waLastSent === undefined ? '2026-11-24' : opts.waLastSent,
+      template: opts.waTemplate === undefined ? 'APPROVED' : opts.waTemplate,
+      my_phone: opts.myPhone === undefined ? '9811111111' : opts.myPhone
+    }
   };
 }
 
@@ -205,13 +219,15 @@ function makeState(days, opts) {
 
   /* ---------- 8. the recipients panel ---------- */
   const rec = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.fx-rec')].filter(r => !r.closest('.fx-soon'));
+    /* the email card only — the WhatsApp card below it has rows of its own */
+    const mail = [...document.querySelectorAll('#fxWrap section')].find(s => /10 AM email/.test(s.textContent));
+    const rows = [...mail.querySelectorAll('.fx-rec')];
     return {
       count: rows.length,
       paused: rows.filter(r => r.classList.contains('off')).length,
-      pauseBtns: document.querySelectorAll('[data-fxact="pause"]').length,
-      resumeBtns: document.querySelectorAll('[data-fxact="resume"]').length,
-      removeBtns: document.querySelectorAll('[data-fxact="delete"]').length,
+      pauseBtns: mail.querySelectorAll('[data-fxact="pause"]').length,
+      resumeBtns: mail.querySelectorAll('[data-fxact="resume"]').length,
+      removeBtns: mail.querySelectorAll('[data-fxact="delete"]').length,
       master: !!document.getElementById('fxOn'),
       masterOn: (document.getElementById('fxOn') || {}).checked,
       masterText: (document.querySelector('.fx-master') || {}).textContent,
@@ -303,8 +319,8 @@ function makeState(days, opts) {
   /* ---------- 9. no recipients at all ---------- */
   await load(makeState(40, { recipients: [], last_sent: null }));
   const none = await page.evaluate(() => {
-    const panel = [...document.querySelectorAll('#fxWrap section')].map(s => s.textContent).find(t => /10 AM email/.test(t)) || '';
-    return { panel, rows: [...document.querySelectorAll('.fx-rec')].filter(r => !r.closest('.fx-soon')).length };
+    const card = [...document.querySelectorAll('#fxWrap section')].find(s => /10 AM email/.test(s.textContent));
+    return { panel: card ? card.textContent : '', rows: card ? card.querySelectorAll('.fx-rec').length : -1 };
   });
   ok('with nobody on the list it invites you to add the first one', none.rows === 0 && /Add the first address/.test(none.panel), none.panel.replace(/\s+/g, ' ').slice(0, 120));
   ok('and warns that the switch is on but nothing goes out', /Nobody is on the list, so nothing goes out/.test(none.panel), 'panel');
@@ -316,20 +332,133 @@ function makeState(days, opts) {
   ok('with no yesterday it says so instead of showing 0.00%', /First day of the history/.test(first.chg), first.chg);
   ok('the Yesterday card says there is no earlier day', first.k0 === '—' && /no earlier day/.test(first.k0l), first.k0 + ' / ' + first.k0l);
 
-  /* ---------- 11. the WhatsApp card ---------- */
+  /* ---------- 11. the WhatsApp card (live since 30 Nov 2026) ---------- */
   await load(makeState(40));
   const wa = await page.evaluate(() => {
     const card = [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent));
     return card ? {
       soon: /Coming soon/.test(card.textContent),
+      live: [...card.querySelectorAll('.ops-pill')].some(p => p.textContent.trim() === 'Live'),
       inputs: [...card.querySelectorAll('input')].map(i => i.disabled),
       btns: [...card.querySelectorAll('button')].map(b => b.disabled),
+      rows: card.querySelectorAll('.fx-rec').length,
+      nums: [...card.querySelectorAll('.fx-em')].map(e => e.textContent),
       says: card.textContent.replace(/\s+/g, ' ')
     } : null;
   });
-  ok('the WhatsApp card is there and marked Coming soon', wa && wa.soon);
-  ok('every WhatsApp field and button is disabled', wa && wa.inputs.length >= 2 && wa.inputs.every(Boolean) && wa.btns.every(Boolean), JSON.stringify(wa && wa.inputs));
-  ok('it explains it is only a preview', wa && /not switched on yet/.test(wa.says), (wa && wa.says.slice(0, 110)) || '');
+  ok('the WhatsApp card is live, not "Coming soon"', wa && wa.live && !wa.soon, (wa && wa.says.slice(0, 80)) || 'no card');
+  ok('its fields and buttons work now', wa && wa.inputs.length >= 3 && !wa.inputs.some(Boolean) && !wa.btns.some(Boolean), JSON.stringify(wa && wa.inputs));
+  ok('every number on the list is drawn, read as +91 98765 43210', wa && wa.rows === 3 && /\+91 98765 43210/.test(wa.nums.join(' ')), JSON.stringify(wa && wa.nums));
+  ok('a number that replied STOP says so and is greyed', wa && /they replied STOP/.test(wa.says), (wa && wa.says.slice(0, 200)) || '');
+  ok('a number whose last message failed says why', wa && /last one failed/.test(wa.says) && /Template name does not exist/.test(wa.says), 'failed row');
+  ok('it says how many numbers get it each morning', wa && /2 numbers get it each morning/.test(wa.says), (wa && wa.says.slice(0, 240)) || '');
+  ok('and when it last went out', wa && /Last sent: Tue, 24 Nov 2026/.test(wa.says), (wa && wa.says.slice(-90)) || '');
+
+  const waBad = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = [];
+    document.getElementById('fxWaPhone').value = '12345';
+    document.querySelector('[data-fx="waadd"]').click();
+    await new Promise(r => setTimeout(r, 40));
+    return { toasts: window.__toasts.slice(), calls: window.__calls.filter(c => c.action === 'fxWaSave').length };
+  });
+  ok('a number that is too short is refused on the spot, nothing sent', /doesn't look like a mobile number/.test(waBad.toasts.join(' ')) && waBad.calls === 0, JSON.stringify(waBad));
+
+  const waAdd = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = [];
+    document.getElementById('fxWaPhone').value = ' +91 98765-43211 ';
+    document.getElementById('fxWaName').value = 'Sahil';
+    document.querySelector('[data-fx="waadd"]').click();
+    await new Promise(r => setTimeout(r, 60));
+    return { c: window.__calls.find(x => x.action === 'fxWaSave'), toasts: window.__toasts.slice() };
+  });
+  ok('adding sends the number and the name with the session token', waAdd.c && /98765/.test(waAdd.c.phone) && waAdd.c.name === 'Sahil' && waAdd.c.active === true && waAdd.c.session_token === 't0ken', JSON.stringify(waAdd.c));
+  ok('and says when the first one goes out', /added/.test(waAdd.toasts.join(' ')) && /10 AM/.test(waAdd.toasts.join(' ')), waAdd.toasts.join(' | '));
+
+  const waPause = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = [];
+    const card = [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent));
+    card.querySelector('[data-fxact="pause"]').click();
+    await new Promise(r => setTimeout(r, 60));
+    return { c: window.__calls.find(x => x.action === 'fxWaSave'), toasts: window.__toasts.slice() };
+  });
+  ok('Pause keeps the number but turns it off', waPause.c && waPause.c.active === false && waPause.c.phone === '919876543210', JSON.stringify(waPause.c));
+  ok('and says that number stops getting it', /stops getting it/.test(waPause.toasts.join(' ')), waPause.toasts.join(' | '));
+
+  const waDel = await page.evaluate(async () => {
+    window.__calls = []; window.__confirmAnswer = false;
+    const card = [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent));
+    card.querySelector('[data-fxact="delete"]').click();
+    await new Promise(r => setTimeout(r, 40));
+    const cancelled = window.__calls.filter(x => x.action === 'fxWaDelete').length;
+    window.__confirmAnswer = true;
+    card.querySelector('[data-fxact="delete"]').click();
+    await new Promise(r => setTimeout(r, 60));
+    return { cancelled, asked: window.__confirmText, done: window.__calls.find(x => x.action === 'fxWaDelete') };
+  });
+  ok('Remove asks first with the number, and Cancel does nothing', waDel.cancelled === 0 && /\+91 98765 43210/.test(waDel.asked || ''), String(waDel.asked).slice(0, 90));
+  ok('saying yes removes that number by its id', waDel.done && waDel.done.id === 'w1', JSON.stringify(waDel.done));
+
+  const waMaster = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = [];
+    const c = document.getElementById('fxWaOn');
+    c.checked = false;
+    c.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 60));
+    return { call: window.__calls.find(x => x.action === 'fxWaSettings'), mail: window.__calls.filter(x => x.action === 'fxSettings').length, toasts: window.__toasts.slice() };
+  });
+  ok('the WhatsApp switch saves enabled=false and leaves the email switch alone', waMaster.call && waMaster.call.enabled === false && waMaster.mail === 0, JSON.stringify(waMaster.call));
+  ok('and says the WhatsApp message is paused', /WhatsApp message is paused/.test(waMaster.toasts.join(' ')), waMaster.toasts.join(' | '));
+
+  const waTest = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = [];
+    document.getElementById('fxWaPhone').value = '';
+    document.querySelector('[data-fx="watest"]').click();
+    await new Promise(r => setTimeout(r, 60));
+    return { call: window.__calls.find(x => x.action === 'fxWaSendTest'), toasts: window.__toasts.slice() };
+  });
+  ok('"Send test to me" calls fxWaSendTest and reports back', !!waTest.call && /Sent/.test(waTest.toasts.join(' ')), JSON.stringify(waTest.toasts));
+
+  const waNow = await page.evaluate(async () => {
+    window.__calls = []; window.__toasts = []; window.__confirmAnswer = false;
+    document.querySelector('[data-fx="wanow"]').click();
+    await new Promise(r => setTimeout(r, 40));
+    const cancelled = window.__calls.filter(x => x.action === 'fxWaSendNow').length;
+    window.__confirmAnswer = true;
+    document.querySelector('[data-fx="wanow"]').click();
+    await new Promise(r => setTimeout(r, 80));
+    return { cancelled, asked: window.__confirmText, done: window.__calls.find(x => x.action === 'fxWaSendNow'), toasts: window.__toasts.slice() };
+  });
+  ok('"Send today\'s rate now" asks first and does nothing on Cancel', waNow.cancelled === 0 && /Send today's rate on WhatsApp now to 2 numbers/.test(waNow.asked || ''), String(waNow.asked).slice(0, 90));
+  ok('saying yes sends it and counts what happened', waNow.done && /Sent to 2 numbers/.test(waNow.toasts.join(' ')) && /replied STOP/.test(waNow.toasts.join(' ')), waNow.toasts.join(' | '));
+
+  /* waiting for Meta, refused by Meta, and nobody on the list */
+  await load(makeState(40, { waTemplate: 'PENDING' }));
+  const waPending = await page.evaluate(() => {
+    const card = [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent));
+    return { says: card.textContent.replace(/\s+/g, ' '), canAdd: !card.querySelector('[data-fx="waadd"]').disabled };
+  });
+  ok('while Meta is still checking it says so and still takes numbers', /Waiting for WhatsApp approval/.test(waPending.says) && /as soon as it is approved/.test(waPending.says) && waPending.canAdd, waPending.says.slice(0, 160));
+
+  await load(makeState(40, { waTemplate: 'REJECTED' }));
+  const waRej = await page.evaluate(() => [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent)).textContent.replace(/\s+/g, ' '));
+  ok('if Meta refused the message it says nothing is going out', /Refused by WhatsApp/.test(waRej) && /nothing is being sent/.test(waRej), waRej.slice(0, 160));
+
+  await load(makeState(40, { waRecipients: [], waLastSent: null }));
+  const waNone = await page.evaluate(() => [...document.querySelectorAll('#fxWrap section')].find(s => /WhatsApp numbers/.test(s.textContent)).textContent.replace(/\s+/g, ' '));
+  ok('with no number on the list it invites you to add the first one', /Add the first one above/.test(waNone) && /No number is on the list, so nothing goes out/.test(waNone), waNone.slice(0, 200));
+  ok('and the WhatsApp "last sent" reads "not yet"', /Last sent: not yet/.test(waNone), waNone.slice(-80));
+
+  /* a member (not an admin) has no "send it now to everybody" button */
+  await load(makeState(40));
+  const waMember = await page.evaluate(async () => {
+    state.doer.is_admin = false;
+    paintFxRates();
+    await new Promise(r => setTimeout(r, 60));
+    const has = !!document.querySelector('[data-fx="wanow"]');
+    state.doer.is_admin = true;
+    return has;
+  });
+  ok('only an admin gets "Send today\'s rate now"', waMember === false, String(waMember));
 
   /* ---------- 12. the phone, 390px ---------- */
   await page.setViewportSize({ width: 390, height: 844 });

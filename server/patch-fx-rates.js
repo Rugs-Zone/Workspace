@@ -48,7 +48,7 @@ if (!already('id="view-fxrates"', 'screen markup')) {
       <div class="page-head">
         <h2>USD–INR Rates 💵</h2>
       </div>
-      <div class="page-sub" style="margin-top:-14px">Today's dollar rate in rupees, the week's and the month's high and low, and who gets the 10 AM email.</div>
+      <div class="page-sub" style="margin-top:-14px">Today's dollar rate in rupees, the week's and the month's high and low, and who gets it at 10 AM by email and on WhatsApp.</div>
       <div id="fxWrap"></div>
     </div>
     <div id="view-spareparts" class="hidden">`,

@@ -360,16 +360,74 @@ function fxMailCard() {
     "</section>";
 }
 
-/* ---------- WhatsApp: deliberately not built yet ---------- */
+/* ---------- who gets the 10 AM WhatsApp message ----------
+   Live since 30 Nov 2026. These numbers are their own list (fx_wa_recipients):
+   adding one here changes nothing else about WhatsApp, and nobody is written to
+   who is not on it. The message leaves from the company number through the
+   approved template rz_fx_daily, and anybody can reply STOP to stop it. */
+function fxWaPretty(p) {
+  var d = String(p || "").replace(/[^0-9]/g, "");
+  if (d.length === 10) d = "91" + d;                       /* a plain Indian mobile */
+  if (d.length === 12 && d.indexOf("91") === 0) return "+91 " + d.slice(2, 7) + " " + d.slice(7);
+  return d ? "+" + d : "";
+}
+/* what WhatsApp (Meta) says about the daily-rate message, in plain words */
+function fxWaReady() {
+  var t = ((state.fx || {}).wa || {}).template || "unknown";
+  if (t === "APPROVED") return { pill: opsPill("Live", "green"), note: "" };
+  if (t === "PENDING" || t === "IN_APPEAL")
+    return { pill: opsPill("Waiting for WhatsApp approval", "amber"), note: "WhatsApp is still checking the daily-rate message. Numbers can be added now — the first one goes out as soon as it is approved." };
+  if (t === "REJECTED" || t === "DISABLED" || t === "PAUSED")
+    return { pill: opsPill("Refused by WhatsApp", "red"), note: "WhatsApp will not let the daily-rate message go out, so nothing is being sent. The wording has to be changed and sent for approval again." };
+  if (t === "no_config") return { pill: opsPill("WhatsApp not set up", "grey"), note: "The company WhatsApp number is not switched on yet (Admin → WhatsApp)." };
+  if (t === "missing") return { pill: opsPill("Not ready", "grey"), note: "The daily-rate message has not been sent to WhatsApp for approval yet." };
+  return { pill: opsPill("Checking…", "grey"), note: "" };
+}
 function fxWaCard() {
-  return '<section class="card fx-soon" style="margin-top:14px" aria-label="WhatsApp numbers, coming soon">' +
-    '<div class="page-head" style="margin:0 0 4px"><h3 style="margin:0">' + DIR_ICON.wa + " WhatsApp numbers " + opsPill("Coming soon", "grey") + "</h3></div>" +
-    '<p class="sub" style="margin:0 0 10px;font-size:12px">The same daily rate on WhatsApp. The sending side is not switched on yet, so this is only a preview.</p>' +
-    '<div class="fx-addrow"><input type="tel" placeholder="+91 98xxx xxxxx" disabled aria-label="WhatsApp number (not available yet)">' +
-    '<input type="text" placeholder="Name (optional)" disabled aria-label="Name (not available yet)">' +
-    '<button class="btn" disabled>Add</button></div>' +
-    '<div class="fx-rec off"><div class="fx-who"><div class="fx-nm">Nobody yet</div>' +
-    '<div class="fx-em">Numbers can be added once WhatsApp sending is turned on.</div></div></div>' +
+  var fx = state.fx || {}, wa = fx.wa || {}, recs = wa.recipients || [];
+  var on = !(wa.settings && wa.settings.enabled === false);   /* never set = on */
+  var live = recs.filter(function (r) { return r.active !== false; }).length;
+  var ready = fxWaReady();
+  var list = recs.length
+    ? recs.map(function (r) {
+        var off = r.active === false;
+        var tag = off ? (r.stopped_at ? "they replied STOP" : "paused") : (r.last_status === "failed" ? "last one failed" : "");
+        return '<div class="fx-rec' + (off ? " off" : "") + '">' +
+          '<div class="fx-who"><div class="fx-nm">' + esc(r.name || fxWaPretty(r.phone)) +
+          (tag ? " " + opsPill(tag, tag === "last one failed" ? "red" : "grey") : "") + "</div>" +
+          '<div class="fx-em">' + esc(fxWaPretty(r.phone)) +
+          (!off && r.last_error ? " · " + esc(String(r.last_error).slice(0, 90)) : "") + "</div></div>" +
+          '<div class="fx-acts">' +
+          '<button class="btn secondary" data-fxwa="' + esc(r.id) + '" data-fxact="' + (off ? "resume" : "pause") + '">' + (off ? "Resume" : "Pause") + "</button>" +
+          '<button class="btn secondary" data-fxwa="' + esc(r.id) + '" data-fxact="delete" data-fxphone="' + esc(fxWaPretty(r.phone)) + '">Remove</button>' +
+          "</div></div>";
+      }).join("")
+    : '<div class="empty" style="padding:22px">No number gets it yet. Add the first one above.</div>';
+
+  return '<section class="card" style="margin-top:14px" aria-label="WhatsApp numbers">' +
+    '<div class="page-head" style="margin:0 0 2px"><h3 style="margin:0">' + DIR_ICON.wa + " WhatsApp numbers " + ready.pill + "</h3></div>" +
+    '<p class="sub" style="margin:0;font-size:12px">The same rate every morning at 10:00 IST, from the company WhatsApp number. Anybody on this list can reply STOP and they stop getting it.</p>' +
+    (ready.note ? '<p class="sub" style="margin:8px 0 0;font-size:12px">' + esc(ready.note) + "</p>" : "") +
+    '<div class="fx-addrow">' +
+    '<input type="tel" id="fxWaPhone" placeholder="+91 98xxx xxxxx" autocomplete="off" aria-label="WhatsApp number">' +
+    '<input type="text" id="fxWaName" placeholder="Name (optional)" autocomplete="off" aria-label="Name">' +
+    '<button class="btn" data-fx="waadd">Add</button></div>' +
+    list +
+    '<div class="fx-master" style="margin-top:12px">' +
+    '<input type="checkbox" id="fxWaOn"' + (on ? " checked" : "") + ' aria-label="Send the 10 AM WhatsApp message">' +
+    '<label for="fxWaOn" style="margin:0;cursor:pointer"><b>' + (on ? "The 10 AM WhatsApp message is on" : "The 10 AM WhatsApp message is paused") + "</b>" +
+    '<span class="sub" style="display:block;font-size:12px">' +
+    (on
+      ? (live ? esc(live + " number" + (live === 1 ? "" : "s") + " get" + (live === 1 ? "s" : "") + " it each morning.") : "No number is on the list, so nothing goes out.")
+      : "Nothing goes out on WhatsApp until this is switched back on.") +
+    "</span></label></div>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">' +
+    '<button class="btn secondary" data-fx="watest">Send test to me</button>' +
+    ((state.doer || {}).is_admin ? '<button class="btn secondary" data-fx="wanow">Send today\'s rate now</button>' : "") +
+    '<span class="sub" style="font-size:12px">' +
+    (wa.my_phone ? "The test goes to your own number only (" + esc(fxWaPretty(wa.my_phone)) + ")." : "Your login has no mobile number — add one in Admin → Staff, or type a number above and add it.") +
+    "</span></div>" +
+    '<p class="sub" style="margin:10px 0 0;font-size:12px">Last sent: <b>' + (wa.last_sent ? esc(fxLongDay(wa.last_sent)) : "not yet") + "</b></p>" +
     "</section>";
 }
 
@@ -432,7 +490,7 @@ function fxReload(msg) {
     .catch(function (e) { toast(e.message); });
 }
 document.addEventListener("click", function (ev) {
-  var b = ev.target.closest ? ev.target.closest("[data-fx],[data-fxrange],[data-fxrec]") : null;
+  var b = ev.target.closest ? ev.target.closest("[data-fx],[data-fxrange],[data-fxrec],[data-fxwa]") : null;
   if (!b || !document.getElementById("fxWrap") || !document.getElementById("fxWrap").contains(b)) return;
 
   var range = b.getAttribute("data-fxrange");
@@ -453,6 +511,25 @@ document.addEventListener("click", function (ev) {
     fxApi("fxRecipientSave", { email: rec.email, name: rec.name, active: act === "resume" })
       .then(function () { return fxReload(act === "resume" ? "Resumed." : "Paused — they stop getting it."); })
       .catch(function (e) { unp(); toast(e.message); });
+    return;
+  }
+
+  /* the WhatsApp list — the same three buttons, its own list on the server */
+  var waId = b.getAttribute("data-fxwa");
+  if (waId) {
+    var wact = b.getAttribute("data-fxact");
+    if (wact === "delete") {
+      if (!confirm("Remove " + (b.getAttribute("data-fxphone") || "this number") + " from the 10 AM WhatsApp message?")) return;
+      var unwd = fxBusy(b, "Removing…");
+      fxApi("fxWaDelete", { id: waId }).then(function () { return fxReload("Removed."); }).catch(function (e) { unwd(); toast(e.message); });
+      return;
+    }
+    var wrec = (((state.fx || {}).wa || {}).recipients || []).find(function (r) { return String(r.id) === String(waId); });
+    if (!wrec) return;
+    var unwp = fxBusy(b, "Saving…");
+    fxApi("fxWaSave", { phone: wrec.phone, name: wrec.name, active: wact === "resume" })
+      .then(function () { return fxReload(wact === "resume" ? "Resumed." : "Paused — this number stops getting it."); })
+      .catch(function (e) { unwp(); toast(e.message); });
     return;
   }
 
@@ -483,22 +560,65 @@ document.addEventListener("click", function (ev) {
     }).catch(function (e) { unt(); toast(e.message); });
     return;
   }
+  if (what === "waadd") {
+    var ph = (document.getElementById("fxWaPhone") || {}).value || "";
+    var wnm = (document.getElementById("fxWaName") || {}).value || "";
+    if (String(ph).replace(/[^0-9]/g, "").length < 10) {
+      toast("That doesn't look like a mobile number.");
+      if (document.getElementById("fxWaPhone")) document.getElementById("fxWaPhone").focus();
+      return;
+    }
+    var unwa = fxBusy(b, "Adding…");
+    fxApi("fxWaSave", { phone: ph, name: wnm.trim(), active: true })
+      .then(function (r) { return fxReload(fxWaPretty(r.phone) + " added — it gets the rate from tomorrow 10 AM."); })
+      .catch(function (e) { unwa(); toast(e.message); });
+    return;
+  }
+  if (what === "watest") {
+    var typed = (document.getElementById("fxWaPhone") || {}).value || "";
+    var unwt = fxBusy(b, "Sending…");
+    fxApi("fxWaSendTest", typed.trim() ? { phone: typed.trim() } : {})
+      .then(function (r) { unwt(); toast(r.sent ? "Sent — look at WhatsApp on that number." : "Nothing was sent."); })
+      .catch(function (e) { unwt(); toast(e.message); });
+    return;
+  }
+  if (what === "wanow") {
+    var waLive = (((state.fx || {}).wa || {}).recipients || []).filter(function (r) { return r.active !== false; }).length;
+    if (!waLive) { toast("No number is on the list yet."); return; }
+    if (!confirm("Send today's rate on WhatsApp now to " + waLive + " number" + (waLive === 1 ? "" : "s") + "?")) return;
+    var unwn = fxBusy(b, "Sending…");
+    fxApi("fxWaSendNow").then(function (r) {
+      return fxReload("Sent to " + (r.sent || 0) + " number" + ((r.sent || 0) === 1 ? "" : "s") +
+        ((r.failed ? ", " + r.failed + " failed" : "")) + ((r.stopped ? ", " + r.stopped + " had replied STOP" : "")) + ".");
+    }).catch(function (e) { unwn(); toast(e.message); });
+    return;
+  }
 });
 document.addEventListener("change", function (ev) {
   var c = ev.target;
-  if (!c || c.id !== "fxOn") return;
+  if (!c || (c.id !== "fxOn" && c.id !== "fxWaOn")) return;
+  var isWa = c.id === "fxWaOn";
   var want = !!c.checked;
   c.disabled = true;
-  fxApi("fxSettings", { enabled: want })
-    .then(function () { return fxReload(want ? "The 10 AM email is on." : "The 10 AM email is paused."); })
+  fxApi(isWa ? "fxWaSettings" : "fxSettings", { enabled: want })
+    .then(function () {
+      return fxReload(isWa
+        ? (want ? "The 10 AM WhatsApp message is on." : "The 10 AM WhatsApp message is paused.")
+        : (want ? "The 10 AM email is on." : "The 10 AM email is paused."));
+    })
     .catch(function (e) { c.checked = !want; c.disabled = false; toast(e.message); });
 });
 document.addEventListener("keydown", function (ev) {
   if (ev.key !== "Enter") return;
   var t = ev.target;
-  if (!t || (t.id !== "fxEmail" && t.id !== "fxName")) return;
-  var add = document.querySelector('#fxWrap [data-fx="add"]');
-  if (add) { ev.preventDefault(); add.click(); }
+  if (!t) return;
+  if (t.id === "fxEmail" || t.id === "fxName") {
+    var add = document.querySelector('#fxWrap [data-fx="add"]');
+    if (add) { ev.preventDefault(); add.click(); }
+  } else if (t.id === "fxWaPhone" || t.id === "fxWaName") {
+    var wadd = document.querySelector('#fxWrap [data-fx="waadd"]');
+    if (wadd) { ev.preventDefault(); wadd.click(); }
+  }
 });
 
 /* Admins always see the tile; everybody else needs it ticked in Manage
