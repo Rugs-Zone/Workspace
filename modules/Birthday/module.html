@@ -224,12 +224,14 @@ function draw(){
       c.fillStyle='#fff';c.globalAlpha=.9;c.textAlign='center';c.font='700 90px "Plus Jakarta Sans",sans-serif';c.fillText(inits(r.name),782,365);c.globalAlpha=1;c.textAlign='left'}
     c.restore();
     c.fillStyle=s.acc;c.fillRect(655,706,425,126);
-    var nm=String(r.name).replace(/^(mr|mrs|ms|dr)\.?\s*/i,'').trim().toUpperCase(),fs=40;c.textAlign='center';c.fillStyle='#fff';
-    do{c.font='800 '+fs+'px "Plus Jakarta Sans",sans-serif';fs-=2}while(c.measureText(nm).width>380&&fs>20);
-    c.fillStyle=CARD.style==='gold'?'#1d2433':'#fff';c.fillText(nm,867,762);
-    c.font='700 24px "Plus Jakarta Sans",sans-serif';c.fillStyle=CARD.style==='gold'?'#fff':'#f3e3bf';c.fillText('RUGS CREATION FAMILY',867,806);
+    var nm=String(r.name).replace(/^(mr|mrs|ms|dr)\\.?\\s*/i,'').trim().toUpperCase(),fs=40,lines=[nm];c.textAlign='center';
+    function fit(t){var f=40;do{c.font='800 '+f+'px "Plus Jakarta Sans",sans-serif';f-=2}while(c.measureText(t).width>380&&f>24);return f}
+    if(c.measureText(nm).width>380||fit(nm)<=26){var w=nm.split(/\\s+/),m=Math.ceil(w.length/2);lines=[w.slice(0,m).join(' '),w.slice(m).join(' ')].filter(Boolean)}
+    lines=lines.map(function(t){while(t.length>18&&c.measureText(t).width>380)t=t.slice(0,-2);return t});
+c.fillStyle=CARD.style==='gold'?'#1d2433':'#fff';if(lines.length>1){c.font='800 '+Math.min(fit(lines[0]),fit(lines[1]),30)+'px "Plus Jakarta Sans",sans-serif';c.fillText(lines[0],867,748);c.fillText(lines[1],867,782)}else{c.font='800 '+fit(lines[0])+'px "Plus Jakarta Sans",sans-serif';c.fillText(lines[0],867,762)}
+    c.font='700 24px "Plus Jakarta Sans",sans-serif';c.fillStyle=CARD.style==='gold'?'#fff':'#f3e3bf';c.fillText('RUGS CREATION FAMILY',867,814);
     c.textAlign='left';c.fillStyle=s.ink;c.font='700 150px "Dancing Script",cursive';c.fillText('happy',80,520);
-    c.fillStyle=s.acc;c.font='800 96px "Plus Jakarta Sans",sans-serif';c.fillText('BIRTHDAY',76,618);
+    c.fillStyle=s.acc;c.font='800 86px "Plus Jakarta Sans",sans-serif';c.fillText('BIRTHDAY',76,614);
     c.font='700 120px Georgia,serif';c.fillText('\u201C',80,760);
     c.fillStyle='#6b6b6b';c.font='600 33px "Plus Jakarta Sans",sans-serif';['Wishing you a wonderful year','ahead, with good health and','happiness always.'].forEach(function(t,i){c.fillText(t,80,806+i*44)});
     c.fillStyle=s.acc;c.fillRect(390,930,300,8);
