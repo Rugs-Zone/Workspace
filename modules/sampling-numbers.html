@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sampling Numbers</title>
+<style>
+:root{--bg:#f5f6f8;--ink:#14161c;--sub:#5f6570;--line:#e6e8eb;--brand:#ff5001;--brand-ink:#1a0e08;--ok:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{padding:0 0 84px}
+.top{position:sticky;top:0;z-index:5;background:#0b0b0c;color:#fff;padding:13px 16px 12px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#1f4e8c 0 12.5%,#a23b2a 0 25%,#d99a1e 0 37.5%,#4d7a3a 0 50%,#1f7a7a 0 62.5%,#7a3b6e 0 75%,#8a6a3b 0 87.5%,#ff5001 0)}
+.top h1{margin:0;font-size:19px;display:flex;align-items:center;gap:10px;letter-spacing:.01em}
+.top h1::before{content:"";flex:none;width:22px;height:26px;background:radial-gradient(circle at 50% 24%,#0b0b0c 0 3px,var(--brand) 3.5px);clip-path:polygon(0 0,100% 0,100% 74%,50% 100%,0 74%)}
+.top p{margin:3px 0 0 32px;font-size:13px;color:#a9afbb}
+.demo{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff4d6;color:#7a5a00;font-size:13px;padding:8px 16px;border-bottom:1px solid #f0dca0}
+main{padding:14px 16px;max-width:640px;margin:0 auto}
+h2{font-size:17px;margin:20px 0 9px;color:var(--ink);font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.chip em{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;color:#b33800;margin-bottom:3px}
+.chip{position:relative;overflow-wrap:anywhere;border:2px solid #d3d7de;background:#fff;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:600;color:var(--ink);text-align:center;min-height:56px}
+.chip small{display:block;font-weight:500;font-size:12px;color:var(--sub);margin-top:2px}
+.chip.on{border-color:var(--brand);background:#fff1ea;color:#7a2600}
+.num{position:relative;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-left:46px !important;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin:0 0 9px;padding:0 16px;border:1.5px solid #d3d7de;border-radius:14px;background:#fff;font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--ink);text-align:left}
+.num::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid #c9ced6;background:var(--bg)}
+.num:active::before{border-color:var(--brand)}
+.num span{font-size:13px;font-weight:700;color:#b33800;flex:none;margin-left:10px}
+.num:active{background:#fff1ea;border-color:var(--brand)}
+.extra{background:#fff8e6;border:1.5px dashed #e0b84a;border-radius:16px;padding:12px 12px 3px;margin-bottom:12px}
+.extra .note{font-size:13px;color:#7a5a00;margin:0 0 10px}
+.empty{padding:26px 10px;text-align:center;color:var(--sub)}
+.sheet-bg{position:fixed;inset:0;background:rgba(20,28,40,.5);display:none;align-items:flex-end;z-index:20}
+.sheet-bg.show{display:flex}
+.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.sheet h3{margin:0 0 4px;font-size:15px;color:var(--sub);font-weight:600}
+.sheet .big{font-variant-numeric:tabular-nums;font-size:28px;font-weight:800;margin:4px 0 4px;word-break:break-all}
+.sheet p{margin:0 0 16px;color:var(--sub);font-size:14px}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:14px;font-size:18px;font-weight:700;margin-top:10px}
+.btn.go,.btn.ok{box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn.go{background:var(--brand);color:var(--brand-ink)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.no{background:#eceef2;color:var(--ink)}
+.btn[disabled]{opacity:.6}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0b0b0c;border-top:1px solid #1e1e20;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tabs button{flex:1;min-width:0;border:0;background:none;padding:11px 2px 9px;font-size:12px;font-weight:600;color:#8d93a1}
+.tabs button b{display:block;font-size:20px;font-weight:400;margin-bottom:1px}
+.tabs button.on{color:var(--brand)}
+.tabs button:focus-visible{outline-color:#fff}
+.day{margin:16px 0 6px;font-size:15px;font-weight:700}
+.day small{font-weight:500;color:var(--sub);margin-left:6px}
+.row{display:flex;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:7px}
+.row b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row>div:first-child{flex:1}.row .art{overflow-wrap:anywhere}
+.row .who{font-size:12.5px;color:var(--sub);text-align:right;max-width:40%;overflow-wrap:anywhere}
+.row .art{font-size:12.5px;color:var(--sub)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}
+.filters button{flex:0 0 auto;border:1.5px solid #d3d7de;background:#fff;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--ink)}
+.filters button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.set{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.set h4{margin:0 0 8px;font-size:16px}
+.set label{display:block;font-size:12.5px;color:var(--sub);margin:8px 0 3px}
+.set input{width:100%;min-height:46px;border:1.5px solid #d3d7de;border-radius:10px;padding:0 12px;font-size:16px}
+.toast{position:fixed;left:16px;right:16px;bottom:92px;background:var(--ink);color:#fff;border-radius:12px;padding:13px 16px;font-size:15px;display:none;z-index:30;text-align:center}
+.toast.show{display:block}
+.toast.err{background:#a3262a}
+.load{padding:30px;text-align:center;color:var(--sub)}
+.demo select{min-height:34px;border-radius:8px;border:1px solid #e0c46a;background:#fff;font-size:13px;max-width:150px}
+.recent{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:6px}
+.recent .r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.recent b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.recent small{display:block;color:var(--sub);font-size:12.5px}
+.undo{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #c9ced6;background:#fff;font-size:15px;font-weight:700;color:var(--ink)}
+.undo b{font-variant-numeric:tabular-nums}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px}
+.pcard .hd{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pcard .hd b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pcard .hd span{font-size:12.5px;color:var(--sub);flex:none}
+.pcard .art{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}
+.pcard input{width:100%;min-height:48px;margin-top:8px;border:1.5px solid #d3d7de;border-radius:10px;padding:0 12px;font-size:15px}
+.pcard .by{font-size:12px;color:var(--sub);margin-top:5px;overflow-wrap:anywhere}
+.pcard .btn{min-height:46px;font-size:16px;margin-top:8px}
+.path{font-size:12.5px;color:var(--sub);margin-top:3px;overflow-wrap:anywhere}
+.path.none{color:#b33800}
+.row{flex-wrap:wrap}.row>div:first-child{flex:1 1 150px}
+.addbox{background:#fff1ea;border:1.5px dashed var(--brand)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.kpi .v{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;overflow-wrap:anywhere}
+.kpi .l{font-size:13px;color:var(--sub);margin-top:4px}
+.kpi .d{font-size:12.5px;font-weight:700;margin-top:6px;color:var(--ink)}
+.kpi.hero{grid-column:1/-1;background:#0b0b0c;color:#fff;border-color:#0b0b0c;padding:16px}
+.kpi.hero .v{font-size:46px;color:var(--brand)}
+.kpi.hero .l,.kpi.hero .d{color:#c3c8d2}
+.kpi.warn .v{color:#b91c1c}
+.card2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card2 h3{margin:0 0 3px;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.card2 .sub{font-size:13px;color:var(--sub);margin:0 0 10px}
+.lg{display:flex;gap:14px;font-size:12.5px;color:var(--sub);margin:0 0 8px;flex-wrap:wrap}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid #c9ced6}
+.bars .g{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}
+.bars .g span{flex:1;min-height:0;border-radius:2px 2px 0 0}
+.axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin-top:4px}
+.ab{display:grid;grid-template-columns:minmax(70px,32%) 1fr;gap:4px 10px;align-items:center;margin-bottom:9px}
+.ab .n{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.ab .tr{height:14px;background:#d9dde4;border-radius:3px;overflow:hidden}
+.ab .tr b{display:block;height:100%;background:var(--brand)}
+.ab .t{grid-column:2;font-size:12.5px;color:var(--sub);margin-top:-2px}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{font-size:12px;font-weight:600;color:var(--sub);text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--line)}
+.tb td{padding:9px 6px 9px 0;border-bottom:1px solid #eef0f3;vertical-align:top;overflow-wrap:anywhere}
+.tb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0;padding-left:8px}
+.bl{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f3;font-size:14px}
+.bl b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bl span{flex:none;font-variant-numeric:tabular-nums;font-weight:700}
+.bl.late span{color:#b91c1c}
+
+.chip{border-left:9px solid var(--y,#d3d7de);text-align:left;padding-left:12px}
+.chip em{display:inline-block;background:var(--y,#444);color:#fff;border-radius:5px;padding:1px 7px;margin-bottom:5px;letter-spacing:.06em}
+.pulse{display:flex;gap:8px;margin:10px 0 0}
+.pulse div{flex:1;background:#17171a;border:1px solid #26262b;border-radius:12px;padding:8px 10px}
+.pulse b{display:block;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums;color:#fff}
+.pulse span{font-size:12px;color:#a9afbb}
+.pulse .hot b{color:#ff7a3d}
+.seg{display:flex;gap:6px;margin:2px 0 12px;background:#e9ebef;border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;border-radius:11px;background:none;min-height:46px;font-size:14px;font-weight:700;color:var(--sub);padding:0 4px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button i{font-style:normal;display:inline-block;min-width:22px;margin-left:5px;padding:1px 6px;border-radius:10px;background:#d3d7de;font-size:12px;color:var(--ink)}
+.seg button.on i{background:var(--brand);color:var(--brand-ink)}
+.io{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.io>header{padding:12px 14px 10px;background:#fbfbfc;border-bottom:1px dashed #cfd3da}
+.io>header b{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.io>header div{font-size:13px;color:var(--sub);overflow-wrap:anywhere;margin-top:2px}
+.sk{padding:12px 14px;border-bottom:1px solid #eef0f3}
+.sk:last-child{border-bottom:0}
+.sk .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.sk .t b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sk .t span{font-size:12.5px;color:var(--sub);flex:none}
+.sk .d{font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.sk .m{font-size:12.5px;color:var(--sub);margin-top:3px;overflow-wrap:anywhere}
+.sk input[type=text]{width:100%;min-height:48px;margin-top:8px;border:1.5px solid #d3d7de;border-radius:10px;padding:0 12px;font-size:15px}
+.sk .btn,.sk label.btn{min-height:50px;font-size:16px;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.sk label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.sk label.btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;background:#eceef2;color:var(--ink)}
+.tag.ok{background:#dcf3e3;color:#0f5c2b}
+.tag.late{background:#fde2e2;color:#9b1c1c}
+.thumb{display:block;max-width:100%;max-height:260px;margin:6px auto 12px;border-radius:12px;border:1px solid var(--line)}
+.dateline{display:flex;gap:8px;align-items:center}
+</style></head>
+<body>
+<div class="top"><h1>Sampling Numbers</h1><p id="sub">Pick an article, then tap a number to take it.</p><div class="pulse" id="pulse"></div></div>
+<div id="demo" class="demo" style="display:none"><span>Preview – sample data, nothing is saved.</span><span style="display:flex;gap:10px;align-items:center;flex:none"><select id="role" aria-label="Preview as"><option value="sampler">Sartaj (takes numbers)</option><option value="photographer">Prince / Montu (photos)</option><option value="admin">Admin</option></select><label style="white-space:nowrap;font-weight:700"><input type="checkbox" id="worst"> Worst case</label></span></div>
+<main id="main"><div class="load">Loading…</div></main>
+
+<div class="tabs">
+  <button id="t-take" class="on"><b>🔢</b>Numbers</button>
+  <button id="t-smp" style="display:none"><b>🎴</b>Samples</button>
+  <button id="t-photo" style="display:none"><b>📷</b>Photos</button>
+  <button id="t-hist"><b>📋</b>History</button>
+  <button id="t-rep" style="display:none"><b>📊</b>Report</button>
+  <button id="t-set" style="display:none"><b>⚙️</b>Settings</button>
+</div>
+
+<div id="sheet-bg" class="sheet-bg"><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var UNDO_SECS = 300;
+  var API_DEFAULT = 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/sampling-api';
+  var sso = (typeof window !== 'undefined' && window.__RC_SSO__) || {};
+  var DEMO = !sso.sessionToken;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var WORST = false, DEMO_ROLE = 'sampler';
+  var S = { tab: 'take', role: DEMO ? 'sampler' : '', series: [], recent: [], art: null, nums: null, hist: null, histArt: '', histDays: 14, photo: null, photoAll: false, rep: null, repDays: 30, fms: null, seg: '' };
+  var YARN = ['#1f4e8c', '#a23b2a', '#b57a0c', '#4d7a3a', '#1f7a7a', '#7a3b6e', '#8a6a3b', '#44495a'];
+  var yarn = function (k) { var n = 0; String(k || '').split('').forEach(function (c) { n += c.charCodeAt(0); }); return YARN[n % YARN.length]; };
+  var ago = function (iso) { if (!iso) return ''; var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+
+  var pad = function (n) { return String(n).padStart(4, '0'); };
+  var istNow = function () { return new Date(Date.now() + 5.5 * 3600e3); };
+  var istToday = function () { return istNow().toISOString().slice(0, 10); };
+  var isAdmin = function () { return S.role === 'admin'; };
+  var canTake = function () { return S.role === 'sampler' || S.role === 'admin'; };
+  var canPhoto = function () { return S.role === 'photographer' || S.role === 'admin'; };
+
+  /* ------------------------------------------------ demo server (preview only) */
+  var demoDb = null;
+  function demoInit() {
+    var t = istToday(), back = function (n) { return new Date(istNow().getTime() - n * 864e5).toISOString().slice(0, 10); };
+    demoDb = {
+      series: [['RUG', 'Rug', 'RC-RUG-', 1201], ['PUF', 'Pouf', 'RC-PUF-', 305], ['CAR', 'Carpet', 'RC-CAR-', 88], ['CUS', 'Cushion', 'RC-CUS-', 410], ['THR', 'Throw', 'RC-THR-', 52], ['BSK', 'Basket', 'RC-BSK-', 17], ['BTH', 'Bath Mat', 'RC-BTH-', 9]]
+        .map(function (a) { return { article_key: a[0], article_name: a[1], prefix: a[2], start_no: a[3] }; }),
+      issued: [], nextId: 1
+    };
+    function add(k, seq, day, time, path) { demoDb.issued.push({ id: demoDb.nextId++, key: k, seq: seq, day: day, time: time, by: 'Mohd. Sartaj', path: path || '', pathBy: path ? 'Prince Photographer' : '', at: Date.now() - 3 * 864e5 }); }
+    add('RUG', 1201, back(2), '11:20', 'D:\\Photos\\2026\\Dec\\RC-RUG-1201'); add('RUG', 1202, back(2), '11:42', 'D:\\Photos\\2026\\Dec\\RC-RUG-1202');
+    add('PUF', 305, back(1), '15:05', ''); add('RUG', 1203, back(1), '16:10', 'D:\\Photos\\2026\\Dec\\RC-RUG-1203');
+    [1204, 1205, 1207, 1208, 1209, 1210, 1211, 1212].forEach(function (q, i) { add('RUG', q, t, '1' + (0 + i) + ':05', i < 3 ? 'D:\\Photos\\2026\\Dec\\RC-RUG-' + q : ''); });
+    add('CUS', 410, t, '10:50', '');
+  }
+  function worstInit() {
+    var t = istToday(), series = [], issued = [], long = 'Hand-knotted Himalayan wool-and-silk blend decorative scatter runner ';
+    for (var i = 0; i < 24; i++) series.push({ article_key: 'A' + i, article_name: i === 0 ? long + long : i === 1 ? 'अत्यंत लंबा हिंदी नाम वाला आर्टिकल' : i === 2 ? 'قطعة سجاد طويلة جدا' : i === 3 ? 'X' : i === 4 ? 'Rug 🧶🧶 <b>&"' : 'Article ' + i, prefix: i === 0 ? 'RC-VERYLONGPREFIXWITHNOBREAKS-SAMPLING-2026-' : 'RC-A' + i + '-', start_no: i === 5 ? 99999990 : i === 6 ? 0 : 1 });
+    for (var j = 0; j < 400; j++) issued.push({ id: j + 1, key: 'A' + (j % 3), seq: 1 + j, day: new Date(istNow().getTime() - (j % 20) * 864e5).toISOString().slice(0, 10), time: '10:' + String(j % 60).padStart(2, '0'), by: j % 2 ? 'Mohammad Abdulrahman Al-Fahad Ibn Abdulaziz Al-Saud-Extremely-Long' : '', path: j % 3 ? '\\\\SERVER-PHOTOS-01\\Shared\\Photography\\2026\\December\\Hand-knotted-collection\\Himalayan-wool-silk\\RC-A0-' + j + '\\final-edited-selects-for-catalogue' : '', pathBy: 'Prince', at: Date.now() - 9e8 });
+    for (var k = 0; k < 30; k++) issued.push({ id: 1000 + k, key: 'A0', seq: 5000 + k, day: t, time: '09:' + String(k).padStart(2, '0'), by: 'Rahul', path: '', pathBy: '', at: Date.now() - 9e8 });
+    demoDb = { series: series, issued: issued, nextId: 2000 };
+  }
+  function demoCall(a, p) {
+    if (!demoDb) { if (WORST) worstInit(); else demoInit(); }
+    var t = istToday(), find = function (k) { return demoDb.series.filter(function (s) { return s.article_key === k; })[0]; };
+    var todayCount = function (k) { return demoDb.issued.filter(function (i) { return i.key === k && i.day === t; }).length; };
+    var label = function (i) { var s = find(i.key); return s.prefix + pad(i.seq); };
+    if (a === 'state') return {
+      role: DEMO_ROLE, is_admin: DEMO_ROLE === 'admin', me: 'Preview',
+      series: demoDb.series.map(function (s) { return { key: s.article_key, name: s.article_name, prefix: s.prefix, start_no: s.start_no, today: todayCount(s.article_key) }; }),
+      recent: demoDb.issued.filter(function (i) { return i.mine && !i.path && Date.now() - i.at < UNDO_SECS * 1000; }).map(function (i) { return { id: i.id, number: label(i), secs_left: Math.max(0, UNDO_SECS - Math.floor((Date.now() - i.at) / 1000)) }; })
+    };
+    if (a === 'numbers') {
+      var s = find(p.article_key), c = todayCount(p.article_key), blocks = c > 7 ? 1 + Math.floor((c - 8) / 7) : 0, want = 10 + 10 * blocks, out = [], q = s.start_no, used = {};
+      demoDb.issued.forEach(function (i) { if (i.key === s.article_key) used[i.seq] = 1; });
+      while (out.length < want) { if (!used[q]) out.push({ seq: q, text: s.prefix + pad(q) }); q++; }
+      return { numbers: out, base: 10, today: c };
+    }
+    if (a === 'issue') {
+      if (demoDb.issued.some(function (i) { return i.key === p.article_key && i.seq === p.seq; })) throw new Error('Someone just took that number. Pick another.');
+      var row = { id: demoDb.nextId++, key: p.article_key, seq: p.seq, day: t, time: istNow().toISOString().slice(11, 16), by: 'Mohd. Sartaj', path: '', pathBy: '', at: Date.now(), mine: true };
+      demoDb.issued.push(row); return { number: label(row), id: row.id, secs_left: UNDO_SECS };
+    }
+    if (a === 'undo') {
+      var r = demoDb.issued.filter(function (i) { return i.id === p.id; })[0];
+      if (!r) throw new Error('That number is already gone.');
+      if (Date.now() - r.at > UNDO_SECS * 1000) throw new Error('Undo time (5 minutes) is over.');
+      if (r.path) throw new Error('Photography has already added a folder for this number.');
+      demoDb.issued.splice(demoDb.issued.indexOf(r), 1); return { number: label(r) };
+    }
+    if (a === 'photoSave') {
+      var r2 = demoDb.issued.filter(function (i) { return i.id === p.id; })[0]; r2.path = String(p.path || '').trim(); r2.pathBy = r2.path ? 'Prince Photographer' : ''; return {};
+    }
+    if (a === 'history') {
+      var from = new Date(istNow().getTime() - p.days * 864e5).toISOString().slice(0, 10);
+      var rows = demoDb.issued.filter(function (i) { return i.day >= from && (!p.article_key || i.key === p.article_key) && (!p.missing || !i.path); }).map(function (i) {
+        return { id: i.id, day: i.day, time: i.time, number: label(i), article: find(i.key).article_name, by: i.by, path: i.path || null, path_by: i.pathBy };
+      });
+      rows.sort(function (x, y) { return (y.day + y.time).localeCompare(x.day + x.time); }); return { rows: rows };
+    }
+    if (a === 'report') {
+      var n = p.days || 30, daily = [], tk = 0, fo = 0;
+      for (var i = n - 1; i >= 0; i--) { var d = new Date(istNow().getTime() - i * 864e5).toISOString().slice(0, 10), x = Math.max(0, Math.round(9 + 6 * Math.sin(i / 2.3) + (i % 5))), y = Math.max(0, Math.round(x * 0.8 - (i < 3 ? 6 : 0))); daily.push({ d: d, taken: x, folders: y }); tk += x; fo += y; }
+      var arts = demoDb.series.slice(0, 8).map(function (s, k) { var tkn = Math.round(tk * [.34, .22, .15, .1, .08, .06, .03, .02][k]); return { name: s.article_name, taken: tkn, with: Math.round(tkn * (0.95 - k * 0.07)) }; }).sort(function (a, b) { return b.taken - a.taken; });
+      return { days: n, kpi: { today: daily[n - 1].taken, taken: tk, prev_taken: Math.round(tk * 0.88), with: fo, pending: tk - fo, pending_all: tk - fo + 6, avg_hrs: 7.4, undone: 5, oldest_pending_hrs: 71 },
+        daily: daily, articles: arts, samplers: [{ name: 'Mohd. Sartaj', taken: tk, undone: 5 }],
+        photographers: [{ name: 'Prince Photographer', folders: Math.round(fo * 0.6), avg_hrs: 5.2, last: new Date().toISOString() }, { name: 'Montu Rajput', folders: Math.round(fo * 0.4), avg_hrs: 11.6, last: new Date(Date.now() - 864e5).toISOString() }],
+        backlog: [['RC-RUG-1207', 'Rug', 71], ['RC-PUF-0305', 'Pouf', 52], ['RC-CAR-0388', 'Carpet', 30], ['RC-CUS-0653', 'Cushion', 9], ['RC-RUG-1211', 'Rug', 4]].map(function (r) { return { number: r[0], article: r[1], hrs: r[2] }; }) };
+    }
+    if (a === 'seriesSave') { var s4 = find(p.article_key); s4.article_name = p.article_name; s4.prefix = p.prefix; s4.start_no = p.start_no; return {}; }
+    if (a === 'seriesAdd') {
+      var key = String(p.article_key || '').toUpperCase();
+      if (!/^[A-Z0-9]{2,8}$/.test(key)) throw new Error('Code must be 2 to 8 letters or digits, e.g. TBL');
+      if (find(key)) throw new Error('That code is already used.');
+      demoDb.series.push({ article_key: key, article_name: p.article_name, prefix: p.prefix, start_no: p.start_no }); return {};
+    }
+
+    if (a === 'fmsList') {
+      if (!demoDb.fms) {
+        var nowI = Date.now(), iso = function (m) { return new Date(nowI - m * 60000).toISOString(); }, L = WORST ? 'Hand-knotted Himalayan wool-and-silk blend decorative scatter runner ' : '';
+        demoDb.fms = [
+          { io: L ? 'IO-' + L.trim().replace(/ /g, '') + '-2026-1187' : 'IO-2026-1187', sku: 'SKU-RUG-0412', buyer: L ? 'अत्यंत लंबा खरीदार नाम ' + L : 'Westwing GmbH', merchant: 'Neha', handler: 'Mohit', desc: L ? L + L : 'Hand-tufted rug, wool, ivory/grey', qty: '12', done_at: iso(95) },
+          { io: 'IO-2026-1187', sku: 'SKU-RUG-0413', buyer: 'Westwing GmbH', merchant: 'Neha', handler: 'Mala', desc: 'Flatweave runner, cotton', qty: '4', done_at: iso(50) },
+          { io: 'IO-2026-1190', sku: 'SKU-CUS-0077', buyer: 'Kave Home', merchant: 'Ritu', handler: 'Mala', desc: 'Cushion 45x45, jute', qty: '30', done_at: iso(20) },
+          { io: 'IO-2026-1188', sku: 'SKU-PUF-0031', buyer: 'Maisons du Monde', merchant: 'Neha', handler: 'Mohit', desc: 'Pouf, braided cotton', qty: '8', done_at: iso(300), sc: true, sc_by: 'Mohd. Sartaj', sc_at: iso(200) },
+          { io: 'IO-2026-1186', sku: 'SKU-THR-0102', buyer: 'H&M Home', merchant: 'Ritu', handler: 'Mohit', desc: 'Throw, chenille', qty: '20', done_at: iso(600), sc: true, sc_by: 'Mohd. Sartaj', sc_at: iso(500), ph: true, ph_path: 'D:\\Photos\\2026\\Dec\\IO-2026-1186\\THR-0102', ph_by: 'Prince Photographer', ph_at: iso(60) }
+        ];
+        if (WORST) for (var w = 0; w < 120; w++) demoDb.fms.push({ io: 'IO-W-' + (2000 + (w % 25)), sku: 'SKU-W-' + w, buyer: 'Buyer ' + (w % 25), merchant: 'M', handler: 'Mohit', desc: w % 7 === 0 ? '' : '🧶 Rug ' + w, qty: w % 5 === 0 ? '' : '99999', done_at: iso(w * 40) });
+        demoDb.fms.forEach(function (r) { r.sc = !!r.sc; r.ph = !!r.ph; });
+      }
+      return { from: istToday(), rows: demoDb.fms, truncated: false };
+    }
+    if (a === 'fmsShade') {
+      var f1 = demoDb.fms.filter(function (r) { return r.sku === p.sku_id && r.io === p.io_id; })[0];
+      if (!f1) throw new Error('That article (SKU) was not found.'); if (f1.sc) throw new Error('Shade card is already marked done.');
+      f1.sc = true; f1.sc_by = 'Preview'; f1.sc_at = new Date().toISOString(); return { done: {} };
+    }
+    if (a === 'fmsPhoto') {
+      var f2 = demoDb.fms.filter(function (r) { return r.sku === p.sku_id && r.io === p.io_id; })[0], pt = String(p.path || '').trim();
+      if (pt.length < 4 || !/[\\\\\/:]/.test(pt)) throw new Error('Write the full folder path, e.g. \\\\server\\photos\\RUG-0352');
+      f2.ph = true; f2.ph_path = pt; f2.ph_by = 'Prince Photographer'; f2.ph_at = new Date().toISOString(); return { done: {} };
+    }
+    if (a === 'fmsCfg') return { from: p.from };
+    throw new Error('Unknown action');
+  }
+  function call(action, payload) {
+    if (DEMO) { try { return Promise.resolve(demoCall(action, payload || {})); } catch (e) { return Promise.reject(e); } }
+    var key = sso.anonKey, api = sso.supabaseUrl ? sso.supabaseUrl + '/functions/v1/sampling-api' : API_DEFAULT;
+    var body = Object.assign({ action: action, session_token: sso.sessionToken }, payload || {});
+    return fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, apikey: key }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Server error'); return j; });
+  }
+
+  /* ------------------------------------------------------------------ helpers */
+  var toastT;
+  function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, 3400); }
+  function dayName(ymd) {
+    var t = istToday(), y = new Date(Date.parse(t + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+    var lab = new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return (ymd === t ? 'Today' : ymd === y ? 'Yesterday' : lab) + (ymd === t || ymd === y ? '<small>' + lab + '</small>' : '');
+  }
+  function sheet(html) { $('sheet').innerHTML = html; $('sheet-bg').className = 'sheet-bg show'; }
+  function closeSheet() { $('sheet-bg').className = 'sheet-bg'; }
+  $('sheet-bg').addEventListener('click', function (e) { if (e.target === $('sheet-bg')) closeSheet(); });
+  var mmss = function (n) { n = Math.max(0, n); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+
+  /* ------------------------------------------------------------------- screens */
+  function recentHtml() {
+    if (!S.recent.length) return '';
+    var h = '<div class="recent"><div style="font-size:13px;color:var(--sub);font-weight:600">Just taken – wrong number? Undo within 5 minutes</div>';
+    S.recent.forEach(function (r) { h += '<div class="r"><b>' + esc(r.number) + '</b><button class="undo" data-undo="' + r.id + '" data-num="' + esc(r.number) + '">Undo <b data-left="' + r.id + '">' + mmss(r.secs_left) + '</b></button></div>'; });
+    return h + '</div>';
+  }
+  function renderTake() {
+    var h = recentHtml() + '<h2>1. Choose article</h2><div class="chips">';
+    S.series.forEach(function (s) { h += '<button class="chip' + (S.art === s.key ? ' on' : '') + '" style="--y:' + yarn(s.key) + '" data-art="' + esc(s.key) + '"><em>' + esc(s.key) + '</em>' + esc(s.name) + '<small>' + (s.today ? s.today + ' taken today' : 'none today') + '</small></button>'; });
+    h += '</div>';
+    if (S.art) {
+      var cur = S.series.filter(function (s) { return s.key === S.art; })[0];
+      h += '<h2>2. Tap a number to take it</h2>';
+      if (!S.nums) h += '<div class="load">Loading numbers…</div>';
+      else {
+        var base = S.nums.numbers.slice(0, S.nums.base), more = S.nums.numbers.slice(S.nums.base);
+        if (more.length) { h += '<div class="extra"><p class="note">You have taken ' + S.nums.today + ' ' + esc(cur.name) + ' numbers today, so ' + more.length + ' more are shown here.</p>'; more.forEach(function (n) { h += numBtn(n); }); h += '</div>'; }
+        base.forEach(function (n) { h += numBtn(n); });
+        if (!S.nums.numbers.length) h += '<div class="empty">No numbers available. Ask the admin to set a start number.</div>';
+      }
+    } else h += '<div class="empty">Choose an article above to see its next numbers.</div>';
+    $('main').innerHTML = h;
+  }
+  function numBtn(n) { return '<button class="num" data-seq="' + n.seq + '">' + esc(n.text) + '<span>Take</span></button>'; }
+
+  function pathLine(r) { return r.path ? '<div class="path">📁 ' + esc(r.path) + '</div>' : '<div class="path none">No photo folder yet</div>'; }
+  function renderHist() {
+    var h = '<div class="filters"><button data-ha="" class="' + (S.histArt === '' ? 'on' : '') + '">All</button>';
+    S.series.forEach(function (s) { h += '<button data-ha="' + esc(s.key) + '" class="' + (S.histArt === s.key ? 'on' : '') + '">' + esc(s.name) + '</button>'; });
+    h += '</div>';
+    if (!S.hist) h += '<div class="load">Loading history…</div>';
+    else if (!S.hist.length) h += '<div class="empty">No numbers taken in the last ' + S.histDays + ' days.</div>';
+    else {
+      var last = '';
+      S.hist.slice(0, 150).forEach(function (r) {
+        if (r.day !== last) { last = r.day; h += '<div class="day">' + dayName(r.day) + '</div>'; }
+        h += '<div class="row"><div><b>' + esc(r.number) + '</b><div class="art">' + esc(r.article) + '</div>' + pathLine(r) + '</div><div class="who">' + esc(r.by || '') + '<br>' + esc(r.time) + '</div></div>';
+      });
+      h += '<button class="btn no" id="more-days">Show older</button>';
+    }
+    $('main').innerHTML = h;
+  }
+  function renderPhotos() {
+    var h = '<div class="filters"><button data-pf="0" class="' + (!S.photoAll ? 'on' : '') + '">Waiting for folder</button><button data-pf="1" class="' + (S.photoAll ? 'on' : '') + '">All numbers</button></div>';
+    h += '<p style="margin:4px 0 10px;color:var(--sub);font-size:14px">Write the folder where the photos of each number are kept, then tap Save.</p>';
+    if (!S.photo) h += '<div class="load">Loading…</div>';
+    else if (!S.photo.length) h += '<div class="empty">' + (S.photoAll ? 'No numbers yet.' : 'Every number has a photo folder. 🎉') + '</div>';
+    else S.photo.slice(0, 150).forEach(function (r) {
+      h += '<div class="pcard" data-id="' + r.id + '"><div class="hd"><b>' + esc(r.number) + '</b><span>' + dayName(r.day).replace(/<small>.*<\/small>/, '') + ' ' + esc(r.time) + '</span></div><div class="art">' + esc(r.article) + '</div>' +
+        '<input class="f-path" value="' + esc(r.path || '') + '" placeholder="e.g. D:\\Photos\\Dec\\' + esc(r.number) + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+        (r.path_by ? '<div class="by">Added by ' + esc(r.path_by) + '</div>' : '') + '<button class="btn go psave">Save folder</button></div>';
+    });
+    $('main').innerHTML = h;
+  }
+  function renderSet() {
+    var h = '<h2>Sampling FMS link</h2><div class="set"><label for="f-from">Show samples the handler finished from this date</label><input id="f-from" type="date" value="' + esc((S.fms && S.fms.from) || '') + '"><p style="margin:8px 0 0;font-size:13px;color:var(--sub)">Older samples stay hidden, so the list starts clean.</p><button class="btn go" id="f-save">Save date</button></div><h2>Add a new article</h2><div class="set addbox"><label>Short code (2–8 letters, e.g. TBL)</label><input id="n-key" autocapitalize="characters" maxlength="8">' +
+      '<label>Article name</label><input id="n-name"><label>Number starts with</label><input id="n-prefix" placeholder="RC-TBL-" autocapitalize="characters"><label>Start from</label><input id="n-start" type="number" inputmode="numeric" min="0" value="1">' +
+      '<button class="btn go" id="n-add">Add article</button></div>';
+    h += '<h2>Number series</h2><p style="margin:0 0 10px;color:var(--sub);font-size:14px">"Start from" is the first number that can be given. Numbers already taken are skipped automatically.</p>';
+    S.series.forEach(function (s) {
+      h += '<div class="set" data-k="' + esc(s.key) + '"><h4>' + esc(s.key) + '</h4><label>Article name</label><input class="f-name" value="' + esc(s.name) + '">' +
+        '<label>Number starts with</label><input class="f-prefix" value="' + esc(s.prefix) + '" autocapitalize="characters"><label>Start from</label><input class="f-start" type="number" inputmode="numeric" min="0" value="' + s.start_no + '">' +
+        '<button class="btn go save">Save ' + esc(s.key) + '</button></div>';
+    });
+    $('main').innerHTML = h;
+  }
+  var nf = function (n) { return Number(n).toLocaleString('en-IN'); };
+  var hrsTxt = function (h) { return h == null ? '–' : h < 1 ? Math.round(h * 60) + ' min' : h < 48 ? (Math.round(h * 10) / 10) + ' h' : Math.round(h / 24) + ' days'; };
+  function renderRep() {
+    var h = '<div class="filters"><button data-rd="7" class="' + (S.repDays === 7 ? 'on' : '') + '">7 days</button><button data-rd="30" class="' + (S.repDays === 30 ? 'on' : '') + '">30 days</button><button data-rd="90" class="' + (S.repDays === 90 ? 'on' : '') + '">90 days</button></div>';
+    var R = S.rep;
+    if (!R) { $('main').innerHTML = h + '<div class="load">Loading report…</div>'; return; }
+    var k = R.kpi, pct = k.taken ? Math.round(100 * k.with / k.taken) : 0, dlt = k.prev_taken ? Math.round(100 * (k.taken - k.prev_taken) / k.prev_taken) : null;
+    h += '<div class="kpis"><div class="kpi hero"><div class="v">' + nf(k.today) + '</div><div class="l">numbers taken today</div><div class="d">' + nf(k.taken) + ' in the last ' + R.days + ' days' + (dlt == null ? '' : ' · ' + (dlt >= 0 ? '▲ ' : '▼ ') + Math.abs(dlt) + '% vs the ' + R.days + ' days before') + '</div></div>' +
+      '<div class="kpi"><div class="v">' + pct + '%</div><div class="l">have a photo folder</div><div class="d">' + nf(k.with) + ' of ' + nf(k.taken) + '</div></div>' +
+      '<div class="kpi' + (k.pending_all > 0 && k.oldest_pending_hrs > 48 ? ' warn' : '') + '"><div class="v">' + nf(k.pending_all) + '</div><div class="l">waiting for a folder</div><div class="d">' + (k.oldest_pending_hrs == null ? 'none waiting' : 'oldest ' + hrsTxt(k.oldest_pending_hrs) + (k.oldest_pending_hrs > 48 ? ' ⚠ late' : '')) + '</div></div>' +
+      '<div class="kpi"><div class="v">' + hrsTxt(k.avg_hrs) + '</div><div class="l">average time to add folder</div></div>' +
+      '<div class="kpi"><div class="v">' + nf(k.undone) + '</div><div class="l">numbers undone (mistakes)</div></div></div>';
+    var mx = Math.max.apply(null, R.daily.map(function (d) { return Math.max(d.taken, d.folders); }).concat([1]));
+    h += '<div class="card2"><h3>' + (k.pending > 0 ? nf(k.pending) + ' of ' + nf(k.taken) + ' numbers still have no photo folder' : 'Every number has a photo folder') + '</h3><p class="sub">Numbers taken and folders added, per day</p><div class="lg"><span><i style="background:#c9ced6"></i>Numbers taken</span><span><i style="background:var(--brand)"></i>Folders added</span></div><div class="bars">';
+    R.daily.forEach(function (d) { h += '<div class="g" title="' + esc(d.d) + ': ' + d.taken + ' taken, ' + d.folders + ' folders"><span style="height:' + (100 * d.taken / mx) + '%;background:#c9ced6"></span><span style="height:' + (100 * d.folders / mx) + '%;background:var(--brand)"></span></div>'; });
+    h += '</div><div class="axis"><span>' + esc(R.daily[0].d.slice(5)) + '</span><span>peak ' + mx + ' a day</span><span>' + esc(R.daily[R.daily.length - 1].d.slice(5)) + '</span></div></div>';
+    var amx = Math.max.apply(null, R.articles.map(function (a) { return a.taken; }).concat([1]));
+    h += '<div class="card2"><h3>' + (R.articles[0] ? esc(R.articles[0].name) + ' leads with ' + nf(R.articles[0].taken) + ' numbers' : 'No numbers in this period') + '</h3><p class="sub">By article – the orange part already has a photo folder</p>';
+    R.articles.forEach(function (a) { h += '<div class="ab"><div class="n">' + esc(a.name) + '</div><div class="tr" style="width:' + Math.max(4, 100 * a.taken / amx) + '%;background:#d9dde4"><b style="width:' + (a.taken ? 100 * a.with / a.taken : 0) + '%"></b></div><div class="t">' + nf(a.taken) + ' taken · ' + nf(a.with) + ' with folder</div></div>'; });
+    h += '</div>';
+    h += '<div class="card2"><h3>Sampling</h3><p class="sub">Who took the numbers</p><table class="tb"><tr><th>Person</th><th class="r">Taken</th><th class="r">Undone</th></tr>';
+    R.samplers.forEach(function (p) { h += '<tr><td>' + esc(p.name) + '</td><td class="r">' + nf(p.taken) + '</td><td class="r">' + nf(p.undone) + '</td></tr>'; });
+    h += '</table></div><div class="card2"><h3>Photography</h3><p class="sub">Who added the folders, and how fast</p><table class="tb"><tr><th>Person</th><th class="r">Folders</th><th class="r">Avg time</th></tr>';
+    if (!R.photographers.length) h += '<tr><td colspan="3" style="color:var(--sub)">No folders added in this period.</td></tr>';
+    R.photographers.forEach(function (p) { h += '<tr><td>' + esc(p.name) + '</td><td class="r">' + nf(p.folders) + '</td><td class="r">' + hrsTxt(p.avg_hrs) + '</td></tr>'; });
+    h += '</table></div>';
+    h += '<div class="card2"><h3>Oldest numbers waiting for a folder</h3><p class="sub">Photography should add these first</p>';
+    if (!R.backlog.length) h += '<div style="color:var(--sub);font-size:14px">Nothing is waiting. 🎉</div>';
+    R.backlog.forEach(function (b) { h += '<div class="bl' + (b.hrs > 48 ? ' late' : '') + '"><div><b>' + esc(b.number) + '</b><div style="font-size:12.5px;color:var(--sub)">' + esc(b.article) + '</div></div><span>' + (b.hrs > 48 ? '⚠ ' : '') + hrsTxt(b.hrs) + '</span></div>'; });
+    h += '</div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------------------------------------------------- Sampling FMS link: Samples tab */
+  var segsFor = function () { return S.role === 'photographer' ? ['ph', 'done'] : S.role === 'admin' ? ['sc', 'ph', 'done'] : ['sc', 'done']; };
+  var SEGNAME = { sc: 'Shade card', ph: 'Photo folder', done: 'Done' };
+  function fmsSplit() {
+    var R = (S.fms && S.fms.rows) || [];
+    return { sc: R.filter(function (r) { return !r.sc; }), ph: R.filter(function (r) { return r.sc && !r.ph; }), done: R.filter(function (r) { return r.ph; }) };
+  }
+  function renderSmp() {
+    var segs = segsFor(); if (segs.indexOf(S.seg) < 0) S.seg = segs[0];
+    if (!S.fms) { $('main').innerHTML = '<div class="load">Loading samples…</div>'; return; }
+    var G = fmsSplit(), list = G[S.seg];
+    var h = '<div class="seg" role="tablist">';
+    segs.forEach(function (g) { h += '<button role="tab" aria-selected="' + (S.seg === g) + '" data-sg="' + g + '" class="' + (S.seg === g ? 'on' : '') + '">' + SEGNAME[g] + '<i>' + nf(G[g].length) + '</i></button>'; });
+    h += '</div>';
+    h += '<p style="margin:0 0 12px;color:var(--sub);font-size:14px">' + (S.seg === 'sc' ? 'Samples the handler finished. Make the shade card, then tap the button and take its photo.' : S.seg === 'ph' ? 'Shade card is ready. Shoot the photos, then write the folder where they are kept.' : 'Finished samples, newest first.') + '</p>';
+    if (!list.length) h += '<div class="empty">' + (S.seg === 'sc' ? 'No shade cards waiting. 🎉' : S.seg === 'ph' ? 'No photo folders waiting. 🎉' : 'Nothing finished yet.') + '</div>';
+    var order = [], by = {};
+    (S.seg === 'done' ? list.slice().sort(function (x, y) { return String(y.ph_at).localeCompare(String(x.ph_at)); }) : list).slice(0, 200).forEach(function (r) { if (!by[r.io]) { by[r.io] = []; order.push(r.io); } by[r.io].push(r); });
+    order.forEach(function (io) {
+      var f = by[io][0];
+      h += '<section class="io"><header><b>' + esc(io) + '</b><div>' + esc(f.buyer || 'No buyer') + ' · Merchant ' + esc(f.merchant || '–') + '</div></header>';
+      by[io].forEach(function (r) {
+        var late = !r.sc && r.done_at && Date.now() - new Date(r.done_at).getTime() > 48 * 36e5;
+        h += '<div class="sk" data-io="' + esc(r.io) + '" data-sku="' + esc(r.sku) + '"><div class="t"><b>' + esc(r.sku) + '</b><span>Qty ' + esc(r.qty || '–') + '</span></div><div class="d">' + esc(r.desc || 'No description') + '</div>' +
+          '<div class="m"><span class="tag' + (late ? ' late' : '') + '">Handler done</span>' + esc(r.handler || '') + ' · ' + esc(ago(r.done_at)) + '</div>';
+        if (S.seg === 'sc') h += '<label class="btn go">📷 Shade card done – take photo<input type="file" accept="image/*" capture="environment" data-shade="1"></label>';
+        else if (S.seg === 'ph') {
+          h += '<div class="m"><span class="tag ok">Shade card done</span>' + esc(r.sc_by || '') + ' · ' + esc(ago(r.sc_at)) + '</div>' +
+            '<input type="text" class="f-fpath" placeholder="e.g. D:\\Photos\\Dec\\' + esc(r.sku) + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Photo folder for ' + esc(r.sku) + '">' +
+            '<button class="btn go fsave">Save folder</button>';
+        } else h += '<div class="m"><span class="tag ok">Shade card</span>' + esc(r.sc_by || '') + ' · ' + esc(ago(r.sc_at)) + '</div><div class="path">📁 ' + esc(r.ph_path || '') + '</div><div class="m">' + esc(r.ph_by || '') + ' · ' + esc(ago(r.ph_at)) + '</div>';
+        h += '</div>';
+      });
+      h += '</section>';
+    });
+    if (list.length > 200) h += '<div class="empty">Showing the first 200 of ' + nf(list.length) + '.</div>';
+    $('main').innerHTML = h;
+  }
+  function compress(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onerror = function () { rej(new Error('Could not read the photo.')); };
+      fr.onload = function () {
+        var im = new Image();
+        im.onerror = function () { rej(new Error('That file is not a photo.')); };
+        im.onload = function () {
+          var m = 1280, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          var q = .72, u = c.toDataURL('image/jpeg', q); while (u.length > 1500000 && q > .35) { q -= .12; u = c.toDataURL('image/jpeg', q); }
+          res(u);
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function loadFms() { return call('fmsList').then(function (j) { S.fms = j; render(); }).catch(function (e) { S.fms = S.fms || { rows: [], from: '' }; render(); toast(e.message, true); }); }
+  function askShade(io, sku, name, dataUrl) {
+    sheet('<h3>Shade card done?</h3><div class="big">' + esc(sku) + '</div><p>IO ' + esc(io) + '. This marks the shade card done in Sampling FMS and starts photo and costing.</p><img class="thumb" alt="Shade card photo" src="' + dataUrl + '"><button class="btn go" id="sh-yes">Yes, mark done</button><button class="btn no" id="sh-no">Cancel</button>');
+    $('sh-no').onclick = closeSheet;
+    $('sh-yes').onclick = function () {
+      var y = $('sh-yes'); y.disabled = true; y.textContent = 'Please wait…';
+      call('fmsShade', { io_id: io, sku_id: sku, photo: { name: name, dataUrl: dataUrl } }).then(function () { closeSheet(); toast(sku + ' shade card done.'); return loadFms(); })
+        .catch(function (er) { closeSheet(); toast(er.message, true); loadFms(); });
+    };
+  }
+
+  function pulseRender() {
+    var el = $('pulse'); if (!el) return;
+    var today = S.series.reduce(function (a, x) { return a + (x.today || 0); }, 0), G = S.fms ? fmsSplit() : null, h = '';
+    if (S.role !== 'photographer') h += '<div><b>' + nf(today) + '</b><span>numbers today</span></div>';
+    if (G && S.role !== 'photographer') h += '<div class="' + (G.sc.length ? 'hot' : '') + '"><b>' + nf(G.sc.length) + '</b><span>shade cards waiting</span></div>';
+    if (G && S.role !== 'sampler') h += '<div class="' + (G.ph.length ? 'hot' : '') + '"><b>' + nf(G.ph.length) + '</b><span>photo folders waiting</span></div>';
+    el.innerHTML = h; el.style.display = h ? 'flex' : 'none';
+  }
+  function tabsFor() { return S.role === 'photographer' ? ['smp', 'photo', 'hist'] : S.role === 'admin' ? ['take', 'smp', 'photo', 'hist', 'rep', 'set'] : ['take', 'smp', 'hist']; }
+  function render() {
+    var allowed = tabsFor(); if (allowed.indexOf(S.tab) < 0) S.tab = allowed[0];
+    ['take', 'smp', 'photo', 'hist', 'rep', 'set'].forEach(function (t) { var b = $('t-' + t); b.className = S.tab === t ? 'on' : ''; b.style.display = allowed.indexOf(t) < 0 ? 'none' : ''; });
+    pulseRender();
+    if (S.tab === 'take') renderTake(); else if (S.tab === 'smp') renderSmp(); else if (S.tab === 'photo') renderPhotos(); else if (S.tab === 'hist') renderHist(); else if (S.tab === 'rep') renderRep(); else renderSet();
+    $('sub').textContent = S.tab === 'smp' ? 'Samples finished by the handlers, from FMS.' : S.tab === 'photo' ? 'Add the photo folder for each number.' : S.tab === 'hist' ? 'Every number taken, day by day.' : S.tab === 'rep' ? 'How sampling and photography are doing.' : S.tab === 'set' ? 'Articles, prefixes and start numbers.' : 'Pick an article, then tap a number to take it.';
+  }
+
+  /* ------------------------------------------------------------------- loading */
+  function loadState() {
+    return call('state').then(function (j) {
+      S.series = j.series; S.recent = j.recent || []; S.role = j.role || (j.is_admin ? 'admin' : 'sampler');
+      if (S.art && !S.series.some(function (s) { return s.key === S.art; })) S.art = null;
+      render(); if (!S.fms) loadFms();
+    }).catch(function (e) { $('main').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  }
+  function loadNums() {
+    if (!S.art) return Promise.resolve(); S.nums = null; render(); var k = S.art;
+    return call('numbers', { article_key: k }).then(function (j) { if (S.art === k) { S.nums = j; render(); } }).catch(function (e) { toast(e.message, true); });
+  }
+  function loadHist() { S.hist = null; render(); return call('history', { days: S.histDays, article_key: S.histArt || null }).then(function (j) { S.hist = j.rows; render(); }).catch(function (e) { toast(e.message, true); }); }
+  function loadRep() { S.rep = null; render(); return call('report', { days: S.repDays }).then(function (j) { S.rep = j; render(); }).catch(function (e) { toast(e.message, true); }); }
+  function loadPhoto() { S.photo = null; render(); return call('history', { days: 60, missing: !S.photoAll }).then(function (j) { S.photo = j.rows; render(); }).catch(function (e) { toast(e.message, true); }); }
+
+  /* undo countdown: tick once a second, no re-render of the whole page */
+  setInterval(function () {
+    if (!S.recent.length) return; var changed = false;
+    S.recent.forEach(function (r) { r.secs_left--; }); 
+    var keep = S.recent.filter(function (r) { return r.secs_left > 0; }); if (keep.length !== S.recent.length) { S.recent = keep; changed = true; }
+    if (changed && S.tab === 'take') { render(); return; }
+    S.recent.forEach(function (r) { var el = document.querySelector('[data-left="' + r.id + '"]'); if (el) el.textContent = mmss(r.secs_left); });
+    var u = $('s-undo-left'); if (u && S.sheetLeft != null) { S.sheetLeft--; if (S.sheetLeft <= 0) { var ub = $('s-undo'); if (ub) ub.style.display = 'none'; } else u.textContent = mmss(S.sheetLeft); }
+  }, 1000);
+
+  /* -------------------------------------------------------------------- events */
+  $('t-take').onclick = function () { S.tab = 'take'; loadState(); };
+  $('t-smp').onclick = function () { S.tab = 'smp'; S.fms = S.fms || null; render(); loadFms(); };
+  $('t-photo').onclick = function () { S.tab = 'photo'; loadPhoto(); };
+  $('t-hist').onclick = function () { S.tab = 'hist'; loadHist(); };
+  $('t-rep').onclick = function () { S.tab = 'rep'; loadRep(); };
+  $('t-set').onclick = function () { S.tab = 'set'; render(); if (!S.fms) loadFms().then(function () { if (S.tab === 'set') render(); }); };
+
+  function askUndo(id, num) {
+    sheet('<h3>Undo this number?</h3><div class="big">' + esc(num) + '</div><p>It becomes free again and goes back into the list.</p><button class="btn go" id="u-yes">Yes, undo it</button><button class="btn no" id="u-no">No, keep it</button>');
+    $('u-no').onclick = closeSheet;
+    $('u-yes').onclick = function () {
+      var y = $('u-yes'); y.disabled = true; y.textContent = 'Please wait…';
+      call('undo', { id: id }).then(function (j) { closeSheet(); toast(j.number + ' is free again.'); return loadState().then(loadNums); })
+        .catch(function (er) { closeSheet(); toast(er.message, true); loadState(); });
+    };
+  }
+  $('sheet').addEventListener('click', function (e) { var b = e.target.closest('#s-undo'); if (b) askUndo(+b.dataset.id, b.dataset.num); });
+
+  $('main').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.art) { S.art = b.dataset.art; loadNums(); return; }
+    if (b.dataset.undo) { askUndo(+b.dataset.undo, b.dataset.num); return; }
+    if (b.dataset.seq) {
+      var seq = +b.dataset.seq, cur = S.series.filter(function (s) { return s.key === S.art; })[0], text = b.firstChild.textContent;
+      sheet('<h3>' + esc(cur.name) + '</h3><div class="big">' + esc(text) + '</div><p>Take this number? Once taken, nobody else can use it.</p><button class="btn go" id="s-yes">Yes, take it</button><button class="btn no" id="s-no">Cancel</button>');
+      $('s-no').onclick = closeSheet;
+      $('s-yes').onclick = function () {
+        var y = $('s-yes'); y.disabled = true; y.textContent = 'Please wait…';
+        call('issue', { article_key: S.art, seq: seq }).then(function (j) {
+          S.sheetLeft = j.secs_left || UNDO_SECS;
+          sheet('<h3>This number is yours</h3><div class="big">' + esc(j.number) + '</div><p>Write it on the sample. Wrong number? You can undo for <b id="s-undo-left">' + mmss(S.sheetLeft) + '</b>.</p>' +
+            '<button class="btn ok" id="s-done">Done – I wrote it</button><button class="btn no" id="s-undo" data-id="' + j.id + '" data-num="' + esc(j.number) + '">Undo this number</button>');
+          $('s-done').onclick = function () { S.sheetLeft = null; closeSheet(); };
+          loadState().then(loadNums);
+        }).catch(function (er) { closeSheet(); toast(er.message, true); loadNums(); });
+      };
+      return;
+    }
+    if (b.dataset.sg) { S.seg = b.dataset.sg; render(); return; }
+    if (b.id === 'f-save') {
+      var dv = $('f-from').value; if (!dv) { toast('Pick a date.', true); return; } b.disabled = true;
+      call('fmsCfg', { from: dv }).then(function () { toast('Saved.'); return loadFms(); }).catch(function (er) { toast(er.message, true); }).then(function () { b.disabled = false; });
+      return;
+    }
+    if (b.classList.contains('fsave')) {
+      var sk = b.closest('.sk'), pv = sk.querySelector('.f-fpath').value.trim();
+      if (pv.length < 4 || !/[\\\/:]/.test(pv)) { toast('Write the full folder path, like D:\\Photos\\Dec\\SKU.', true); return; }
+      b.disabled = true;
+      call('fmsPhoto', { io_id: sk.dataset.io, sku_id: sk.dataset.sku, path: pv }).then(function () { toast('Folder saved in FMS.'); return loadFms(); }).catch(function (er) { toast(er.message, true); b.disabled = false; });
+      return;
+    }
+    if (b.dataset.ha !== undefined) { S.histArt = b.dataset.ha; loadHist(); return; }
+    if (b.dataset.rd) { S.repDays = +b.dataset.rd; loadRep(); return; }
+    if (b.dataset.pf !== undefined) { S.photoAll = b.dataset.pf === '1'; loadPhoto(); return; }
+    if (b.id === 'more-days') { S.histDays += 30; loadHist(); return; }
+    if (b.classList.contains('psave')) {
+      var card = b.closest('.pcard'), id = +card.dataset.id, val = card.querySelector('.f-path').value.trim();
+      b.disabled = true;
+      call('photoSave', { id: id, path: val }).then(function () { toast(val ? 'Folder saved.' : 'Folder cleared.'); return loadPhoto(); }).catch(function (er) { toast(er.message, true); b.disabled = false; });
+      return;
+    }
+    if (b.id === 'n-add') {
+      var p = { article_key: $('n-key').value.trim(), article_name: $('n-name').value.trim(), prefix: $('n-prefix').value.trim(), start_no: parseInt($('n-start').value, 10) };
+      if (!p.article_key || !p.article_name || !p.prefix || !(p.start_no >= 0)) { toast('Fill code, name, prefix and a start number.', true); return; }
+      b.disabled = true;
+      call('seriesAdd', p).then(function () { toast(p.article_name + ' added.'); return loadState(); }).catch(function (er) { toast(er.message, true); }).then(function () { b.disabled = false; });
+      return;
+    }
+    if (b.classList.contains('save')) {
+      var box = b.closest('.set'), k = box.dataset.k;
+      var q = { article_key: k, article_name: box.querySelector('.f-name').value.trim(), prefix: box.querySelector('.f-prefix').value.trim(), start_no: parseInt(box.querySelector('.f-start').value, 10) };
+      if (!q.article_name || !q.prefix || !(q.start_no >= 0)) { toast('Fill name, prefix and a start number.', true); return; }
+      b.disabled = true;
+      call('seriesSave', q).then(function () { toast('Saved ' + k); return loadState(); }).catch(function (er) { toast(er.message, true); }).then(function () { b.disabled = false; });
+    }
+  });
+
+  $('main').addEventListener('change', function (e) {
+    var inp = e.target; if (!inp.dataset || !inp.dataset.shade || !inp.files || !inp.files[0]) return;
+    var sk = inp.closest('.sk'), file = inp.files[0], io = sk.dataset.io, sku = sk.dataset.sku;
+    compress(file).then(function (u) { askShade(io, sku, file.name || 'shade-card.jpg', u); }).catch(function (er) { toast(er.message, true); });
+    inp.value = '';
+  });
+
+  if (DEMO) {
+    $('demo').style.display = 'flex';
+    var reset = function () { demoDb = null; S.fms = null; S.art = null; S.nums = null; S.hist = null; S.photo = null; S.histArt = ''; S.tab = 'take'; loadState(); };
+    $('worst').onchange = function () { WORST = this.checked; reset(); };
+    $('role').onchange = function () { DEMO_ROLE = this.value; S.role = this.value; S.art = null; S.nums = null; S.tab = tabsFor()[0]; S.fms = null; S.seg = ''; loadState().then(function () { if (S.tab === 'photo') loadPhoto(); }); };
+  }
+  loadState().then(function () { if (S.tab === 'photo') loadPhoto(); });
+})();
+</script>
+</body></html>
