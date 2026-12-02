@@ -65,6 +65,33 @@ canvas{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line
 .sw button[aria-pressed=true]{border-color:var(--brand);color:var(--brand);background:var(--soft)}
 .tog{display:flex;align-items:center;gap:10px}
 .tog input{width:20px;height:20px}
+.av{width:42px;height:42px}
+.avb{border:0;padding:0;background:none;border-radius:50%;cursor:zoom-in;flex:none;display:inline-flex;position:relative}
+.avb:hover .av{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 35%,transparent)}
+.k{position:relative;overflow:hidden}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+.bar-p{height:6px;border-radius:99px;background:var(--soft);margin-top:8px;overflow:hidden}
+.bar-p i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.hero{margin-bottom:16px}
+.hero h2{display:flex;align-items:center;gap:8px}
+.ups{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.up{flex:0 0 150px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px 12px;text-align:center;cursor:pointer;display:block;width:150px;color:inherit}
+.up:hover{border-color:var(--brand);transform:translateY(-2px)}
+.up{transition:transform .15s,border-color .15s}
+.up .pic{width:84px;height:84px;border-radius:50%;margin:0 auto 8px;overflow:hidden;background:var(--soft);display:grid;place-items:center;color:var(--brand);font-weight:800;font-size:1.4rem;border:3px solid var(--brand)}
+.up .pic img{width:100%;height:100%;object-fit:cover}
+.up b{display:block;overflow-wrap:anywhere;font-size:.88rem;line-height:1.25;max-height:2.5em;overflow:hidden}
+.up .dd{margin-top:6px}
+.up.today{background:var(--soft);border-color:var(--brand)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:360px;overflow:auto;padding:2px}
+.gal button{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0;cursor:zoom-in;overflow:hidden;text-align:left;color:inherit}
+.gal img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.gal span{display:block;padding:5px 7px;font-size:.75rem;overflow-wrap:anywhere;line-height:1.2}
+#lb{width:min(560px,94vw);padding:14px;text-align:center}
+#lb img{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto 10px}
+.btn.sm.ghost{padding:4px 9px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:560px){.up{flex-basis:130px;width:130px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -80,13 +107,14 @@ canvas{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line
   </nav>
   <div id="view"></div>
 </div>
+<dialog id="lb"><div id="lbb"></div></dialog>
 <dialog id="dlg"><form method="dialog" id="df"></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
 var API='https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/bday-api';
 var sso=window.__RC_SSO__||{};
-var DEMO=/[?&]demo=1/.test(location.search);
+var DEMO=/[?&]demo=/.test(location.search),WORST=/[?&]demo=worst/.test(location.search);
 var S={rows:[],auto:false,tab:'list',q:'',flt:'all',sel:{},failed:[],loaded:false};
 var $=function(i){return document.getElementById(i)};
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -104,7 +132,7 @@ function call(action,extra){
    .then(function(r){return r.json()}).then(function(j){if(!j.ok){var e=new Error(j.error||'Request failed');e.code=j.code;throw e}return j.data});
 }
 function demo(a){
-  if(a==='bdList'){var n=['Sachin Rana','Mr. Gaurav Chugh','A very long name that keeps going and going Maharajganj Kumar Singh','Anju','Ritu Singh','Ritik Kumar','Subhash Chander'];
+  if(a==='bdList'){var n=WORST?['Sachin Rana','\u0905\u0928\u093f\u0932 \u0915\u0941\u092e\u093e\u0930 \u0936\u0930\u094d\u092e\u093e \u0938\u093f\u0902\u0939 \u092f\u093e\u0926\u0935','A','Supercalifragilisticexpialidocious-Maharajganjwalaji','Ritu \uD83C\uDF82 <b>Singh</b>','','Subhash Chander']:['Sachin Rana','Mr. Gaurav Chugh','A very long name that keeps going and going Maharajganj Kumar Singh','Anju','Ritu Singh','Ritik Kumar','Subhash Chander'];
    var t=new Date(Date.now()+19800000),rows=n.map(function(x,i){var d=new Date(t.getTime()+(i*5-2)*864e5);return{id:'D'+i,name:x,dob:(1985+i)+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'),emp_code:'0'+(1000+i),mobile:i==2?'':'9876543'+String(100+i),email:i%2?'':'x'+i+'@example.com',active:true,photo:'',photo_req_at:i>1?'2026-11-30':null,greeted_year:null,link:'#'}});
    return{rows:rows,auto:false,me:'Demo'}}
   if(a==='bdFailed')return[];return{};
@@ -115,7 +143,17 @@ function istToday(){var n=new Date(Date.now()+19800000);return{y:n.getUTCFullYea
 function daysTo(dob){var t=istToday(),p=parse(dob),a=Date.UTC(t.y,t.m-1,t.d),yr=t.y,b=Date.UTC(yr,p.m-1,p.d);if(b<a)b=Date.UTC(yr+1,p.m-1,p.d);return Math.round((b-a)/864e5)}
 function fmt(dob){var p=parse(dob);return p.d+' '+MON[p.m-1]}
 function inits(n){return String(n).replace(/^(mr|mrs|ms|dr)\.?\s*/i,'').split(/\s+/).slice(0,2).map(function(w){return(w[0]||'').toUpperCase()}).join('')}
-function av(r){return r.photo?'<img class="av" src="'+esc(r.photo)+'" alt="" loading="lazy">':'<span class="av" aria-hidden="true">'+esc(inits(r.name))+'</span>'}
+function noDob(r){return String(r.dob)==='1900-01-01'}
+function av(r){return r.photo?'<button type="button" class="avb" data-zoom="'+esc(r.id)+'" aria-label="View photo of '+esc(r.name)+'"><img class="av" src="'+esc(r.photo)+'" alt="" loading="lazy"></button>':'<span class="av" aria-hidden="true">'+esc(inits(r.name))+'</span>'}
+function openPhoto(id){var r=S.rows.filter(function(x){return x.id===id})[0];if(!r||!r.photo)return;
+  $('lbb').innerHTML='<img src="'+esc(r.photo)+'" alt="Photo of '+esc(r.name)+'"><h2 style="margin:0">'+esc(r.name)+'</h2><p class="note">'+(noDob(r)?'Birthday date missing':esc(fmt(r.dob)))+(r.emp_code?' \u00b7 '+esc(r.emp_code):'')+'</p><div class="row" style="justify-content:center"><a class="btn ghost" href="'+esc(r.photo)+'" target="_blank" rel="noopener">Open full size</a><button class="btn" id="lbx">Close</button></div>';
+  $('lb').showModal();$('lbx').onclick=function(){$('lb').close()}}
+document.addEventListener('click',function(e){var z=e.target.closest&&e.target.closest('[data-zoom]');if(z){e.preventDefault();openPhoto(z.getAttribute('data-zoom'))}
+  var d=$('lb');if(e.target===d)d.close()});
+function copyLink(id){var r=S.rows.filter(function(x){return x.id===id})[0];if(!r||!r.link)return;
+  (navigator.clipboard?navigator.clipboard.writeText(r.link):Promise.reject()).then(function(){toast('Upload link copied')}).catch(function(){window.prompt('Copy this link',r.link)})}
+function askOne(id){var r=S.rows.filter(function(x){return x.id===id})[0];if(!r)return;if(!confirm('Send the photo request on WhatsApp to '+r.name+'?'))return;
+  call('bdRequestPhoto',{ids:[id]}).then(function(d){toast(d.sent?'Request sent':'Could not send: '+((d.failed[0]&&d.failed[0].error)||'failed'));load()}).catch(function(e){toast(e.message)})}
 function flags(r){
   return r.mobile||r.email;
 }
@@ -126,27 +164,32 @@ function load(){
 }
 function kpis(){
   var a=S.rows.filter(function(r){return r.active}),tod=a.filter(function(r){return daysTo(r.dob)===0}).length,wk=a.filter(function(r){var d=daysTo(r.dob);return d>0&&d<=7}).length,ph=a.filter(function(r){return r.photo}).length;
-  var items=[[a.length,'People'],[tod,'Birthdays today'],[wk,'Next 7 days'],[ph+' / '+a.length,'Photos received']];
-  $('kpis').innerHTML=items.map(function(x){return'<div class="k"><div class="k-top"></div><div class="k-val">'+esc(x[0])+'</div><div class="k-sub">'+esc(x[1])+'</div></div>'}).join('');
+  var mo=istToday().m,mth=a.filter(function(r){return parse(r.dob).m===mo}).length,pct=a.length?Math.round(ph*100/a.length):0,miss=S.rows.filter(function(r){return noDob(r)}).length;
+  var items=[[a.length,'People with birthdays'],[tod,'Birthdays today'],[wk,'Next 7 days'],[mth,'This month ('+MON[mo-1]+')'],[ph+' / '+a.length,'Photos received ('+pct+'%)',pct],[miss,'Waiting for date of birth']];
+  $('kpis').innerHTML=items.map(function(x){return'<div class="k"><div class="k-val">'+esc(x[0])+'</div><div class="k-sub">'+esc(x[1])+'</div>'+(x[2]!=null?'<div class="bar-p" aria-hidden="true"><i style="width:'+x[2]+'%"></i></div>':'')+'</div>'}).join('');
 }
 function match(r){
   var q=S.q.toLowerCase();if(q&&(r.name+' '+(r.emp_code||'')+' '+(r.mobile||'')).toLowerCase().indexOf(q)<0)return false;
-  if(S.flt==='nophoto')return r.active&&!r.photo;if(S.flt==='nomob')return r.active&&!r.mobile;if(S.flt==='off')return!r.active;if(S.flt==='soon')return r.active&&daysTo(r.dob)<=30;return true;
+  if(S.flt==='nophoto')return!r.photo;if(S.flt==='month')return r.active&&parse(r.dob).m===istToday().m;if(S.flt==='nodob')return noDob(r);if(S.flt==='nomob')return r.active&&!r.mobile;if(S.flt==='off')return!r.active;if(S.flt==='soon')return r.active&&daysTo(r.dob)<=30;return true;
 }
-function when(r){var d=daysTo(r.dob);return d===0?'<span class="chip ok">Today</span>':d===1?'<span class="chip">Tomorrow</span>':d<=30?'<span class="chip">in '+d+' days</span>':''}
+function when(r){if(noDob(r))return'<span class="chip warn">Date missing</span>';var d=daysTo(r.dob);return d===0?'<span class="chip ok">Today</span>':d===1?'<span class="chip">Tomorrow</span>':d<=30?'<span class="chip">in '+d+' days</span>':''}
 function tabList(){
-  var rows=S.rows.filter(match).sort(function(a,b){return daysTo(a.dob)-daysTo(b.dob)});
-  var h='<div class="bar"><input type="search" id="q" placeholder="Search name, paycode or mobile" aria-label="Search" value="'+esc(S.q)+'">'
-   +'<select id="flt" aria-label="Filter"><option value="all">Everyone</option><option value="soon">Next 30 days</option><option value="nophoto">No photo yet</option><option value="nomob">No mobile</option><option value="off">Inactive</option></select>'
+  var rows=S.rows.filter(match).sort(function(a,b){return(noDob(a)?9999:daysTo(a.dob))-(noDob(b)?9999:daysTo(b.dob))});
+  var up=S.rows.filter(function(r){return r.active&&!noDob(r)&&daysTo(r.dob)<=14}).sort(function(a,b){return daysTo(a.dob)-daysTo(b.dob)}).slice(0,12);
+  var h='';
+  if(up.length){h+='<section class="hero"><h2>Coming up</h2><div class="ups">'+up.map(function(r){var d=daysTo(r.dob);
+    return'<button type="button" class="up'+(d===0?' today':'')+'" data-'+(r.photo?'zoom':'edit')+'="'+esc(r.id)+'"><div class="pic">'+(r.photo?'<img src="'+esc(r.photo)+'" alt="">':esc(inits(r.name)))+'</div><b>'+esc(r.name)+'</b><div class="dd">'+esc(fmt(r.dob))+' '+when(r)+'</div></button>'}).join('')+'</div></section>'}
+  h+='<div class="bar"><input type="search" id="q" placeholder="Search name, paycode or mobile" aria-label="Search" value="'+esc(S.q)+'">'
+   +'<select id="flt" aria-label="Filter"><option value="all">Everyone</option><option value="soon">Next 30 days</option><option value="month">This month</option><option value="nodob">Date of birth missing</option><option value="nophoto">No photo yet</option><option value="nomob">No mobile</option><option value="off">Inactive</option></select>'
    +'<button class="btn" id="add">Add person</button></div>';
   h+='<div class="panel scroll"><table><thead><tr><th>Name</th><th>Birthday</th><th>Mobile</th><th>Email</th><th>Photo</th><th></th></tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="6"><div class="empty">No one matches. Clear the search or filter.</div></td></tr>';
   rows.slice(0,400).forEach(function(r){
     h+='<tr><td class="nm"><div class="who">'+av(r)+'<span>'+esc(r.name)+(r.active?'':' <span class="chip bad">inactive</span>')+'<br><span class="sub" style="font-weight:400;font-size:.8rem;color:var(--mute)">'+esc(r.emp_code||'')+'</span></span></div></td>'
-     +'<td>'+esc(fmt(r.dob))+' '+when(r)+'</td><td class="sub">'+(r.mobile?esc(r.mobile):'<span class="chip warn">missing</span>')+'</td>'
+     +'<td>'+(noDob(r)?'':esc(fmt(r.dob))+' ')+when(r)+'</td><td class="sub">'+(r.mobile?esc(r.mobile):'<span class="chip warn">missing</span>')+'</td>'
      +'<td class="sub" style="overflow-wrap:anywhere;max-width:200px">'+(r.email?esc(r.email):'-')+'</td>'
      +'<td>'+(r.photo?'<span class="chip ok">Received</span>':r.photo_req_at?'<span class="chip warn">Asked</span>':'<span class="chip">Not asked</span>')+'</td>'
-     +'<td><button class="btn ghost sm" data-edit="'+esc(r.id)+'">Edit</button></td></tr>';
+     +'<td><div class="acts"><button class="btn ghost sm" data-edit="'+esc(r.id)+'">Edit</button>'+(r.photo?'':'<button class="btn ghost sm" data-copy="'+esc(r.id)+'">Copy link</button>'+(r.mobile?'<button class="btn ghost sm" data-ask="'+esc(r.id)+'">Ask</button>':''))+'</div></td></tr>';
   });
   h+='</tbody></table></div>';if(rows.length>400)h+='<p class="note" style="margin-top:8px">Showing the first 400. Use search to narrow.</p>';
   $('view').innerHTML=h;
@@ -154,6 +197,8 @@ function tabList(){
   $('flt').value=S.flt;$('flt').onchange=function(e){S.flt=e.target.value;tabList()};
   $('add').onclick=function(){edit(null)};
   Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'),function(b){b.onclick=function(){edit(b.getAttribute('data-edit'))}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){copyLink(b.getAttribute('data-copy'))}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ask]'),function(b){b.onclick=function(){askOne(b.getAttribute('data-ask'))}});
 }
 function edit(id){
   var r=S.rows.filter(function(x){return x.id===id})[0]||{name:'',dob:'',mobile:'',email:'',emp_code:'',active:true};
@@ -174,7 +219,9 @@ function edit(id){
 function tabPhotos(){
   var a=S.rows.filter(function(r){return r.active}),pend=a.filter(function(r){return!r.photo}),got=a.length-pend.length;
   var fl=S.failed.filter(function(f){return f.kind==='bday_photo'}),fset={};fl.forEach(function(f){fset[f.ref_id]=f});
-  var h='<div class="grid2"><div class="panel pad"><h2>Waiting for a photo ('+pend.length+')</h2><p class="note">Tick people and send them their personal upload link on WhatsApp.</p>'
+  var got2=a.filter(function(r){return r.photo});
+  var h='<div class="panel pad" style="margin-bottom:14px"><h2>Photos received ('+got2.length+')</h2>'+(got2.length?'<div class="gal">'+got2.map(function(r){return'<button type="button" data-zoom="'+esc(r.id)+'" aria-label="View photo of '+esc(r.name)+'"><img src="'+esc(r.photo)+'" alt="" loading="lazy"><span>'+esc(r.name)+'</span></button>'}).join('')+'</div>':'<div class="empty">No photos yet.</div>')+'</div>'
+   +'<div class="grid2"><div class="panel pad"><h2>Waiting for a photo ('+pend.length+')</h2><p class="note">Tick people and send them their personal upload link on WhatsApp.</p>'
    +'<div class="bar"><button class="btn ghost sm" id="all">Select all with mobile</button><button class="btn sm" id="send">Send request</button></div><div style="max-height:420px;overflow:auto">';
   if(!pend.length)h+='<div class="empty">Everyone has sent a photo.</div>';
   pend.forEach(function(r){var bad=fset[r.id];h+='<label class="tog" style="padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-s="'+esc(r.id)+'"'+(r.mobile?'':' disabled')+(S.sel[r.id]?' checked':'')+'><span style="min-width:0;overflow-wrap:anywhere">'+esc(r.name)+'</span>'
@@ -224,14 +271,12 @@ function draw(){
       c.fillStyle='#fff';c.globalAlpha=.9;c.textAlign='center';c.font='700 90px "Plus Jakarta Sans",sans-serif';c.fillText(inits(r.name),782,365);c.globalAlpha=1;c.textAlign='left'}
     c.restore();
     c.fillStyle=s.acc;c.fillRect(655,706,425,126);
-    var nm=String(r.name).replace(/^(mr|mrs|ms|dr)\\.?\\s*/i,'').trim().toUpperCase(),fs=40,lines=[nm];c.textAlign='center';
-    function fit(t){var f=40;do{c.font='800 '+f+'px "Plus Jakarta Sans",sans-serif';f-=2}while(c.measureText(t).width>380&&f>24);return f}
-    if(c.measureText(nm).width>380||fit(nm)<=26){var w=nm.split(/\\s+/),m=Math.ceil(w.length/2);lines=[w.slice(0,m).join(' '),w.slice(m).join(' ')].filter(Boolean)}
-    lines=lines.map(function(t){while(t.length>18&&c.measureText(t).width>380)t=t.slice(0,-2);return t});
-c.fillStyle=CARD.style==='gold'?'#1d2433':'#fff';if(lines.length>1){c.font='800 '+Math.min(fit(lines[0]),fit(lines[1]),30)+'px "Plus Jakarta Sans",sans-serif';c.fillText(lines[0],867,748);c.fillText(lines[1],867,782)}else{c.font='800 '+fit(lines[0])+'px "Plus Jakarta Sans",sans-serif';c.fillText(lines[0],867,762)}
-    c.font='700 24px "Plus Jakarta Sans",sans-serif';c.fillStyle=CARD.style==='gold'?'#fff':'#f3e3bf';c.fillText('RUGS CREATION FAMILY',867,814);
+    var nm=String(r.name).replace(/^(mr|mrs|ms|dr)\.?\s*/i,'').trim().toUpperCase(),fs=40;c.textAlign='center';c.fillStyle='#fff';
+    do{c.font='800 '+fs+'px "Plus Jakarta Sans",sans-serif';fs-=2}while(c.measureText(nm).width>380&&fs>20);
+    c.fillStyle=CARD.style==='gold'?'#1d2433':'#fff';c.fillText(nm,867,762);
+    c.font='700 24px "Plus Jakarta Sans",sans-serif';c.fillStyle=CARD.style==='gold'?'#fff':'#f3e3bf';c.fillText('RUGS CREATION FAMILY',867,806);
     c.textAlign='left';c.fillStyle=s.ink;c.font='700 150px "Dancing Script",cursive';c.fillText('happy',80,520);
-    c.fillStyle=s.acc;c.font='800 86px "Plus Jakarta Sans",sans-serif';c.fillText('BIRTHDAY',76,614);
+    c.fillStyle=s.acc;c.font='800 96px "Plus Jakarta Sans",sans-serif';c.fillText('BIRTHDAY',76,618);
     c.font='700 120px Georgia,serif';c.fillText('\u201C',80,760);
     c.fillStyle='#6b6b6b';c.font='600 33px "Plus Jakarta Sans",sans-serif';['Wishing you a wonderful year','ahead, with good health and','happiness always.'].forEach(function(t,i){c.fillText(t,80,806+i*44)});
     c.fillStyle=s.acc;c.fillRect(390,930,300,8);
@@ -249,9 +294,14 @@ function tabAuto(){
    +'<p class="note" style="margin-top:10px">WhatsApp uses the template <b>rz_birthday_wish</b>. It must show as approved by Meta before the first send.</p></div>'
    +'<div class="panel pad"><h2>Birthdays today ('+a.length+')</h2>';
   if(!a.length)h+='<div class="empty">No birthdays today.</div>';
-  a.forEach(function(r){h+='<label class="tog" style="padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-g="'+esc(r.id)+'"><span style="overflow-wrap:anywhere">'+esc(r.name)+'</span> '+(r.greeted_year===istToday().y?'<span class="chip ok">wished</span>':'')+'</label>'});
+  a.forEach(function(r){h+='<label class="tog" style="padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-g="'+esc(r.id)+'"><span style="overflow-wrap:anywhere">'+esc(r.name)+'</span> '+(r.greeted_year===istToday().y?'<span class="chip ok">wished</span>':'')+'<span data-st="'+esc(r.id)+'"></span></label>'});
   if(a.length)h+='<button class="btn" id="gn" style="margin-top:10px">Send wish now</button>';
   h+='</div></div>';$('view').innerHTML=h;
+  if(!DEMO)fetch(API.replace('bday-api','bday-status'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_token:sso.sessionToken||''})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return;
+    var L={sent:'WhatsApp sent',delivered:'WhatsApp delivered',read:'WhatsApp read',failed:'WhatsApp failed'};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-st]'),function(el){var w=j.data.wa[el.getAttribute('data-st')];if(!w){el.innerHTML=' <span class="chip">WhatsApp: not sent</span>';return}
+      el.innerHTML=' <span class="chip '+(w.status==='failed'?'bad':'ok')+'" title="'+esc(w.error||'')+'">'+(L[w.status]||esc(w.status))+'</span>'});
+    var h=$('view').querySelector('h2:last-of-type');if(h&&j.data.email.queued)h.insertAdjacentHTML('afterend','<p class="note">Email today: '+j.data.email.sent+' of '+j.data.email.queued+' sent</p>')}).catch(function(){});
   $('au').onchange=function(e){var on=e.target.checked;if(on&&!confirm('Switch on automatic birthday wishes from tomorrow morning?')){e.target.checked=false;return}
     call('bdSetAuto',{on:on}).then(function(d){S.auto=d.auto;toast('Auto-send '+(d.auto?'on':'off'));tabAuto()}).catch(function(x){toast(x.message);e.target.checked=!on})};
   var g=$('gn');if(g)g.onclick=function(){var ids=Array.prototype.filter.call(document.querySelectorAll('[data-g]'),function(c){return c.checked}).map(function(c){return c.getAttribute('data-g')});

@@ -74,3 +74,8 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 1 Dec 2026: Maintenance (Plant Electrical) PLANTELEC_HTML_B64 in index.html re-encoded from the current modules/Maintenance/module.html (158,948 bytes, decodes byte-identical); CLIENT_BUILD 13 and pe-api13 confirmed. Only the blob changed. server/patch-plantelec-blob.js
 - 1 Dec 2026: Birthday module copy in index.html refreshed from modules/Birthday/module.html (BDAY_HTML_B64, 25,649 bytes, decodes byte-identical) - photo viewer, coming-up strip, new filters. Only that one line changed; new byte-safe helper server/patch-module-blob.js.
 - 1 Dec 2026: WhatsApp module (modules/whatsapp.html) replaces Messaging in index.html: inbox + reply, sent log, people, status; wa-admin v3 (waInbox/waThread/waReply); admins + managers. Old page kept: modules/messaging-old-sms.html.
+
+- 2026-12-02: Birthday poster cards: edge fn bday-card (resvg PNG), template rz_birthday_card pending Meta, 10:30 resend cron, home banner shows card (index.html + bday-today v2).
+
+- 2 Dec 2026: Birthdays module shows WhatsApp status chips (sent/delivered/read/failed) and today email count via new bday-status function.
+- 2 Dec: birthday emails now go from marketing@ via bday-mailer v2, one mail per birthday person, all other staff in CC, card inline.
