@@ -3951,7 +3951,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-03-1';
+const APP_BUILD='2026-12-03-3';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4018,7 +4018,7 @@ function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=vi
  rows.forEach(t=>{const _pv=(()=>{try{const p=who(ME);return !p||p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role)}catch(e){return true}})();
   /* 30 Nov 2026 (R15): a colleague's mail to the team box (designer@ -> Team Pulse) is "our side" but it is THEIR sent mail,
      so it must not be a row in a member's Sent. Only mine, or mail nobody can be named for, is. */
-  const mine=m=>sentByUs(m,t)&&(_pv||(m.by?m.by===ME:(()=>{const w=sentWho(m,t);return !w||w===ME})()));   /* __sentmine */   /* what WE sent, as the Sent folder counts it */
+  const mine=m=>sentByUs(m,t)&&(_pv||(()=>{const ok=id=>m.by?m.by===id:(()=>{const w=sentWho(m,t);return !w||w===id})();const mid=(typeof mirrorId==='function')?mirrorId():'';return ok(ME)||(!!mid&&ok(mid))})());   /* __sentmine; 3 Dec 2026: a mirrored person (Jatin -> Ashok) also gets the mail of the person he mirrors as ROWS of its own, so a colleague's mail inside Ashok's thread is not shown as a Sent row */   /* what WE sent, as the Sent folder counts it */
   const ms=t.msgs.filter(m=>sent?mine(m):inb?recvMsg(m,t):true);const lastIn=[...t.msgs].reverse().find(m=>recvMsg(m,t));
   if(!ms.length){out.push(t);return}
   ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=String(m.body||'').replace(/\s+/g,' ').slice(0,200);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
@@ -10838,7 +10838,10 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-olkm
  setTimeout(function(){var mn=document.querySelector('.cmenu');if(!mn||mn.querySelector('[data-cm="delmsg"]'))return;
   var bt=document.createElement('button');bt.type='button';bt.setAttribute('role','menuitem');bt.dataset.cm='delmsg';
   bt.textContent='\u{1F5D1} Delete this mail only';bt.title='Takes only this one mail out of the conversation for the whole team. Gmail keeps it.';
-  var rep=mn.querySelector('[data-cm="report"]');if(rep)mn.insertBefore(bt,rep.previousElementSibling&&rep.previousElementSibling.tagName==='HR'?rep.previousElementSibling:rep);else mn.appendChild(bt)},0)},true);
+  /* 3 Dec 2026: this menu is opened from ONE mail, so the single-mail delete comes FIRST and the old "Delete" says plainly that it takes the whole conversation */
+  var wd=mn.querySelector('[data-cm="del"]');
+  if(wd){wd.textContent='\u{1F5D1} Delete whole conversation ('+t.msgs.length+' mails)';mn.insertBefore(bt,wd)}
+  else{var rep=mn.querySelector('[data-cm="report"]');if(rep)mn.insertBefore(bt,rep.previousElementSibling&&rep.previousElementSibling.tagName==='HR'?rep.previousElementSibling:rep);else mn.appendChild(bt)}},0)},true);
 function hide(t,m,undo){
  return api('hideMsg',{mailbox:t.box,threadId:gidOf(t),gmailId:m.gid,undo:!!undo}).then(function(r){S.settings=S.settings||{};if(r&&r.hidden)S.settings.hidden_msgs=r.hidden;return r})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="delmsg"]');if(!b)return;
