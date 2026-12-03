@@ -84,3 +84,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 2 Dec 2026: Sampling Numbers v2: roles (Sartaj takes, Prince/Montu add photo folder, Priyanshu+Rajesh admin), 5-min undo, no Copy, admin can add articles; tile by doc_id.
 - 2 Dec 2026: Sampling Numbers v3: admin Report tab (KPIs, daily trend, per-article, Sartaj/photographer performance, backlog), dark Rugs Zone look, WDR = Wall Decor; sampling-api v3.
 - 2 Dec 2026: Sampling Numbers v4: Samples tab linked to Sampling FMS (shade card + photo, folder path write back, from-date setting), yarn-stripe look; sampling-api v4. server/patch-sampling-module.js
+
+- 3 Dec 2026: Courier dashboard: Team accounts page now shows in the menu for the Accounts role (server already allowed it); index.html.
+
+- 3 Dec 2026: Help-Bot intro popup no longer opens by itself on login (index.html); Team accounts menu for Accounts re-applied.
