@@ -88,3 +88,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 3 Dec 2026: Courier dashboard: Team accounts page now shows in the menu for the Accounts role (server already allowed it); index.html.
 
 - 3 Dec 2026: Help-Bot intro popup no longer opens by itself on login (index.html); Team accounts menu for Accounts re-applied.
+
+- 3 Dec 2026: Courier Team accounts: DHL bills now checked with the Rate finder DHL sheet; duty-only rows labelled; bill courier taken from invoice; Accounts role sees only Courier bills; index.html.
+
+- 3 Dec 2026: Courier bill review popup made much wider/taller (Check the bill lines, Rate rules); index.html.
