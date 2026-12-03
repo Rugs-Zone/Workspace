@@ -92,3 +92,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 3 Dec 2026: Courier Team accounts: DHL bills now checked with the Rate finder DHL sheet; duty-only rows labelled; bill courier taken from invoice; Accounts role sees only Courier bills; index.html.
 
 - 3 Dec 2026: Courier bill review popup made much wider/taller (Check the bill lines, Rate rules); index.html.
+- 3 Dec 2026 (app 2026-12-03-1): Jatin Munjal (mirrors Ashok): his OWN sent mail / taken conversations were hidden because the mirror judged only as Ashok; now he sees his own plus Ashok's. Only affects MIRROR_LOGIN users.

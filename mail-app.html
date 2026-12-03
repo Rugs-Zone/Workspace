@@ -3951,7 +3951,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-11-30-8';
+const APP_BUILD='2026-12-03-1';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -6076,8 +6076,10 @@ function asMirror(fn,args){
  if(!id||id===ME)return fn.apply(null,args);
  const old=ME;ME=id;                                      /* judge this mail as the other person */
  try{return fn.apply(null,args)}finally{ME=old}}
-const _smMir=seeMine;  seeMine =function(){return asMirror(_smMir,arguments)};
-const _ssMir=sentSeen; sentSeen=function(){return asMirror(_ssMir,arguments)};
+/* 3 Dec 2026: UNION, not replacement. The mirrored person sees what Ashok sees AND what he is himself in:
+   judged only as Ashok, a conversation Jatin took (or a mail Jatin sent) was hidden from Jatin. */
+const _smMir=seeMine;  seeMine =function(){if(_smMir.apply(null,arguments))return true;return asMirror(_smMir,arguments)};
+const _ssMir=sentSeen; sentSeen=function(){if(_ssMir.apply(null,arguments))return true;return asMirror(_ssMir,arguments)};
 /* a quiet line in the top bar, so nobody is confused about whose mail they are looking at */
 const _rndMir=render;
 render=function(){
