@@ -158,3 +158,17 @@ is DONE** — see section A+ above.
 * The notice board carries it as a pinned bulletin for every Workspace user; it removes itself tomorrow at 09:35.
 
 - **R40 Handover (server, off by default)** - settings key `handover`: mail addressed to a leaver's login goes to a named person (special buyer domains, with ONE auto-reply) or to a team dept; never touches a thread someone else owns. Code: `handover()` in server/rugs-mail.index.ts. **NOT LIVE (30 Nov 2026):** the office server runs `server/local-server/rugs-mail.bundle.mjs`, which does not have this function, and `server/local-server/version.txt` has not been bumped - so nothing runs yet. It also needs a new `handover_at` column on `rm_threads` (see docs/schema.md; `for_owner` is the existing leave column and is a different thing).
+
+---
+
+## D · Added 4 Dec 2026 (app build 2026-12-04-6, server 2026-12-04-b)
+
+| # | Rule |
+|---|---|
+| R41 | **Reply all keeps colleagues.** Only my own mailbox and my own login are left out of To/Cc; anybody else, including @rugscreation.com colleagues, stays (`allCc` in mail-app.html) |
+| R42 | **Silent errors are logged.** Every catch that used to be empty now calls `logErr()`; type `ERRLOG` in the browser console to read the last 100. A tab with an unsent reply asks before it closes |
+| R43 | **Deleting a user keeps his personal rules** (`rm_settings` key `deleted_user_prefs`) and the Admin picks who receives his conversations (default: his team's Manager, or Nobody = To assign). Server action `deleteUser` takes optional `to` |
+| R44 | **Mail HTML shown outside the sandboxed frame is cleaned** by `rzSafe()` — scripts, frames, forms, on* handlers and javascript: links removed. Mail from outside is in a sandbox frame with no scripts |
+| R45 | **Server CORS** allows only rugserp.com (and sub-domains) and localhost (`guardCors` in server.mjs) |
+| R46 | **Viewer libraries and fonts come from `/vendor/`** (own site); the internet address is only a backup |
+| R47 | **Times in system emails are IST.** Task emails (`rz_outbox_fix_deadline_ist`) and buyer-visit / inspection emails (`rz_outbox_fix_visit_ist`) are fixed by triggers on `deleg_outbox` |

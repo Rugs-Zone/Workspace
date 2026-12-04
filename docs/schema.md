@@ -206,3 +206,10 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
 - `sampling_next(article, n)` — the next n free numbers from start_no (service role only).
 - Edge function `sampling-api` (`state`, `numbers`, `issue`, `undo`, `photoSave`, `history`, `report`, `seriesSave`, `seriesAdd`) — Rugs Zone session token + a row in `sampling_roles`. After 7 numbers taken today for an article, 10 more are shown (then 10 more per further 7).
 - `sampling_cfg` (key, value) — `fms_from` = first handler-done date shown in the Samples tab. SQL fns `sampling_fms_rows/shade/photo` (service role only) read/update `deleg_sampling_ios.data` skus (shadeCard, costing.startedAt, photo) under a row lock; edge fns `fmsList/fmsShade/fmsPhoto/fmsCfg` (sampling-api v4).
+
+## 4 Dec 2026 additions
+
+- `rm_settings.deleted_user_prefs` — `{ <user id>: { name, login, at, prefs } }`, written by `deleteUser` so a deleted user's personal rules (`prefs.mr35`) are kept. `rm_settings.deleted_users` keeps only name/login for "Name (deleted)".
+- `rm_check_password(login, pw)` — bcrypt (`crypt`, cost 10); `rm_set_password` writes it. The browser never hashes a password.
+- Triggers on `deleg_outbox` (BEFORE INSERT): `rz_outbox_fix_deadline_ist` (task emails: deadline text rewritten to IST from `deleg_tasks.deadline`) and `rz_outbox_fix_visit_ist` (subject and body of "Buyer visiting — …" / "Inspection visit — …": UTC text converted to IST).
+- Mail server files update themselves from `server/local-server/version.txt` (now `2026-12-04-b`).
