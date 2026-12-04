@@ -661,10 +661,8 @@ const svg=n=>`<svg data-i="${n}" viewBox="0 0 24 24" fill="none" stroke="current
 /* Organisation: departments (each with ONE fixed shared mailbox) and people. Managed by the admin (marketing@). */
 const DOMAIN='rugscreation.com';
 const DEFAULT_DEPTS=[{id:'alpha',name:'Merch · Team Alpha',box:'teamalpha@',color:'#ff5001'},{id:'mkt',name:'Marketing & Ops',box:'marketing@',color:'#0f766e'}];
-/* demo-only password hash (real sign-in = Google account when live) */
-const hashPw=s=>{let h=2166136261;for(const c of 'rugs:'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
-const ROLE_PERM={Admin:{assign:1,transfer:1,delete:1,dashboards:1},Manager:{assign:1,transfer:1,delete:1,dashboards:1},CRM:{assign:1,transfer:1,delete:0,dashboards:0},Merchandiser:{assign:0,transfer:1,delete:1,dashboards:0},Executive:{assign:0,transfer:1,delete:0,dashboards:0}};
-const P=(id,name,dept,role,login,pw)=>({id,name,dept,role,login,pass:hashPw(pw),active:true,perm:{...(ROLE_PERM[role]||ROLE_PERM.Executive)},access:{}});
+/* 4 Dec 2026: the old demo-only password hash was removed; real passwords are checked on the server (bcrypt). */ const ROLE_PERM={Admin:{assign:1,transfer:1,delete:1,dashboards:1},Manager:{assign:1,transfer:1,delete:1,dashboards:1},CRM:{assign:1,transfer:1,delete:0,dashboards:0},Merchandiser:{assign:0,transfer:1,delete:1,dashboards:0},Executive:{assign:0,transfer:1,delete:0,dashboards:0}};
+const P=(id,name,dept,role,login,pw)=>({id,name,dept,role,login,active:true,perm:{...(ROLE_PERM[role]||ROLE_PERM.Executive)},access:{}});
 const DEFAULT_PEOPLE=[];
 let DEPTS=DEFAULT_DEPTS.map(d=>({...d}));
 const mkPeople=list=>list.map(x=>Array.isArray(x)?P(x[0],x[1],x[2],x[3],x[4]||x[1].split(' ')[0].toLowerCase()+'@'+DOMAIN,''):({active:true,access:{},...x,perm:{...(ROLE_PERM[x.role]||ROLE_PERM.Executive),...(x.perm||{})},login:String(x.login||'').toLowerCase(),leave:false}));
@@ -3957,7 +3955,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-3';
+const APP_BUILD='2026-12-04-4';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
