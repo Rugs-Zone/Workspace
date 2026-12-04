@@ -92,3 +92,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 3 Dec 2026: Courier Team accounts: DHL bills now checked with the Rate finder DHL sheet; duty-only rows labelled; bill courier taken from invoice; Accounts role sees only Courier bills; index.html.
 
 - 3 Dec 2026: Courier bill review popup made much wider/taller (Check the bill lines, Rate rules); index.html.
+- 4 Dec 2026: Rugs Email Reply all now keeps colleagues (@rugscreation.com) in Cc; only own mailbox/login dropped.
+- 4 Dec 2026: Rugs Email empty catch blocks now log to ERRLOG; warns before closing a tab with an unsent reply. Build 2026-12-04-2.
