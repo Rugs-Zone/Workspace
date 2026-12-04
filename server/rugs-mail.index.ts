@@ -1,3 +1,4 @@
+// ===== OLD COPY - DO NOT DEPLOY. The live server is server/local-server/rugs-mail.bundle.mjs (4 Dec 2026). This file is out of date and kept only for reference. =====
 // Rugs Email — one API for login, admin, mailbox sync (Gmail), send, tracking, Drive copies and Gemini.
 // 15 Nov 2026 (v38): an empty Gmail reply (HTTP 204, "no mail in this window") is no longer read as a failure.
 // 15 Nov 2026 (v37): one sync at a time (sync_lock), 25-second runs, a window Gmail fails to list is retried instead of skipped,

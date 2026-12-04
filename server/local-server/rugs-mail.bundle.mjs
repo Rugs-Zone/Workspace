@@ -1641,6 +1641,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     }
     case "saveProfile": {
       const upd = {};
+      if (JSON.stringify([p.profile, p.signature]).length > 60000) throw new E("That is too large to save", 413);
       if (p.profile) upd.profile = p.profile;
       if ("signature" in p) upd.signature = p.signature;
       if ("on_leave" in p) upd.on_leave = !!p.on_leave;
@@ -1661,6 +1662,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     }
     case "savePrefs": {
       const prefs = { ...u.prefs || {}, ...p.prefs || {} };
+      if (JSON.stringify(prefs).length > 200000) throw new E("Your settings are too large to save", 413);
       const wasOn = !!u.prefs?.ooo?.on, nowOn = !!prefs.ooo?.on;
       if (nowOn && !wasOn) {
         prefs.ooo.since = (/* @__PURE__ */ new Date()).toISOString();
@@ -1772,10 +1774,13 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (!p.mailbox || !p.threadId || !p.gmailId) throw new E("Which mail?", 400);
       await threadAccess(u, p.mailbox, p.threadId, "full");
       const key = String(p.mailbox).toLowerCase() + "|" + String(p.gmailId);
-      const { data: cur } = await sb.from("rm_settings").select("value").eq("key", "hidden_msgs").maybeSingle();
-      const v = cur && cur.value && typeof cur.value === "object" && !Array.isArray(cur.value) ? cur.value : {};
-      if (p.undo) delete v[key]; else v[key] = { by: u.id, at: (/* @__PURE__ */ new Date()).toISOString(), t: String(p.threadId) };
-      await sb.from("rm_settings").upsert({ key: "hidden_msgs", value: v, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      /* __hideatomic 4 Dec 2026: one SQL statement, so two people hiding at once cannot lose one */
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const entry = JSON.stringify({ by: u.id, at: nowIso, t: String(p.threadId) });
+      const rr = p.undo
+        ? await pool.query("update rm_settings set value = coalesce(value,'{}'::jsonb) - $1::text, updated_at = now() where key = 'hidden_msgs' returning value", [key])
+        : await pool.query("insert into rm_settings (key, value, updated_at) values ('hidden_msgs', jsonb_build_object($1::text, $2::jsonb), now()) on conflict (key) do update set value = (case when jsonb_typeof(rm_settings.value) = 'object' then rm_settings.value else '{}'::jsonb end) || jsonb_build_object($1::text, $2::jsonb), updated_at = now() returning value", [key, entry]);
+      const v = (rr.rows[0] && rr.rows[0].value) || {};
       try { await log(p.mailbox, p.threadId, u.id, "note", (p.undo ? "A deleted mail was brought back by " : "One mail was deleted from this conversation (Rugs Email only) by ") + u.name); } catch (e) { }
       return { ok: true, hidden: v };
     }

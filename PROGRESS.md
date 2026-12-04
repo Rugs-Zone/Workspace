@@ -100,3 +100,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 4 Dec 2026: Rugs Email PDF/Word/Excel/PowerPoint viewers and fonts now served from /vendor/ (own site), internet copy only as backup. Build 2026-12-04-6.
 - 4 Dec 2026: Rugs Email file download/preview "Google Mail didn't answer": server retries Gmail 429/5xx 4x, client asks max 2 files at once, clearer 404/403 text; stale Gmail id now looked up by sender+time. Build 2026-12-04-7, server 2026-12-04-d.
 - 4 Dec 2026: audit follow-up: friendly screen-error toast (once per 5 min), new server/test-mail-smoke.mjs (14 PASS), docs/MAIL-PATCH-LAYERS.md lists 75 re-patched functions. Build 2026-12-04-8.
+- 4 Dec 2026: server/test-mail-smoke.mjs now also starts the app headless (no script errors, login drawn); patch-layer merge deferred - needs live click-through.
+- 4 Dec 2026: audit fixes: hideMsg now one atomic SQL statement, profile/prefs size caps (413), old server/rugs-mail.index.ts marked DO NOT DEPLOY. Server 2026-12-04-e.
