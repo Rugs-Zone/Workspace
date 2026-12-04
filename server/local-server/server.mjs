@@ -59,7 +59,20 @@ function pick(url, p) {
    and when" can be answered afterwards. Rare actions only - ordinary mail traffic is not logged. */
 const ADMIN_ACTIONS = new Set(["saveOrg", "setPassword", "setPasswords", "deleteUser", "oldMailSet", "emailGoLive"]);
 const PORT = Number(process.env.PORT || 8787);
+/* 4 Dec 2026: CORS is no longer "*". Only the Rugs Email pages (rugserp.com and its sub-domains) and local test pages may call this server from a browser; every other website gets no CORS header, so its script cannot read an answer. */
+const ORIGIN_OK = (o) => /^https:\/\/([a-z0-9-]+\.)?rugserp\.com$/i.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o);
+function guardCors(rq, rs) {
+  const o = String(rq.headers.origin || ""), wh = rs.writeHead.bind(rs);
+  rs.writeHead = function (code, a, b) {
+    try {
+      const h = (a && typeof a === "object" && !Array.isArray(a)) ? a : (b && typeof b === "object" && !Array.isArray(b)) ? b : null;
+      if (h) { for (const k of Object.keys(h)) if (k.toLowerCase() === "access-control-allow-origin") { if (o && ORIGIN_OK(o)) h[k] = o; else delete h[k]; } }
+    } catch {}
+    return wh(code, a, b);
+  };
+}
 http.createServer(async (rq, rs) => {
+  guardCors(rq, rs);
   if (rq.method === "GET" && rq.url.startsWith("/health")) {
     const out = { server: "ok", version: ver(), functions: Object.keys(H), timers: process.env.DISABLE_TIMERS === "1" ? "off" : "ON", workspace_link: process.env.SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not set (only needed for Create task)" };
     try { const r = await pool.query("select (select count(*) from rm_messages) m, (select count(*) from rm_threads) t, (select count(*) from rm_users) u, (select count(*) from rm_mailboxes) b, (select count(*) from pg_proc where proname = 'rm_list') rm_list_fn"); out.db = r.rows[0]; } catch (e) { out.db = "ERROR: " + e.message; }
