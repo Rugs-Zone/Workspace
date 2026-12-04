@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window')});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromString(String(h),'text/html');d.querySelectorAll('script,iframe,frame,frameset,form,object,embed,noscript,base,applet,meta[http-equiv],link').forEach(function(n){n.remove()});d.querySelectorAll('*').forEach(function(n){Array.prototype.slice.call(n.attributes).forEach(function(a){var k=a.name.toLowerCase(),v=String(a.value||'');if(k.indexOf('on')===0||k==='srcdoc'||k==='formaction')n.removeAttribute(a.name);else if((k==='href'||k==='src'||k==='xlink:href'||k==='action'||k==='data')&&/^[\s\u0000-\u001f]*(javascript|vbscript|data:text\/html)/i.test(v))n.removeAttribute(a.name)})});return d.body?d.body.innerHTML:''}catch(e){logErr(e);return ''}};window.addEventListener('beforeunload',function(ev){try{if(document.getElementById('cb')&&window._cdirty){ev.preventDefault();ev.returnValue=''}}catch(_){}});</script><script>/* 19 Nov 2026: slow-PC mode (server/patch-slow-pc.js) */(function(){var o=null;try{o=localStorage.getItem("rugs-slowpc")}catch(e){logErr(e)}var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;window.SLOW_PC=o==="1"?true:o==="0"?false:(hc<=4||dm<=4);if(window.SLOW_PC){document.documentElement.classList.add("slowpc");var st=document.createElement("style");st.textContent=".slowpc *,.slowpc *::before,.slowpc *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important}";document.head.appendChild(st)}})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: 3-pane mail client — app rail | folders + departments | message list | reading pane. Brand: Rugs Creation orange on ink */
 :root{
@@ -3058,12 +3058,12 @@ window.rzSaveFile=saveFile;window.rzFileMime=fileMime;
    stay light), page number, zoom - / Fit width / +, scrolling. Same pdf.js build the Workspace
    already uses to print reimbursement bills (cdnjs 3.11.174). Our own Download stays the way to
    save it, under its own name. */
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS='/vendor/pdfjs/',PDFJS_CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 function pdfLib(){
  if(window.pdfjsLib&&window.pdfjsLib.getDocument)return Promise.resolve(window.pdfjsLib);
- return loadJS(PDFJS+'pdf.min.js').then(()=>{const L=window.pdfjsLib;
+ return loadJS(PDFJS+'pdf.min.js').then(src=>{const L=window.pdfjsLib;
   if(!L||!L.getDocument)throw new Error('The PDF viewer could not load — check the internet and try again');
-  L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return L})}
+  L.GlobalWorkerOptions.workerSrc=(/^https:/.test(String(src))?PDFJS_CDN:PDFJS)+'pdf.worker.min.js';return L})}
 function pdfMount(el,bytes,name){
  el.innerHTML='<div class="pdfv"><div class="pdfv-bar" role="toolbar" aria-label="PDF view">'
   +'<button type="button" class="pdfv-b" data-pz="out" aria-label="Zoom out" title="Zoom out">−</button>'
@@ -3955,7 +3955,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-5';
+const APP_BUILD='2026-12-04-6';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4281,8 +4281,10 @@ function cfRender(L){const inp=L.querySelector('#cat'),box=L.querySelector('#cfL
  const old=L.querySelector('#catn');if(old)old.textContent=''}
 function cfSync(inp){try{const dt=new DataTransfer();(inp._olk||[]).forEach(x=>dt.items.add(x));inp.files=dt.files}catch(e){logErr(e)}}
 /* Excel / Word / PowerPoint drawn in the browser, in their own layout (libraries load only when first needed) */
-const _jsP={};function loadJS(u){return _jsP[u]||(_jsP[u]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=()=>{delete _jsP[u];no(new Error('The viewer could not load — check the internet and try again'))};document.head.appendChild(sc)}))}
-const OFX={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',jszip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',docx:'https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js',pptx:'https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js'};
+const _jsP={};/* 4 Dec 2026: viewer libraries are served from /vendor/ (our own site); the old internet address is only a backup if our copy is missing */
+const CDNFB={'/vendor/pdfjs/pdf.min.js':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','/vendor/xlsx.full.min.js':'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','/vendor/jszip.min.js':'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','/vendor/docx-preview.min.js':'https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js','/vendor/pptx-preview.umd.js':'https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js'};
+function loadJS(u){return _jsP[u]||(_jsP[u]=new Promise((ok,no)=>{const go=(src,last)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok(src);sc.onerror=()=>{sc.remove();if(!last&&CDNFB[u])go(CDNFB[u],true);else{delete _jsP[u];no(new Error('The viewer could not load — check the internet and try again'))}};document.head.appendChild(sc)};go(u,false)}))}
+const OFX={xlsx:'/vendor/xlsx.full.min.js',jszip:'/vendor/jszip.min.js',docx:'/vendor/docx-preview.min.js',pptx:'/vendor/pptx-preview.umd.js'};
 const ofxExt=n=>((String(n||'').match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();
 const ofxCan=n=>['xlsx','xlsm','xls','csv','ods','docx','pptx'].includes(ofxExt(n));
 async function officeRender(buf,name,el){const ext=ofxExt(name);
