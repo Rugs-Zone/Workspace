@@ -1796,6 +1796,69 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { ok: true };
     }
     /* ---------- admin ---------- */
+    case "liveTest": {
+      /* __livetest 4 Dec 2026: admin-only live checks. mode "list" = what to test; "users" = account checks; mailbox = one mailbox end to end */
+      if (u.role !== "Admin") throw new E("Only the admin can do this", 403);
+      const ds = await depts();
+      if (p.mode === "list") return { mailboxes: ds.map((d) => ({ mailbox: d.mailbox, name: d.name })) };
+      if (p.mode === "users") {
+        const { data: us } = await sb.from("rm_users").select("id,name,login,role,dept_id,active,must_change,access").order("name");
+        const { data: lk } = await sb.from("rm_login_attempts").select("login,locked_until");
+        const locked = new Map((lk || []).filter((x) => x.locked_until && new Date(x.locked_until).getTime() > Date.now()).map((x) => [x.login, x.locked_until]));
+        const dIds = new Set(ds.map((d) => d.id));
+        const rows = (us || []).map((x) => {
+          const issues = [];
+          const seen = ds.filter((d) => access(x, d.id)).length;
+          if (!x.active) issues.push("deactivated");
+          if (x.active && x.role !== "Admin" && !x.dept_id) issues.push("no department");
+          if (x.active && x.dept_id && !dIds.has(x.dept_id)) issues.push("department no longer exists");
+          if (x.active && seen === 0) issues.push("cannot see any mailbox");
+          if (x.active && x.must_change) issues.push("has not set own password yet");
+          if (locked.has(x.login)) issues.push("locked after wrong passwords until " + new Date(locked.get(x.login)).toISOString());
+          return { id: x.id, name: x.name, login: x.login, role: x.role, active: !!x.active, mailboxes: seen, issues };
+        });
+        return { users: rows };
+      }
+      const d = ds.find((x) => x.mailbox === p.mailbox);
+      if (!d) throw new E("Unknown mailbox");
+      const checks = [];
+      const step = async (name, fn) => {
+        const t1 = Date.now();
+        try { const info = await fn(); checks.push({ name, ok: true, ms: Date.now() - t1, info: String(info || "").slice(0, 240) }); return true; }
+        catch (e) { checks.push({ name, ok: false, ms: Date.now() - t1, err: String(e && e.message || e).slice(0, 240) }); return false; }
+      };
+      let tok = "";
+      const okTok = await step("Google sign-in for this mailbox", async () => { tok = await gToken(d.mailbox, READ); return "ok"; });
+      if (okTok) {
+        await step("Gmail answers", async () => { const j = await gmail(tok, "profile"); return (j.messagesTotal || 0) + " mails in Gmail"; });
+        await step("Stored mails still exist in Gmail", async () => {
+          const { data: rows } = await sb.from("rm_messages").select("gmail_id").eq("mailbox", d.mailbox).order("sent_at", { ascending: false }).limit(8);
+          const ids = (rows || []).map((x) => String(x.gmail_id));
+          if (!ids.length) return "no stored mails to test";
+          let miss = 0;
+          for (const id of ids) { try { await gmail(tok, `messages/${id}?format=minimal&fields=id`); } catch (e) { if (e && e.code === 404) miss++; else throw e; } }
+          if (miss) throw new E(miss + " of " + ids.length + " newest stored mails are NOT found in Gmail (stale id) - image view/download fails for these");
+          return ids.length + " of " + ids.length + " found";
+        });
+        await step("Open and download an attachment", async () => {
+          const j = await gmail(tok, "messages?q=" + encodeURIComponent("has:attachment") + "&maxResults=3&fields=messages(id)");
+          const list = j.messages || [];
+          if (!list.length) return "no mail with attachment found";
+          for (const mm of list) {
+            const m = await gmail(tok, `messages/${mm.id}?format=full`);
+            const a = attachments(m.payload).find((x) => (x.size || 0) < 8 * 1048576);
+            if (!a) continue;
+            let data = a.data || "";
+            const aid = a.id || a.aid;
+            if (!data && aid) data = (await gmail(tok, `messages/${mm.id}/attachments/${aid}`)).data || "";
+            if (!data) throw new E("attachment " + a.name + " came back empty");
+            return a.name + " - " + Math.round(data.length * 0.75 / 1024) + " KB downloaded";
+          }
+          return "no small attachment found to test";
+        });
+      }
+      return { mailbox: d.mailbox, name: d.name, checks, ok: checks.every((c) => c.ok) };
+    }
     case "saveOrg":
     case "setPassword":
     case "status":

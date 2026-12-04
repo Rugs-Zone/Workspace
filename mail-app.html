@@ -2,7 +2,22 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromString(String(h),'text/html');d.querySelectorAll('script,iframe,frame,frameset,form,object,embed,noscript,base,applet,meta[http-equiv],link').forEach(function(n){n.remove()});d.querySelectorAll('*').forEach(function(n){Array.prototype.slice.call(n.attributes).forEach(function(a){var k=a.name.toLowerCase(),v=String(a.value||'');if(k.indexOf('on')===0||k==='srcdoc'||k==='formaction')n.removeAttribute(a.name);else if((k==='href'||k==='src'||k==='xlink:href'||k==='action'||k==='data')&&/^[\s\u0000-\u001f]*(javascript|vbscript|data:text\/html)/i.test(v))n.removeAttribute(a.name)})});return d.body?d.body.innerHTML:''}catch(e){logErr(e);return ''}};window.addEventListener('beforeunload',function(ev){try{if(document.getElementById('cb')&&window._cdirty){ev.preventDefault();ev.returnValue=''}}catch(_){}});</script><script>/* 19 Nov 2026: slow-PC mode (server/patch-slow-pc.js) */(function(){var o=null;try{o=localStorage.getItem("rugs-slowpc")}catch(e){logErr(e)}var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;window.SLOW_PC=o==="1"?true:o==="0"?false:(hc<=4||dm<=4);if(window.SLOW_PC){document.documentElement.classList.add("slowpc");var st=document.createElement("style");st.textContent=".slowpc *,.slowpc *::before,.slowpc *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important}";document.head.appendChild(st)}})();</script>
+<title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.rzSendCheck=function(a){var out=[];try{var t=String(a.text||'').replace(/\s+/g,' ');
+if(!a.files&&/\b(attach(ed|ment|ments|ing)?|enclosed|enclosing|pfa|please find)\b/i.test(t)&&!/\b(no|not|without) attach/i.test(t))out.push('You wrote about an attachment, but no file is attached.');
+if(a.newMail&&!String(a.subject||'').trim())out.push('The subject is empty.');
+if((a.rcpts||0)>8)out.push('This goes to '+a.rcpts+' people.');
+if(a.external>0&&a.internal>0&&a.rcpts>3)out.push('It goes to both company and outside addresses.')}catch(e){logErr(e)}return out};
+document.addEventListener('click',function(e){try{var b=e.target&&e.target.closest&&e.target.closest('[data-send]');if(!b||!document.getElementById('cb')||b._rzOk)return;
+var ed=document.getElementById('cb'),c=ed.cloneNode(true);c.querySelectorAll('blockquote,.quoted,.sigbox,[data-quote]').forEach(function(n){n.remove()});
+var L=document.getElementById('layer')||document,v=function(s){var x=L.querySelector(s);return x?String(x.value||''):''};
+var list=(v('#ct')+','+v('#cc')+','+v('#bcc')).split(/[,;]/).map(function(x){return(x.match(/[\w.+'-]+@[\w-]+(\.[\w-]+)+/)||[''])[0].toLowerCase()}).filter(Boolean);
+var seen={};list=list.filter(function(x){return seen[x]?0:(seen[x]=1)});
+var inter=list.filter(function(x){return /@rugscreation\.com$/.test(x)}).length;
+var cat=L.querySelector('#cat'),nf=(cat&&cat._olk&&cat._olk.length)||0,hasInline=!!ed.querySelector('img');
+var iss=window.rzSendCheck({text:c.innerText||c.textContent,files:nf||hasInline,newMail:!!L.querySelector('#cs'),subject:v('#cs'),rcpts:list.length,internal:inter,external:list.length-inter});
+if(iss.length&&!window.confirm(iss.join('\n')+'\n\nPress OK to send anyway, or Cancel to go back and fix it.')){e.stopImmediatePropagation();e.preventDefault()}}catch(x){logErr(x)}},true);
+(function(){function mk(){if(!document.body||document.querySelector('.rzskip'))return;var st=document.createElement('style');st.textContent='.rzskip{position:absolute;left:8px;top:-60px;z-index:99999;background:#fff;color:#111;padding:8px 14px;border-radius:8px;border:2px solid var(--brand,#0f6cbd);font:600 14px/1.2 system-ui,sans-serif}.rzskip:focus{top:8px}';document.head.appendChild(st);var a=document.createElement('a');a.className='rzskip';a.href='#read';a.textContent='Skip to the mail';a.addEventListener('click',function(e){var r=document.getElementById('read');if(r){e.preventDefault();r.setAttribute('tabindex','-1');r.focus()}});document.body.insertBefore(a,document.body.firstChild)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mk);else mk();setTimeout(mk,1500)})();
+window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromString(String(h),'text/html');d.querySelectorAll('script,iframe,frame,frameset,form,object,embed,noscript,base,applet,meta[http-equiv],link').forEach(function(n){n.remove()});d.querySelectorAll('*').forEach(function(n){Array.prototype.slice.call(n.attributes).forEach(function(a){var k=a.name.toLowerCase(),v=String(a.value||'');if(k.indexOf('on')===0||k==='srcdoc'||k==='formaction')n.removeAttribute(a.name);else if((k==='href'||k==='src'||k==='xlink:href'||k==='action'||k==='data')&&/^[\s\u0000-\u001f]*(javascript|vbscript|data:text\/html)/i.test(v))n.removeAttribute(a.name)})});return d.body?d.body.innerHTML:''}catch(e){logErr(e);return ''}};window.addEventListener('beforeunload',function(ev){try{if(document.getElementById('cb')&&window._cdirty){ev.preventDefault();ev.returnValue=''}}catch(_){}});</script><script>/* 19 Nov 2026: slow-PC mode (server/patch-slow-pc.js) */(function(){var o=null;try{o=localStorage.getItem("rugs-slowpc")}catch(e){logErr(e)}var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;window.SLOW_PC=o==="1"?true:o==="0"?false:(hc<=4||dm<=4);if(window.SLOW_PC){document.documentElement.classList.add("slowpc");var st=document.createElement("style");st.textContent=".slowpc *,.slowpc *::before,.slowpc *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important}";document.head.appendChild(st)}})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -42,22 +57,22 @@ button{cursor:pointer;border:0;background:none}
 .tb{display:flex;gap:6px;align-items:center}
 .ib{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative}
 .ib:hover{background:#ffffff1a}
-.dot{position:absolute;top:4px;right:4px;min-width:16px;height:16px;border-radius:8px;background:var(--brand);font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.dot{position:absolute;top:4px;right:4px;min-width:16px;height:16px;border-radius:8px;background:var(--brand);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
 .me{display:flex;align-items:center;gap:8px;color:#fff;padding:4px 10px 4px 4px;border-radius:999px}
 .me:hover{background:#ffffff1a}
 .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff;flex:none;position:relative}
-.av.sm{width:22px;height:22px;font-size:9.5px}
+.av.sm{width:22px;height:22px;font-size:11px}
 .av .st{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:#22c55e}
 .av .st.away{background:#f59e0b}
 
 /* shell */
 .shell{flex:1;min-height:0;display:flex}
 .rail{width:64px;flex:none;background:var(--pane2);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px}
-.rail button{width:48px;padding:7px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--muted);position:relative}
+.rail button{width:48px;padding:7px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);position:relative}
 .rail button svg{width:20px;height:20px}
 .rail button:hover{background:var(--hover);color:var(--fg)}
 .rail button[aria-current="true"]{color:var(--brandfg);background:var(--brand2)}
-.rail .n{position:absolute;top:2px;right:4px;background:var(--brand);color:#fff;font-size:9.5px;border-radius:8px;padding:0 5px;font-weight:700}
+.rail .n{position:absolute;top:2px;right:4px;background:var(--brand);color:#fff;font-size:11px;border-radius:8px;padding:0 5px;font-weight:700}
 
 .folders{width:var(--wF,236px);flex:none;background:var(--pane2);border-right:1px solid var(--line);overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:14px}
 .newmail{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:#fff;font-weight:700;border-radius:12px;padding:10px;box-shadow:0 4px 14px color-mix(in srgb,var(--brand) 35%,transparent)}
@@ -225,7 +240,7 @@ button{cursor:pointer;border:0;background:none}
 /* signature block */
 .sig{border-left:3px solid var(--line);padding:4px 0 4px 12px;font-size:12.5px;color:var(--muted);white-space:pre-wrap;line-height:1.5}
 .sig.ours{border-left-color:var(--brand)}
-.sig small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:2px}
+.sig small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:2px}
 .via{display:inline-block;font-size:11px;font-weight:700;background:var(--brand2);color:var(--brandfg);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 /* dashboard */
 .mbx{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#fff;background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:5px 10px;white-space:nowrap}
@@ -263,7 +278,7 @@ body.dragging iframe{pointer-events:none}
 .hamb:hover{background:#ffffff1a}
 /* collapsible folder groups */
 .fgroup h4 button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;flex:1}
-.fgroup h4 button::before{content:"▾";font-size:10px;transition:transform .15s}
+.fgroup h4 button::before{content:"▾";font-size:11px;transition:transform .15s}
 .fgroup.closed h4 button::before{transform:rotate(-90deg)}
 .fgroup.closed>.fi,.fgroup.closed>.gbody{display:none}
 .gbody{display:flex;flex-direction:column;gap:1px}
@@ -379,7 +394,7 @@ body.dragging iframe{pointer-events:none}
 .ct .n{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
 .ct .w span.flag{display:inline}
 .lb{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;color:var(--lc);background:color-mix(in srgb,var(--lc) 13%,transparent)}
-.lb .ai{font-size:10px;opacity:.85}
+.lb .ai{font-size:11px;opacity:.85}
 .list,.lhead,.read{min-width:0}
 .rte{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--pane);position:relative}
 .rtb{display:flex;flex-wrap:wrap;gap:2px 4px;padding:6px;background:var(--pane2);border-bottom:1px solid var(--line);align-items:center}
@@ -457,7 +472,7 @@ body.dragging iframe{pointer-events:none}
 .stg b{font-size:22px;font-weight:800;color:var(--lc);line-height:1.1}
 .stg span{font-size:12px;font-weight:700}
 .stg em{font-style:normal;font-size:11px;color:var(--muted)}
-.src{font-size:10.5px;font-weight:700;color:var(--green);background:var(--greenbg);border-radius:999px;padding:1px 7px}
+.src{font-size:11px;font-weight:700;color:var(--green);background:var(--greenbg);border-radius:999px;padding:1px 7px}
 @media (max-width:760px){.ct{grid-template-columns:auto minmax(0,1fr) auto}.ct .hide{display:none}}
 @media (max-width:1180px){}
 @media (max-width:900px){
@@ -522,7 +537,7 @@ body.kb .scrim,body.kb .dlg,body.kb .pop{animation:none}
 @media (prefers-reduced-motion:reduce){*{transition-property:opacity,background-color,color!important;transition-duration:150ms!important}.scrim,.dlg,.pop,.toast{animation:rmFade 150ms ease-out!important}.btn:active,.chip:active{transform:none}}
 /* remaining contrast */
 .rail .n{background:var(--brand-strong)!important}
-.mobnav button{position:relative}.mobnav .n{position:absolute;top:3px;left:calc(50% + 6px);background:var(--brand-strong);color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:0 5px;line-height:16px;min-width:16px;text-align:center}
+.mobnav button{position:relative}.mobnav .n{position:absolute;top:3px;left:calc(50% + 6px);background:var(--brand-strong);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:0 5px;line-height:16px;min-width:16px;text-align:center}
 .btn.ok{color:color-mix(in srgb,var(--green) 72%,var(--fg))}
 .lsel{color:color-mix(in srgb,var(--lc) 62%,var(--fg))!important}
 .stg b{color:color-mix(in srgb,var(--lc) 70%,var(--fg))!important}
@@ -592,7 +607,7 @@ body.kb .scrim,body.kb .dlg,body.kb .pop{animation:none}
 .ci{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:2px 6px;font:600 11px/1.35 inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:var(--fg)}
 .ci-prom{background:color-mix(in srgb,#2563eb 14%,transparent)}.ci-late{background:color-mix(in srgb,#dc2626 16%,transparent)}.ci-rem{background:color-mix(in srgb,#d97706 16%,transparent)}.ci-snz{background:color-mix(in srgb,#7c3aed 14%,transparent)}
 .calk{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.calk .ci{width:auto;display:inline-block;cursor:default}
-@media (max-width:700px){.cd{min-height:64px}.ci{font-size:10px}}
+@media (max-width:700px){.cd{min-height:64px}.ci{font-size:11px}}
 
 .tonelist{display:grid;gap:6px}.tonerow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}.tonerow span{flex:1;font-weight:600}.tonerow .btn{padding:3px 10px}
 </style>
@@ -908,7 +923,7 @@ function originalHTML(m){const c=parseSig(m.sig,m.email,m.from),co=c.company||m.
  <table cellpadding="0" cellspacing="0" style="margin-top:6px;border-top:2px solid ${col};padding-top:10px"><tr><td style="padding:10px 14px 0 0;vertical-align:top"><img src="${logoSVG(co,col)}" alt="${esc(co)}" width="120" height="44"></td>
  <td style="padding-top:10px;font-size:12.5px;color:#444;line-height:1.45"><b style="font-size:14px;color:#111">${esc(lines[0]||c.name)}</b><br>${lines.slice(1).map(esc).join('<br>')}<br><a href="https://${esc(site)}" style="color:${col}">${esc(site)}</a> &nbsp;|&nbsp; <a href="mailto:${esc(m.email)}" style="color:${col}">${esc(m.email)}</a></td></tr></table>
  <div style="margin-top:14px;background:${col};color:#fff;padding:10px 14px;border-radius:4px;font-size:13px;font-weight:600">${esc(BANNERS[hue(co)%BANNERS.length])}</div>
- <p style="margin:14px 0 0;font-size:10.5px;color:#999;line-height:1.4">CONFIDENTIALITY NOTICE: This e-mail and any attachments are confidential and intended solely for the addressee. If you have received it in error, please notify the sender and delete it. ${esc(co)} accepts no liability for viruses transmitted by this e-mail.</p></body></html>`}
+ <p style="margin:14px 0 0;font-size:11px;color:#999;line-height:1.4">CONFIDENTIALITY NOTICE: This e-mail and any attachments are confidential and intended solely for the addressee. If you have received it in error, please notify the sender and delete it. ${esc(co)} accepts no liability for viruses transmitted by this e-mail.</p></body></html>`}
 /* pictures that the browser can't load (signature logos on http, Google Drive links, hot-link blocked) are fetched by the server */
 const IMG_CACHE={};
 function fixImg(i,fit){if(i._fix||/^rmcid:/i.test(i.getAttribute('src')||''))return;i._fix=1;const src=i.getAttribute('src')||'';
@@ -1223,7 +1238,7 @@ function syncNow(){if(syncing)return;syncing=true;$('#syncBtn')?.classList.add('
 /* ---------- actions ---------- */
 const T_=id=>S.threads.find(t=>t.id==id);
 const idv=x=>/^\d+$/.test(String(x))?+x:x;
-function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;const bad=arguments[1]===true||/^(not (sent|saved|scheduled)|could not|can.?t |failed|google mail|something)/i.test(String(m));if(bad){d.style.cursor='pointer';d.title='Click to close';d.onclick=()=>d.remove()}document.body.appendChild(d);setTimeout(()=>d.remove(),bad?9000:2200)}
 function hist(t,type,txt){t.hist.push({t:type,txt,at:Date.now()})}
 function assign(t,pid){const p=who(pid);t.owner=pid;if(t.status==='new')t.status='open';hist(t,'a',`Assigned to ${p.name} by ${who(ME).name}`);save();toast(`Assigned to ${p.name.split(' ')[0]}${onLeave(p.id)?' (on leave!)':''}`)}
 function done(t){t.status='done';t.unread=false;hist(t,'d',`Marked done by ${who(ME).name}`);save()}
@@ -3955,7 +3970,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-8';
+const APP_BUILD='2026-12-04-9';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -7597,7 +7612,7 @@ function rulesCSS() {
     '.rlmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}',
     '.rlnm{font-size:13.5px;font-weight:650;line-height:1.35}',
     '.rlnow{font-size:12.5px;line-height:1.5;opacity:.85}',
-    '.rlbadge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap;align-self:flex-start}',
+    '.rlbadge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap;align-self:flex-start}',
     '.rlb-on{background:rgba(20,140,90,.14);color:#0d6b47}',
     '.rlb-off{background:rgba(128,128,128,.16)}',
     '.rlb-fx{background:rgba(60,110,200,.14);color:#2b4f93}',
@@ -10738,12 +10753,12 @@ function sigFinal(pid){
  if(Date.now()<FAIR_END)h+='<tr><td colspan="2" style="border-top:1px solid '+INK+';padding:12px 0">'
  +'<table cellpadding="0" cellspacing="0" border="0"><tr>'
  +'<td style="vertical-align:middle;padding-right:16px"><img src="'+IMG+'heimtextil-badge.png" alt="Heimtextil" width="90" height="60" style="display:block;border:0;width:90px;height:60px"></td>'
- +'<td style="vertical-align:middle;padding-right:22px"><div style="'+F+'font-size:10px;color:'+GR+'">HALL</div><div style="'+F+'font-size:24px;line-height:28px;font-weight:bold;white-space:nowrap;color:'+INK+'">11.0</div></td>'
- +'<td style="vertical-align:middle;padding-right:22px"><div style="'+F+'font-size:10px;color:'+GR+'">STAND</div><div style="'+F+'font-size:24px;line-height:28px;font-weight:bold;white-space:nowrap;color:'+OR+'">B79</div></td>'
+ +'<td style="vertical-align:middle;padding-right:22px"><div style="'+F+'font-size:11px;color:'+GR+'">HALL</div><div style="'+F+'font-size:24px;line-height:28px;font-weight:bold;white-space:nowrap;color:'+INK+'">11.0</div></td>'
+ +'<td style="vertical-align:middle;padding-right:22px"><div style="'+F+'font-size:11px;color:'+GR+'">STAND</div><div style="'+F+'font-size:24px;line-height:28px;font-weight:bold;white-space:nowrap;color:'+OR+'">B79</div></td>'
  +'<td style="vertical-align:middle"><div style="'+F+'font-size:14px;font-weight:bold;color:'+INK+'">Heimtextil 2027, Frankfurt</div>'
  +'<div style="'+F+'font-size:12px;color:'+GR+';padding-top:3px">12 \u2013 15 January 2027 &nbsp;\u00b7&nbsp; Come and see the new collection</div></td>'
  +'</tr></table></td></tr>';
- h+='<tr><td colspan="2" style="border-top:1px solid #e3e3e3;padding-top:8px;'+F+'font-size:10.5px;line-height:15px;color:'+LG+'">'
+ h+='<tr><td colspan="2" style="border-top:1px solid #e3e3e3;padding-top:8px;'+F+'font-size:11px;line-height:15px;color:'+LG+'">'
  +'Confidential: this email and any attachments are meant only for the named recipient. If you got it by mistake, tell the sender and delete it. Rugs Creation is not liable for viruses or for changes made after sending.'
  +'</td></tr></table>';
  return h}
