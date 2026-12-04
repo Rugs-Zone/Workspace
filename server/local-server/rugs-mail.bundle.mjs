@@ -1706,7 +1706,19 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     case "attachment": {
       await needBox(u, p.mailbox, "view");
       const tok = await gToken(p.mailbox, READ);
-      const m = await gmail(tok, `messages/${p.gmailId}?format=full`);
+      /* 4 Dec 2026 (__attretry): many tiles asking at once make Gmail answer 429/5xx - wait and ask again */
+      const gTry = async (path) => {
+        let err;
+        for (let i = 0; i < 4; i++) {
+          try { return await gmail(tok, path); } catch (e) {
+            err = e;
+            if (!/Gmail (429|5\d\d|is busy|sent an incomplete)/.test(String(e && e.message))) throw e;
+            await new Promise((s) => setTimeout(s, 1500 * (i + 1)));
+          }
+        }
+        throw err;
+      };
+      const m = await gTry(`messages/${p.gmailId}?format=full`);
       /* 24 Nov 2026: with p.size (the size the attachment list recorded) the right part is picked
          when one mail carries two parts of the same name - a mail attached inside a mail. */
       const named = attachments(m.payload).filter((x) => x.name === p.name).concat(inlineParts(m.payload).filter((x) => x.name === p.name));
@@ -1722,7 +1734,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       }
       let data = a2.data || "";
       const aid = a2.id || a2.aid;
-      if (!data && aid) data = (await gmail(tok, `messages/${p.gmailId}/attachments/${aid}`)).data || "";
+      if (!data && aid) data = (await gTry(`messages/${p.gmailId}/attachments/${aid}`)).data || "";
       return { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
     }
     case "search": {

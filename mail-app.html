@@ -2360,7 +2360,7 @@ function newInOpenBanner(){const r=document.querySelector('.rtop');if(!r||r.quer
 function friendly(m){m=String(m||'');
  if(/\b546\b|out of resources|CPU time|Memory limit|resource limit/i.test(m))return 'The mail server was busy for a moment. Nothing was lost \u2014 try again.';
  if(/^Gemini/i.test(m))return "AI writing isn't available right now. Try again in a minute.";
- if(/Gmail \d+|Gmail is busy/i.test(m))return "Google Mail didn't answer. Try again in a minute.";
+ if(/Gmail 404/i.test(m))return "Google Mail no longer has this file. Open the mail in Gmail to get it.";  if(/Gmail 403/i.test(m))return "Google Mail refused this file (permission). Tell the admin.";  if(/Gmail \d+|Gmail is busy/i.test(m))return "Google Mail didn't answer. Try again in a minute.";
  if(/has not allowed|sign-in for .* failed|Invalid email or User ID/i.test(m))return "This mailbox isn't connected to Google yet. Ask the admin.";
  if(/^Drive /i.test(m))return "Google Drive didn't answer. Try again later.";
  if(/set your own password/i.test(m))return 'Please set your own password first.';
@@ -3147,7 +3147,7 @@ function attCachePut(box,gid,name,u8,mime){
 function attBytes(box,gid,name){const k=box+'|'+gid+'|'+name;
  if(ATTB[k])return ATTB[k];
  /* __mem 26 Nov 2026: remember how big it was, for the memory sweeper */
- return ATTB[k]=attCacheGet(box,gid,name).then(hit=>hit||api('attachment',{mailbox:box,gmailId:gid,name})
+ return ATTB[k]=attCacheGet(box,gid,name).then(hit=>hit||attFetch(box,gid,name)
    .then(r=>{const u8=b64Bytes(r.b64),mime=fileMime(name,r.mime);attCachePut(box,gid,name,u8,mime);return{u8,mime}}))
   .then(r=>{try{ATT_SZ[k]=((r&&(r.b64||r.data))||'').length||0}catch(e){logErr(e)}return r})
   .catch(e=>{delete ATTB[k];delete ATT_SZ[k];throw e})}
@@ -3955,7 +3955,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-6';
+const APP_BUILD='2026-12-04-7';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4407,8 +4407,12 @@ const nameList=s=>String(s||'').split(/,(?![^<]*>)/).map(x=>nameOf(x.trim()))
    layout the live Email Tracker uses) with the same code. */
 const ATHUMB={};                                  // gid|name -> data: URL, this session only
 function attListOf(m){return attShown(m)}   /* 24 Nov 2026: the same real-files rule as the bar */
+/* 4 Dec 2026 (__attq): at most 2 file requests at once, so Gmail does not refuse the rest */
+const ATQ={n:0,w:[]};
 function attFetch(box,gid,name){
- return api('attachment',{mailbox:box,gmailId:gid,name})}
+ return new Promise((ok,no)=>{const go=()=>{ATQ.n++;api('attachment',{mailbox:box,gmailId:gid,name})
+   .then(ok,no).then(()=>{ATQ.n--;const f=ATQ.w.shift();if(f)f()})};
+  if(ATQ.n<2)go();else ATQ.w.push(go)})}
 function attSave(box,gid,name){
  attFetch(box,gid,name).then(r=>{
   saveFile(b64Bytes(r.b64),name,r.mime)})
