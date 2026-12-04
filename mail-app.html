@@ -1790,10 +1790,12 @@ function delUserDlg(id){
   +'<p style="margin:0"><b>'+esc(p.name)+'</b> ('+esc(p.login)+') will be removed from Rugs Email for good. This cannot be undone.</p>'
   +'<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">'
   +'<li>They are signed out everywhere and can no longer sign in.</li>'
-  +'<li>'+(owned?'<b>'+owned+' conversation'+(owned===1?'':'s')+'</b> they own go':'Any conversation they own goes')+' back to <b>To assign</b> for the team.</li>'
+  +'<li>'+(owned?'<b>'+owned+' conversation'+(owned===1?'':'s')+'</b> they own go':'Any conversation they own goes')+' to the person you pick below (or back to <b>To assign</b> for the team).</li>'
+  +'<li>Their personal mail rules are kept safely in the database; only the user is removed.</li>'
   +'<li>Mail they scheduled and has not gone yet is cancelled.</li>'
   +'<li>Mail they sent and their history lines stay, shown as “'+esc(p.name)+' (deleted)”. Nothing is deleted from Gmail.</li></ul>'
   +'<p style="margin:0;color:var(--muted)">To keep them for later instead, use <b>Deactivate</b>.</p>'
+  +'<div class="fld"><label for="udelTo">Give their conversations to</label><select id="udelTo"><option value="">Nobody — back to To assign</option>'+PEOPLE.filter(z=>z.id!==p.id&&z.active!==false&&(z.role==='Manager'||z.role==='Admin')).sort((a,b)=>(b.dept===p.dept)-(a.dept===p.dept)).map(z=>'<option value="'+esc(z.id)+'"'+(z.role==='Manager'&&z.dept===p.dept?' selected':'')+'>'+esc(z.name)+' · '+esc(z.role)+'</option>').join('')+'</select></div>'
   +'<div class="fld"><label for="udelN">Type <b>'+esc(p.name)+'</b> to confirm</label><input type="text" id="udelN" autocomplete="off"></div></div>',
   '<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok disabled style="background:var(--red);border-color:var(--red)">Delete user</button>');
  const ok=L.querySelector('[data-ok]'),inp=L.querySelector('#udelN');
@@ -1801,10 +1803,11 @@ function delUserDlg(id){
  inp.oninput=()=>{ok.disabled=inp.value.trim().toLowerCase()!==p.name.trim().toLowerCase()};
  inp.focus();
  ok.onclick=()=>{ok.disabled=true;ok.textContent='Deleting…';
-  api('deleteUser',{id:p.id}).then(b=>{
-   S.threads.forEach(t=>{if(t.owner===p.id)t.owner=null});
+  const toId=(L.querySelector('#udelTo')||{}).value||'';
+  api('deleteUser',{id:p.id,to:toId||undefined}).then(b=>{
+   S.threads.forEach(t=>{if(t.owner===p.id)t.owner=toId||null});
    applyBoot(b);L.innerHTML='';render();
-   toast(p.name+' deleted'+(b.unassigned?' — '+b.unassigned+' conversation'+(b.unassigned===1?'':'s')+' back to To assign':''))})
+   toast(p.name+' deleted'+(b.reassigned?' — '+b.reassigned+' conversation'+(b.reassigned===1?'':'s')+' given to '+((PEOPLE.find(z=>z.id===toId)||{}).name||'the new owner'):'')+(b.unassigned?' — '+b.unassigned+' conversation'+(b.unassigned===1?'':'s')+' back to To assign':''))})
   .catch(e=>{ok.disabled=false;ok.textContent='Delete user';toast(e.message||'Could not delete',true)})}}
 function applyBoot(b){
  GONE=b.gone&&typeof b.gone==='object'?b.gone:{};
@@ -3954,7 +3957,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-2';
+const APP_BUILD='2026-12-04-3';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');

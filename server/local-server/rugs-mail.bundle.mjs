@@ -1849,14 +1849,27 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       const id = String(p.id || "");
       if (!id) throw new E("Which user?");
       if (id === u.id) throw new E("You cannot delete your own user");
-      const { data: x } = await sb.from("rm_users").select("id,name,login,role").eq("id", id).maybeSingle();
+      const { data: x } = await sb.from("rm_users").select("id,name,login,role,prefs").eq("id", id).maybeSingle();
       if (!x) throw new E("That user does not exist any more");
+      let newOwner = null;
+      const toId = String(p.to || "");
+      if (toId) {
+        const { data: tu } = await sb.from("rm_users").select("id,active").eq("id", toId).maybeSingle();
+        if (!tu || tu.active === false || toId === id) throw new E("Pick an active person to receive the conversations");
+        newOwner = toId;
+      }
       if (x.role === "Admin") {
         const { count } = await sb.from("rm_users").select("id", { count: "exact", head: true }).eq("role", "Admin").eq("active", true).neq("id", id);
         if (!count) throw new E("This is the last admin \u2014 make someone else Admin first");
       }
       const now = (/* @__PURE__ */ new Date()).toISOString();
-      const { data: un } = await sb.from("rm_threads").update({ owner_id: null, updated_at: now }).eq("owner_id", id).select("gmail_thread_id");
+      const { data: un } = await sb.from("rm_threads").update({ owner_id: newOwner, updated_at: now }).eq("owner_id", id).select("gmail_thread_id");
+      if (x.prefs && typeof x.prefs === "object" && Object.keys(x.prefs).length) {
+        const { data: kp } = await sb.from("rm_settings").select("value").eq("key", "deleted_user_prefs").maybeSingle();
+        const keep = (kp && kp.value && typeof kp.value === "object") ? kp.value : {};
+        keep[id] = { name: x.name, login: x.login, at: now, prefs: x.prefs };
+        must(await sb.from("rm_settings").upsert({ key: "deleted_user_prefs", value: keep, updated_at: now }), "keeping their personal rules");
+      }
       must(await sb.from("rm_scheduled").update({ status: "cancelled", error: "The user was deleted" }).eq("user_id", id).eq("status", "waiting"), "cancelling their scheduled mail");
       must(await sb.from("rm_presence").delete().eq("user_id", id), "clearing their presence");
       must(await sb.from("rm_sessions").delete().eq("user_id", id), "signing them out");
@@ -1866,7 +1879,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       must(await sb.from("rm_settings").upsert({ key: "deleted_users", value: gone, updated_at: now }), "keeping their name for old history");
       const { error } = await sb.from("rm_users").delete().eq("id", id);
       if (error) throw new E("Could not delete: " + error.message, 500);
-      return { ...await boot(u), unassigned: (un || []).length };
+      return { ...await boot(u), unassigned: newOwner ? 0 : (un || []).length, reassigned: newOwner ? (un || []).length : 0 };
     }
   }
   throw new E("Unknown action");
