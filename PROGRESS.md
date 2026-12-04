@@ -92,6 +92,3 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 3 Dec 2026: Courier Team accounts: DHL bills now checked with the Rate finder DHL sheet; duty-only rows labelled; bill courier taken from invoice; Accounts role sees only Courier bills; index.html.
 
 - 3 Dec 2026: Courier bill review popup made much wider/taller (Check the bill lines, Rate rules); index.html.
-- 3 Dec 2026 (app 2026-12-03-1): Jatin Munjal (mirrors Ashok): his OWN sent mail / taken conversations were hidden because the mirror judged only as Ashok; now he sees his own plus Ashok's. Only affects MIRROR_LOGIN users.
-- 3 Dec 2026 (app 2026-12-03-2): Jatin's Sent (mirror of Ashok) showed Ashok's WHOLE threads, so a colleague's mail (e.g. shipping@) appeared in Sent; now only the sent mails of Jatin and Ashok are rows.
-- 3 Dec 2026 (app 2026-12-03-3): the ... menu on ONE mail now offers 'Delete this mail only' first and the old Delete is labelled 'Delete whole conversation (N mails)' - people were deleting a whole thread by mistake. All users.
