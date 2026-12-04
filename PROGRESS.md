@@ -98,4 +98,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 4 Dec 2026: Rugs Email old demo-only client password hash removed (server uses bcrypt). Build 2026-12-04-4.
 - 4 Dec 2026: mail server CORS limited to rugserp.com + localhost (server.mjs); server version 2026-12-04-b.
 - 4 Dec 2026: Rugs Email PDF/Word/Excel/PowerPoint viewers and fonts now served from /vendor/ (own site), internet copy only as backup. Build 2026-12-04-6.
-- 4 Dec 2026: Rugs Email file download/preview "Google Mail didn't answer": server retries Gmail 429/5xx 4x, client asks max 2 files at once, clearer 404/403 text. Build 2026-12-04-7, server 2026-12-04-c.
+- 4 Dec 2026: Rugs Email file download/preview "Google Mail didn't answer": server retries Gmail 429/5xx 4x, client asks max 2 files at once, clearer 404/403 text; stale Gmail id now looked up by sender+time. Build 2026-12-04-7, server 2026-12-04-d.
+- 4 Dec 2026: audit follow-up: friendly screen-error toast (once per 5 min), new server/test-mail-smoke.mjs (14 PASS), docs/MAIL-PATCH-LAYERS.md lists 75 re-patched functions. Build 2026-12-04-8.

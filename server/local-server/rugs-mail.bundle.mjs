@@ -1718,7 +1718,15 @@ ${String(p.thread.body || "").slice(0, 3e3)}
         }
         throw err;
       };
-      const m = await gTry(`messages/${p.gmailId}?format=full`);
+      let mid = String(p.gmailId), m;
+      try { m = await gTry(`messages/${p.gmailId}?format=full`); } catch (e) {
+        if (!(e && e.code === 404)) throw e;
+        /* __attrescue: the stored id is stale - find the same mail by sender and time, as the thread view does */
+        const { data: row } = await sb.from("rm_messages").select("gmail_id,sent_at,from_email").eq("mailbox", p.mailbox).eq("gmail_id", String(p.gmailId)).maybeSingle();
+        m = row ? await rescueMsg(tok, p.mailbox, row) : null;
+        if (!m) throw e;
+        mid = String(m.id);
+      }
       /* 24 Nov 2026: with p.size (the size the attachment list recorded) the right part is picked
          when one mail carries two parts of the same name - a mail attached inside a mail. */
       const named = attachments(m.payload).filter((x) => x.name === p.name).concat(inlineParts(m.payload).filter((x) => x.name === p.name));
@@ -1734,7 +1742,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       }
       let data = a2.data || "";
       const aid = a2.id || a2.aid;
-      if (!data && aid) data = (await gTry(`messages/${p.gmailId}/attachments/${aid}`)).data || "";
+      if (!data && aid) data = (await gTry(`messages/${mid}/attachments/${aid}`)).data || "";
       return { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
     }
     case "search": {
