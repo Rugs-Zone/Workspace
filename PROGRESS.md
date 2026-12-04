@@ -96,3 +96,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 4 Dec 2026: Rugs Email empty catch blocks now log to ERRLOG; warns before closing a tab with an unsent reply. Build 2026-12-04-2.
 - 4 Dec 2026: Rugs Email Delete user now keeps his personal rules (deleted_user_prefs) and lets admin pick who gets his conversations; bundle + app build 2026-12-04-3, server version 2026-12-04-a.
 - 4 Dec 2026: Rugs Email old demo-only client password hash removed (server uses bcrypt). Build 2026-12-04-4.
+- 4 Dec 2026: mail server CORS limited to rugserp.com + localhost (server.mjs); server version 2026-12-04-b.
