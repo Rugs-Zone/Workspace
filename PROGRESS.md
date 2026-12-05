@@ -103,3 +103,9 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 4 Dec 2026: server/test-mail-smoke.mjs now also starts the app headless (no script errors, login drawn); patch-layer merge deferred - needs live click-through.
 - 4 Dec 2026: audit fixes: hideMsg now one atomic SQL statement, profile/prefs size caps (413), old server/rugs-mail.index.ts marked DO NOT DEPLOY. Server 2026-12-04-e.
 - 4 Dec 2026: Rugs Email send warnings (attachment mentioned but none, empty subject, 9+ recipients, company+outside mix), error toasts stay 9 s and close on click, skip-to-mail link, tiny text raised to 11 px, 25 smoke tests. Build 2026-12-04-9.
+- 4 Dec 2026: Admin > Live tester tab + server liveTest action: checks every mailbox (sign-in, Gmail, stale stored ids, real attachment download) and every user; copyable report. Build 2026-12-04-10, server 2026-12-04-f.
+- 4 Dec 2026: Live tester tab also added to the Mail rules page tab list; smoke test checks it on every admin tab. Build 2026-12-04-11.
+- 4 Dec 2026: server.mjs now routes report/reports/reportDone to the list bundle (Admin > Problems said 'Unknown action'). Server 2026-12-04-g.
+2026-12-04: Mail rules C2, R16q, O4 are now real switches (OFF as shipped, new mail only after 4 Dec 15:00); C1/C3/C4 stay off. Build 2026-12-04-12.
+2026-12-05: Production Planning sync UNBLOCKED (dropped ppc_sync_block_trg on ppc_sheets/ppc_sheet_chunks); SupabaseSync.gs refills the data within 10 min. Jacquard pack saved in modules/Jacquard.
+- 5 Dec 2026 (server 2026-12-05-a): "Dear/Hi <name>" now beats the alias rule (Cc'd Shubham got Sahil's mail meant for Jatin); a mail auto-given by alias moves to the named member. Needs office-server update.

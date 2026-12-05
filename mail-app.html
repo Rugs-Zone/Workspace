@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.rzSendCheck=function(a){var out=[];try{var t=String(a.text||'').replace(/\s+/g,' ');
+<title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
+window.rzSendCheck=function(a){var out=[];try{var t=String(a.text||'').replace(/\s+/g,' ');
 if(!a.files&&/\b(attach(ed|ment|ments|ing)?|enclosed|enclosing|pfa|please find)\b/i.test(t)&&!/\b(no|not|without) attach/i.test(t))out.push('You wrote about an attachment, but no file is attached.');
 if(a.newMail&&!String(a.subject||'').trim())out.push('The subject is empty.');
 if((a.rcpts||0)>8)out.push('This goes to '+a.rcpts+' people.');
@@ -1170,11 +1171,11 @@ function pageAdmin(){if(who(ME).role!=='Admin'){const ad=PEOPLE.filter(p=>p.role
  const who_=ad.length?ad.join(' and '):'the admin';
  return `<div class="page"><h2>Admin</h2><p class="lead">Only ${ad.length>1?'the admins':'the admin'} (${esc(who_)}) can open this. Ask ${ad.length>1?'one of them':'them'} if you need something changed.</p></div>`}
  const waitN=(REPS||[]).filter(r=>!r.done_at).length;
- const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server']];   /* 24 Nov 2026 */
+ const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server'],['tester','🧪 Live tester']];   /* 24 Nov 2026 */
  if(adminTab==='probs')repsLoad();
  let body='';
  if(adminTab==='probs'){body=repsHTML()}
- if(adminTab==='srv'){body=srvHTML()}
+ if(adminTab==='srv'){body=srvHTML()}if(adminTab==='tester'){body=typeof testerHTML==='function'?testerHTML():''}
  if(adminTab==='overview'){const act=PEOPLE.filter(p=>p.active);
   body=`<div class="tiles"><div class="tile"><b>${DEPTS.length}</b><span>Departments</span></div><div class="tile"><b>${DEPTS.length}</b><span>Shared mailboxes</span></div><div class="tile good"><b>${act.length}</b><span>Active users</span></div><div class="tile"><b>${PEOPLE.length-act.length}</b><span>Deactivated</span></div><div class="tile cool"><b>${PEOPLE.filter(p=>Object.keys(p.access||{}).some(k=>p.access[k])).length}</b><span>People with shared access</span></div></div>
   ${boxStatusHTML()}<div class="dgr"><section class="box"><h3>Departments and their mailbox</h3>${DEPTS.map(d=>`<div class="prow"><span class="nm"><span class="ddot" style="background:${d.color}"></span>${esc(d.name)}</span><span class="vv">${esc(mailOf(d))} · ${PEOPLE.filter(p=>p.dept===d.id&&p.active).length} people</span></div>`).join('')}<button class="btn" data-atab="depts" style="width:fit-content">Manage departments →</button></section>
@@ -1462,7 +1463,10 @@ function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true){
  /* __rulesR27: rule R27 on Admin -> Mail rules, OFF as shipped. ON, answering mail nobody
     has taken makes it yours - and it ALWAYS writes a history line, which is what was missing
     when a stale browser copy silently moved Gulab's conversation to Jagjit on 20 November. */
- try{if(typeof RON==='function'&&RON('R27')&&!t.owner){t.owner=ME;hist(t,'a','Taken by '+who(ME).name+' - answered it (rule R27)')}}catch(e){logErr(e)}
+ try{if(typeof RON==='function'&&RON('R27')&&!t.owner){t.owner=ME;hist(t,'a','Taken by '+who(ME).name+' - answered it (rule R27)')}}catch(e){logErr(e)}  /* __rulesC2 4 Dec 2026: rule C2 on Admin -> Mail rules, OFF as shipped. ON, a manager replying to somebody else's
+     conversation takes it over; a history line records who had it. Only mail newer than RZ_RULES_FROM. */
+  try{if(typeof RON==='function'&&RON('C2')&&t.owner&&t.owner!==ME&&(t.last||0)>=RZ_RULES_FROM){const _p=who(ME)||{};
+   if(_p.role==='Admin'||['Manager','Lead','CRM'].includes(_p.role)){const _was=who(t.owner);t.owner=ME;hist(t,'a','Taken over by '+(_p.name||'the manager')+' - replied (rule C2). Was '+((_was&&_was.name)||'somebody'))}}}catch(e){logErr(e)}
  try{t.parts=Array.isArray(t.parts)?t.parts:[];if(t.parts.indexOf(ME)<0)t.parts.push(ME)}catch(e){logErr(e)}
  /* __noautotake:end */
  if(p&&dv){t.promise=p;t.due=new Date(dv+'T17:00').getTime();t.status='promised';hist(t,'p',`Promise: ${p} — ${dShort(t.due)}`)}
@@ -3970,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-9';
+const APP_BUILD='2026-12-04-12';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -6079,7 +6083,75 @@ render=function(){
  }catch(e){clearInterval(t)}},400);
  setTimeout(()=>clearInterval(t),60000);
 }catch(e){logErr(e)}})();
-/* __srvpage:end */</script>
+/* __srvpage:end */</script><script>
+/* ===== __livetester 4 Dec 2026: admin "Live tester" - runs real checks on every mailbox and every user and shows what is broken ===== */
+var TST={run:false,rows:[],users:null,err:'',at:0,step:''};
+function testerHTML(){
+ const ok=c=>c.ok?'<span style="color:var(--good,#1a7f37)">&#10003;</span>':'<span style="color:var(--bad,#c62828)">&#10007;</span>';
+ let h='<section class="box"><h3>Live tester <span>checks the real server, Gmail and every user</span></h3>'
+  +'<p class="lead">Press the button. It signs in to each shared mailbox, opens Gmail, checks that stored mails still exist, downloads one real attachment, and checks every user account. Nothing is changed or sent.</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn pri" id="tstGo"'+(TST.run?' disabled':'')+'>'+(TST.run?'Testing… '+esc(TST.step):'Run live test')+'</button>'
+  +(TST.rows.length?'<button class="btn" id="tstCopy">Copy report</button>':'')+'</div>';
+ if(TST.err)h+='<p class="lead" style="color:var(--bad)"><b>Test stopped.</b> '+esc(TST.err)+'</p>';
+ if(TST.rows.length){
+  const bad=TST.rows.filter(r=>!r.ok).length;
+  h+='<p class="lead"><b>'+TST.rows.length+'</b> mailboxes tested, <b style="color:var(--'+(bad?'bad':'good')+')">'+(bad?bad+' with problems':'all fine')+'</b>'+(TST.at?' · '+new Date(TST.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit'}):'')+'</p>';
+  h+='<div style="overflow:auto"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Mailbox</th><th align="left">Sign-in</th><th align="left">Gmail</th><th align="left">Stored mails</th><th align="left">Attachment</th></tr></thead><tbody>'
+   +TST.rows.map(r=>{const cs=r.checks||[];const cell=i=>{const c=cs[i];return c?ok(c)+' <span style="color:var(--muted)">'+esc(c.ok?(c.info||''):(c.err||'failed'))+'</span>':'<span style="color:var(--muted)">not tested</span>'};
+    return '<tr style="border-top:1px solid var(--line,#ddd)"><td style="padding:6px 8px"><b>'+esc(r.name||r.mailbox)+'</b><br><small>'+esc(r.mailbox)+'</small></td><td>'+cell(0)+'</td><td>'+cell(1)+'</td><td>'+cell(2)+'</td><td>'+cell(3)+'</td></tr>'}).join('')+'</tbody></table></div>';
+ }
+ if(TST.users){
+  const pr=TST.users.filter(u=>u.issues.length&&u.active);
+  h+='<h3 style="margin-top:16px">Users <span>'+TST.users.filter(u=>u.active).length+' active · '+pr.length+' with a problem</span></h3>';
+  h+=pr.length?'<ul style="margin:6px 0 0 18px">'+pr.map(u=>'<li><b>'+esc(u.name)+'</b> ('+esc(u.login)+', '+esc(u.role)+'): '+esc(u.issues.join('; '))+'</li>').join('')+'</ul>':'<p class="lead">Every active user can sign in and sees at least one mailbox.</p>';
+ }
+ return h+'</section>'}
+function testerReport(){
+ let t='Rugs Email live test '+new Date(TST.at).toString()+'\n\n';
+ TST.rows.forEach(r=>{t+=(r.ok?'OK   ':'FAIL ')+r.mailbox+'\n';(r.checks||[]).forEach(c=>{t+='   '+(c.ok?'ok   ':'FAIL ')+c.name+' - '+(c.ok?c.info:c.err)+' ('+c.ms+' ms)\n'})});
+ if(TST.users){t+='\nUsers with problems:\n';TST.users.filter(u=>u.active&&u.issues.length).forEach(u=>{t+='  '+u.name+' ('+u.login+'): '+u.issues.join('; ')+'\n'})}
+ return t}
+async function testerRun(){
+ if(TST.run)return;TST.run=true;TST.rows=[];TST.users=null;TST.err='';TST.step='';render();
+ try{
+  const l=await api('liveTest',{mode:'list'});
+  for(let i=0;i<l.mailboxes.length;i++){const m=l.mailboxes[i];TST.step=(i+1)+'/'+l.mailboxes.length+' '+m.name;render();
+   try{TST.rows.push(await api('liveTest',{mailbox:m.mailbox}))}catch(e){TST.rows.push({mailbox:m.mailbox,name:m.name,ok:false,checks:[{name:'Test',ok:false,ms:0,err:e.message||'no answer'}]})}}
+  TST.step='users';render();
+  const u=await api('liveTest',{mode:'users'});TST.users=u.users||[];TST.at=Date.now();
+ }catch(e){TST.err=e.message||'The server did not answer'}
+ TST.run=false;TST.step='';render()}
+document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('#tstGo,#tstCopy');if(!b)return;
+ if(b.id==='tstGo')testerRun();
+ else{try{navigator.clipboard.writeText(testerReport()).then(()=>toast('Report copied'))}catch(x){logErr(x);toast('Could not copy')}}});
+</script>
+<script>/* __rules2 4 Dec 2026: rules R16q and O4 (switches on Admin -> Mail rules, OFF as shipped). Code from server/patch-locked-rules-1.js, now gated by the switch.
+   Guard: they act only on mail newer than RZ_RULES_FROM - "please dont disturb earlier emails". */
+(function(){try{
+ const _ssU=sentSeen;
+ sentSeen=function(t){
+  try{
+   if(typeof RON==='function'&&RON('R16q')&&t&&(t.last||0)>=RZ_RULES_FROM){
+    const p=who(ME)||{};
+    if(p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role))return _ssU.apply(this,arguments);
+    const out=(t.msgs||[]).filter(m=>m.by||(m.ours&&!colleagueIn(m,t)));
+    if(out.length&&!out.some(m=>msgMine(m,t))&&!out.some(m=>sentWho(m,t)))return false;
+   }
+  }catch(e){logErr(e)}
+  return _ssU.apply(this,arguments)};
+ const _imwU=isMyWork;
+ isMyWork=function(t){
+  if(_imwU.apply(this,arguments))return true;
+  try{
+   if(typeof RON!=='function'||!RON('O4')||!t||(t.last||0)<RZ_RULES_FROM)return false;
+   const p=who(ME)||{};
+   if(!['Manager','Lead'].includes(p.role)||!p.dept||p.dept!==t.dept)return false;
+   return typeof critOf==='function'&&critOf(t).length>0;
+  }catch(e){logErr(e);return false}};
+}catch(e){logErr(e)}})();
+</script>
+
+
 
 <script>/* __mirror:start  25 Nov 2026: this person sees exactly what that person sees */
 /* who sees whose mail:  the person signing in  ->  the person whose mail he sees */
@@ -6987,7 +7059,7 @@ const RULES_BUILD = (typeof APP_BUILD !== 'undefined' ? APP_BUILD : '');
    R17 went true on the night of 26/27 Nov (plan P1): every mail in a conversation gets its
    own row, its own sender and its own time. It is a switch now, so turning it back off is
    one click on this page and needs no build. */
-const RDEF = { R1: true, R3: true, R7: true, R10: true, R11: true, R17: true, R27: false, C5: false };
+const RDEF = { R1: true, R3: true, R7: true, R10: true, R11: true, R17: true, R27: false, C5: false, C2: false, R16q: false, O4: false };
 
 function rulesObj() {
   try { const o = (S.settings && S.settings[RULES_KEY]) || null; return (o && typeof o === 'object') ? o : {}; }
@@ -7336,18 +7408,28 @@ const RULES = [
       'The holiday list it reads does not exist on the server yet, so today only Sundays are skipped.']
   },
   {
-    id: 'C2', g: 'Built but not switched on', k: 'off', n: 'A manager replying takes the conversation over completely',
-    now: () => 'Written and tested, not live. In server/patch-locked-rules-1.js.', who: 'Managers and Leads.',
-    brk: ['You asked for this by tapping, but your typed note asked for TWO seats - one member and one manager. The two answers disagree, and that is still open.']
+    id: 'C2', g: 'Ownership', k: 'sw', n: 'A manager replying takes the conversation over completely',
+    now: v => v ? 'When a Manager, Lead, CRM or Admin replies to a conversation that somebody else owns, it becomes theirs. The history says who had it before. Only mail that arrives after 4 Dec 15:00 is affected.'
+      : 'A manager replying to a member\'s conversation changes nothing about who owns it.',
+    who: 'Managers and Leads.',
+    brk: ['The member who had it still sees it (he worked in it), but it moves to the manager\'s work.',
+      'You asked for this by tapping, but your typed note asked for TWO seats - one member and one manager. The two answers disagree; this switch follows the tap.']
   },
+
   {
-    id: 'R16q', g: 'Built but not switched on', k: 'off', n: 'Mail sent under nobody\'s name becomes manager-only',
-    now: () => 'Written and tested, not live.', who: 'Every team member.', brk: ['372 messages are affected. See R16.']
+    id: 'R16q', g: 'Sent', k: 'sw', n: 'Mail sent under nobody\'s name becomes manager-only',
+    now: v => v ? 'Mail that went out under the mailbox name (e.g. "Team Pulse") and cannot be traced to a person is hidden from members of that team; Managers, Leads, CRM and Admins still see it. Only mail that arrives after 4 Dec 15:00 is affected.'
+      : 'Such mail stays visible to the whole team (rule R16).',
+    who: 'Every team member.', brk: ['372 earlier messages would have been affected, so this only acts on new mail. See R16.']
   },
+
   {
-    id: 'O4', g: 'Built but not switched on', k: 'off', n: 'Every critical mail in a team is also in that manager\'s My work',
-    now: () => 'Written and tested, not live.', who: 'Managers and Leads.', brk: ['Two plates at once, by design. Admins were deliberately left out - nine mailboxes of critical mail is not one person\'s plate.']
+    id: 'O4', g: 'Who sees what', k: 'sw', n: 'Every critical mail in a team is also in that manager\'s My work',
+    now: v => v ? 'Critical mail (claim, shipment delay, cancellation...) in a team also shows in the Manager\'s or Lead\'s My work, even when a member owns it. Only mail that arrives after 4 Dec 15:00.'
+      : 'Critical mail is only in the My work of the person who owns it.',
+    who: 'Managers and Leads.', brk: ['Two plates at once, by design. Admins were deliberately left out - nine mailboxes of critical mail is not one person\'s plate.']
   },
+
   {
     id: 'C3', g: 'Built but not switched on', k: 'off', n: 'A manager is asked "should your team see this?" on every reply',
     now: () => 'Agreed, nothing written yet.', who: 'Managers.', brk: ['Nothing to switch - it does not exist.']
@@ -7474,6 +7556,18 @@ function rChk(id, next) {
     } else {
       eff.push('Back to one row per conversation (' + convs + ' rows), named after whoever wrote last.');
       warn.push('A mail like Aman Singh Verma\'s 25 November 17:34 then has no row of its own - its conversation shows "Manfred Mui, 8:21 pm".');
+    }
+  }
+
+  if (id === 'C2' || id === 'R16q' || id === 'O4') {
+    if (next === true) {
+      eff.push(id === 'C2' ? 'From then on, a manager replying to a member\'s conversation takes it over, and a history line says so.'
+        : id === 'R16q' ? 'From then on, new mail sent under the mailbox name (nobody\'s name) is manager-only. Earlier mail is not touched.'
+        : 'From then on, new critical mail in a team also appears in that manager\'s My work. Earlier mail is not touched.');
+      if (id === 'R16q' && V('R3') === false) warn.push('R3 is off, so members already see each other\'s mail; this rule would hide only the untraceable sent mail.');
+      if (id === 'C2' && V('R27')) warn.push('R27 is on too: any replier takes unowned mail, and a manager would also take over owned mail.');
+    } else {
+      eff.push('Goes back to how it works today. Nothing already moved is moved back automatically.');
     }
   }
 
@@ -7827,7 +7921,7 @@ const _paRules = pageAdmin;
 pageAdmin = function () {
   if (adminTab === 'rules' && who(ME) && who(ME).role === 'Admin') {
     const waitN = (typeof REPS !== 'undefined' ? (REPS || []) : []).filter(r => !r.done_at).length;
-    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server']];
+    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server'], ['tester', '🧪 Live tester']];
     return '<div class="page"><h2>Admin</h2><div class="seg" role="tablist">' +
       tabs.map(([k, l]) => '<button class="chip" role="tab" data-atab="' + k + '" aria-pressed="' + (adminTab === k) + '">' + l + '</button>').join('') +
       '</div>' + rulesHTML(true) + '</div>';

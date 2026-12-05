@@ -49,6 +49,7 @@ function pick(url, p) {
   if (a === "events" || a === "invite" || a === "rsvp") return "cal";
   if (a === "watch" || (p && p.message && p.message.data)) return "push";
   if (a === "img" || a === "more") return "list";
+  if (a === "report" || a === "reports" || a === "reportDone") return "list";   /* 4 Dec 2026: Report a problem lives in the list bundle */
   if (a === "taskDoers" || a === "taskCreate") return "task";
   if (a === "oldMailGet" || a === "oldMailSet" || (!a && p && p.id && p.token)) return "switch";
   if (!a && p && p.token) return "list";
@@ -145,6 +146,32 @@ if (process.env.DISABLE_TIMERS === "1") log("timers DISABLED (test mode)");
 else {
   every(30000, async () => { if (busy) return; busy = true; try { await cronCall("cron"); } finally { busy = false; } });   // rugs-mail-1min (every 30 s)
   every(60000, sql("rm-alias-assign", "select public.rm_alias_assign(); select public.rm_domain_assign(); select public.rm_name_assign(2,false); select public.rm_trail_assign(2,false); select public.rm_buddy_assign();"));
+  /* 5 Dec 2026: Sahil wrote "Dear Jatin" with Shubham only on Cc; the alias rule saw Shubham's address in To/Cc and handed him the mail
+     before the name rule could read the greeting. The greeting wins: a mail still owned by an ALIAS-RULE auto-assign (nobody
+     took/assigned/replied) moves to the one team member the greeting names. A person's own choice is never touched (R29). */
+  every(60000, sql("rm-name-over-alias", `do $$ declare r record; begin
+    for r in
+      select th.mailbox, th.gmail_thread_id, th.owner_id old_id, u.id new_id, u.name new_name, g.nm
+      from public.rm_threads th
+      join public.rm_departments dep on lower(dep.mailbox)=lower(th.mailbox) and dep.track_from is not null
+      cross join lateral (select public.rm_greet_name(m.body_text) nm from public.rm_messages m
+        where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and lower(coalesce(m.from_email,''))<>lower(th.mailbox) and m.sent_by is null
+        order by m.sent_at desc limit 1) g
+      join lateral (select v.id, v.name from public.rm_users v where v.dept_id=dep.id and v.active and v.role<>'Admin'
+        and public.rm_name_key(split_part(trim(v.name),' ',1)) = public.rm_name_key(g.nm)
+        and lower(split_part(trim(v.name),' ',1)) not in ('team','creation','orderupdate')
+        and (select count(*) from public.rm_users w where w.dept_id=dep.id and w.active and public.rm_name_key(split_part(trim(w.name),' ',1)) = public.rm_name_key(g.nm)) = 1) u on true
+      where th.owner_id is not null and th.owner_id <> u.id and coalesce(th.folder,'inbox')='inbox' and coalesce(th.status,'')<>'done'
+        and th.last_msg_at >= now() - interval '2 days' and g.nm is not null
+        and (select a.text from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.kind='assign' order by a.at desc limit 1) like 'Auto-assigned to %(alias rule)'
+        and not exists (select 1 from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.user_id is not null and a.kind in ('assign','take','transfer'))
+        and not exists (select 1 from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='out' and m.sent_by=th.owner_id)
+    loop
+      update public.rm_threads set owner_id=r.new_id, status='open', for_owner=null, updated_at=now()
+       where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id and owner_id=r.old_id;
+      if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
+        values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' — the mail says "Hi ' || initcap(r.nm) || '" (name rule, replaces the alias rule)'); end if;
+    end loop; end $$;`));
   every(300000, sql("rm-keyword-topics", "select public.rm_keyword_topics(300, false)"));
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));

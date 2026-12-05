@@ -66,4 +66,15 @@ try {
   }
   d3.window.close();
 } catch (e) { if (!/Cannot find (package|module)/.test(String(e.message))) ok(false, 'tester test failed: ' + e.message); }
+
+// Admin page: the Live tester tab shows on every admin tab and its page draws
+try {
+  const { JSDOM } = await import('jsdom');
+  const d4 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://www.rugserp.com/mail.html', pretendToBeVisual: true,
+    beforeParse(w) { w.fetch = () => Promise.reject(new Error('offline')); w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }; w.ResizeObserver = w.IntersectionObserver; w.scrollTo = () => {}; } });
+  await new Promise(r => setTimeout(r, 1500));
+  const res = JSON.parse(d4.window.eval(`(function(){var res={};PEOPLE.push({id:'adm',name:'Adm',role:'Admin',login:'adm',active:true,dept:(DEPTS[0]||{}).id});ME='adm';['overview','srv','probs','rules','tester'].forEach(function(t){adminTab=t;try{res[t]=pageAdmin().indexOf('data-atab="tester"')>0}catch(e){res[t]=false}});return JSON.stringify(res)})()`));
+  for (const t of Object.keys(res)) ok(res[t] === true, 'Admin tab "' + t + '" shows the Live tester button');
+  d4.window.close();
+} catch (e) { if (!/Cannot find (package|module)/.test(String(e.message))) ok(false, 'admin page test failed: ' + e.message); }
 console.log(pass + ' PASS, ' + fail + ' FAIL'); process.exit(fail ? 1 : 0);

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latex Department - Rugs Creation</title>
+<script type="application/json" id="jet66-data">
+[
+  { "key": "tna",   "tool": "tna_tracker",   "args": { "stages": true } },
+  { "key": "stock", "tool": "stock_summary", "args": { "search": "latex" } }
+]
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F6F8; --panel:#FFFFFF; --ink:#14161C; --ink-soft:#5F6570; --line:#E6E8EB;
+    --brand:#FF5001; --brand-deep:#CC4001;
+    --green:#15803D; --green-bg:#E7F6EC;
+    --yellow:#D97706; --yellow-bg:#FBF0DA;
+    --red:#DC2626; --red-bg:#FDEAEA;
+    --purple:#7651A8; --purple-bg:#F0EAF8;
+    --mblue:#2E7FB8; --mblue-bg:#E4F0F8;
+    --grey-bg:#EEF0F3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Plus Jakarta Sans',-apple-system,'Segoe UI',Roboto,sans-serif}
+  .num,.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.01em}
+  header h1 span{color:var(--brand)}
+  .sub{color:var(--ink-soft);font-size:12px}
+  .spacer{flex:1}
+  button,select,input{font:inherit}
+  .btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink)}
+  .btn:hover{border-color:var(--brand)}
+  .btn:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-deep)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:var(--panel);padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  main{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
+  .banner{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+  .banner.err{background:var(--red-bg);color:var(--red)}
+  .banner.info{background:var(--mblue-bg);color:var(--mblue)}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;text-align:left;cursor:default}
+  .kpi.click{cursor:pointer}
+  .kpi.click:hover{border-color:var(--brand)}
+  .kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .val{font-size:28px;font-weight:800;margin-top:4px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kpi .foot{font-size:12px;color:var(--ink-soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi.hero{border-color:var(--red);background:linear-gradient(0deg,var(--red-bg),var(--panel) 70%)}
+  .kpi.hero .val{color:var(--red)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+  .card h2{font-size:14px;margin:0;font-weight:700}
+  .card-h{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft)}
+  .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .tab .c{font-family:'IBM Plex Mono',monospace;margin-left:4px;opacity:.8}
+  .filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .filters input[type=search]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:240px;max-width:100%}
+  .filters select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:200px}
+  .filters label{font-size:12px;color:var(--ink-soft);display:flex;gap:5px;align-items:center}
+  .tbl-wrap{overflow:auto;max-height:68vh}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{position:sticky;top:0;background:#FAFBFC;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+  th.num,td.num{text-align:right}
+  td{padding:8px 10px;border-bottom:1px solid #F1F3F5;vertical-align:top}
+  tr.order{cursor:pointer}
+  tr.order:hover td{background:#FFF8F4}
+  tr.order td:first-child{white-space:nowrap}
+  tr.sku td{background:#FBFBFC;font-size:12px;color:#33373F}
+  .clip{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .caret{display:inline-block;width:14px;color:var(--ink-soft);transition:transform .12s}
+  tr.open .caret{transform:rotate(90deg)}
+  .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+  .b-urgent{background:var(--red-bg);color:var(--red)}
+  .b-ready{background:var(--yellow-bg);color:#9A5205}
+  .b-inlatex{background:var(--mblue-bg);color:var(--mblue)}
+  .b-waiting{background:var(--grey-bg);color:var(--ink-soft)}
+  .b-done{background:var(--green-bg);color:var(--green)}
+  .b-late{background:var(--purple-bg);color:var(--purple)}
+  .b-hold{background:var(--grey-bg);color:var(--ink);border:1px dashed #B8BDC6}
+  .days.neg{color:var(--red);font-weight:700}
+  .days.soon{color:#9A5205;font-weight:700}
+  .bar{height:6px;background:var(--grey-bg);border-radius:4px;overflow:hidden;min-width:60px}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .empty{padding:36px 16px;text-align:center;color:var(--ink-soft)}
+  .stock-row{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid #F1F3F5}
+  .stock-row .n{min-width:0}
+  .stock-row .n b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stock-row .n small{color:var(--ink-soft)}
+  .stock-row .q{text-align:right;white-space:nowrap}
+  .stock-row .q.low{color:var(--red)}
+  .legend{padding:12px 16px;font-size:12px;color:var(--ink-soft);display:grid;gap:6px}
+  .skel{background:linear-gradient(90deg,#EEF0F3,#F7F8FA,#EEF0F3);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px;color:transparent!important}
+  @keyframes sk{to{background-position:-200% 0}}
+  @media (max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+  @media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:12px}}
+  @media (prefers-reduced-motion:reduce){.skel{animation:none}.caret{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Latex <span>Department</span></h1>
+    <div class="sub" id="updated">Loading from Jet66…</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Data source" id="dataSeg" hidden>
+    <button type="button" data-src="live" aria-pressed="true">Live</button>
+    <button type="button" data-src="demo" aria-pressed="false">Demo data</button>
+    <button type="button" data-src="worst" aria-pressed="false">Worst case</button>
+  </div>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <section class="kpis" id="kpis" aria-label="Latex summary"></section>
+
+  <div class="grid">
+    <section class="card" aria-label="Latex orders">
+      <div class="card-h">
+        <h2>Orders through Latex</h2>
+        <div class="spacer"></div>
+        <div class="tabs" role="tablist" id="tabs"></div>
+      </div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Search SO, buyer or SKU" aria-label="Search SO, buyer or SKU">
+        <select id="buyer" aria-label="Buyer"><option value="">All buyers</option></select>
+        <select id="merch" aria-label="Merchandiser"><option value="">All merchandisers</option></select>
+        <label><input type="checkbox" id="showHold"> Show on-hold</label>
+        <div class="spacer"></div>
+        <button class="btn" type="button" id="expandAll">Expand all</button>
+        <button class="btn" type="button" id="csvBtn">Export CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th data-sort="so">Sales order</th>
+            <th data-sort="buyer">Buyer</th>
+            <th data-sort="bucket">Status</th>
+            <th data-sort="exf">Ex-factory</th>
+            <th data-sort="days" class="num">Days left</th>
+            <th data-sort="ready" class="num">Weaving ready</th>
+            <th data-sort="req" class="num">Latex pcs</th>
+            <th data-sort="bal" class="num">Balance pcs</th>
+            <th>Latex progress</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside style="display:grid;gap:16px">
+      <section class="card" aria-label="Latex material stock">
+        <div class="card-h"><h2>Latex material stock</h2></div>
+        <div id="stock"></div>
+      </section>
+      <section class="card" aria-label="How status is decided">
+        <div class="card-h"><h2>How status is decided</h2></div>
+        <div class="legend">
+          <div><span class="badge b-urgent">Urgent</span> Weaving done, latex not started, ex-factory in <span id="urgDays">15</span> days or less.</div>
+          <div><span class="badge b-ready">Ready</span> Weaving done, latex not started yet.</div>
+          <div><span class="badge b-inlatex">In latex</span> Latex started, not finished.</div>
+          <div><span class="badge b-waiting">Waiting</span> Still in weaving or earlier.</div>
+          <div><span class="badge b-late">Late</span> Jet66 TNA marks the latex stage purple.</div>
+          <div>Source: Jet66 TNA Matrix Tracker (Latex stage) and Stock Summary.</div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // ---- Settings: change these numbers, no other edits needed ----
+  const URGENT_DAYS = 15;          // ex-factory within this many days = urgent
+  const LOW_STOCK_KG = 200;        // latex material below this = red
+  const LATEX_STAGE = 'Latex';     // stage name as Jet66 TNA stores it
+  const WEAVING_STAGE = 'Weaving';
+
+  const BUCKETS = [
+    { key: 'all',     label: 'All active' },
+    { key: 'urgent',  label: 'Urgent',   cls: 'b-urgent',  rank: 5 },
+    { key: 'ready',   label: 'Ready',    cls: 'b-ready',   rank: 4 },
+    { key: 'inlatex', label: 'In latex', cls: 'b-inlatex', rank: 3 },
+    { key: 'waiting', label: 'Waiting',  cls: 'b-waiting', rank: 2 },
+    { key: 'done',    label: 'Done',     cls: 'b-done',    rank: 1 }
+  ];
+  const B = {}; BUCKETS.forEach(function (b) { B[b.key] = b; });
+
+  const state = { src: 'live', tab: 'all', sort: 'days', dir: 1, open: {}, orders: [], skus: [], stock: [], liveTna: null, liveStock: null };
+  const $ = function (id) { return document.getElementById(id); };
+  document.getElementById('urgDays').textContent = URGENT_DAYS;
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function n(v) { const x = Number(v); return isFinite(x) ? x : 0; }
+  function fmt(v) { return Math.round(n(v)).toLocaleString('en-IN'); }
+  function fmtDate(s) { if (!s) return '—'; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? esc(s) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }); }
+  function todayMs() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function daysTo(s) { if (!s) return null; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? null : Math.round((d.getTime() - todayMs()) / 86400000); }
+
+  // ---- Turn one TNA row into a latex SKU (or null if it has no Latex stage) ----
+  function toSku(r) {
+    const st = r.stages || {};
+    const lx = st[LATEX_STAGE];
+    const atLatexNow = r.current_stage === LATEX_STAGE;
+    if (!lx && !atLatexNow) return null;
+    const l = lx || {};
+    const wv = st[WEAVING_STAGE];
+    const order = r.stage_order || null;
+    const latexDone = !!l.actual_end || l.state === 'done';
+    const latexStarted = !latexDone && (!!l.actual_start || l.state === 'in_process' || (atLatexNow && r.current_state === 'in_process'));
+    const weavingDone = wv ? (wv.state === 'done' || !!wv.actual_end) : (atLatexNow || latexStarted || latexDone);
+    const days = daysTo(r.ex_factory);
+    let bucket;
+    if (latexDone) bucket = 'done';
+    else if (latexStarted) bucket = 'inlatex';
+    else if (weavingDone && days !== null && days <= URGENT_DAYS) bucket = 'urgent';
+    else if (weavingDone) bucket = 'ready';
+    else bucket = 'waiting';
+    const qty = n(r.qty), shipped = n(r.shipped);
+    return {
+      so: r.so_number || '—', tna: r.tna_number || '', buyer: r.customer || '—', merch: r.merchandiser || '',
+      sku: r.sku || '—', qty: qty, shipped: shipped, bal: Math.max(0, qty - shipped), uom: r.uom || 'Pcs',
+      exf: r.ex_factory || '', days: days, bucket: bucket, weavingDone: weavingDone,
+      late: l.state === 'purple' || l.start === 'late' || l.end === 'late',
+      hold: r.hold_or_closed === 'hold' || r.colour === 'hold',
+      current: r.current_stage || '', lxPlanEnd: l.plan_end || '', lxStart: l.actual_start || '', lxEnd: l.actual_end || ''
+    };
+  }
+
+  function groupOrders(skus) {
+    const by = {};
+    skus.forEach(function (s) { (by[s.so] = by[s.so] || []).push(s); });
+    return Object.keys(by).map(function (so) {
+      const list = by[so];
+      let best = 'done';
+      list.forEach(function (s) { if (B[s.bucket].rank > B[best].rank && s.bucket !== 'done') best = s.bucket; });
+      if (list.every(function (s) { return s.bucket === 'done'; })) best = 'done';
+      const exf = list.map(function (s) { return s.exf; }).filter(Boolean).sort()[0] || '';
+      const req = list.reduce(function (a, s) { return a + s.qty; }, 0);
+      const doneQty = list.filter(function (s) { return s.bucket === 'done'; }).reduce(function (a, s) { return a + s.qty; }, 0);
+      return {
+        so: so, buyer: list[0].buyer, merch: list[0].merch, exf: exf, days: daysTo(exf), bucket: best,
+        ready: list.filter(function (s) { return s.weavingDone; }).length, total: list.length,
+        req: req, bal: list.reduce(function (a, s) { return a + s.bal; }, 0), doneQty: doneQty,
+        late: list.some(function (s) { return s.late && s.bucket !== 'done'; }),
+        hold: list.every(function (s) { return s.hold; }), skus: list
+      };
+    });
+  }
+
+  // ---- Load ----
+  function setBanner(html, kind) { $('banner').innerHTML = html ? '<div class="banner ' + kind + '" role="status">' + html + '</div>' : ''; }
+
+  async function loadLive() {
+    if (typeof jet66 === 'undefined' || !jet66.data) {
+      $('dataSeg').hidden = false;
+      setBanner('Not running inside Jet66 — showing demo data. Upload this file to Jet66 → Custom Dashboards for live numbers.', 'info');
+      state.src = 'demo'; syncSeg(); apply(demoRows(false), demoStock(false)); return;
+    }
+    renderSkeleton();
+    const out = await Promise.allSettled([jet66.data('tna'), jet66.data('stock')]);
+    const errs = [];
+    let tna = [], stock = [];
+    if (out[0].status === 'fulfilled') {
+      const env = out[0].value || {};
+      const so = env.stage_order;
+      tna = (env.rows || []).map(function (r) { r.stage_order = so; return r; });
+      if (env.truncated) errs.push('TNA list was cut at the row limit — some orders may be missing.');
+    } else errs.push('TNA tracker: ' + esc(out[0].reason && out[0].reason.message || out[0].reason));
+    if (out[1].status === 'fulfilled') stock = (out[1].value && out[1].value.rows) || [];
+    else errs.push('Stock summary: ' + esc(out[1].reason && out[1].reason.message || out[1].reason));
+    setBanner(errs.join('<br>'), 'err');
+    state.liveTna = tna; state.liveStock = stock;
+    if (out[0].status === 'fulfilled') state.asOf = out[0].value.as_of || '';
+    apply(tna, stock);
+  }
+
+  function apply(tnaRows, stockRows) {
+    state.skus = tnaRows.map(toSku).filter(Boolean);
+    state.orders = groupOrders(state.skus);
+    state.stock = (stockRows || []).filter(function (r) {
+      const u = String(r.unit || '').toLowerCase();
+      return u.indexOf('kilo') > -1 || u === 'kg' || /latex/i.test(r.category_name || '');
+    });
+    fillSelect('buyer', state.orders.map(function (o) { return o.buyer; }), 'All buyers');
+    fillSelect('merch', state.orders.map(function (o) { return o.merch; }).filter(Boolean), 'All merchandisers');
+    $('updated').textContent = (state.src === 'live' ? 'Live from Jet66' : state.src === 'demo' ? 'Demo data' : 'Worst-case test data') + (state.src === 'live' && state.asOf ? ' · data as of ' + state.asOf : ' · loaded ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+    render();
+  }
+
+  function fillSelect(id, values, first) {
+    const el = $(id), cur = el.value;
+    const uniq = Array.from(new Set(values)).sort();
+    el.innerHTML = '<option value="">' + first + '</option>' + uniq.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');
+    if (uniq.indexOf(cur) > -1) el.value = cur;
+  }
+
+  // ---- Render ----
+  function visibleOrders(ignoreTab) {
+    const q = $('q').value.trim().toLowerCase();
+    const buyer = $('buyer').value, merch = $('merch').value, showHold = $('showHold').checked;
+    return state.orders.filter(function (o) {
+      if (!showHold && o.hold) return false;
+      if (buyer && o.buyer !== buyer) return false;
+      if (merch && o.merch !== merch) return false;
+      if (!ignoreTab) {
+        if (state.tab === 'all' && o.bucket === 'done') return false;
+        if (state.tab !== 'all' && o.bucket !== state.tab) return false;
+      }
+      if (q) {
+        const hay = (o.so + ' ' + o.buyer + ' ' + o.skus.map(function (s) { return s.sku; }).join(' ')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function render() { renderKpis(); renderTabs(); renderTable(); renderStock(); }
+
+  function renderKpis() {
+    const base = visibleOrders(true);
+    const skus = []; base.forEach(function (o) { o.skus.forEach(function (s) { skus.push(s); }); });
+    const active = skus.filter(function (s) { return s.bucket !== 'done'; });
+    const sumQ = function (list) { return list.reduce(function (a, s) { return a + s.bal; }, 0); };
+    const urgent = active.filter(function (s) { return s.bucket === 'urgent'; });
+    const ready = active.filter(function (s) { return s.bucket === 'ready' || s.bucket === 'urgent'; });
+    const inl = active.filter(function (s) { return s.bucket === 'inlatex'; });
+    const late = active.filter(function (s) { return s.late; });
+    const kg = state.stock.filter(function (r) { return /kilo|kg/i.test(r.unit || ''); }).reduce(function (a, r) { return a + n(r.closing_qty); }, 0);
+    const activeOrders = base.filter(function (o) { return o.bucket !== 'done'; }).length;
+    const cards = [
+      { lbl: 'Urgent - start latex now', val: fmt(sumQ(urgent)) + ' pcs', foot: urgent.length + ' SKUs · ex-factory ≤ ' + URGENT_DAYS + ' days', hero: urgent.length > 0, tab: 'urgent' },
+      { lbl: 'Ready for latex', val: fmt(sumQ(ready)) + ' pcs', foot: ready.length + ' SKUs · weaving done', tab: 'ready' },
+      { lbl: 'In latex now', val: fmt(sumQ(inl)) + ' pcs', foot: inl.length + ' SKUs in process', tab: 'inlatex' },
+      { lbl: 'Orders needing latex', val: fmt(activeOrders), foot: active.length + ' SKUs · ' + fmt(sumQ(active)) + ' pcs', tab: 'all' },
+      { lbl: 'Latex stage late', val: fmt(late.length), foot: 'SKUs purple in TNA' },
+      { lbl: 'Latex material', val: fmt(kg) + ' kg', foot: state.stock.length + ' items in stock list' }
+    ];
+    $('kpis').innerHTML = cards.map(function (c) {
+      const tag = c.tab ? 'button type="button" data-tab="' + c.tab + '"' : 'div';
+      return '<' + tag + ' class="kpi' + (c.hero ? ' hero' : '') + (c.tab ? ' click' : '') + '"><div class="lbl" title="' + esc(c.lbl) + '">' + esc(c.lbl) + '</div><div class="val num" title="' + esc(c.val) + '">' + esc(c.val) + '</div><div class="foot" title="' + esc(c.foot) + '">' + esc(c.foot) + '</div></' + (c.tab ? 'button' : 'div') + '>';
+    }).join('');
+  }
+
+  function renderTabs() {
+    const base = visibleOrders(true);
+    $('tabs').innerHTML = BUCKETS.map(function (b) {
+      const c = b.key === 'all' ? base.filter(function (o) { return o.bucket !== 'done'; }).length : base.filter(function (o) { return o.bucket === b.key; }).length;
+      return '<button type="button" role="tab" class="tab" data-tab="' + b.key + '" aria-selected="' + (state.tab === b.key) + '">' + b.label + '<span class="c">' + c + '</span></button>';
+    }).join('');
+  }
+
+  function badge(key) { const b = B[key]; return '<span class="badge ' + b.cls + '">' + b.label + '</span>'; }
+  function daysCell(d) {
+    if (d === null) return '<span class="days">—</span>';
+    const cls = d < 0 ? 'neg' : d <= URGENT_DAYS ? 'soon' : '';
+    return '<span class="days num ' + cls + '">' + (d < 0 ? d + ' (passed)' : d) + '</span>';
+  }
+  function sortVal(o, k) {
+    if (k === 'bucket') return -B[o.bucket].rank;
+    if (k === 'days') return o.days === null ? 1e9 : o.days;
+    if (k === 'ready') return o.total ? o.ready / o.total : 0;
+    return o[k];
+  }
+
+  function renderTable() {
+    const rows = visibleOrders(false).sort(function (a, b) {
+      const x = sortVal(a, state.sort), y = sortVal(b, state.sort);
+      if (x < y) return -state.dir; if (x > y) return state.dir;
+      return String(a.so).localeCompare(String(b.so));
+    });
+    if (!rows.length) {
+      $('tbody').innerHTML = '<tr><td colspan="9" class="empty">' + (state.orders.length ? 'No orders match these filters.' : 'No SKUs with a Latex stage found in Jet66 TNA.') + '</td></tr>';
+      return;
+    }
+    let html = '';
+    rows.forEach(function (o) {
+      const pct = o.req ? Math.round(o.doneQty / o.req * 100) : 0;
+      const isOpen = !!state.open[o.so];
+      html += '<tr class="order' + (isOpen ? ' open' : '') + '" data-so="' + esc(o.so) + '" tabindex="0" aria-expanded="' + isOpen + '">' +
+        '<td><span class="caret" aria-hidden="true">▸</span><span class="mono">' + esc(o.so) + '</span></td>' +
+        '<td><div class="clip" title="' + esc(o.buyer) + '">' + esc(o.buyer) + '</div><div class="sub">' + esc(o.merch) + '</div></td>' +
+        '<td>' + badge(o.bucket) + (o.late ? ' <span class="badge b-late">Late</span>' : '') + (o.hold ? ' <span class="badge b-hold">Hold</span>' : '') + '</td>' +
+        '<td>' + fmtDate(o.exf) + '</td>' +
+        '<td class="num">' + daysCell(o.days) + '</td>' +
+        '<td class="num">' + o.ready + ' / ' + o.total + '</td>' +
+        '<td class="num">' + fmt(o.req) + '</td>' +
+        '<td class="num">' + fmt(o.bal) + '</td>' +
+        '<td><div class="bar" title="' + pct + '% of SKUs\' pcs finished latex"><i style="width:' + Math.min(100, pct) + '%"></i></div><div class="sub num">' + pct + '%</div></td></tr>';
+      if (isOpen) {
+        o.skus.slice().sort(function (a, b) { return B[b.bucket].rank - B[a.bucket].rank; }).forEach(function (s) {
+          html += '<tr class="sku"><td style="padding-left:28px"><div class="clip mono" title="' + esc(s.sku) + '">' + esc(s.sku) + '</div></td>' +
+            '<td>Now: ' + esc(s.current || '—') + '</td>' +
+            '<td>' + badge(s.bucket) + (s.late ? ' <span class="badge b-late">Late</span>' : '') + '</td>' +
+            '<td>Plan end ' + fmtDate(s.lxPlanEnd) + '</td>' +
+            '<td class="num">' + daysCell(s.days) + '</td>' +
+            '<td class="num">' + (s.weavingDone ? 'Yes' : 'No') + '</td>' +
+            '<td class="num">' + fmt(s.qty) + '</td>' +
+            '<td class="num">' + fmt(s.bal) + '</td>' +
+            '<td class="sub">' + (s.lxStart ? 'Started ' + fmtDate(s.lxStart) : '') + (s.lxEnd ? ' · Done ' + fmtDate(s.lxEnd) : '') + '</td></tr>';
+        });
+      }
+    });
+    $('tbody').innerHTML = html;
+    document.querySelectorAll('th[data-sort]').forEach(function (th) {
+      th.setAttribute('aria-sort', th.dataset.sort === state.sort ? (state.dir > 0 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  function renderStock() {
+    if (!state.stock.length) { $('stock').innerHTML = '<div class="empty">No latex material found in Stock Summary.</div>'; return; }
+    $('stock').innerHTML = state.stock.slice().sort(function (a, b) { return n(b.closing_qty) - n(a.closing_qty); }).map(function (r) {
+      const q = n(r.closing_qty), low = q < LOW_STOCK_KG;
+      return '<div class="stock-row"><div class="n"><b title="' + esc(r.item_name) + '">' + esc(r.item_name) + '</b><small>' + esc(r.item_code) + '</small></div>' +
+        '<div class="q' + (low ? ' low' : '') + '"><b class="num">' + fmt(q) + '</b> <small>' + esc(r.unit === 'Kilogram' ? 'kg' : r.unit) + '</small>' + (low ? '<br><small>Low</small>' : '') + '</div></div>';
+    }).join('');
+  }
+
+  function renderSkeleton() {
+    $('kpis').innerHTML = new Array(6).fill('<div class="kpi"><div class="lbl skel">Loading</div><div class="val skel">0000</div><div class="foot skel">loading</div></div>').join('');
+    $('tbody').innerHTML = '<tr><td colspan="9" class="empty">Loading Latex orders from Jet66…</td></tr>';
+  }
+
+  // ---- CSV ----
+  function exportCsv() {
+    const lines = [['Sales order', 'Buyer', 'Merchandiser', 'SKU', 'Status', 'Late', 'Ex-factory', 'Days left', 'Weaving done', 'Qty', 'Balance', 'Current stage']];
+    visibleOrders(false).forEach(function (o) { o.skus.forEach(function (s) {
+      lines.push([s.so, s.buyer, s.merch, s.sku, B[s.bucket].label, s.late ? 'Yes' : 'No', s.exf, s.days === null ? '' : s.days, s.weavingDone ? 'Yes' : 'No', s.qty, s.bal, s.current]);
+    }); });
+    const csv = lines.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'latex-orders-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  // ---- Demo + worst-case data (for testing outside Jet66) ----
+  function iso(offset) { const d = new Date(todayMs() + offset * 86400000); return d.toISOString().slice(0, 10); }
+  function demoRows(worst) {
+    const buyers = worst ? ['A', 'INTERNATIONAL HOME FURNISHINGS DISTRIBUTION GROUP GMBH & CO. KG — EUROPEAN DIVISION', '<b>Buyer & "Quotes"</b>', ''] : ['AKS', 'IKEA', 'H&M HOME', 'JYSK', 'WALMART'];
+    const rows = [];
+    const count = worst ? 260 : 22;
+    for (let i = 0; i < count; i++) {
+      const so = 'SO/2627/' + (worst ? (90000 + Math.floor(i / 2)) : (4200 + Math.floor(i / 3)));
+      const pick = i % 6;
+      const exOff = worst ? [-400, -1, 0, 3, 15, 16, 999][i % 7] : [-20, 5, 12, 30, 45, 60][pick];
+      const qty = worst ? [0, 1, 999999, 25, -5][i % 5] : [20, 50, 120, 8, 300, 40][pick];
+      const latex = pick === 0 ? { plan_end: iso(-10), state: 'purple', start: 'late', end: 'late' }
+        : pick === 1 ? { plan_end: iso(3), actual_start: iso(-2), state: 'in_process' }
+        : pick === 2 ? { plan_end: iso(8), state: 'pending' }
+        : pick === 3 ? { plan_end: iso(-5), actual_start: iso(-9), actual_end: iso(-4), state: 'done' }
+        : { plan_end: iso(20), state: 'pending' };
+      const weaving = pick === 4 ? { state: 'in_process', actual_start: iso(-3) } : { state: 'done', actual_end: iso(-6) };
+      rows.push({
+        so_number: so, customer: buyers[i % buyers.length], merchandiser: ['JAGJEET', 'RAHUL', worst ? 'A VERY LONG MERCHANDISER NAME THAT WILL NOT FIT' : 'SONIA'][i % 3],
+        sku: worst && i % 4 === 0 ? 'RC-CAR-300400-LCB-EXTRA-LONG-VARIANT-CODE-' + i : 'RC-CAR-' + (300100 + i), qty: qty, shipped: worst && i % 5 === 1 ? 5 : 0,
+        uom: 'Pcs', colour: i % 9 === 0 ? 'hold' : (pick === 0 ? 'purple' : 'regular'), ex_factory: worst && i % 11 === 0 ? null : iso(exOff),
+        current_stage: pick === 4 ? 'Weaving' : pick === 3 ? 'Packing' : 'Latex', current_state: pick === 1 ? 'in_process' : 'not_started',
+        hold_or_closed: i % 9 === 0 ? 'hold' : null, stages: { Weaving: weaving, Latex: latex }
+      });
+    }
+    return rows;
+  }
+  function demoStock(worst) {
+    if (worst) return [{ item_code: 'X', item_name: 'APCOTEX PB-400 LATEX WITH AN EXTREMELY LONG DESCRIPTION FOR TESTING TRUNCATION', unit: 'Kilogram', closing_qty: -1250 }, { item_code: 'ITM-0133', item_name: 'TPR DANA', unit: 'Kilogram', closing_qty: 123456789 }, { item_code: 'L46', item_name: 'LATEX 4600', unit: 'Kilogram', closing_qty: 0 }];
+    return [{ item_code: 'APCOTEX PB-400 LATEX', item_name: 'APCOTEX PB-400 LATEX', unit: 'Kilogram', closing_qty: 880 }, { item_code: 'ITM-0133', item_name: 'TPR DANA', unit: 'Kilogram', closing_qty: 9000, category_name: 'LATEX' }, { item_code: 'LATEX 4600', item_name: 'LATEX 4600', unit: 'Kilogram', closing_qty: 0 }];
+  }
+
+  function syncSeg() { document.querySelectorAll('#dataSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.src === state.src)); }); }
+
+  // ---- Events ----
+  document.addEventListener('click', function (e) {
+    const t = e.target.closest('[data-tab]');
+    if (t) { state.tab = t.dataset.tab; render(); return; }
+    const th = e.target.closest('th[data-sort]');
+    if (th) { const k = th.dataset.sort; state.dir = state.sort === k ? -state.dir : 1; state.sort = k; renderTable(); return; }
+    const tr = e.target.closest('tr.order');
+    if (tr) { const so = tr.dataset.so; state.open[so] = !state.open[so]; renderTable(); return; }
+    const seg = e.target.closest('#dataSeg button');
+    if (seg) {
+      state.src = seg.dataset.src; syncSeg(); state.open = {};
+      if (state.src === 'live') {
+        if (state.liveTna) apply(state.liveTna, state.liveStock); else loadLive(false);
+      } else apply(demoRows(state.src === 'worst'), demoStock(state.src === 'worst'));
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    const tr = e.target.closest && e.target.closest('tr.order');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click(); }
+  });
+  ['q', 'buyer', 'merch', 'showHold'].forEach(function (id) { $(id).addEventListener('input', render); });
+  $('expandAll').addEventListener('click', function () {
+    const list = visibleOrders(false); const allOpen = list.every(function (o) { return state.open[o.so]; });
+    list.forEach(function (o) { state.open[o.so] = !allOpen; });
+    this.textContent = allOpen ? 'Expand all' : 'Collapse all'; renderTable();
+  });
+  $('csvBtn').addEventListener('click', exportCsv);
+
+  if (typeof jet66 !== 'undefined') { $('dataSeg').hidden = false; }
+  loadLive(false);
+})();
+</script>
+</body>
+</html>

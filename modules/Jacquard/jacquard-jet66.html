@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jacquard Dashboard</title>
+  <script type="application/json" id="jet66-data">
+  [
+    {"key": "jq_so_lines", "tool": "document_lines", "args": {"doc": "sales_order", "description": "JACQUARD", "from": "2025-04-01"}, "refresh_minutes": 60}
+  ]
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.0.8/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.0.8/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.0.8/600.css">
+
+  <style>
+    :root{
+      --bg:#F5F6F8; --panel:#FFFFFF; --ink:#14161C; --ink-soft:#5F6570; --line:#E6E8EB;
+      --brand:#FF5001; --brand-deep:#CC4001; --brand-tint:#FFF1EA;
+      --green:#15803D; --green-bg:#E7F6EC; --yellow:#B45309; --yellow-bg:#FBF0DA;
+      --red:#DC2626; --red-bg:#FDEAEA; --blue:#2E7FB8; --blue-bg:#E4F0F8;
+      --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+      --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      --r:8px; --r-sm:6px;
+      /* legacy names used by the page script */
+      --primary:var(--brand); --primary-dark:var(--brand-deep); --primary-light:var(--brand-tint);
+      --success:var(--green); --success-bg:var(--green-bg); --danger:var(--red); --danger-bg:var(--red-bg);
+      --warning:var(--yellow); --warning-bg:var(--yellow-bg); --info:var(--blue); --info-bg:var(--blue-bg);
+      --card:var(--panel); --text:var(--ink); --text-muted:var(--ink-soft); --border:var(--line);
+    }
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+      --bg:#14161C; --panel:#1C1F27; --ink:#E8EAEE; --ink-soft:#9AA1AD; --line:#2B2F3A; --brand-tint:rgba(255,80,1,.14);
+      --green-bg:rgba(21,128,61,.22); --yellow-bg:rgba(217,119,6,.22); --red-bg:rgba(220,38,38,.22); --blue-bg:rgba(46,127,184,.24);
+      --green:#4ADE80; --yellow:#FBBF24; --red:#F87171; --blue:#7EC1E0;}}
+    :root[data-theme="dark"]{
+      --bg:#14161C; --panel:#1C1F27; --ink:#E8EAEE; --ink-soft:#9AA1AD; --line:#2B2F3A; --brand-tint:rgba(255,80,1,.14);
+      --green-bg:rgba(21,128,61,.22); --yellow-bg:rgba(217,119,6,.22); --red-bg:rgba(220,38,38,.22); --blue-bg:rgba(46,127,184,.24);
+      --green:#4ADE80; --yellow:#FBBF24; --red:#F87171; --blue:#7EC1E0;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.45}
+    :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    /* header */
+    #header{background:linear-gradient(135deg,var(--brand-deep),var(--brand));color:#fff;padding:12px clamp(16px,4vw,40px);position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+    .brand{font-weight:800;font-size:clamp(15px,2.1vw,19px);line-height:1.2}
+    .nav-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;max-width:100%}
+    button.nav-btn{appearance:none;border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.08);color:#fff;border-radius:var(--r-sm);padding:7px 12px;font:700 12px var(--sans);cursor:pointer;white-space:nowrap;transition:background .15s}
+    button.nav-btn:hover{background:rgba(255,255,255,.2)}
+    button.nav-btn.active{background:#fff;color:var(--brand-deep);border-color:#fff}
+    #themeBtn{margin-left:4px}
+    /* layout */
+    #viewport{padding:20px clamp(16px,5vw,56px) 60px}
+    .screen{display:none}.screen.active{display:block}
+    .page{max-width:1120px;margin:0 auto}
+    .toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    h2{font-size:20px;font-weight:800}
+    h3{font-size:14px;font-weight:800;margin-bottom:8px}
+    .sub{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:3px}
+    .section-label{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);margin:22px 0 8px}
+    .card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+    label{display:block;font-size:11px;font-weight:700;margin:10px 0 4px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em}
+    select,input[type="text"],input[type="number"],input[type="date"]{width:100%;padding:9px 11px;border:1.5px solid var(--line);border-radius:var(--r-sm);font:500 13.5px var(--sans);background:var(--panel);color:var(--ink)}
+    input[readonly]{background:var(--bg)}
+    .row2,.row3{display:flex;gap:10px}.row2>div,.row3>div{flex:1;min-width:0}
+    @media (max-width:640px){.row2,.row3{flex-direction:column;gap:0}}
+    /* KPI boxes */
+    .scorecard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}
+    @media (max-width:950px){.scorecard-grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:420px){.scorecard-grid{grid-template-columns:1fr}}
+    .scorecard-card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:border-color .15s,transform .15s;text-align:left;font:inherit;color:inherit;width:100%}
+    .scorecard-card:hover{border-color:var(--brand);transform:translateY(-1px)}
+    .scorecard-lbl{font-size:11px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+    .scorecard-val{font-weight:800;font-size:24px;font-variant-numeric:tabular-nums}
+    .kpi-note{font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+    .t-red{color:var(--red)}.t-green{color:var(--green)}.t-yellow{color:var(--yellow)}.t-brand{color:var(--brand)}
+    /* category bars */
+    .cat-chips{display:flex;flex-direction:column;gap:6px}
+    .cat-chip{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;cursor:pointer;padding:5px 6px;border-radius:var(--r-sm);font-size:12.5px;background:none;border:0;text-align:left;font-family:inherit;color:inherit;width:100%}
+    .cat-chip:hover{background:var(--brand-tint)}
+    .cat-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cat-chip .tr{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+    .cat-chip .fl{height:100%;background:var(--brand);border-radius:5px}
+    .cat-chip b{text-align:right;font-variant-numeric:tabular-nums}
+    @media (max-width:560px){.cat-chip{grid-template-columns:100px 1fr 70px}}
+    /* loom cards */
+    .looms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+    .loom-card{background:var(--panel);border:1.5px solid var(--line);border-left:5px solid var(--line);border-radius:var(--r);padding:12px}
+    .loom-card.running{border-left-color:var(--green)}.loom-card.down{border-left-color:var(--red)}.loom-card.noplan{border-left-color:var(--yellow)}
+    .m-num{font-size:16px;font-weight:800}
+    .m-status{display:inline-block;font:700 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:10px;margin:4px 0}
+    .m-status.running{background:var(--green-bg);color:var(--green)}.m-status.down{background:var(--red-bg);color:var(--red)}.m-status.noplan{background:var(--yellow-bg);color:var(--yellow)}
+    .m-detail{font-size:12px;color:var(--ink-soft);line-height:1.5;margin-top:4px}
+    .m-job{font:600 12px var(--mono);margin-top:4px;word-break:break-all}
+    .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 3px}
+    .prog>i{display:block;height:100%;background:var(--green);border-radius:3px}
+    /* capacity vs demand bullet bar */
+    .bullet{position:relative;height:22px;background:var(--line);border-radius:4px;margin:8px 0 4px}
+    .bullet .dem{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--brand)}
+    .bullet .dem.over{background:var(--red)}
+    .bullet .done{position:absolute;left:0;top:6px;bottom:6px;background:rgba(0,0,0,.28);border-radius:3px}
+    .bullet .cap{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
+    .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+    /* tables */
+    .data-table-wrap{overflow:auto;margin-top:10px;border-radius:var(--r-sm);border:1px solid var(--line);max-height:65vh}
+    table.data-table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--panel);text-align:left}
+    table.data-table thead th{position:sticky;top:0;z-index:2;background:var(--bg);padding:9px 11px;font:600 10.5px var(--mono);color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);white-space:nowrap}
+    table.data-table td{padding:8px 11px;border-bottom:1px solid var(--line)}
+    table.data-table tbody tr:hover{background:var(--brand-tint)}
+    .num-col{text-align:right;font-variant-numeric:tabular-nums}
+    tr.clickable{cursor:pointer}
+    /* forms & buttons */
+    .checkbox-box{display:flex;align-items:center;gap:10px;margin:12px 0 6px;padding:10px 12px;background:var(--bg);border-radius:var(--r-sm);border:1px solid var(--line)}
+    .down-box-item{background:var(--red-bg);border:1px solid var(--red);border-radius:var(--r-sm);padding:10px 12px;margin-top:8px}
+    .photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+    .photo-slot{border:1.5px dashed var(--line);border-radius:var(--r-sm);padding:8px;text-align:center;font-size:11px;color:var(--ink-soft);font-weight:600;background:var(--bg)}
+    .photo-slot img{width:100%;height:64px;object-fit:cover;border-radius:6px;display:none;margin-top:4px}
+    .photo-slot input{display:none}
+    button.submit{width:100%;padding:12px;background:var(--brand);color:#fff;border:none;border-radius:var(--r-sm);font:700 14px var(--sans);margin-top:14px;cursor:pointer}
+    button.submit:hover{background:var(--brand-deep)}button.submit:disabled{background:var(--line);color:var(--ink-soft);cursor:not-allowed}
+    button.secondary,button.warn-btn,button.transfer-btn{padding:8px 13px;border-radius:var(--r-sm);font:700 12.5px var(--sans);cursor:pointer;background:var(--panel)}
+    button.secondary{color:var(--brand-deep);border:1.5px solid var(--brand)}button.secondary:hover{background:var(--brand-tint)}
+    button.secondary:disabled{opacity:.45;cursor:not-allowed}
+    button.warn-btn{color:var(--yellow);border:1.5px solid var(--yellow)}
+    button.transfer-btn{color:var(--blue);border:1.5px solid var(--blue)}
+    .msg{margin-top:10px;padding:10px;border-radius:var(--r-sm);font-size:12.5px;display:none;font-weight:600}
+    .msg.ok{background:var(--green-bg);color:var(--green);display:block}.msg.err{background:var(--red-bg);color:var(--red);display:block}
+    .live-sqm{font:700 12.5px var(--mono);color:var(--brand-deep);margin-top:6px}
+    .job-box{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;margin-bottom:12px}
+    .job-box.held{background:var(--yellow-bg);border-color:var(--yellow)}
+    .reading-box{background:var(--brand-tint);border:1px solid var(--brand);border-radius:var(--r-sm);padding:12px;margin-top:10px}
+    .empty{padding:22px;text-align:center;color:var(--ink-soft);font-size:13px}
+    .pill{display:inline-block;font:700 10.5px var(--mono);padding:2px 7px;border-radius:10px;text-transform:uppercase}
+    .pill.ok{background:var(--green-bg);color:var(--green)}.pill.bad{background:var(--red-bg);color:var(--red)}.pill.mute{background:var(--line);color:var(--ink-soft)}
+    /* overlay & modal */
+    #overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:999}
+    #overlay.show{display:flex}
+    .spinner{width:38px;height:38px;border-radius:50%;border:3.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:500;display:none;align-items:center;justify-content:center;padding:14px}
+    .modal-backdrop.open{display:flex}
+    .modal-box{background:var(--panel);width:100%;max-width:960px;max-height:85vh;border-radius:var(--r);display:flex;flex-direction:column;overflow:hidden}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+    .modal-header h3{margin:0}
+    .modal-close{width:30px;height:30px;border-radius:50%;border:none;background:var(--line);color:var(--ink);font-size:18px;cursor:pointer}
+    .modal-body{padding:14px 18px;overflow-y:auto}
+    .loom-card,.card,.scorecard-card,.job-box{min-width:0}
+    .m-job,.m-detail,.job-box,.msg,table.data-table td,.legend span{overflow-wrap:anywhere}
+    .scorecard-val{overflow-wrap:anywhere}
+    @media print{#header,.toolbar button,button.submit,.nav-tabs{display:none!important}body{background:#fff}}
+      /* ---- Overview hero (layout of the PPC Production Planning page, Jacquard colours) ---- */
+    .ov-hero{background:linear-gradient(135deg,#B83A00,var(--brand-deep));color:#fff;border-radius:var(--r);padding:20px clamp(16px,3vw,28px) 56px;margin-bottom:-40px}
+    .ov-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr);gap:20px;align-items:end}
+    .ov-greet{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+    .ov-big{font:800 clamp(34px,6vw,56px)/1 var(--sans);letter-spacing:-.02em;margin:6px 0 4px}
+    .ov-of{font-size:13px;opacity:.92}
+    .ov-split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.25);margin:10px 0 4px;max-width:360px}
+    .ov-split i{display:block;background:#fff}
+    .ov-split-lbl{font:600 11px var(--mono);opacity:.9}
+    .ov-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-left:1px solid rgba(255,255,255,.25)}
+    .ov-kpi{appearance:none;background:none;border:0;border-right:1px solid rgba(255,255,255,.25);color:#fff;text-align:left;padding:4px 14px;cursor:pointer;min-width:0}
+    .ov-kpi:hover{background:rgba(255,255,255,.08)}
+    .ov-kpi b{display:block;font:800 clamp(18px,2.4vw,26px)/1.1 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-kpi span{font:600 11px var(--sans);opacity:.9}
+    .ov-cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;position:relative;margin-bottom:8px}
+    .ov-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:0 6px 20px rgba(0,0,0,.06);min-width:0}
+    .ov-card h3{margin:0;font-size:15px}
+    .ov-card .sub{margin:2px 0 10px}
+    .ov-row{appearance:none;display:grid;grid-template-columns:10px minmax(0,1fr) auto 12px;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+    .ov-row:last-child{border-bottom:0}
+    .ov-row:hover{background:var(--brand-tint)}
+    .ov-row.zero{opacity:.45;cursor:default}.ov-row.zero:hover{background:none}
+    .ov-dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+    .ov-dot.red{background:var(--red)}.ov-dot.amber{background:var(--yellow)}
+    .ov-row .t{font-weight:600;font-size:13px;overflow-wrap:anywhere}
+    .ov-row .s{font-size:11px;color:var(--ink-soft)}
+    .ov-row .n{font:800 18px var(--sans);font-variant-numeric:tabular-nums}
+    .ov-row .n.red{color:var(--red)}.ov-row .n.amber{color:var(--yellow)}
+    .ov-row .chev{color:var(--ink-soft)}
+    .ov-tabs{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+    .ov-tabs button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);border-radius:14px;padding:4px 11px;font:600 11.5px var(--sans);cursor:pointer}
+    .ov-tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+    .ov-bar{appearance:none;display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:6px 2px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+    .ov-bar:hover{background:var(--brand-tint)}
+    .ov-bar .nm{font:600 12px var(--mono);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-bar .tr{height:12px;background:var(--bg);border-radius:3px}
+    .ov-bar .tr i{display:block;height:100%;background:var(--red);border-radius:3px}
+    .ov-bar .v{font:700 12.5px var(--sans);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+    @media (max-width:860px){.ov-top,.ov-cards{grid-template-columns:minmax(0,1fr)}.ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr));border-left:0;row-gap:10px}.ov-kpi{border-right:0;border-left:1px solid rgba(255,255,255,.25)}}
+    @media print{.ov-hero{background:none;color:var(--ink);border:1px solid var(--line)}.ov-kpi{color:var(--ink)}}
+    .jq-note{background:var(--yellow-bg);color:var(--yellow);border-radius:var(--r-sm);padding:8px 12px;margin-bottom:12px;font-size:12.5px;overflow-wrap:anywhere}
+  </style>
+
+</head>
+<body>
+
+  <div id="overlay"><div class="spinner"></div></div>
+
+  <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="detailModalTitle">Details</h3><button class="modal-close" onclick="closeDetailModal()">&times;</button></div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <header id="header"><div class="topbar">
+    <div><div class="eyebrow">Rugs Creation · Production</div><div class="brand">Jacquard operations</div></div>
+    <nav class="nav-tabs" aria-label="Sections">
+      <button class="nav-btn active" onclick="navTo('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="navTo('checkpoint')">Shift checkpoint</button>
+      <button class="nav-btn" onclick="navTo('plan')">Plan loom</button>
+      <button class="nav-btn" onclick="navTo('production')">Production</button>
+      <button class="nav-btn" onclick="navTo('forecast')">Load &amp; forecast</button>
+      <button class="nav-btn" onclick="navTo('history')">History</button>
+      <button class="nav-btn" onclick="navTo('sampling')">Sampling</button>
+      <button class="nav-btn" onclick="navTo('costing')">Costing report</button>
+      <button class="nav-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Switch light or dark theme">Theme</button>
+    </nav></div></header>
+
+  <main id="viewport">
+
+    <!-- 1. DASHBOARD -->
+    <div class="screen active" id="screen-dashboard"><div class="page">
+      <div class="jq-note" id="jq-note" role="status">Loading Jacquard orders from Jet66…</div>
+      <div class="ov-hero" id="ov-hero">
+        <div class="ov-top">
+          <div>
+            <div class="ov-greet" id="ov-greet">Jacquard · open orders</div>
+            <div class="ov-big" id="ov-late">–</div>
+            <div class="ov-of" id="ov-of">Loading…</div>
+            <div class="ov-split" role="img" id="ov-split" aria-label=""><i id="ov-split-on" style="width:0"></i></div>
+            <div class="ov-split-lbl" id="ov-split-lbl"></div>
+          </div>
+          <div class="ov-kpis">
+            <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-orders">–</b><span>Orders</span></button>
+            <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-skus">–</b><span>SKUs</span></button>
+            <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-pcs">–</b><span>Pcs to make</span></button>
+            <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-sqm">–</b><span>Sqm to make</span></button>
+            <button class="ov-kpi" onclick="ovDrill('buyers')"><b id="ov-k-buyers">–</b><span>Buyers</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="ov-cards">
+        <div class="ov-card">
+          <h3>Needs your attention</h3><div class="sub">Faded rows are at zero — nothing to do there</div>
+          <div id="ov-attn">Loading…</div>
+        </div>
+        <div class="ov-card">
+          <h3>Late by <span id="ov-by-lbl">merchant</span></h3><div class="sub">Ex-factory date passed · top 10 · tap a bar to see its orders</div>
+          <div class="ov-tabs" role="tablist">
+            <button class="on" data-by="merchant" onclick="ovSetBy('merchant')">Merchant</button>
+            <button data-by="buyer" onclick="ovSetBy('buyer')">Buyer</button>
+            <button data-by="category" onclick="ovSetBy('category')">Category</button>
+          </div>
+          <div id="ov-bars">Loading…</div>
+        </div>
+      </div>
+      <div class="toolbar"><div><h2>Operations dashboard</h2><div class="sub" id="dash-dateLabel">Loading…</div></div>
+        <button class="secondary" onclick="window.print()">Print summary</button></div>
+      <div class="scorecard-grid">
+        <button class="scorecard-card" onclick="openScorecardAllModal()"><div class="scorecard-lbl">Open IOs</div><div class="scorecard-val" id="sc-totalIOs">–</div></button>
+        <button class="scorecard-card" onclick="openScorecardAllModal()"><div class="scorecard-lbl">Open SKUs</div><div class="scorecard-val" id="sc-totalSKUs">–</div></button>
+        <button class="scorecard-card" onclick="openScorecardAllModal()"><div class="scorecard-lbl">Open quantity</div><div class="scorecard-val" id="sc-totalPcs">–</div><div class="kpi-note" id="sc-totalSqm"></div></button>
+        <button class="scorecard-card" onclick="navTo('forecast')"><div class="scorecard-lbl">This week's load</div><div class="scorecard-val" id="sc-weekStatus">–</div><div class="kpi-note" id="sc-weekNote"></div></button>
+      </div>
+      <div class="section-label">Open demand by category (pcs)</div>
+      <div class="card"><div class="cat-chips" id="sc-categoriesList">Loading…</div></div>
+      <div class="toolbar"><div class="section-label" style="margin:0">Looms today</div><button class="secondary" onclick="navTo('checkpoint')">New shift checkpoint</button></div>
+      <div class="looms" id="dash-loomsGrid"></div>
+      <div class="section-label">This week: capacity vs demand</div>
+      <div class="card"><div id="dash-weekSummary"></div><div style="margin-top:10px"><button class="secondary" onclick="openCurrentWeekModal()">View this week's orders</button></div></div>
+      <div class="section-label">Loom bookings</div>
+      <div class="card" style="padding:8px 12px"><div id="dash-bookings">Loading…</div></div>
+    </div></div>
+
+    <!-- 2. SHIFT CHECKPOINT -->
+    <div class="screen" id="screen-checkpoint"><div class="page">
+      <h2>Shift checkpoint</h2>
+      <div class="sub">Shift audit · floor photos and status of all 7 looms</div>
+      <div class="card">
+        <div class="row3">
+          <div><label>Date</label><input type="date" id="chk-date"></div>
+          <div><label>Shift</label><select id="chk-shift" onchange="chkUpdateType()"><option value="Day">Day Shift</option><option value="Night">Night Shift</option></select></div>
+          <div><label>Checkpoint Type</label><select id="chk-type">
+            <option value="DayStart">Day Shift - Start</option><option value="DayEnd">Day Shift - End</option>
+          </select></div>
+        </div>
+        <div class="row2"><div><label>Supervisor / Incharge</label><input type="text" id="chk-supervisor"></div></div>
+        <label style="margin-top:14px;">People Present This Shift</label>
+        <div id="chk-headcountRows"></div>
+        <button class="secondary" type="button" onclick="chkAddHeadcountRow('')" style="margin-top:6px;">+ Add Designation</button>
+        <div style="margin-top:8px; font-weight:700; font-size:13px;">Total Present: <span id="chk-headcountTotal">0</span></div>
+
+        <div class="checkbox-box">
+          <input type="checkbox" id="chk-yellowLine">
+          <label for="chk-yellowLine" style="margin:0; text-transform:none; font-size:13px; cursor:pointer;"><b>Yellow Line Clear</b></label>
+        </div>
+
+        <label>All Looms Working (Out of 7)</label>
+        <input type="number" id="chk-workingCount" min="0" max="7" value="7" oninput="chkUpdateDownLooms()">
+        <div id="chk-downContainer" style="margin-top:10px;"></div>
+
+        <label style="margin-top:16px;">Floor Photos (min 3, max 5)</label>
+        <div class="photo-grid" id="chk-floorGrid"></div>
+
+        <button class="submit" id="chk-submitBtn" onclick="chkSubmit()">Submit Shift Checkpoint</button>
+        <div class="msg" id="chk-msg"></div>
+      </div>
+    </div></div>
+
+    <!-- 3. PLAN LOOM -->
+    <div class="screen" id="screen-plan"><div class="page">
+      <h2>Plan loom</h2>
+      <div class="card">
+        <div class="row3">
+          <div><label>Date</label><input type="date" id="plan-date" onchange="planRefresh()"></div>
+          <div><label>Shift</label><select id="plan-shift" onchange="planRefresh()"><option value="Day">Day</option><option value="Night">Night</option></select></div>
+          <div><label>Loom Number</label><select id="plan-loomNumber" onchange="planRefresh()"></select></div>
+        </div>
+        <div id="plan-jobBox"></div>
+        <div id="plan-gateMsg" class="msg err" style="display:none;"></div>
+        <div id="plan-form" style="margin-top:12px;">
+          <div class="row2">
+            <div><label>Select IO</label><select id="plan-ioNo" onchange="planOnSelectIO()"></select></div>
+            <div><label>Select SKU</label><select id="plan-skuNo" onchange="planOnSelectSKU()"></select></div>
+          </div>
+          <div class="row3">
+            <div><label>Color</label><input type="text" id="plan-color" readonly></div>
+            <div><label>Size</label><input type="text" id="plan-size" readonly></div>
+            <div><label>Category</label><input type="text" id="plan-category" readonly></div>
+          </div>
+          <label>Planned Qty (Pcs)</label>
+          <input type="number" id="plan-plannedQty" min="1" oninput="planUpdateLiveSqm()">
+          <div class="live-sqm" id="plan-liveSqm"></div>
+          <button class="submit" id="plan-addBtn" onclick="planSubmitLine()">+ Add Plan Line</button>
+          <div class="msg" id="plan-msg"></div>
+        </div>
+        <div id="plan-existing" style="margin-top:18px;"></div>
+      </div>
+    </div></div>
+
+    <!-- 4. PRODUCTION -->
+    <div class="screen" id="screen-production"><div class="page">
+      <h2>Production entry</h2>
+      <div class="card">
+        <div class="row3">
+          <div><label>Date</label><input type="date" id="prod-date" onchange="prodRefresh()"></div>
+          <div><label>Shift</label><select id="prod-shift" onchange="prodRefresh()"><option>Day</option><option>Night</option></select></div>
+          <div><label>Loom</label><select id="prod-loomNumber" onchange="prodRefresh()"></select></div>
+        </div>
+        <label>Operator</label>
+        <select id="prod-operator"></select>
+
+        <div id="prod-noLinesBox" class="msg err" style="display:none;"></div>
+        <div id="prod-form" style="display:none;">
+          <div id="prod-lineInfo" style="margin-top:6px; font-size:12.5px; color:var(--text-muted);"></div>
+
+          <div class="reading-box">
+            <label>Start Reading (auto-filled from this loom's last End Reading)</label>
+            <input type="number" id="prod-startReading">
+            <button type="button" class="secondary" style="margin-top:6px;" onclick="prodRestartReading()">Restart from 0</button>
+            <label style="margin-top:12px;">End Reading</label>
+            <input type="number" id="prod-endReading" oninput="prodUpdateTotalReading()">
+            <div class="live-sqm" id="prod-totalReading"></div>
+          </div>
+
+          <label style="margin-top:14px;">Actual Qty Completed (Pcs)</label>
+          <input type="number" id="prod-actualQty" min="0" oninput="prodUpdatePendingPreview()">
+
+          <label>Remarks</label>
+          <input type="text" id="prod-reason" placeholder="Optional notes">
+
+          <button class="submit" id="prod-submitBtn" onclick="prodSubmit()">Submit Production</button>
+          <div class="msg" id="prod-msg"></div>
+        </div>
+      </div>
+    </div></div>
+
+    <!-- 5. LOAD & FORECAST -->
+    <div class="screen" id="screen-forecast"><div class="page">
+      <h2>Load &amp; forecast</h2><div class="sub">Capacity vs demand, week by week · click a week for its orders</div>
+      <div class="card">
+        <div class="row2">
+          <div><label>Number of Weeks Ahead</label><select id="fc-numWeeks" onchange="fcLoad()">
+            <option value="6">Next 6 Weeks</option><option value="12" selected>Next 12 Weeks</option>
+            <option value="20">Next 20 Weeks</option><option value="26">All Future (26 Weeks)</option>
+          </select></div>
+          <div><label>Start Date (Optional)</label><input type="date" id="fc-startDate" onchange="fcLoad()"></div>
+        </div>
+        <div id="fc-chart" style="margin-top:14px"></div><div id="fc-tableWrap" class="data-table-wrap" style="margin-top:10px;"></div>
+      </div>
+    </div></div>
+
+    <!-- 6. HISTORY -->
+    <div class="screen" id="screen-history"><div class="page">
+      <h2>History</h2>
+      <div class="card">
+        <div class="row2"><div><label>From</label><input type="date" id="hist-startDate"></div><div><label>To</label><input type="date" id="hist-endDate"></div></div>
+        <button class="submit" onclick="histLoad()">Load History</button>
+        <div id="hist-content" style="margin-top:14px;"></div>
+      </div>
+    </div></div>
+
+    <!-- 7. SAMPLING -->
+    <div class="screen" id="screen-sampling"><div class="page">
+      <h2>Sampling</h2>
+      <div class="card">
+        <h3>New Sampling Plan</h3>
+        <div class="row3">
+          <div><label>Date</label><input type="date" id="samp-plan-date"></div>
+          <div><label>Shift</label><select id="samp-plan-shift"><option>Day</option><option>Night</option></select></div>
+          <div><label>Loom</label><select id="samp-plan-loomNumber" onchange="samplingRefreshPlans()"></select></div>
+        </div>
+        <div class="row2">
+          <div><label>PD No (blank = auto)</label><input type="text" id="samp-pdNo"></div>
+          <div><label>Client Name / Sampling By</label><input type="text" id="samp-clientName"></div>
+        </div>
+        <label>Item Details</label><input type="text" id="samp-itemDetails">
+        <div class="row3">
+          <div><label>Size</label><input type="text" id="samp-size" placeholder="e.g. 67 X 89" oninput="samplingUpdateLiveSqm()"></div>
+          <div><label>Sampling Qty</label><input type="number" id="samp-qty" min="0" oninput="samplingUpdateLiveSqm()"></div>
+          <div><label>Color</label><input type="text" id="samp-color"></div>
+        </div>
+        <label>Remarks</label><input type="text" id="samp-remarks">
+        <div class="live-sqm" id="samp-liveSqm"></div>
+        <button class="submit" id="samp-planBtn" onclick="samplingSubmitPlan()">Add Sampling Plan</button>
+        <div class="msg" id="samp-planMsg"></div>
+        <div id="samp-existingPlans" style="margin-top:14px;"></div>
+      </div>
+      <div class="card">
+        <h3>Sampling Production Entry</h3>
+        <div class="row3">
+          <div><label>Date</label><input type="date" id="samp-prod-date" onchange="samplingRefreshProd()"></div>
+          <div><label>Shift</label><select id="samp-prod-shift" onchange="samplingRefreshProd()"><option>Day</option><option>Night</option></select></div>
+          <div><label>Loom</label><select id="samp-prod-loomNumber" onchange="samplingRefreshProd()"></select></div>
+        </div>
+        <div id="samp-noPlansBox" class="msg err" style="display:none;"></div>
+        <div id="samp-prodForm" style="display:none;">
+          <label>Select Sampling Plan</label><select id="samp-prodSelect" onchange="samplingSelectPlan()"></select>
+          <div id="samp-prodInfo" style="margin-top:6px; font-size:12.5px; color:var(--text-muted);"></div>
+          <label>Actual Qty</label><input type="number" id="samp-actualQty" min="0">
+          <label>Remarks</label><input type="text" id="samp-prodRemarks">
+          <button class="submit" id="samp-prodBtn" onclick="samplingSubmitProd()">Submit Sampling Production</button>
+          <div class="msg" id="samp-prodMsg"></div>
+        </div>
+      </div>
+    </div></div>
+
+    <!-- 8. COSTING -->
+    <div class="screen" id="screen-costing"><div class="page">
+      <h2>Costing report</h2>
+      <div class="sub">Manpower cost per sqm · from checkpoint headcount and daily production</div>
+      <div class="card">
+        <div class="row2"><div><label>From</label><input type="date" id="cc-startDate"></div><div><label>To</label><input type="date" id="cc-endDate"></div></div>
+        <button class="submit" onclick="ccLoad()">Generate Report</button>
+      </div>
+      <div id="cc-content"></div>
+    </div></div>
+
+  </main>
+
+  <script>
+    function showOverlay() { document.getElementById('overlay').classList.add('show'); }
+    function hideOverlay() { document.getElementById('overlay').classList.remove('show'); }
+    /* ===== BACKEND ADAPTER (replaces Google Apps Script google.script.run) =====
+       Every screen calls serverCall('<functionName>', [args]). Here that becomes
+       POST <backendUrl>  {"fn":"<functionName>","args":[...]}  ->  {"ok":true,"result":...}
+       or {"ok":false,"error":"message"}.  See docs/API-CONTRACT.md for all 21 functions. */
+    const JQ_CONFIG = window.JQ_CONFIG || {
+      backendUrl: '',            // e.g. https://your-erp-gateway.example.com/jacquard/rpc
+      authToken: '',             // optional: sent as  Authorization: Bearer <token>
+      extraHeaders: {}           // optional: any other header your gateway needs
+    };
+    /* Text from the ERP is escaped once here so it can never inject HTML into the page. */
+    const ESC_FNS = ['getJobsOverview','getSqmDetailRows','getForecastWeekDetail','getHistory','getDashboardData','getBootstrapData','getPlanLinesForShift','getSamplingPlansForShift','getSKUsForIO','getWeeklyLoadForecast'];
+    function E(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function escDeep(v) { if (typeof v === 'string') return E(v); if (Array.isArray(v)) return v.map(escDeep);
+      if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => o[k] = escDeep(v[k])); return o; } return v; }
+    const fmtN = n => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    function toggleTheme() { const r = document.documentElement; const dark = r.getAttribute('data-theme') === 'dark' || (!r.getAttribute('data-theme') && matchMedia('(prefers-color-scheme:dark)').matches);
+      r.setAttribute('data-theme', dark ? 'light' : 'dark'); try { localStorage.setItem('jq_theme', dark ? 'light' : 'dark'); } catch (e) {} }
+    try { const t = localStorage.getItem('jq_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    function serverCall(fnName, args, opts) {
+      opts = opts || {};
+      if (opts.button) opts.button.disabled = true;
+      showOverlay();
+      const done = () => { hideOverlay(); if (opts.button) opts.button.disabled = false; };
+      if (!JQ_CONFIG.backendUrl) { done(); return Promise.reject(new Error('Backend not connected. Set JQ_CONFIG.backendUrl (see README).')); }
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, JQ_CONFIG.extraHeaders || {});
+      if (JQ_CONFIG.authToken) headers['Authorization'] = 'Bearer ' + JQ_CONFIG.authToken;
+      return fetch(JQ_CONFIG.backendUrl, { method: 'POST', headers: headers, body: JSON.stringify({ fn: fnName, args: args || [] }) })
+        .then(r => r.json().catch(() => { throw new Error('Backend returned HTTP ' + r.status); }))
+        .then(j => { done(); if (!j.ok) throw new Error(j.error || 'Backend error'); return ESC_FNS.indexOf(fnName) >= 0 ? escDeep(j.result) : j.result; })
+        .catch(e => { done(); throw e; });
+    }
+
+    function localDateStr(d) {
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().split('T')[0];
+    }
+
+    const screens = ['dashboard', 'checkpoint', 'plan', 'production', 'forecast', 'history', 'sampling', 'costing'];
+    function navTo(name) {
+      const idx = screens.indexOf(name);
+      document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === 'screen-' + name));
+      document.querySelectorAll('#header .nav-tabs .nav-btn[onclick^="navTo"]').forEach((b, i) => { b.classList.toggle('active', i === idx); });
+      window.scrollTo(0, 0);
+      if (name === 'dashboard') loadDashboard();
+      if (name === 'checkpoint') chkInit();
+      if (name === 'plan') planRefresh();
+      if (name === 'production') prodRefresh();
+      if (name === 'forecast') fcLoad();
+      if (name === 'history') histInit();
+      if (name === 'sampling') samplingInit();
+      if (name === 'costing') ccInit();
+    }
+
+    function openDetailModal(title, rows) {
+      document.getElementById('detailModalTitle').textContent = title;
+      if (!rows || !rows.length) { document.getElementById('detailModalBody').innerHTML = '<div class="empty">No records found.</div>'; }
+      else {
+        let html = '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>IO No</th><th>SKU</th><th>Buyer</th><th>Merchant</th><th>Category</th>' +
+          '<th>Planned Finish</th><th class="num-col">Planned Pcs</th><th class="num-col">Planned Sqm</th><th class="num-col">Done Pcs</th><th class="num-col">Done Sqm</th>' +
+          '<th class="num-col">Pending Pcs</th><th class="num-col">Pending Sqm</th></tr></thead><tbody>';
+        rows.forEach(r => { html += '<tr><td><b>' + r.ioNo + '</b></td><td>' + r.skuNo + '</td><td>' + (r.buyer||'—') + '</td><td>' + (r.merchant||'—') + '</td>' +
+          '<td>' + (r.category||'—') + '</td><td>' + (r.plannedFinish||'—') + '</td><td class="num-col"><b>' + (r.plannedPcs||0) + '</b></td>' +
+          '<td class="num-col">' + Number(r.plannedSqm||0).toFixed(1) + '</td><td class="num-col">' + (r.donePcs||0) + '</td>' +
+          '<td class="num-col">' + Number(r.doneSqm||0).toFixed(1) + '</td><td class="num-col">' + (r.pendingPcs||0) + '</td>' +
+          '<td class="num-col">' + Number(r.pendingSqm||0).toFixed(1) + '</td></tr>'; });
+        html += '</tbody></table></div>';
+        document.getElementById('detailModalBody').innerHTML = html;
+      }
+      document.getElementById('detailModal').classList.add('open');
+    }
+    function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+    // ---- DASHBOARD ----
+    function loadDashboard() {
+      serverCall('getDashboardData', []).then(renderDashboard).catch(err => alert('Error: ' + err.message));
+      serverCall('getJobsOverview', []).then(renderLoomBookings).catch(err => { document.getElementById('dash-bookings').innerHTML = 'Error: ' + err.message; });
+    }
+    function renderDashboard(data) {
+      const $ = id => document.getElementById(id);
+      $('dash-dateLabel').textContent = 'Today ' + data.today + ' · ' + data.looms.length + ' looms';
+      const sc = data.scorecard, w = data.weekly;
+      $('sc-totalIOs').textContent = fmtN(sc.totalIOs); $('sc-totalSKUs').textContent = fmtN(sc.totalSKUs);
+      $('sc-totalPcs').textContent = fmtN(sc.totalPcs); $('sc-totalSqm').textContent = fmtN(sc.totalSqm) + ' sqm';
+      const capSet = (w.grossCapacitySqm || 0) > 0, diff = w.demandSqm - w.netCapacitySqm;
+      const ws = $('sc-weekStatus'), wn = $('sc-weekNote');
+      if (!capSet) { ws.textContent = 'Capacity not set'; ws.className = 'scorecard-val t-yellow'; ws.style.fontSize = '17px'; wn.textContent = 'Enter each loom\'s 12-hour capacity'; }
+      else if (w.status === 'OVER') { ws.textContent = 'Over load'; ws.className = 'scorecard-val t-red'; ws.style.fontSize = ''; wn.textContent = fmtN(diff) + ' sqm above capacity'; }
+      else { ws.textContent = 'On track'; ws.className = 'scorecard-val t-green'; ws.style.fontSize = ''; wn.textContent = fmtN(-diff) + ' sqm spare'; }
+
+      const maxPcs = Math.max.apply(null, sc.categories.map(c => c.pcs).concat([1]));
+      $('sc-categoriesList').innerHTML = sc.categories.map(c => '<button class="cat-chip" onclick="openCategoryModal(this.dataset.c)" data-c="' + c.category + '"><span class="nm" title="' + c.category + '">' + c.category +
+        '</span><span class="tr"><span class="fl" style="display:block;width:' + Math.max(2, c.pcs / maxPcs * 100) + '%"></span></span><b>' + fmtN(c.pcs) + '</b></button>').join('') || '<div class="empty">No open orders.</div>';
+
+      const sym = { RUNNING: '● ', DOWN: '▲ ', 'NO PLAN': '○ ' };
+      $('dash-loomsGrid').innerHTML = data.looms.map(m => {
+        const cls = m.status === 'DOWN' ? 'down' : (m.status === 'RUNNING' ? 'running' : 'noplan'); const j = m.activeJob; let body = '';
+        if (j) { const done = Math.max(0, j.targetQty - j.pendingQty), pct = j.targetQty ? Math.min(100, done / j.targetQty * 100) : 0;
+          body = '<div class="m-job">' + j.ioNo + ' / ' + j.skuNo + '</div><div class="prog" role="img" aria-label="' + Math.round(pct) + ' percent done"><i style="width:' + pct + '%"></i></div><div class="m-detail">' + fmtN(done) + ' of ' + fmtN(j.targetQty) + ' pcs · ' + fmtN(j.pendingQty) + ' left</div>'; }
+        return '<div class="loom-card ' + cls + '"><div class="m-num">Loom ' + m.loomNumber + '</div><span class="m-status ' + cls + '">' + sym[m.status] + m.status + '</span>' +
+          (m.downReason ? '<div class="m-detail t-red">Reason: ' + m.downReason + '</div>' : '') + body +
+          '<div class="m-detail">Today: <b>' + fmtN(m.producedTodayPcs) + ' pcs</b>' + (Number(m.capacity12hr) ? ' · cap ' + fmtN(m.capacity12hr) + ' sqm' : ' · capacity not set') + '</div></div>'; }).join('');
+
+      const scale = Math.max(w.demandSqm, w.netCapacitySqm, 1), pctOf = v => Math.min(100, v / scale * 100);
+      $('dash-weekSummary').innerHTML = '<div class="bullet" role="img" aria-label="Demand ' + fmtN(w.demandSqm) + ' sqm against capacity ' + fmtN(w.netCapacitySqm) + ' sqm">' +
+        '<div class="dem' + (capSet && w.status === 'OVER' ? ' over' : '') + '" style="width:' + pctOf(w.demandSqm) + '%"></div><div class="done" style="width:' + pctOf(w.doneSqm || 0) + '%"></div>' +
+        (capSet ? '<div class="cap" style="left:calc(' + pctOf(w.netCapacitySqm) + '% - 1px)"></div>' : '') + '</div>' +
+        '<div class="legend"><span><i style="background:' + (capSet && w.status === 'OVER' ? 'var(--red)' : 'var(--brand)') + '"></i>Demand ' + fmtN(w.demandSqm) + ' sqm</span><span><i style="background:rgba(0,0,0,.35)"></i>Done ' + fmtN(w.doneSqm || 0) + ' sqm</span>' +
+        '<span><i style="background:var(--ink)"></i>Net capacity ' + (capSet ? fmtN(w.netCapacitySqm) + ' sqm' : 'not set') + '</span><span>Pending ' + fmtN(w.pendingSqm || 0) + ' sqm / ' + fmtN(w.pendingPcs || 0) + ' pcs</span></div>';
+    }
+    function renderLoomBookings(jobs) {
+      const byLoom = {};
+      for (let m = 1; m <= 7; m++) byLoom[m] = { active: null, held: [] };
+      jobs.forEach(j => { if (!byLoom[j.loomNumber]) byLoom[j.loomNumber] = { active: null, held: [] };
+        if (j.status === 'Active') byLoom[j.loomNumber].active = j; else if (j.status === 'Held') byLoom[j.loomNumber].held.push(j); });
+      let html = '<div class="data-table-wrap" style="margin:0;border:0"><table class="data-table"><thead><tr><th>Loom</th><th>Running / free</th><th class="num-col">Pending pcs</th><th>Actions</th></tr></thead><tbody>';
+      Object.keys(byLoom).sort((a,b)=>a-b).forEach(m => {
+        const info = byLoom[m];
+        if (info.active) { const j = info.active;
+          html += '<tr><td><b>L' + m + '</b></td><td>' + j.ioNo + ' / ' + j.skuNo + '</td><td class="num-col"><b>' + fmtN(j.pendingQty) + '</b></td>' +
+            '<td><button class="warn-btn" onclick="doHoldJob(\'' + j.jobId + '\')">Hold</button> <button class="transfer-btn" onclick="showTransferPicker(\'' + j.jobId + '\', ' + j.pendingQty + ')">Transfer</button><div id="transfer-picker-' + j.jobId + '"></div></td></tr>';
+        } else { html += '<tr><td><b>L' + m + '</b></td><td><span class="pill ok">Free</span></td><td class="num-col">–</td><td>–</td></tr>'; }
+        info.held.forEach(j => { html += '<tr><td><b>L' + m + '</b> <span class="pill mute">Held</span></td><td>' + j.ioNo + ' / ' + j.skuNo + '</td><td class="num-col">' + fmtN(j.pendingQty) + '</td>' +
+          '<td><button class="secondary" onclick="doResumeJob(\'' + j.jobId + '\')" ' + (info.active?'disabled':'') + '>Resume</button></td></tr>'; });
+      });
+      html += '</tbody></table></div>';
+      document.getElementById('dash-bookings').innerHTML = html;
+    }
+    function refreshBookingsPanel() { serverCall('getJobsOverview', []).then(renderLoomBookings); }
+    function openScorecardAllModal() { serverCall('getSqmDetailRows', [null,null,null,null]).then(rows => openDetailModal('All Open Work Orders', rows)); }
+    function openCategoryModal(cat) { serverCall('getSqmDetailRows', [null,null,'category',cat]).then(rows => openDetailModal('Open Orders: ' + cat, rows)); }
+    function openCurrentWeekModal() {
+      const now = new Date(); const day = now.getDay(); const diffToMonday = day===0?-6:1-day;
+      const s = new Date(now); s.setDate(now.getDate()+diffToMonday); const e = new Date(s); e.setDate(s.getDate()+6);
+      const sStr = localDateStr(s), eStr = localDateStr(e);
+      serverCall('getForecastWeekDetail', [sStr, eStr]).then(rows => openDetailModal('This Week (' + sStr + ' to ' + eStr + ')', rows));
+    }
+
+    // ---- CHECKPOINT ----
+    function chkInit() {
+      document.getElementById('chk-date').value = localDateStr(new Date());
+      chkUpdateType(); chkUpdateDownLooms(); buildFloorPhotoGrid();
+      document.getElementById('chk-headcountRows').innerHTML = '';
+      ['Incharge','Assistant','Operator','Mendor'].forEach(d => chkAddHeadcountRow(d));
+    }
+    function chkAddHeadcountRow(presetLabel) {
+      const container = document.getElementById('chk-headcountRows');
+      const id = 'hc_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+      const row = document.createElement('div'); row.className = 'row2'; row.style.marginBottom = '6px'; row.id = id;
+      row.innerHTML = '<div><input type="text" class="hc-label" placeholder="Designation" value="' + presetLabel + '"></div>' +
+        '<div style="display:flex;gap:6px;"><input type="number" class="hc-count" min="0" value="0" oninput="chkUpdateHeadcountTotal()">' +
+        '<button class="warn-btn" type="button" onclick="document.getElementById(\'' + id + '\').remove(); chkUpdateHeadcountTotal();">✕</button></div>';
+      container.appendChild(row); chkUpdateHeadcountTotal();
+    }
+    function chkUpdateHeadcountTotal() {
+      let total = 0; document.querySelectorAll('#chk-headcountRows .hc-count').forEach(inp => total += Number(inp.value)||0);
+      document.getElementById('chk-headcountTotal').textContent = total;
+    }
+    function chkGetHeadcountBreakdown() {
+      const rows = [];
+      document.querySelectorAll('#chk-headcountRows .row2').forEach(rowEl => {
+        const label = rowEl.querySelector('.hc-label').value.trim();
+        const count = Number(rowEl.querySelector('.hc-count').value)||0;
+        if (label) rows.push({ designation: label, count: count });
+      });
+      return rows;
+    }
+    function chkUpdateType() {
+      const shift = document.getElementById('chk-shift').value;
+      document.getElementById('chk-type').innerHTML = shift === 'Day'
+        ? '<option value="DayStart">Day Shift - Start</option><option value="DayEnd">Day Shift - End</option>'
+        : '<option value="NightStart">Night Shift - Start</option><option value="NightEnd">Night Shift - End</option>';
+    }
+    function chkUpdateDownLooms() {
+      const working = Math.max(0, Math.min(7, Number(document.getElementById('chk-workingCount').value)||0));
+      const downCount = 7 - working;
+      const box = document.getElementById('chk-downContainer');
+      if (downCount === 0) { box.innerHTML = '<div style="color:var(--success);font-weight:700;">✓ All 7 looms operational.</div>'; return; }
+      let html = '<div style="font-weight:700;color:var(--danger);margin-bottom:6px;">' + downCount + ' Loom(s) Not Working:</div>';
+      const opts = [1,2,3,4,5,6,7].map(m => '<option value="'+m+'">Loom '+m+'</option>').join('');
+      for (let i=1;i<=downCount;i++) html += '<div class="down-box-item"><div class="row2"><div><label>Down Loom #'+i+'</label><select id="chk-dm-num-'+i+'">'+opts+'</select></div>' +
+        '<div><label>Reason</label><input type="text" id="chk-dm-reason-'+i+'"></div></div></div>';
+      box.innerHTML = html;
+    }
+    function buildFloorPhotoGrid() {
+      const grid = document.getElementById('chk-floorGrid'); grid.innerHTML = '';
+      for (let i=1;i<=5;i++) { const id='chk_fp_'+i;
+        grid.innerHTML += '<div class="photo-slot">Floor '+i+(i<=3?' *':'')+'<input type="file" accept="image/*" capture="environment" id="'+id+'" onchange="photoPreview(this)">' +
+          '<img id="'+id+'_img"><div onclick="document.getElementById(\''+id+'\').click()" style="cursor:pointer;padding:4px;margin-top:6px;background:#eef2ff;border-radius:4px;">Upload</div></div>'; }
+    }
+    function photoPreview(input) { const img=document.getElementById(input.id+'_img'); const f=input.files[0]; if(!f)return;
+      const r=new FileReader(); r.onload=e=>{img.src=e.target.result;img.style.display='block';}; r.readAsDataURL(f); }
+    function getPhotoBase64(id) { const img=document.getElementById(id+'_img'); return (img&&img.style.display==='block')?img.src:''; }
+    function chkSubmit() {
+      const working = Number(document.getElementById('chk-workingCount').value); const downCount = 7-working; const downLooms=[];
+      for (let i=1;i<=downCount;i++) downLooms.push({loomNumber:document.getElementById('chk-dm-num-'+i).value, reason:document.getElementById('chk-dm-reason-'+i).value});
+      const floorPhotos=[]; for(let i=1;i<=5;i++){const b=getPhotoBase64('chk_fp_'+i); if(b) floorPhotos.push(b);}
+      if (floorPhotos.length<3) { chkShowMsg('At least 3 floor photos required.', false); return; }
+      const payload = { date:document.getElementById('chk-date').value, shift:document.getElementById('chk-shift').value,
+        checkpointType:document.getElementById('chk-type').value, supervisor:document.getElementById('chk-supervisor').value,
+        headcountBreakdown:chkGetHeadcountBreakdown(), yellowLineClear:document.getElementById('chk-yellowLine').checked,
+        workingCount:working, downLooms:downLooms, floorPhotos:floorPhotos };
+      serverCall('submitShiftCheckpoint',[payload],{button:document.getElementById('chk-submitBtn')})
+        .then(()=>{ chkShowMsg('Checkpoint submitted.', true); chkResetForm(); loadDashboard(); })
+        .catch(err=>chkShowMsg('Error: '+err.message,false));
+    }
+    function chkShowMsg(t,ok){const el=document.getElementById('chk-msg'); el.textContent=t; el.className='msg '+(ok?'ok':'err');}
+    function chkResetForm() {
+      document.getElementById('chk-yellowLine').checked=false; document.getElementById('chk-workingCount').value=7;
+      chkUpdateDownLooms(); document.getElementById('chk-headcountRows').innerHTML='';
+      ['Incharge','Assistant','Operator','Mendor'].forEach(d=>chkAddHeadcountRow(d)); buildFloorPhotoGrid();
+    }
+
+    // ---- PLAN LOOM ----
+    let planCurrentSqmPerPiece = 0;
+    function planRefresh() {
+      const date=document.getElementById('plan-date').value, shift=document.getElementById('plan-shift').value, loom=document.getElementById('plan-loomNumber').value;
+      if (!date||!shift||!loom) return;
+      serverCall('getJobsOverview',[]).then(jobs => { renderJobBox(jobs.filter(j=>String(j.loomNumber)===String(loom)&&(j.status==='Active'||j.status==='Held')), loom); });
+      serverCall('getPlanLinesForShift',[date,shift,loom]).then(lines => {
+        const box=document.getElementById('plan-existing');
+        if(!lines.length){box.innerHTML='';return;}
+        let html='<div style="font-weight:700;text-transform:uppercase;font-size:12px;margin-bottom:6px;">Already Planned:</div>';
+        lines.forEach(l=>{html+='<div style="padding:8px;background:#f8fafc;border-radius:6px;border:1px solid var(--border);margin-bottom:4px;font-size:12.5px;"><b>'+l.ioNo+' / '+l.skuNo+'</b> — '+l.plannedQty+' pcs</div>';});
+        box.innerHTML=html;
+      });
+    }
+    function renderJobBox(jobsOnLoom, loom) {
+      const box=document.getElementById('plan-jobBox'), gateMsg=document.getElementById('plan-gateMsg'), planForm=document.getElementById('plan-form');
+      const active=jobsOnLoom.find(j=>j.status==='Active'), held=jobsOnLoom.filter(j=>j.status==='Held');
+      let html='';
+      if (active) {
+        html+='<div class="job-box"><b>Active job on Loom '+loom+':</b> '+active.ioNo+' / '+active.skuNo+'<br>Pending: <b>'+active.pendingQty+' pcs</b><div style="display:flex;gap:8px;margin-top:8px;">' +
+          '<button class="warn-btn" onclick="doHoldJob(\''+active.jobId+'\')">Hold</button><button class="transfer-btn" onclick="showTransferPicker(\''+active.jobId+'\','+active.pendingQty+')">Transfer</button></div><div id="transfer-picker-'+active.jobId+'"></div></div>';
+        gateMsg.style.display='block'; gateMsg.textContent='Loom '+loom+' is running '+active.ioNo+'. Hold/Transfer before planning a different IO.';
+        planForm.style.display='block';
+      } else { gateMsg.style.display='none'; planForm.style.display='block'; }
+      held.forEach(j=>{html+='<div class="job-box held"><b>Held:</b> '+j.ioNo+' / '+j.skuNo+' — Pending '+j.pendingQty+'<div style="margin-top:8px;"><button class="secondary" onclick="doResumeJob(\''+j.jobId+'\')" '+(active?'disabled':'')+'>Resume</button></div></div>';});
+      box.innerHTML=html;
+    }
+    function doHoldJob(jobId){const reason=prompt('Reason for holding:')||''; serverCall('holdJob',[jobId,reason,'']).then(()=>{planRefresh();refreshBookingsPanel();});}
+    function doResumeJob(jobId){serverCall('resumeJob',[jobId,'']).then(()=>{planRefresh();refreshBookingsPanel();});}
+    function showTransferPicker(jobId,pendingQty){
+      const el=document.getElementById('transfer-picker-'+jobId);
+      const opts=[1,2,3,4,5,6,7].map(m=>'<option value="'+m+'">Loom '+m+'</option>').join('');
+      el.innerHTML='<div style="margin-top:8px;"><label>Transfer '+pendingQty+' pcs to</label><select id="transfer-target-'+jobId+'">'+opts+'</select><button class="submit" onclick="doTransferJob(\''+jobId+'\')">Confirm</button></div>';
+    }
+    function doTransferJob(jobId){const target=document.getElementById('transfer-target-'+jobId).value; const remarks=prompt('Remarks:')||'';
+      serverCall('transferJob',[jobId,target,remarks,'']).then(()=>{planRefresh();refreshBookingsPanel();});}
+    function planOnSelectIO() {
+      const io=document.getElementById('plan-ioNo').value; const sel=document.getElementById('plan-skuNo'); sel.innerHTML='<option>Loading...</option>';
+      serverCall('getSKUsForIO',[io]).then(skus=>{ sel.innerHTML='<option value="">-- select SKU --</option>'; skus.forEach(s=>sel.innerHTML+='<option value="'+s+'">'+s+'</option>');
+        if (skus.length===1){sel.value=skus[0]; planOnSelectSKU();} });
+    }
+    function planOnSelectSKU() {
+      const io=document.getElementById('plan-ioNo').value, sku=document.getElementById('plan-skuNo').value; if(!io||!sku)return;
+      serverCall('getSKUDetails',[io,sku]).then(d=>{ if(!d)return;
+        document.getElementById('plan-color').value=d.color; document.getElementById('plan-size').value=d.size; document.getElementById('plan-category').value=d.category;
+        planCurrentSqmPerPiece=d.sqmPerPiece||0; document.getElementById('plan-plannedQty').value=d.pendingQty||d.qty||''; planUpdateLiveSqm(); });
+    }
+    function planUpdateLiveSqm() {
+      const qty=Number(document.getElementById('plan-plannedQty').value)||0;
+      document.getElementById('plan-liveSqm').textContent=(qty&&planCurrentSqmPerPiece)?'= '+(qty*planCurrentSqmPerPiece).toFixed(2)+' sqm':'';
+    }
+    function planSubmitLine() {
+      const payload={ date:document.getElementById('plan-date').value, shift:document.getElementById('plan-shift').value, loomNumber:document.getElementById('plan-loomNumber').value,
+        ioNo:document.getElementById('plan-ioNo').value, skuNo:document.getElementById('plan-skuNo').value, color:document.getElementById('plan-color').value,
+        size:document.getElementById('plan-size').value, category:document.getElementById('plan-category').value, plannedQty:document.getElementById('plan-plannedQty').value,
+        sqmPerPiece:planCurrentSqmPerPiece, operator:'' };
+      if (!payload.ioNo||!payload.skuNo||!payload.plannedQty){planShowMsg('Select IO, SKU, qty.',false);return;}
+      serverCall('addPlanLine',[payload],{button:document.getElementById('plan-addBtn')})
+        .then(()=>{ planShowMsg('Plan line added.',true);
+          document.getElementById('plan-ioNo').value=''; document.getElementById('plan-skuNo').innerHTML='<option value="">-- select SKU --</option>';
+          document.getElementById('plan-color').value=''; document.getElementById('plan-size').value=''; document.getElementById('plan-category').value='';
+          document.getElementById('plan-plannedQty').value=''; document.getElementById('plan-liveSqm').textContent=''; planCurrentSqmPerPiece=0; planRefresh(); })
+        .catch(err=>planShowMsg('Error: '+err.message,false));
+    }
+    function planShowMsg(t,ok){const el=document.getElementById('plan-msg'); el.textContent=t; el.className='msg '+(ok?'ok':'err');}
+
+    // ---- PRODUCTION (reading-based) ----
+    let prodActiveJob = null;
+    let prodCurrentJobPending = 0;
+    function prodRefresh() {
+      const date=document.getElementById('prod-date').value, shift=document.getElementById('prod-shift').value, loom=document.getElementById('prod-loomNumber').value;
+      if (!date||!shift||!loom) return;
+      serverCall('getActiveJobForProductionEntry',[loom]).then(job => {
+        prodActiveJob = job;
+        const noBox=document.getElementById('prod-noLinesBox'), fBox=document.getElementById('prod-form');
+        if (!job) { noBox.style.display='block'; noBox.textContent='No active job on Loom '+loom+'. Plan an IO on it first.'; fBox.style.display='none'; return; }
+        noBox.style.display='none'; fBox.style.display='block';
+        prodCurrentJobPending = job.pendingQty;
+        document.getElementById('prod-lineInfo').innerHTML = '<b>'+E(job.ioNo)+' / '+E(job.skuNo)+'</b> — '+E(job.category)+' | '+E(job.color)+', '+E(job.size)+
+          '<br>Target: '+job.targetQty+' | Produced: '+job.producedQty+' — <b>Pending: '+job.pendingQty+' pcs</b><div id="prod-pendingPreview"></div>';
+        document.getElementById('prod-startReading').value = job.nextStartReading || 0;
+        document.getElementById('prod-endReading').value = '';
+        prodUpdateTotalReading(); prodUpdatePendingPreview();
+      }).catch(err => { const noBox=document.getElementById('prod-noLinesBox'); noBox.style.display='block'; noBox.textContent='Error: '+err.message; document.getElementById('prod-form').style.display='none'; });
+    }
+    function prodRestartReading() { document.getElementById('prod-startReading').value = 0; prodUpdateTotalReading(); }
+    function prodUpdateTotalReading() {
+      const start = Number(document.getElementById('prod-startReading').value)||0;
+      const end = Number(document.getElementById('prod-endReading').value)||0;
+      const total = end - start;
+      const el = document.getElementById('prod-totalReading');
+      el.textContent = (document.getElementById('prod-endReading').value !== '') ? 'Total Reading = ' + total : '';
+      if (total < 0) el.style.color = 'var(--danger)'; else el.style.color = 'var(--primary)';
+    }
+    function prodUpdatePendingPreview() {
+      const qty = Number(document.getElementById('prod-actualQty').value)||0;
+      const after = Math.max(0, prodCurrentJobPending - qty);
+      const el = document.getElementById('prod-pendingPreview');
+      if (el) el.innerHTML = '<b>Pending before: '+prodCurrentJobPending+' pcs. After: '+after+' pcs.</b>';
+    }
+    function prodSubmit() {
+      if (!prodActiveJob) return;
+      const startReading = Number(document.getElementById('prod-startReading').value)||0;
+      const endReading = Number(document.getElementById('prod-endReading').value)||0;
+      if (endReading < startReading) { document.getElementById('prod-msg').textContent='End Reading cannot be less than Start Reading.'; document.getElementById('prod-msg').className='msg err'; return; }
+      const payload = { date:document.getElementById('prod-date').value, shift:document.getElementById('prod-shift').value, loomNumber:document.getElementById('prod-loomNumber').value,
+        ioNo:prodActiveJob.ioNo, skuNo:prodActiveJob.skuNo, color:prodActiveJob.color, size:prodActiveJob.size, category:prodActiveJob.category,
+        actualQty:document.getElementById('prod-actualQty').value, operator:document.getElementById('prod-operator').value,
+        startReading:startReading, endReading:endReading, reason:document.getElementById('prod-reason').value, planLineId:'', jobId:prodActiveJob.jobId };
+      serverCall('addProductionLine',[payload],{button:document.getElementById('prod-submitBtn')})
+        .then(()=>{ document.getElementById('prod-msg').textContent='Production entry saved.'; document.getElementById('prod-msg').className='msg ok';
+          document.getElementById('prod-actualQty').value=''; document.getElementById('prod-reason').value=''; prodRefresh(); })
+        .catch(err=>{ document.getElementById('prod-msg').textContent='Error: '+err.message; document.getElementById('prod-msg').className='msg err'; });
+    }
+
+    // ---- FORECAST ----
+    let cachedForecastWeeks = [];
+    function fcLoad() {
+      const weeks=Number(document.getElementById('fc-numWeeks').value)||12, start=document.getElementById('fc-startDate').value;
+      serverCall('getWeeklyLoadForecast',[weeks, start||null]).then(renderForecastTable).catch(err=>alert(err.message));
+    }
+    function renderForecastTable(weeks) {
+      cachedForecastWeeks = weeks;
+      const maxV = Math.max.apply(null, weeks.map(w => Math.max(w.demandSqm, w.netCapacitySqm)).concat([1]));
+      const bw = 34, gap = 10, H = 150, W = weeks.length * (bw + gap) + gap;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" width="100%" style="max-width:' + Math.max(W, 420) + 'px" role="img" aria-label="Weekly demand against capacity in sqm">';
+      weeks.forEach((w, i) => { const x = gap + i * (bw + gap), h = w.demandSqm / maxV * H, ch = w.netCapacitySqm / maxV * H, over = w.status === 'OVER';
+        svg += '<g style="cursor:pointer" onclick="fcDrill(' + i + ')"><title>' + (w.label || 'Week ' + w.weekNumber) + ': demand ' + fmtN(w.demandSqm) + ' sqm, capacity ' + fmtN(w.netCapacitySqm) + ' sqm</title>' +
+          '<rect x="' + x + '" y="' + (H - h) + '" width="' + bw + '" height="' + Math.max(h, 1) + '" rx="3" fill="' + (over ? 'var(--red)' : 'var(--brand)') + '"/>' +
+          (w.netCapacitySqm > 0 ? '<line x1="' + (x - 3) + '" x2="' + (x + bw + 3) + '" y1="' + (H - ch) + '" y2="' + (H - ch) + '" stroke="var(--ink)" stroke-width="2.5"/>' : '') +
+          '<text x="' + (x + bw / 2) + '" y="' + (H + 15) + '" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--ink-soft)">' + (w.short || (w.isCurrentWeek ? 'now' : 'W' + w.weekNumber)) + '</text></g>'; });
+      svg += '</svg><div class="legend" style="margin-top:6px"><span><i style="background:var(--brand)"></i>Demand</span><span><i style="background:var(--red)"></i>Demand above capacity</span><span><i style="background:var(--ink)"></i>Net capacity</span></div>';
+      document.getElementById('fc-chart').innerHTML = '<div class="card" style="margin:0;overflow-x:auto">' + svg + '</div>';
+      let html='<table class="data-table"><thead><tr><th>Week</th><th>Window</th><th class="num-col">Capacity sqm</th><th class="num-col">Demand sqm</th><th class="num-col">Gap sqm</th><th>Status</th></tr></thead><tbody>';
+      weeks.forEach((w,i)=>{ const isOver=w.status==='OVER'; const label=w.label||(w.isCurrentWeek?'This week (Wk '+w.weekNumber+')':'Week '+w.weekNumber); const win=w.label?'before '+w.weekEnd:w.weekStart+' → '+w.weekEnd; const gapV = w.demandSqm - w.netCapacitySqm;
+        html+='<tr class="clickable" onclick="fcDrill('+i+')"><td><b>'+label+'</b></td><td>'+win+'</td><td class="num-col">'+fmtN(w.netCapacitySqm)+'</td>' +
+          '<td class="num-col"><b>'+fmtN(w.demandSqm)+'</b></td><td class="num-col">'+(gapV>0?'+':'')+fmtN(gapV)+'</td><td><span class="pill '+(isOver?'bad':'ok')+'">'+(isOver?'Over':'Under')+'</span></td></tr>'; });
+      html+='</tbody></table>'; document.getElementById('fc-tableWrap').innerHTML=html;
+    }
+    function fcDrill(idx) { const w=cachedForecastWeeks[idx]; if(!w)return;
+      serverCall('getForecastWeekDetail',[w.weekStart,w.weekEnd]).then(rows=>openDetailModal(w.label?w.label+' (ex-factory on or before '+w.weekEnd+')':(w.isCurrentWeek?'This Week':'Week '+w.weekNumber)+' ('+w.weekStart+' → '+w.weekEnd+')',rows)); }
+
+    // ---- HISTORY ----
+    function histInit() { const end=new Date(),start=new Date(); start.setDate(start.getDate()-7);
+      document.getElementById('hist-endDate').valueAsDate=end; document.getElementById('hist-startDate').valueAsDate=start; histLoad(); }
+    function histLoad() {
+      const s=document.getElementById('hist-startDate').value, e=document.getElementById('hist-endDate').value;
+      serverCall('getHistory',[s,e]).then(data => {
+        let html='<h3>Loom Efficiency</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Shift</th><th>Loom</th><th class="num-col">Expected</th><th class="num-col">Produced</th><th class="num-col">Eff</th><th>Status</th></tr></thead><tbody>';
+        data.efficiency.forEach(e=>{ const c=e.status==='OK'?'var(--success)':(e.status==='DOWN'?'var(--text-muted)':'var(--danger)');
+          html+='<tr><td>'+e.date+'</td><td>'+e.shift+'</td><td>L'+e.loomNumber+'</td><td class="num-col">'+e.expectedSqm.toFixed(1)+'</td><td class="num-col">'+e.producedSqm.toFixed(1)+'</td>' +
+            '<td class="num-col">'+(e.efficiencyPct===null?'—':e.efficiencyPct.toFixed(0)+'%')+'</td><td style="color:'+c+';font-weight:700;">'+e.status+'</td></tr>'; });
+        html+='</tbody></table></div>';
+
+        html+='<h3 style="margin-top:18px;">Shift Audits ('+data.checkpoints.length+')</h3>';
+        data.checkpoints.forEach(c=>{ html+='<div style="padding:10px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;font-size:12.5px;">' +
+          '<b>'+c.date+' '+c.shift+' ('+c.type+')</b> | Supervisor: '+(c.supervisor||'—')+'<br>Working Looms: '+c.workingCount+'/7';
+          if (c.floorPhotos&&c.floorPhotos.length) html+='<div style="display:flex;gap:6px;margin-top:6px;">'+c.floorPhotos.map(u=>'<a href="'+u+'" target="_blank"><img src="'+u+'" style="width:50px;height:50px;object-fit:cover;border-radius:4px;"></a>').join('')+'</div>';
+          html+='</div>'; });
+
+        html+='<h3 style="margin-top:18px;">Daily Plan Entries ('+data.planLines.length+')</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Shift</th><th>Loom</th><th>IO</th><th>SKU</th><th class="num-col">Pcs</th></tr></thead><tbody>';
+        data.planLines.forEach(p=>{ html+='<tr><td>'+p.date+'</td><td>'+p.shift+'</td><td>L'+p.loomNumber+'</td><td>'+p.ioNo+'</td><td>'+p.skuNo+'</td><td class="num-col">'+p.plannedQty+'</td></tr>'; });
+        html+='</tbody></table></div>';
+
+        html+='<h3 style="margin-top:18px;">Daily Production ('+data.prodLines.length+')</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Shift</th><th>Loom</th><th>IO</th><th>SKU</th><th>Operator</th><th class="num-col">Pcs</th><th class="num-col">Start Rdg</th><th class="num-col">End Rdg</th><th class="num-col">Total Rdg</th></tr></thead><tbody>';
+        data.prodLines.forEach(p=>{ html+='<tr><td>'+p.date+'</td><td>'+p.shift+'</td><td>L'+p.loomNumber+'</td><td>'+p.ioNo+'</td><td>'+p.skuNo+'</td><td>'+(p.operator||'—')+'</td>' +
+          '<td class="num-col">'+p.actualQty+'</td><td class="num-col">'+p.startReading+'</td><td class="num-col">'+p.endReading+'</td><td class="num-col"><b>'+p.totalReading+'</b></td></tr>'; });
+        html+='</tbody></table></div>';
+
+        html+='<h3 style="margin-top:18px;">Sampling Plans ('+data.samplingPlans.length+')</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Loom</th><th>PD No</th><th>Client</th><th>Item</th><th class="num-col">Qty</th></tr></thead><tbody>';
+        data.samplingPlans.forEach(s=>{ html+='<tr><td>'+s.date+'</td><td>L'+s.loomNumber+'</td><td>'+s.pdNo+'</td><td>'+s.clientName+'</td><td>'+s.itemDetails+'</td><td class="num-col">'+s.samplingQty+'</td></tr>'; });
+        html+='</tbody></table></div>';
+
+        document.getElementById('hist-content').innerHTML = html;
+      }).catch(err=>{ document.getElementById('hist-content').innerHTML='<div class="msg err">Error: '+err.message+'</div>'; });
+    }
+
+    // ---- SAMPLING ----
+    let samplingOpenPlans = [];
+    function samplingInit() { document.getElementById('samp-plan-date').valueAsDate=new Date(); document.getElementById('samp-prod-date').valueAsDate=new Date(); samplingRefreshPlans(); samplingRefreshProd(); }
+    function samplingUpdateLiveSqm() {
+      const size=document.getElementById('samp-size').value, qty=Number(document.getElementById('samp-qty').value)||0;
+      const parts=size.split(/x/i).map(p=>parseFloat(p.trim())).filter(p=>!isNaN(p)); let sqm=0;
+      if (parts.length===2) sqm=(parts[0]/100)*(parts[1]/100)*qty;
+      else if (parts.length===3){const l=parts[0]/100,w=parts[1]/100,h=parts[2]/100; sqm=(l*w+2*h*(l+w))*qty;}
+      document.getElementById('samp-liveSqm').textContent = sqm ? '= '+sqm.toFixed(3)+' sqm' : '';
+    }
+    function samplingSubmitPlan() {
+      const payload={ date:document.getElementById('samp-plan-date').value, shift:document.getElementById('samp-plan-shift').value, loomNumber:document.getElementById('samp-plan-loomNumber').value,
+        pdNo:document.getElementById('samp-pdNo').value, clientName:document.getElementById('samp-clientName').value, itemDetails:document.getElementById('samp-itemDetails').value,
+        size:document.getElementById('samp-size').value, samplingQty:document.getElementById('samp-qty').value, color:document.getElementById('samp-color').value, remarks:document.getElementById('samp-remarks').value };
+      serverCall('addSamplingPlan',[payload],{button:document.getElementById('samp-planBtn')}).then(res=>{
+        document.getElementById('samp-planMsg').textContent='Added — PD: '+res.pdNo; document.getElementById('samp-planMsg').className='msg ok';
+        ['samp-pdNo','samp-clientName','samp-itemDetails','samp-size','samp-qty','samp-color','samp-remarks'].forEach(id=>document.getElementById(id).value='');
+        samplingRefreshPlans(); samplingRefreshProd();
+      }).catch(err=>{ document.getElementById('samp-planMsg').textContent='Error: '+err.message; document.getElementById('samp-planMsg').className='msg err'; });
+    }
+    function samplingRefreshPlans() {
+      const date=document.getElementById('samp-plan-date').value, shift=document.getElementById('samp-plan-shift').value, loom=document.getElementById('samp-plan-loomNumber').value;
+      if (!date||!shift||!loom) return;
+      serverCall('getSamplingPlansForShift',[date,shift,loom]).then(plans=>{
+        const box=document.getElementById('samp-existingPlans'); if(!plans.length){box.innerHTML='';return;}
+        let html='<div style="font-weight:700;text-transform:uppercase;font-size:12px;margin-bottom:6px;">This Shift:</div>';
+        plans.forEach(p=>{ html+='<div style="padding:8px;background:#f8fafc;border-radius:6px;border:1px solid var(--border);margin-bottom:4px;font-size:12.5px;"><b>'+p.pdNo+'</b> — '+p.clientName+' | Qty '+p.samplingQty+'</div>'; });
+        box.innerHTML=html;
+      });
+    }
+    function samplingRefreshProd() {
+      const date=document.getElementById('samp-prod-date').value, shift=document.getElementById('samp-prod-shift').value, loom=document.getElementById('samp-prod-loomNumber').value;
+      if (!date||!shift||!loom) return;
+      serverCall('getSamplingPlansForShift',[date,shift,loom]).then(plans=>{
+        samplingOpenPlans=plans; const noBox=document.getElementById('samp-noPlansBox'), form=document.getElementById('samp-prodForm');
+        if (!plans.length){noBox.style.display='block';noBox.textContent='No sampling plans for this loom/shift/date.';form.style.display='none';return;}
+        noBox.style.display='none'; form.style.display='block';
+        const sel=document.getElementById('samp-prodSelect'); sel.innerHTML='';
+        plans.forEach(p=>sel.innerHTML+='<option value="'+p.samplingId+'">'+p.pdNo+' — '+p.clientName+'</option>');
+        samplingSelectPlan();
+      });
+    }
+    function samplingSelectPlan() { const id=document.getElementById('samp-prodSelect').value, p=samplingOpenPlans.find(x=>x.samplingId===id);
+      if (p) document.getElementById('samp-prodInfo').textContent = p.itemDetails+' | '+p.size+' | Planned Qty: '+p.samplingQty; }
+    function samplingSubmitProd() {
+      const p=samplingOpenPlans.find(x=>x.samplingId===document.getElementById('samp-prodSelect').value); if(!p)return;
+      const payload={ date:document.getElementById('samp-prod-date').value, shift:document.getElementById('samp-prod-shift').value, loomNumber:document.getElementById('samp-prod-loomNumber').value,
+        pdNo:p.pdNo, samplingId:p.samplingId, actualQty:document.getElementById('samp-actualQty').value, remarks:document.getElementById('samp-prodRemarks').value };
+      serverCall('addSamplingProduction',[payload],{button:document.getElementById('samp-prodBtn')}).then(()=>{
+        document.getElementById('samp-prodMsg').textContent='Saved.'; document.getElementById('samp-prodMsg').className='msg ok';
+        document.getElementById('samp-actualQty').value=''; document.getElementById('samp-prodRemarks').value='';
+      }).catch(err=>{ document.getElementById('samp-prodMsg').textContent='Error: '+err.message; document.getElementById('samp-prodMsg').className='msg err'; });
+    }
+
+    // ---- COSTING (Production + Manpower only — no fault/tools table) ----
+    function ccInit() { const end=new Date(),start=new Date(); start.setDate(start.getDate()-6);
+      document.getElementById('cc-endDate').valueAsDate=end; document.getElementById('cc-startDate').valueAsDate=start; ccLoad(); }
+    function ccLoad() { const s=document.getElementById('cc-startDate').value, e=document.getElementById('cc-endDate').value;
+      serverCall('getCostingReport',[s,e]).then(renderCostingReport).catch(err=>alert(err.message)); }
+    function renderCostingReport(data) {
+      const rates=data.rates, dates=data.dates;
+      let h='<div class="card"><h3>Production</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th rowspan="2">Loom</th><th colspan="6">TOTAL</th>';
+      dates.forEach(d=>h+='<th colspan="6">'+d+'</th>'); h+='</tr><tr>';
+      for(let i=0;i<=dates.length;i++) h+='<th colspan="2">DAY</th><th colspan="2">NIGHT</th><th colspan="2">TOTAL</th>';
+      h+='</tr><tr><th></th>'; for(let i=0;i<=dates.length;i++) h+='<th class="num-col">PCS</th><th class="num-col">SQM</th><th class="num-col">PCS</th><th class="num-col">SQM</th><th class="num-col">PCS</th><th class="num-col">SQM</th>';
+      h+='</tr></thead><tbody>';
+      let grand={dayPcs:0,daySqm:0,nightPcs:0,nightSqm:0};
+      data.looms.forEach(m=>{ let mt={dayPcs:0,daySqm:0,nightPcs:0,nightSqm:0}; let row='<tr><td><b>L'+m.loomNumber+'</b></td>'; let cells='';
+        dates.forEach(d=>{ const c=data.production[m.loomNumber][d]; mt.dayPcs+=c.dayPcs;mt.daySqm+=c.daySqm;mt.nightPcs+=c.nightPcs;mt.nightSqm+=c.nightSqm;
+          cells+=cell6_(c.dayPcs,c.daySqm,c.nightPcs,c.nightSqm,c.dayPcs+c.nightPcs,c.daySqm+c.nightSqm); });
+        row+=cell6_(mt.dayPcs,mt.daySqm,mt.nightPcs,mt.nightSqm,mt.dayPcs+mt.nightPcs,mt.daySqm+mt.nightSqm)+cells+'</tr>'; h+=row;
+        grand.dayPcs+=mt.dayPcs;grand.daySqm+=mt.daySqm;grand.nightPcs+=mt.nightPcs;grand.nightSqm+=mt.nightSqm; });
+      h+='</tbody></table></div></div>';
+
+      const designations={}; dates.forEach(d=>['Day','Night'].forEach(sh=>Object.keys(data.manpower[d][sh]).forEach(k=>designations[k]=true)));
+      h+='<div class="card"><h3>Manpower</h3><div class="data-table-wrap"><table class="data-table"><thead><tr><th rowspan="2">Designation</th><th colspan="2">TOTAL</th>';
+      dates.forEach(d=>h+='<th colspan="6">'+d+'</th>'); h+='</tr><tr><th class="num-col">No</th><th class="num-col">Amt</th>';
+      dates.forEach(()=>h+='<th colspan="2">DAY</th><th colspan="2">NIGHT</th><th colspan="2">TOTAL</th>'); h+='</tr></thead><tbody>';
+      let manGrand={no:0,amt:0};
+      Object.keys(designations).forEach(desig=>{ const rate=rates[desig]||0; let rt={no:0,amt:0}; let cells='';
+        dates.forEach(d=>{ const dn=data.manpower[d].Day[desig]||0, nn=data.manpower[d].Night[desig]||0, da=dn*rate, na=nn*rate;
+          rt.no+=dn+nn; rt.amt+=da+na; cells+=cell6_(dn,da,nn,na,dn+nn,da+na); });
+        h+='<tr><td>'+E(desig)+' (rate '+rate+')</td><td class="num-col">'+rt.no+'</td><td class="num-col">'+rt.amt.toFixed(2)+'</td>'+cells+'</tr>';
+        manGrand.no+=rt.no; manGrand.amt+=rt.amt; });
+      h+='</tbody></table></div></div>';
+
+      const totalSqm = grand.daySqm + grand.nightSqm;
+      h+='<div class="card"><h3>Summary</h3><div class="data-table-wrap"><table class="data-table"><tbody>' +
+        row2_('Total Production (Sq Mtr)', totalSqm.toFixed(2)) + row2_('Total Manpower (Number)', manGrand.no) +
+        row2_('Total Manpower (Amount)', manGrand.amt.toFixed(2)) + row2_('Manpower Amount per Sq Mtr', totalSqm?(manGrand.amt/totalSqm).toFixed(2):'0.00') +
+        '</tbody></table></div></div>';
+      document.getElementById('cc-content').innerHTML = h;
+    }
+    function cell6_(dn,da,nn,na,tn,ta){ return '<td class="num-col">'+dn+'</td><td class="num-col">'+Number(da).toFixed(2)+'</td><td class="num-col">'+nn+'</td><td class="num-col">'+Number(na).toFixed(2)+'</td><td class="num-col"><b>'+tn+'</b></td><td class="num-col"><b>'+Number(ta).toFixed(2)+'</b></td>'; }
+    function row2_(l,v){ return '<tr><td>'+l+'</td><td class="num-col">'+v+'</td></tr>'; }
+
+    // ---- OVERVIEW (hero, needs-attention list, late-by bars) ----
+    // Built only from getSqmDetailRows + the loom list, so it works the same on any backend.
+    const OV = { rows: [], loomsNoCap: 0, by: 'merchant', sets: {} };
+    function ovAddDays(s, n) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return localDateStr(d); }
+    function ovCompute() {
+      const t = localDateStr(new Date()), day = new Date().getDay(), wkEnd = ovAddDays(t, day === 0 ? 0 : 7 - day), d14 = ovAddDays(t, 14);
+      const R = OV.rows, f = fn => R.filter(fn), okD = r => /^\d{4}-\d{2}-\d{2}$/.test(r.plannedFinish || '');
+      OV.today = t;
+      OV.sets = {
+        late: f(r => okD(r) && r.plannedFinish < t),
+        week: f(r => okD(r) && r.plannedFinish >= t && r.plannedFinish <= wkEnd),
+        next: f(r => okD(r) && r.plannedFinish > wkEnd && r.plannedFinish <= d14),
+        noFinish: f(r => !okD(r)),
+        noSize: f(r => !(Number(r.plannedSqm) > 0)),
+        other: f(r => r.category === 'Other'),
+        all: R.slice().sort((a, b) => String(a.buyer).localeCompare(String(b.buyer)))
+      };
+    }
+    function ovRender() {
+      if (!document.getElementById('ov-hero')) return;
+      const $ = id => document.getElementById(id), S = OV.sets, R = OV.rows;
+      const skuKey = r => r.ioNo + '|' + r.skuNo, uniq = (a, k) => new Set(a.map(k)).size;
+      const total = uniq(R, skuKey), late = uniq(S.late, skuKey), on = total ? Math.round((total - late) / total * 100) : 0;
+      const h = new Date().getHours();
+      $('ov-greet').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ' · Jacquard open orders';
+      $('ov-late').textContent = fmtN(late) + ' late';
+      $('ov-of').textContent = total ? 'out of ' + fmtN(total) + ' open SKUs · ex-factory date already passed' : 'No open Jacquard orders.';
+      $('ov-split-on').style.width = on + '%';
+      $('ov-split').setAttribute('aria-label', on + ' percent of open SKUs on track');
+      $('ov-split-lbl').textContent = on + '% on track · ' + (100 - on) + '% late';
+      const big = (id, v) => { const el = $(id); el.textContent = v > 9999999 ? new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : fmtN(v); el.title = fmtN(v); };
+      $('ov-k-orders').textContent = fmtN(uniq(R, r => r.ioNo));
+      $('ov-k-skus').textContent = fmtN(total);
+      big('ov-k-pcs', R.reduce((a, r) => a + Number(r.pendingPcs || 0), 0));
+      big('ov-k-sqm', R.reduce((a, r) => a + Number(r.pendingSqm || 0), 0));
+      $('ov-k-buyers').textContent = fmtN(uniq(R, r => r.buyer));
+      const items = [
+        ['late', 'Late SKUs', 'Ex-factory date passed, still to make', 'red', uniq(S.late, skuKey)],
+        ['week', 'Due this week', 'Ex-factory between today and Sunday', 'amber', uniq(S.week, skuKey)],
+        ['next', 'Due in the next 2 weeks', 'After this week, within 14 days', 'amber', uniq(S.next, skuKey)],
+        ['cap', 'Looms without capacity', 'Enter 12-hour sqm so load can be checked', 'amber', OV.loomsNoCap],
+        ['noFinish', 'Lines without a valid ex-factory date', 'Never appear in any week — fix in Jet66', 'amber', S.noFinish.length],
+        ['noSize', 'Lines without a size', 'Sqm counts as 0 — fix the description in Jet66', 'amber', S.noSize.length],
+        ['other', 'Lines without a category', 'Description has no cushion / carpet / throw / pouf / runner', 'amber', S.other.length]
+      ];
+      $('ov-attn').innerHTML = items.map(([k, t, s, c, n]) => '<button class="ov-row' + (n ? '' : ' zero') + '"' + (n ? ' onclick="ovDrill(\'' + k + '\')"' : ' disabled') + '>' +
+        '<span class="ov-dot ' + (n ? c : '') + '"></span><span><span class="t">' + t + '</span><br><span class="s">' + s + '</span></span>' +
+        '<span class="n ' + (n ? c : '') + '">' + fmtN(n) + '</span><span class="chev" aria-hidden="true">›</span></button>').join('');
+      ovRenderBars();
+    }
+    function ovSetBy(by) { OV.by = by; document.querySelectorAll('.ov-tabs button').forEach(b => b.classList.toggle('on', b.dataset.by === by)); ovRenderBars(); }
+    function ovRenderBars() {
+      const by = OV.by, g = {};
+      (OV.sets.late || []).forEach(r => { const k = r[by] || 'UNASSIGNED'; (g[k] = g[k] || new Set()).add(r.ioNo + '|' + r.skuNo); });
+      const list = Object.keys(g).map(k => [k, g[k].size]).sort((a, b) => b[1] - a[1]).slice(0, 10), max = list.length ? list[0][1] : 1;
+      OV.barKeys = list.map(x => x[0]);
+      document.getElementById('ov-by-lbl').textContent = by;
+      document.getElementById('ov-bars').innerHTML = list.length ? list.map(([k, n], i) => '<button class="ov-bar" title="' + k + ': ' + n + ' late SKUs" onclick="ovDrillBar(' + i + ')">' +
+        '<span class="nm">' + k + '</span><span class="tr"><i style="width:' + Math.max(2, n / max * 100) + '%"></i></span><span class="v">' + fmtN(n) + '</span></button>').join('')
+        : '<div class="empty">Nothing late. 🎉</div>';
+    }
+    function ovDrillBar(i) { const k = OV.barKeys[i], by = OV.by;
+      openDetailModal('Late · ' + by + ': ' + k, OV.sets.late.filter(r => (r[by] || 'UNASSIGNED') === k)); }
+    function ovDrill(k) {
+      if (k === 'cap') { alert('Loom capacity is entered in the loom master. ' + OV.loomsNoCap + ' of 7 looms have no 12-hour capacity yet.'); return; }
+      const titles = { late: 'Late SKUs (ex-factory passed)', week: 'Due this week', next: 'Due in the next 2 weeks', noFinish: 'Lines without a valid ex-factory date',
+        noSize: 'Lines without a size', other: 'Lines without a category', buyers: 'All open orders by buyer' };
+      openDetailModal(titles[k] || k, OV.sets[k === 'buyers' ? 'all' : k] || []);
+    }
+    function loadOverview() {
+      serverCall('getSqmDetailRows', [null, null, null, null]).then(rows => { OV.rows = rows || []; ovCompute(); ovRender(); })
+        .catch(err => { const el = document.getElementById('ov-attn'); if (el) el.textContent = 'Error: ' + err.message; });
+    }
+    { const _rd = renderDashboard;
+      renderDashboard = function (data) { _rd(data); OV.loomsNoCap = (data.looms || []).filter(m => !Number(m.capacity12hr)).length; loadOverview(); }; }
+
+    // ---- JET66 BACKEND: reads the declared dataset "jq_so_lines" through the jet66 bridge (read-only) ----
+    const JQ_ROWS = [];
+    let JQ_ASOF = '';
+    const JQ_SKIP = { closed: 1, cancelled: 1, fully_delivered: 1, draft: 1, submitted: 1 };
+    function jqCategory(d) { const u = d.toUpperCase();
+      if (u.includes('POUF')) return 'Pouf'; if (u.includes('CUSHION')) return 'Cushion';
+      if (u.includes('CARPET') || u.includes('BACKING') || u.includes('RUG')) return 'Carpet';
+      if (u.includes('THROW')) return 'Throw'; if (u.includes('RUNNER')) return 'Runner'; return 'Other'; }
+    function jqSize(d) { const d2 = d.replace(/[WL]:\s*/g, '');
+      const m = /Size:\s*([\d.]+)\s*[Xx*]\s*([\d.]+)(?:\s*[Xx*]\s*([\d.]+))?\s*(CM|INCH|IN)?/i.exec(d2) || /([\d.]+)\s*[Xx]\s*([\d.]+)(?:\s*[Xx]\s*([\d.]+))?\s*(CM|INCH|IN)\b/i.exec(d2);
+      if (!m) return { size: '', sqm: 0 };
+      const f = /^IN/i.test(m[4] || 'CM') ? 2.54 : 1, L = +m[1] * f, W = +m[2] * f, H = m[3] ? +m[3] * f : 0;
+      return { size: m[0].replace(/^Size:\s*/i, '').trim(), sqm: H ? (L * W + 2 * H * (L + W)) / 10000 : L * W / 10000 }; }
+    function jqBuildRows(rows) { const map = {};
+      rows.forEach(r => { if (JQ_SKIP[String(r.status || '').toLowerCase()]) return; const pend = Number(r.qty ?? r.quantity ?? 0) - Number(r.quantity_dispatched ?? 0); if (pend <= 0) return;
+        const d = String(r.description ?? ''), sz = jqSize(d), cm = /Color:\s*(.+)$/.exec(d), k = r.doc_number + '|' + r.item_code;
+        const row = { io: r.doc_number ?? '', sku: r.item_code ?? '', buyer: r.party ?? '', merchant: r.merchandiser ?? '', category: jqCategory(d),
+          color: cm ? cm[1].trim() : (r.variant ?? ''), size: sz.size, qty: pend, sqmPc: sz.sqm, finish: r.ex_factory_date ?? '', desc: d };
+        const a = map[k]; if (!a) { map[k] = row; return; }
+        a.qty += row.qty; if (row.finish && (!a.finish || row.finish < a.finish)) a.finish = row.finish; if (!a.sqmPc) { a.sqmPc = row.sqmPc; a.size = row.size; } });
+      JQ_ROWS.length = 0; Object.values(map).forEach(x => JQ_ROWS.push(x)); }
+    function jqGetBridge() { try { if (typeof jet66 !== 'undefined' && jet66 && jet66.data) return jet66; } catch (e) {} return (window.jet66 && window.jet66.data) ? window.jet66 : null; }
+    function jqBridge() { return new Promise((ok, no) => { let n = 0; (function t() { const b = jqGetBridge(); if (b) return ok(b);
+      if (++n > 100) return no(new Error('Open this dashboard inside Jet66 (Dashboard Studio → Custom Dashboards).')); setTimeout(t, 100); })(); }); }
+    function jqRowsOf(res) { if (Array.isArray(res)) return res; if (!res) return []; return res.rows || (res.data && res.data.rows) || []; }
+    const JQ_READY = jqBridge().then(b => b.data('jq_so_lines'))
+      .then(res => { const raw = jqRowsOf(res); jqBuildRows(raw); JQ_ASOF = (res && res.as_of) || '';
+        if (res && res.truncated) jqNote(res.snapshot_note || 'Not every order line is included.');
+        else if (!JQ_ROWS.length) jqNote(raw.length ? 'Jet66 sent ' + raw.length + ' lines, but none is an open Jacquard line. Fields received: ' + Object.keys(raw[0]).join(', ') : 'Jet66 sent no Jacquard order lines for your login.');
+        else jqNote(''); });
+    function jqNote(t) { const n = document.getElementById('jq-note'); if (n) { n.textContent = t; n.hidden = !t; } }
+    const PREVIEW_LOOMS = [1,2,3,4,5,6,7].map(n => ({ loomNumber: n, width: '', capacity12hr: 0 }));
+    function pvDetail(r) { return { ioNo: r.io, skuNo: r.sku, buyer: r.buyer, merchant: r.merchant, category: r.category, color: r.color, size: r.size,
+      plannedFinish: r.finish, plannedPcs: r.qty, plannedSqm: r.qty * r.sqmPc, donePcs: 0, doneSqm: 0, pendingPcs: r.qty, pendingSqm: r.qty * r.sqmPc }; }
+    function pvWeek(d) { const x = new Date(d + 'T00:00:00'); const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day)); return x; }
+    function pvWeekRows(s, e) { return JQ_ROWS.filter(r => r.finish && r.finish >= s && r.finish <= e); }
+    function pvWeekSummary(s, e) { const rows = pvWeekRows(s, e); const sqm = rows.reduce((a, r) => a + r.qty * r.sqmPc, 0), pcs = rows.reduce((a, r) => a + r.qty, 0);
+      return { grossCapacitySqm: 0, netCapacitySqm: 0, demandSqm: sqm, demandPcs: pcs, doneSqm: 0, pendingSqm: sqm, pendingPcs: pcs, status: 'UNDER' }; }
+    function pvScorecard() { const ios = {}, skus = {}, cats = {};
+      JQ_ROWS.forEach(r => { ios[r.io] = 1; skus[r.io + '|' + r.sku] = 1; const c = cats[r.category] || (cats[r.category] = { category: r.category, pcs: 0, sqm: 0, io: {}, sku: {} });
+        c.pcs += r.qty; c.sqm += r.qty * r.sqmPc; c.io[r.io] = 1; c.sku[r.io + '|' + r.sku] = 1; });
+      return { totalIOs: Object.keys(ios).length, totalSKUs: Object.keys(skus).length, totalPcs: JQ_ROWS.reduce((a, r) => a + r.qty, 0), totalSqm: JQ_ROWS.reduce((a, r) => a + r.qty * r.sqmPc, 0),
+        categories: Object.values(cats).map(c => ({ category: c.category, pcs: c.pcs, sqm: c.sqm, ioCount: Object.keys(c.io).length, skuCount: Object.keys(c.sku).length })).sort((a, b) => b.pcs - a.pcs) }; }
+    const PV = {
+      getDashboardData() { const t = localDateStr(new Date()), s = pvWeek(t), e = new Date(s); e.setDate(s.getDate() + 6);
+        return { today: t, looms: PREVIEW_LOOMS.map(m => Object.assign({}, m, { status: 'NO PLAN', downReason: '', producedTodayPcs: 0, activeJob: null })),
+          weekly: pvWeekSummary(localDateStr(s), localDateStr(e)), scorecard: pvScorecard(), shiftStatus: {} }; },
+      getBootstrapData() { return { looms: PREVIEW_LOOMS, ioList: [...new Set(JQ_ROWS.map(r => r.io))].sort(), operators: [], dashboard: PV.getDashboardData(), jobsOverview: [] }; },
+      getJobsOverview() { return []; },
+      getSqmDetailRows(s, e, by, key) { const f = { category: 'category', buyer: 'buyer', merchant: 'merchant', io: 'io' }[by];
+        return JQ_ROWS.filter(r => (!s || r.finish >= s) && (!e || r.finish <= e) && (!f || r[f] === key)).map(pvDetail); },
+      getForecastWeekDetail(s, e) { return pvWeekRows(s, e).map(r => Object.assign(pvDetail(r), { outsourced: false, rescheduled: false })); },
+      getWeeklyLoadForecast(n, start) { const out = []; const ws0 = localDateStr(pvWeek(start || localDateStr(new Date()))); const pe = new Date(ws0 + 'T00:00:00'); pe.setDate(pe.getDate() - 1);
+        out.push(Object.assign(pvWeekSummary('0000-01-01', localDateStr(pe)), { weekStart: '0000-01-01', weekEnd: localDateStr(pe), weekNumber: 0, isCurrentWeek: false, label: 'Overdue', short: 'late' })); let s = pvWeek(start || localDateStr(new Date())); const cur = localDateStr(pvWeek(localDateStr(new Date())));
+        for (let i = 0; i < (n || 12); i++) { const e = new Date(s); e.setDate(s.getDate() + 6); const ss = localDateStr(s), es = localDateStr(e);
+          const th = new Date(s); th.setDate(s.getDate() + 3); const y1 = new Date(th.getFullYear(), 0, 1), wk = Math.floor((th - y1) / 864e5 / 7) + 1;
+          out.push(Object.assign(pvWeekSummary(ss, es), { weekStart: ss, weekEnd: es, weekNumber: wk, isCurrentWeek: ss === cur })); s = new Date(e); s.setDate(e.getDate() + 1); }
+        return out; },
+      getSKUsForIO(io) { return [...new Set(JQ_ROWS.filter(r => r.io === io).map(r => r.sku))]; },
+      getSKUDetails(io, sku) { const r = JQ_ROWS.find(x => x.io === io && x.sku === sku); return r ? { color: r.color, size: r.size, category: r.category, sqmPerPiece: r.sqmPc, qty: r.qty, pendingQty: r.qty } : null; },
+      getPlanLinesForShift() { return []; }, getSamplingPlansForShift() { return []; }, getActiveJobForProductionEntry() { return null; },
+      getHistory() { return { checkpoints: [], planLines: [], prodLines: [], samplingPlans: [], samplingProduction: [], efficiency: [] }; },
+      getCostingReport(s, e) { const dates = []; for (let d = new Date(s + 'T00:00:00'); localDateStr(d) <= e; d.setDate(d.getDate() + 1)) dates.push(localDateStr(d));
+        const production = {}, manpower = {}; PREVIEW_LOOMS.forEach(m => { production[m.loomNumber] = {}; dates.forEach(d => production[m.loomNumber][d] = { dayPcs: 0, daySqm: 0, nightPcs: 0, nightSqm: 0 }); });
+        dates.forEach(d => manpower[d] = { Day: {}, Night: {} }); return { dates, looms: PREVIEW_LOOMS, production, manpower, rates: {} }; }
+    };
+    const JQ_ALERT = window.alert.bind(window);
+    const JQ_WRITE = ['addPlanLine','addProductionLine','addSamplingPlan','addSamplingProduction','submitShiftCheckpoint','holdJob','resumeJob','transferJob'];
+    function serverCall(fnName, args) {
+      if (JQ_WRITE.indexOf(fnName) >= 0) {
+        JQ_ALERT('Saving is not connected yet. This Jet66 version can show data but cannot save entries.');
+        return Promise.reject(new Error('read-only'));
+      }
+      if (!PV[fnName]) return Promise.reject(new Error('This screen is not connected yet.'));
+      return JQ_READY.then(() => { const r = PV[fnName].apply(null, args || []); return ESC_FNS.indexOf(fnName) >= 0 ? escDeep(r) : r; })
+        .catch(e => { jqNote('Could not load Jet66 data: ' + e.message); throw e; });
+    }
+    window.alert = m => { const s = String(m); if (/^Error:|^Failed to initialize/.test(s)) { jqNote('Problem showing the data: ' + s.replace(/^(Error:|Failed to initialize:)\s*/, '')); return; } JQ_ALERT(m); };
+    window.addEventListener('error', e => jqNote('Problem showing the data: ' + (e.message || 'script error')));
+    // ---- INIT ----
+    function init() {
+            // Slider width is set from screens.length here, not hardcoded in CSS —
+      // this is exactly the kind of thing that broke silently once already
+      // (Circular Knitting's slider width wasn't updated when a tab was added).
+      // Computing it from the actual array means it can never drift again.
+      document.getElementById('plan-date').valueAsDate=new Date(); document.getElementById('prod-date').valueAsDate=new Date();
+      serverCall('getBootstrapData',[]).then(data=>{
+        const mOpts=data.looms.map(m=>'<option value="'+m.loomNumber+'">Loom '+m.loomNumber+'</option>').join('');
+        document.getElementById('plan-loomNumber').innerHTML=mOpts; document.getElementById('prod-loomNumber').innerHTML=mOpts;
+        document.getElementById('samp-plan-loomNumber').innerHTML=mOpts; document.getElementById('samp-prod-loomNumber').innerHTML=mOpts;
+        document.getElementById('prod-operator').innerHTML = (data.operators&&data.operators.length) ? data.operators.map(o=>'<option value="'+o+'">'+o+'</option>').join('') : '<option value="">-- add names in JQ_Operators --</option>';
+        document.getElementById('plan-ioNo').innerHTML = '<option value="">-- select IO --</option>' + data.ioList.map(io=>'<option value="'+io+'">'+io+'</option>').join('');
+        renderDashboard(data.dashboard); renderLoomBookings(data.jobsOverview||[]);
+      }).catch(err=>alert('Failed to initialize: '+err.message));
+    }
+    init();
+  </script>
+</body>
+</html>
