@@ -559,6 +559,47 @@ Deno.serve(async (req) => {
       try { const r = await pool.query("select shot from public.rm_reports where id = $1", [Number(p.id) || 0]); return out({ shot: (r.rows[0] && r.rows[0].shot) || null }); } catch (e) { return out({ error: "Could not read it: " + e.message }, 500); }
     }
     // __rzreport:end
+    // __intmail:start  7 Dec 2026 - INTERNAL mail between Rugs Email users. Stored only in rm_internal; never sent to Gmail.
+    if (p.action === "imSend" || p.action === "imList" || p.action === "imRead") {
+      try {
+        if (!globalThis.__rzIm) {
+          await pool.query("create table if not exists public.rm_internal (id bigserial primary key, thread_id bigint, from_id text not null, to_ids text[] not null, subject text, body text not null, at timestamptz not null default now())");
+          await pool.query("create table if not exists public.rm_internal_read (msg_id bigint not null, user_id text not null, primary key (msg_id, user_id))");
+          await pool.query("create index if not exists rm_internal_thread on public.rm_internal (thread_id)");
+          globalThis.__rzIm = true;
+        }
+        const me = String(u.id);
+        if (p.action === "imList") {
+          const r = await pool.query("select m.id, m.thread_id, m.from_id, m.to_ids, m.subject, m.body, m.at, (r.msg_id is not null or m.from_id = $1) as seen from public.rm_internal m left join public.rm_internal_read r on r.msg_id = m.id and r.user_id = $1 where m.from_id = $1 or $1 = any(m.to_ids) order by m.at desc limit 600", [me]);
+          return out({ mails: r.rows });
+        }
+        if (p.action === "imRead") {
+          const ids = (Array.isArray(p.ids) ? p.ids : []).map(Number).filter((n) => n > 0).slice(0, 200);
+          if (ids.length) await pool.query("insert into public.rm_internal_read (msg_id, user_id) select x, $2 from unnest($1::bigint[]) x on conflict do nothing", [ids, me]);
+          return out({ ok: true });
+        }
+        const body = String(p.body || "").trim().slice(0, 20000);
+        if (body.length < 1) return out({ error: "Write something first" }, 400);
+        let to = (Array.isArray(p.to) ? p.to : []).map(String);
+        let tid = Number(p.threadId) || null, subject = String(p.subject || "").trim().slice(0, 200);
+        if (tid) {
+          const th = await pool.query("select from_id, to_ids, subject from public.rm_internal where thread_id = $1", [tid]);
+          if (!th.rows.length) return out({ error: "That conversation was not found" }, 404);
+          const part = new Set(); th.rows.forEach((x) => { part.add(x.from_id); (x.to_ids || []).forEach((y) => part.add(y)); });
+          if (!part.has(me)) return out({ error: "You are not part of this conversation" }, 403);
+          to = [...part].filter((x) => x !== me); subject = th.rows[0].subject || subject;
+        }
+        to = [...new Set(to)].filter((x) => x !== me).slice(0, 40);
+        if (!to.length) return out({ error: "Choose who it is for" }, 400);
+        const ok = await pool.query("select id::text id from public.rm_users where id::text = any($1) and active is not false", [to]);
+        if (ok.rows.length !== to.length) return out({ error: "One of those people is not an active user" }, 400);
+        const ins = await pool.query("insert into public.rm_internal (thread_id, from_id, to_ids, subject, body) values ($1,$2,$3,$4,$5) returning id", [tid, me, to, subject || "(no subject)", body]);
+        const id = ins.rows[0].id;
+        if (!tid) await pool.query("update public.rm_internal set thread_id = id where id = $1", [id]);
+        return out({ ok: true, id, threadId: tid || id });
+      } catch (e) { return out({ error: "Internal mail: " + e.message }, 500); }
+    }
+    // __intmail:end
     /* __mysent:start  28 Nov 2026 - rule R36: YOUR OWN sent mail, wherever it landed.
        Read only, and deliberately narrow: only messages FROM this person's own login or alias,
        only out of mailboxes this person may NOT open, and only the ones with no copy in a

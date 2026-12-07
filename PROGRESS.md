@@ -114,3 +114,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 7 Dec 2026 (app 2026-12-07-3, server 2026-12-07-b): usual-handler 95% auto-owner, members assign inside own team, release-notes pop-up (2 h after publish, progress bar; preview: rzReleaseNotes(true)). Not yet live-tested.
 - 7 Dec 2026 (app 2026-12-07-4, server 2026-12-07-c): header 💬 Complaint/feedback button with screen capture -> Admin Problems page (📷 Screenshot); release pop-up shows technical score (78% last report) + daily. Not yet live-tested.
 - 7 Dec 2026 (app 2026-12-07-5): what's-new pop-up now shows from 2 pm IST 7 Dec for 2 days, once a day per person, with a 'what you can do' guide.
+- 7 Dec 2026 (app 2026-12-07-6, server 2026-12-07-d): '✉ New internal mail' button under New mail - Rugs Email people only, stored in new tables rm_internal / rm_internal_read, never via Gmail; running reply trail, unread count. Not yet live-tested.

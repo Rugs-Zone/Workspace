@@ -49,7 +49,7 @@ function pick(url, p) {
   if (a === "events" || a === "invite" || a === "rsvp") return "cal";
   if (a === "watch" || (p && p.message && p.message.data)) return "push";
   if (a === "img" || a === "more") return "list";
-  if (a === "report" || a === "reports" || a === "reportDone") return "list";   /* 4 Dec 2026: Report a problem lives in the list bundle */
+  if (a === "report" || a === "reports" || a === "reportDone" || a === "reportShot" || a === "imSend" || a === "imList" || a === "imRead") return "list";   /* 4 Dec 2026: Report a problem lives in the list bundle */
   if (a === "taskDoers" || a === "taskCreate") return "task";
   if (a === "oldMailGet" || a === "oldMailSet" || (!a && p && p.id && p.token)) return "switch";
   if (!a && p && p.token) return "list";
