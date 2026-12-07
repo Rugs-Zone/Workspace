@@ -181,7 +181,7 @@ else {
       from public.rm_threads th
       join public.rm_departments tp on lower(tp.mailbox)=lower(th.mailbox) and lower(tp.mailbox) like 'teampulse@%'
       join lateral (select coalesce((select m.subject from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id limit 1),'') subj) sb on true
-      join (values ${vals}) rt(kw, who_name, email_only)
+      join (values ('turnerbianca','jatin',false),('hansehome','jatin',false),('lightliving','jatin',false),('sissyboy','jatin',false),('blomus','jatin',false),('nourison','jatin',false),('rossman','jatin',false),('fancy','jatin',true),('iteminternational','jatin',false),('jja','ashish',true),('flairrugs','ashish',false),('deekhoorn','ashish',false),('loods','ashish',false),('liverpool','ashish',false),('eurogroup','ashish',false),('lightly','ashish',false),('floralis','ashish',false),('yuugen','ashish',false)) rt(kw, who_name, email_only)
         on (position(rt.kw in regexp_replace(lower(coalesce(th.counterpart_email,'')),'[^a-z0-9]','','g'))>0
             or (not rt.email_only and position(rt.kw in regexp_replace(lower(sb.subj),'[^a-z0-9]','','g'))>0))
       join public.rm_users u on u.dept_id=tp.id and u.active and lower(u.name) like rt.who_name||'%'
