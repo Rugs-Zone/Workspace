@@ -523,15 +523,17 @@ Deno.serve(async (req) => {
     // __rzreport:start
     /* 24 Nov 2026: "Report a problem" - see server/patch-server-report.js */
     if (p.action === "report") {
-      const note = String(p.note || "").trim().slice(0, 300);
+      const note = String(p.note || "").trim().slice(0, 1000);   /* __fbshot 7 Dec 2026: feedback + screenshot */
+      const shot = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(String(p.shot || "")) && String(p.shot).length < 700000 ? String(p.shot) : null;
+      if (!globalThis.__rzShotCol) { try { await pool.query("alter table public.rm_reports add column if not exists shot text"); globalThis.__rzShotCol = true; } catch (e) {} }
       if (note.length < 3) return out({ error: "Please write one line about the problem" }, 400);
       try {
         const mine = await pool.query("select count(*)::int n from public.rm_reports where user_id = $1 and at > now() - interval '1 day'", [u.id]);
         if (mine.rows[0].n >= 20) return out({ error: "You have already sent 20 reports today - the admin has them" }, 429);
         const r = await pool.query(
-          "insert into public.rm_reports (user_id, mailbox, gmail_thread_id, note, page, build, agent, switched_by) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id",
+          "insert into public.rm_reports (user_id, mailbox, gmail_thread_id, note, page, build, agent, switched_by, shot) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id",
           [u.id, String(p.box || "").toLowerCase().slice(0, 120) || null, String(p.thread || "").slice(0, 60) || null, note,
-           String(p.page || "").slice(0, 120), String(p.build || "").slice(0, 40), String(p.agent || "").slice(0, 200), s.switched_by || null]);
+           String(p.page || "").slice(0, 120), String(p.build || "").slice(0, 40), String(p.agent || "").slice(0, 200), s.switched_by || null, shot]);
         return out({ ok: true, id: r.rows[0].id });
       } catch (e) {
         if (/rm_reports/.test(String(e.message))) return out({ error: "The problem list is not set up on the server yet - tell the admin" }, 500);
@@ -545,12 +547,16 @@ Deno.serve(async (req) => {
           await pool.query("update public.rm_reports set done_at = now(), done_by = $2 where id = $1", [Number(p.id) || 0, u.id]);
           return out({ ok: true });
         }
-        const r = await pool.query("select id, user_id, mailbox, gmail_thread_id, note, page, build, agent, switched_by, at, done_at, done_by from public.rm_reports order by (done_at is null) desc, at desc limit $1", [Math.min(Number(p.limit) || 200, 500)]);
+        const r = await pool.query("select id, user_id, mailbox, gmail_thread_id, note, page, build, agent, switched_by, at, done_at, done_by, (shot is not null) has_shot from public.rm_reports order by (done_at is null) desc, at desc limit $1", [Math.min(Number(p.limit) || 200, 500)]);
         return out({ reports: r.rows });
       } catch (e) {
         if (/rm_reports/.test(String(e.message))) return out({ reports: [] });
         return out({ error: "Could not read the problem reports: " + e.message }, 500);
       }
+    }
+    if (p.action === "reportShot") {
+      if (u.role !== "Admin") return out({ error: "Only an admin can see the screenshots" }, 403);
+      try { const r = await pool.query("select shot from public.rm_reports where id = $1", [Number(p.id) || 0]); return out({ shot: (r.rows[0] && r.rows[0].shot) || null }); } catch (e) { return out({ error: "Could not read it: " + e.message }, 500); }
     }
     // __rzreport:end
     /* __mysent:start  28 Nov 2026 - rule R36: YOUR OWN sent mail, wherever it landed.

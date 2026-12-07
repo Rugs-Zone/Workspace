@@ -581,8 +581,8 @@ async function deletedUsers() {
   const { data } = await sb.from("rm_settings").select("value").eq("key", "deleted_users").maybeSingle();
   return data?.value && typeof data.value === "object" ? data.value : {};
 }
-var SHARED_KEYS = ["circulars", "folders", "alerts", "templates", "cats", "rules", "blocked", "contacts_extra", "mgr_first_boxes", "mail_rules", "hidden_msgs"];
-var ADMIN_KEYS = ["rules", "blocked", "cats", "folders", "templates", "circulars", "mgr_first_boxes", "mail_rules", "hidden_msgs"];
+var SHARED_KEYS = ["circulars", "folders", "alerts", "templates", "cats", "rules", "blocked", "contacts_extra", "mgr_first_boxes", "mail_rules", "hidden_msgs", "shared_msgs"];
+var ADMIN_KEYS = ["rules", "blocked", "cats", "folders", "templates", "circulars", "mgr_first_boxes", "mail_rules", "hidden_msgs", "shared_msgs"];
 async function log(box, tid, uid, kind, text) {
   await sb.from("rm_activity").insert({ mailbox: box, gmail_thread_id: tid, user_id: uid, kind, text });
 }
@@ -1589,7 +1589,7 @@ async function handle(a, p, t0) {
         const d = await threadAccess(u, c.mailbox, c.threadId, "full");
         const patch = {};
         for (const k of META_COLS) if (k in (c.patch || {})) patch[k] = c.patch[k];
-        if ("owner_id" in patch && patch.owner_id && patch.owner_id !== u.id && !can(u, "assign")) throw new E("You can't assign mail to others", 403);
+        const needAssign = "owner_id" in patch && patch.owner_id && patch.owner_id !== u.id && !can(u, "assign");   /* __teamassign 7 Dec 2026: a member may assign inside his OWN team (checked below) */
         /* __r29a_owner 27 Nov 2026 (R29a): a conversation can only belong to somebody in the
            team that owns that mailbox. The Owner box stopped offering anyone else, and this
            is the same rule on the server, so a crafted request cannot do it either.
@@ -1598,6 +1598,7 @@ async function handle(a, p, t0) {
           const teamId = ("dept_id" in patch && patch.dept_id) ? patch.dept_id : d.id;
           const { data: ow } = await sb.from("rm_users").select("id,name,dept_id,active").eq("id", patch.owner_id).maybeSingle();
           if (!ow || ow.active === false) throw new E("That person is not an active user", 400);
+          if (needAssign && String(u.dept_id || "") !== String(teamId || "")) throw new E("You can't assign mail to others", 403);
           if (String(ow.dept_id || "") !== String(teamId || "")) {
             const { data: tm } = await sb.from("rm_departments").select("name").eq("id", teamId).maybeSingle();
             throw new E((ow.name || "That person") + " is not in " + ((tm && tm.name) || "that team") + ". Move the conversation to their team first.", 403);
@@ -1783,6 +1784,31 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       const v = (rr.rows[0] && rr.rows[0].value) || {};
       try { await log(p.mailbox, p.threadId, u.id, "note", (p.undo ? "A deleted mail was brought back by " : "One mail was deleted from this conversation (Rugs Email only) by ") + u.name); } catch (e) { }
       return { ok: true, hidden: v };
+    }
+    case "shareMsg": {
+      /* __sharemail 7 Dec 2026 */
+      if (!p.mailbox || !p.threadId) throw new E("Which mail?", 400);
+      if (!["Manager", "Lead", "CRM", "Admin"].includes(u.role)) throw new E("Only a manager can share a mail", 403);
+      await threadAccess(u, p.mailbox, p.threadId, "full");
+      const key = String(p.mailbox).toLowerCase() + "|" + String(p.threadId);
+      const { data: cur } = await sb.from("rm_settings").select("value").eq("key", "shared_msgs").maybeSingle();
+      const all = cur && cur.value && typeof cur.value === "object" && !Array.isArray(cur.value) ? cur.value : {};
+      let to = [];
+      if (!p.undo) {
+        const ids = (Array.isArray(p.to) ? p.to : []).map(String).slice(0, 40);
+        const { data: us } = await sb.from("rm_users").select("id").in("id", ids);
+        to = (us || []).map((x) => x.id).filter((id) => id !== u.id);
+        if (!to.length) throw new E("Pick at least one person", 400);
+        const before = all[key] && Array.isArray(all[key].to) ? all[key].to : [];
+        to = Array.from(new Set(before.concat(to)));
+      }
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const rr = p.undo
+        ? await pool.query("update rm_settings set value = coalesce(value,'{}'::jsonb) - $1::text, updated_at = now() where key = 'shared_msgs' returning value", [key])
+        : await pool.query("insert into rm_settings (key, value, updated_at) values ('shared_msgs', jsonb_build_object($1::text, $2::jsonb), now()) on conflict (key) do update set value = (case when jsonb_typeof(rm_settings.value) = 'object' then rm_settings.value else '{}'::jsonb end) || jsonb_build_object($1::text, $2::jsonb), updated_at = now() returning value", [key, JSON.stringify({ by: u.id, at: nowIso, to })]);
+      const v = (rr.rows[0] && rr.rows[0].value) || {};
+      try { await log(p.mailbox, p.threadId, u.id, "note", (p.undo ? "Sharing was withdrawn by " : "Shared with " + to.length + " team member(s) by ") + u.name); } catch (e) { }
+      return { ok: true, shared: v };
     }
     case "getSetting": {
       if (!SHARED_KEYS.includes(p.key)) throw new E("Unknown setting");

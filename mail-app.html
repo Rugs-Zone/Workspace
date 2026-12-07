@@ -1155,7 +1155,7 @@ function repsLoad(force){if(REPS&&!force&&Date.now()-repsAt<20000)return;repsAt=
 function repsHTML(){
  if(!REPS)return '<p class="lead">Loading\u2026</p>';
  if(!REPS.length)return '<p class="lead">Nothing reported. When somebody presses \u201cReport a problem\u201d it appears here.</p>';
- const row=r=>'<tr'+(r.done_at?' style="opacity:.55"':'')+'><td>'+esc(tShort(new Date(r.at).getTime()))+'</td><td><b>'+esc(who(r.user_id)?.name||r.user_id||'?')+'</b></td><td>'+esc(r.note||'')+'</td><td>'+esc(r.page||'')+'<br><span style="color:var(--muted)">'+esc(r.build||'')+'</span></td><td>'+(r.gmail_thread_id?'<button class="btn" data-rpopen="'+esc(r.mailbox+'|'+r.gmail_thread_id)+'">Open the mail</button>':'')+'</td><td>'+(r.done_at?'\u2713 handled':'<button class="btn pri" data-rpdone="'+r.id+'">Handled</button>')+'</td></tr>';
+ const row=r=>'<tr'+(r.done_at?' style="opacity:.55"':'')+'><td>'+esc(tShort(new Date(r.at).getTime()))+'</td><td><b>'+esc(who(r.user_id)?.name||r.user_id||'?')+'</b></td><td>'+esc(r.note||'')+'</td><td>'+esc(r.page||'')+'<br><span style="color:var(--muted)">'+esc(r.build||'')+'</span></td><td>'+(r.has_shot?'<button class="btn" data-rpshot="'+r.id+'">\ud83d\udcf7 Screenshot</button> ':'')+(r.gmail_thread_id?'<button class="btn" data-rpopen="'+esc(r.mailbox+'|'+r.gmail_thread_id)+'">Open the mail</button>':'')+'</td><td>'+(r.done_at?'\u2713 handled':'<button class="btn pri" data-rpdone="'+r.id+'">Handled</button>')+'</td></tr>';
  return '<section class="box"><h3>Problems people reported</h3><div style="overflow:auto"><table><thead><tr><th>When</th><th>Who</th><th>What they wrote</th><th>Where / version</th><th>Mail</th><th></th></tr></thead><tbody>'+REPS.map(row).join('')+'</tbody></table></div></section>';
 }
 document.addEventListener('click',e=>{
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-04-12';
+const APP_BUILD='2026-12-07-4';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -8744,7 +8744,7 @@ function mgrSent(m,t){try{
  const who_=(typeof sentWho==='function')?sentWho(m,t):null;
  if(!who_||who_===ME)return false;                /* unnamed, or my own - rule 3 */
  const p=who(who_);
- return !!p&&p.dept===team&&p.active!==false&&p.role!=='Admin';
+ return !!p&&p.active!==false&&p.role!=='Admin'&&(p.dept===team||!!(p.access&&p.access[team]));   /* __r8macc 7 Dec 2026 */
 }catch(e){return false}}
 function mgrHasSent(t){try{
  if(!t||!t.msgs||!mgrTeam())return false;
@@ -11069,3 +11069,120 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="
  document.head.appendChild(st);
 })();
 /* __pair2:end */</script>
+
+<script>/* __sharemail:start 7 Dec 2026 - server/patch-share-mail-app.js */
+(function(){
+function SH(){try{var v=S.settings&&S.settings.shared_msgs;return v&&typeof v==='object'?v:{}}catch(e){return{}}}
+function skey(t){return String(t.box||'').toLowerCase()+'|'+gidOf(t)}
+function entry(t){try{return SH()[skey(t)]||null}catch(e){return null}}
+function toMe(t){var e=entry(t);return !!(e&&Array.isArray(e.to)&&e.to.indexOf(ME)>=0)}
+var SHV=0;function shHash(){var n=0,v=SH();for(var k in v){n=(n*31+k.length+((v[k]&&v[k].to)?v[k].to.length:0))|0}return n}
+/* the caches hang off mailFp(): a share changes what is shown without changing the mail */
+try{var _mfS=mailFp;mailFp=function(){return ((_mfS.apply(this,arguments)|0)*31+shHash()+SHV)|0}}catch(e){logErr(e)}
+/* a conversation shared WITH ME is visible to me, whoever owns it. Nothing else changes: the owner
+   stays, and it is not in Needs owner / My work because of this. */
+try{var _smS=seeMine;seeMine=function(t){if(t&&toMe(t))return true;return _smS.apply(this,arguments)}}catch(e){logErr(e)}
+/* the row says who shared it */
+try{var _rhS=rowHTML;rowHTML=function(t){var h=_rhS.apply(this,arguments);
+ try{if(t&&t.id&&toMe(t)&&h.indexOf('sharedby')<0){var e=entry(t),p=who(e.by);
+  h=h.replace('<div class="tags">','<div class="tags"><span class="tag t-asg sharedby" title="'+esc(p?p.name:'A manager')+' shared this conversation with you">↳ Shared by '+esc(p?p.name.split(' ')[0]:'a manager')+'</span>')}}catch(x){logErr(x)}
+ return h}}catch(e){logErr(e)}
+/* other people's shares arrive every 3 minutes */
+setInterval(function(){try{if(!window.__liveReady||document.hidden)return;
+ api('getSetting',{key:'shared_msgs'}).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.shared_msgs=r.value;SHV++;try{render()}catch(e){logErr(e)}}}).catch(function(){})}catch(e){logErr(e)}},180000);
+
+function team(t){return PEOPLE.filter(function(p){return p.dept===t.dept&&p.active!==false&&p.id!==ME&&p.role!=='Admin'})}
+function close(sc){try{sc.remove()}catch(e){}}
+function ask(t){
+ var me=who(ME);if(!me||['Manager','Lead'].indexOf(me.role)<0||!t||!t.id||String(t.id).indexOf(':')<0||t._local)return;
+ var list=team(t);if(!list.length)return;
+ var already=(entry(t)&&entry(t).to)||[];
+ var sc=document.createElement('div');sc.className='scrim';sc.setAttribute('role','presentation');
+ var h='<div class="dlg" role="dialog" aria-modal="true" aria-label="Share this mail" style="max-width:440px;width:92vw;padding:18px">'
+  +'<h3 style="margin:0 0 4px;font-size:16px">Show this mail to team members?</h3>'
+  +'<p style="margin:0 0 10px;font-size:13px;color:var(--mut,#555)">The ones you tick get a copy in their Inbox, tagged “Shared by '+esc(me.name.split(' ')[0])+'”. The owner does not change.</p>'
+  +'<label style="display:flex;gap:8px;align-items:center;padding:6px 0;font-weight:700;font-size:13px"><input type="checkbox" id="shAll"> Select all</label>'
+  +'<div style="max-height:46vh;overflow:auto;border-top:1px solid var(--line,#ddd);border-bottom:1px solid var(--line,#ddd);padding:4px 0">';
+ list.forEach(function(p,i){h+='<label style="display:flex;gap:8px;align-items:center;padding:7px 0;font-size:14px;min-height:36px"><input type="checkbox" class="shP" value="'+esc(p.id)+'"'+(already.indexOf(p.id)>=0?' checked disabled':'')+'> <span>'+esc(p.name)+'</span>'+(already.indexOf(p.id)>=0?'<span style="color:var(--mut,#666);font-size:12px">already shared</span>':'')+'</label>'});
+ h+='</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="shNo" style="min-height:40px">Not now</button><button type="button" class="btn primary" id="shGo" style="min-height:40px">Share</button></div></div>';
+ sc.innerHTML=h;document.body.appendChild(sc);
+ var all=sc.querySelector('#shAll');all.onchange=function(){sc.querySelectorAll('.shP:not(:disabled)').forEach(function(c){c.checked=all.checked})};
+ sc.querySelector('#shNo').onclick=function(){close(sc)};
+ sc.addEventListener('keydown',function(e){if(e.key==='Escape')close(sc)});
+ sc.addEventListener('click',function(e){if(e.target===sc)close(sc)});
+ sc.querySelector('#shGo').onclick=function(){
+  var ids=[].map.call(sc.querySelectorAll('.shP:checked:not(:disabled)'),function(c){return c.value});
+  if(!ids.length){toast('Tick at least one person, or press Not now');return}
+  var b=sc.querySelector('#shGo');b.disabled=true;b.textContent='Sharing…';
+  api('shareMsg',{mailbox:t.box,threadId:gidOf(t),to:ids}).then(function(r){
+   S.settings=S.settings||{};if(r&&r.shared)S.settings.shared_msgs=r.shared;SHV++;close(sc);try{render()}catch(e){logErr(e)}
+   toast('Shared with '+ids.length+' team member'+(ids.length>1?'s':''))})
+  .catch(function(er){b.disabled=false;b.textContent='Share';toast('Not shared: '+(er&&er.message||er))})};
+ setTimeout(function(){var c=sc.querySelector('.shP:not(:disabled)');if(c)c.focus()},0)}
+/* after a manager sends a reply */
+try{var _srS=sendReply;sendReply=function(t,txt,p,dv,fwd){var r=_srS.apply(this,arguments);
+ try{if(!fwd&&t)setTimeout(function(){ask(t)},600)}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+window.rzShareAsk=ask;
+})();
+</script>
+
+<script>/* __fbshot:start */(function(){
+var shot=null;
+function dlgBox(){var sc=document.createElement('div');sc.className='scrim';sc.setAttribute('role','presentation');document.body.appendChild(sc);return sc}
+function grab(cb){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){toast('This browser cannot capture the screen - just write your feedback');return cb(null)}
+ navigator.mediaDevices.getDisplayMedia({video:true,preferCurrentTab:true}).then(function(st){
+  var v=document.createElement('video');v.srcObject=st;v.muted=true;
+  v.onloadedmetadata=function(){v.play().then(function(){setTimeout(function(){
+   var w=v.videoWidth,h=v.videoHeight,k=Math.min(1,1400/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+   c.getContext('2d').drawImage(v,0,0,c.width,c.height);st.getTracks().forEach(function(t){t.stop()});
+   var q=.7,d=c.toDataURL('image/jpeg',q);while(d.length>600000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}cb(d)},300)})};
+ }).catch(function(){toast('Screen capture was cancelled - you can still write your feedback');cb(null)});
+}
+function open(){
+ shot=null;var sc=dlgBox();
+ sc.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="Complaint or feedback" style="max-width:480px;width:92vw;padding:18px"><h3 style="margin:0 0 8px">Complaint or feedback</h3>'
+ +'<p style="font-size:13px;margin:0 0 8px">1. Click <b>Capture screen</b> and choose this tab - it takes a picture of what you see.<br>2. Write what is wrong or what you suggest.</p>'
+ +'<button class="btn" id="fbcap" style="min-height:40px">\ud83d\udcf7 Capture screen</button> <span id="fbst" style="font-size:12.5px"></span>'
+ +'<img id="fbimg" alt="" style="display:none;max-width:100%;max-height:180px;margin:8px 0;border:1px solid #ccc;border-radius:6px">'
+ +'<div class="fld"><label for="fbtxt">Your complaint, feedback or suggestion</label><textarea id="fbtxt" rows="4" maxlength="1000" style="width:100%"></textarea></div>'
+ +'<div style="text-align:right"><button class="btn" id="fbc">Cancel</button> <button class="btn pri" id="fbok">Send to the admin</button></div></div>';
+ var g=function(i){return sc.querySelector('#'+i)};
+ g('fbc').onclick=function(){sc.remove()};
+ g('fbcap').onclick=function(){sc.style.visibility='hidden';setTimeout(function(){grab(function(d){sc.style.visibility='';if(d){shot=d;g('fbimg').src=d;g('fbimg').style.display='block';g('fbst').textContent='Captured'}})},150)};
+ g('fbok').onclick=function(){var n=(g('fbtxt').value||'').trim();if(n.length<3){toast('Please write a line first');return}
+  var b=g('fbok');b.disabled=true;b.textContent='Sending\u2026';
+  api('report',{note:'[Feedback] '+n,page:repWhere(),build:APP_BUILD,agent:String(navigator.userAgent||'').slice(0,200),shot:shot})
+  .then(function(){sc.remove();toast('Thank you - the admin has it')}).catch(function(e){b.disabled=false;b.textContent='Send to the admin';toast('Could not send it: '+e.message)})};
+ setTimeout(function(){g('fbtxt').focus()},30);
+}
+function addBtn(){var tb=document.querySelector('header.top .tb'),bell=document.getElementById('bell');
+ if(tb&&bell&&!document.getElementById('hdrFb')){var b=document.createElement('button');b.type='button';b.id='hdrFb';b.className='ib';b.title='Complaint or feedback';b.setAttribute('aria-label',b.title);b.textContent='\ud83d\udcac';b.onclick=open;tb.insertBefore(b,bell)}}
+setInterval(addBtn,1500);window.rzFeedback=open;
+document.addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-rpshot]');if(!d)return;
+ api('reportShot',{id:Number(d.dataset.rpshot)}).then(function(r){if(!r.shot){toast('No screenshot');return}var sc=dlgBox();sc.innerHTML='<div class="dlg" style="max-width:92vw;padding:12px"><img src="'+r.shot+'" style="max-width:100%;max-height:80vh"><div style="text-align:right;margin-top:8px"><button class="btn" id="fbx">Close</button></div></div>';sc.querySelector('#fbx').onclick=function(){sc.remove()}}).catch(function(e){toast(e.message)})});
+})();/* __fbshot:end */</script>
+<script>/* __relnotes:start */(function(){
+var RN={"id":"2026-12-07","title":"What we fixed in Rugs Email","fixed":["Manager reply now asks which team members should also see the mail","Manager now sees mail sent by everyone in the team, even from a shared mailbox","Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)","Every team member can now assign mail to a teammate of the same team","Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"],"fixing":["Mail sent once showing 3 times in Sent","Aman's and Bhawna's missing mail","Wrong dates on some rows","Slow tab / memory on long days"],"score":{"last":78,"lastLabel":"last report","daily":[{"d":"7 Dec","pct":78}]}};RN.at="2099-01-01T00:00:00Z";
+function esc(x){return String(x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function seenKey(){return 'rz-rn-'+RN.id+'-'+(typeof ME!=='undefined'?ME:'x')}
+function show(force){
+ if(document.getElementById('rnpop'))return;
+ var d=RN.fixed.length,t=d+RN.fixing.length,pc=Math.round(d*100/t);
+ var sc=document.createElement('div');sc.className='scrim';sc.id='rnpop';sc.setAttribute('role','presentation');
+ sc.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(RN.title)+'" style="max-width:460px;width:92vw;padding:18px">'
+ +'<h3 style="margin:0 0 6px">'+esc(RN.title)+'</h3>'
+ +'<div style="font-size:13px;margin-bottom:4px"><b>'+pc+'% done</b> ('+d+' of '+t+' items)</div>'
+ +'<div style="font-size:12.5px;margin-bottom:6px">Technical score: <b>'+RN.score.last+'%</b> ('+esc(RN.score.lastLabel)+') &middot; daily: '+RN.score.daily.map(function(x){return esc(x.d)+' <b>'+x.pct+'%</b>'}).join(' &rarr; ')+'</div><div style="height:10px;background:#e1e1e1;border-radius:6px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:'+pc+'%;background:#0F6CBD"></div></div>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#10003; Fixed</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixed.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9881; Still being fixed</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixing.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="text-align:right"><button class="btn pri" id="rnok" style="min-height:40px">OK, got it</button></div></div>';
+ document.body.appendChild(sc);
+ function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){}}sc.remove()}
+ document.getElementById('rnok').onclick=close;sc.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+ document.getElementById('rnok').focus();
+}
+function check(){try{if(Date.now()<Date.parse(RN.at)+7200000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
+window.rzReleaseNotes=function(preview){show(!!preview)};
+setInterval(check,60000);setTimeout(check,8000);
+})();/* __relnotes:end */</script>

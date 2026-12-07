@@ -1,0 +1,27 @@
+{
+ "id": "2026-12-07",
+ "title": "What we fixed in Rugs Email",
+ "fixed": [
+  "Manager reply now asks which team members should also see the mail",
+  "Manager now sees mail sent by everyone in the team, even from a shared mailbox",
+  "Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)",
+  "Every team member can now assign mail to a teammate of the same team",
+  "Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"
+ ],
+ "fixing": [
+  "Mail sent once showing 3 times in Sent",
+  "Aman's and Bhawna's missing mail",
+  "Wrong dates on some rows",
+  "Slow tab / memory on long days"
+ ],
+ "score": {
+  "last": 78,
+  "lastLabel": "last report",
+  "daily": [
+   {
+    "d": "7 Dec",
+    "pct": 78
+   }
+  ]
+ }
+}
