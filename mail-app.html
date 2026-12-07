@@ -652,7 +652,7 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){let r;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN})})}catch(e){throw new Error('No internet connection — try again')}
+async function api(action,p={}){let r;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN})})}catch(e){throw new Error('No internet connection — try again')}
  const j=await r.json().catch(()=>({error:'Server error '+r.status}));
  if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}return j}
 const MIN=6e4,H=36e5,D=864e5,NOW=Date.now();
@@ -1109,7 +1109,7 @@ function pageDash(){const ME0=ME,boss=can('dashboards',ME0);if(!boss||(dashAs&&!
  const myList=`<section class="box"><h3>${dashAs?'Promises':'My promises'} <span>${mine.filter(t=>t.promise).length}</span></h3>${mine.filter(t=>t.promise).sort((a,b)=>a.due-b.due).map(t=>`<div class="task" style="padding:8px 10px"><button class="tick" data-done="${t.id}" aria-label="Mark done"></button><div class="w" data-goto="${t.id}" style="cursor:pointer"><b>${esc(t.promise)}</b><span>${esc(t.from)}</span></div><span class="tag ${st(t)==='late'?'t-late':'t-prom'}">${dueTxt(t)}</span></div>`).join('')||'<div class="empty" style="padding:20px"><b>No open promises</b></div>'}</section>`;
  return `<div class="page">
  ${profileCard(UID,!dashAs)}
- ${boss?`<div class="dashas" role="tablist" aria-label="Whose dashboard"><span>View dashboard</span><button role="tab" class="chip" data-dashas="" aria-pressed="${!dashAs}">${who(ME0).role==='Admin'?'All departments':'My team'}</button>${who(ME0).role==='Admin'?adminDashPick(ME0):''}${PEOPLE.filter(p=>p.dept===who(ME0).dept&&p.id!==ME0&&p.role!=='Admin'&&(who(ME0).role!=='Admin')).map(p=>`<button role="tab" class="chip" data-dashas="${p.id}" aria-pressed="${dashAs===p.id}">${av(p.name,'sm')} ${esc(p.name.split(' ')[0])}${p.role==='CRM'?' · CRM':''}</button>`).join('')}</div>`:''}
+ ${boss?`<div class="dashas" role="tablist" aria-label="Whose dashboard"><span>View dashboard</span><button role="tab" class="chip" data-dashas="" aria-pressed="${!dashAs}">${who(ME0).role==='Admin'?'All departments':'My team'}</button>${who(ME0).role==='Admin'?adminDashPick(ME0):''}${PEOPLE.filter(p=>p.dept===who(ME0).dept&&p.id!==ME0&&p.role!=='Admin'&&(who(ME0).role!=='Admin')&&!(typeof pulseHide==='function'&&pulseHide(p))).map(p=>`<button role="tab" class="chip" data-dashas="${p.id}" aria-pressed="${dashAs===p.id}">${av(p.name,'sm')} ${esc(p.name.split(' ')[0])}${p.role==='CRM'?' · CRM':''}</button>`).join('')}</div>`:''}
  <div class="hello"><h2>${dashAs?`${esc(me.name)}'s dashboard`:`${greet}, ${esc(me.name.split(' ')[0])} 👋`}</h2><span style="color:var(--muted);font-weight:600">${esc(roleLbl)} · ${new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</span></div>
  ${merch?'':critBox(inS)}<div class="tiles">${tiles.join('')}</div>
  <div class="dgr">
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-07-7';
+const APP_BUILD='2026-12-07-9';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11259,3 +11259,4 @@ function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+17
 window.rzReleaseNotes=function(preview){show(!!preview)};
 setInterval(check,60000);setTimeout(check,8000);
 })();/* __relnotes:end */</script>
+<script>/* __pulsechips 7 Dec 2026: Team Pulse manager dashboard chips - only Ashish and Jatin */function pulseHide(p){try{var d=dept(p.dept);if(!d||!/pulse/i.test(d.name||''))return false;return /^(arun|ashok|team)\b/i.test(String(p.name||'').trim())}catch(e){return false}}</script>
