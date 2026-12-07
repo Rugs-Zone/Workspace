@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production Planning</title>
+<script type="application/json" id="jet66-data">
+[
+  { "key": "tna", "tool": "tna_tracker", "args": { "stages": false }, "refresh_minutes": 15 },
+  { "key": "jpo", "tool": "document_lines", "args": { "doc": "club_jpo", "from": "2026-04-01", "status": "approved" }, "refresh_minutes": 30 },
+  { "key": "mpo", "tool": "document_lines", "args": { "doc": "club_mpo", "from": "2026-04-01", "status": "approved" }, "refresh_minutes": 30 },
+  { "key": "pp",  "tool": "document_lines", "args": { "doc": "production_order", "from": "2026-04-01", "status": "released" }, "refresh_minutes": 30 },
+  { "key": "risk", "tool": "list_tna", "args": { "at_risk": true }, "refresh_minutes": 60 }
+]
+</script>
+<style>
+  :root{--g1:#14532d;--g2:#1f7a3f;--ink:#1f2937;--mut:#6b7280;--line:#eef0f3;--red:#dc3b3b;--amb:#c2860b;--org:#e8780c;--pur:#7c3aed;--card:#fff;--bg:#f4f6f8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  .hero{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;padding:18px 24px 90px}
+  .crumb{font-size:12px;opacity:.85;font-weight:600}
+  h1{margin:2px 0 4px;font-size:24px}
+  .sub{font-size:12px;opacity:.85}
+  .tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+  .tab{background:transparent;border:0;color:#fff;opacity:.75;font:600 13px inherit;padding:8px 10px;cursor:pointer;border-bottom:2px solid transparent}
+  .tab.on{opacity:1;border-color:#fff}
+  .tab .pill{background:#fff;color:var(--red);border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
+  .top{display:flex;align-items:center;gap:28px;margin-top:18px;flex-wrap:wrap}
+  .ring{width:104px;height:104px;flex:none}
+  .big .hi{font-size:12px;opacity:.85}
+  .big .n{font-size:52px;font-weight:800;line-height:1;letter-spacing:-1px}
+  .big .of{font-size:14px;font-weight:600;margin-top:4px}
+  .kpis{display:flex;flex:1;min-width:280px}
+  .kpi{flex:1;border-left:1px solid rgba(255,255,255,.25);padding:4px 18px}
+  .kpi b{display:block;font-size:30px}
+  .kpi span{font-size:12px;opacity:.85}
+  main{max-width:1400px;margin:-70px auto 30px;padding:0 20px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px}
+  .card{background:var(--card);border-radius:14px;padding:18px 20px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:18px}
+  .card h2{margin:0;font-size:16px}
+  .card .hint{font-size:12px;color:var(--mut);margin:2px 0 12px}
+  .row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .row:last-child{border:0}
+  .row.zero{opacity:.45;cursor:default}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .row .t{flex:1;font-size:14px}
+  .row .t small{display:block;color:var(--mut);font-size:11px}
+  .row .v{font-size:20px;font-weight:700}
+  .bar{display:grid;grid-template-columns:150px 1fr 50px;align-items:center;gap:10px;padding:5px 0;font-size:12.5px;cursor:pointer}
+  .bar .tr{height:14px;background:transparent}
+  .bar .fl{height:100%;background:var(--red);border-radius:2px;min-width:2px}
+  .bar .n{text-align:right;font-weight:700}
+  .bar .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tools input,.tools select{padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;font-size:13px}
+  .tools input{flex:1;min-width:180px}
+  .tbl{overflow:auto;max-height:620px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{position:sticky;top:0;background:#f9fafb;text-align:left;padding:8px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line)}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td.num,th.num{text-align:right}
+  .chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;color:#fff}
+  .c-purple{background:var(--pur)}.c-red{background:var(--red)}.c-orange{background:var(--org)}.c-regular{background:#16a34a}.c-hold{background:#6b7280}.c-closed{background:#9ca3af}
+  .err{color:#b91c1c;font-size:13px}
+  .loading{padding:40px;text-align:center;color:var(--mut)}
+  .note{font-size:12px;color:var(--mut);margin-top:8px}
+  [hidden]{display:none!important}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}.big .n{font-size:40px}.kpi{padding:4px 10px}.kpi b{font-size:22px}.bar{grid-template-columns:100px 1fr 40px}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="crumb">Rugs Creation – Production Planning &amp; Control</div>
+  <h1>Production Planning</h1>
+  <div class="sub" id="asof">Loading…</div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-v="overview">Overview <span class="pill" id="pillLate">–</span></button>
+    <button class="tab" data-v="owners">Owners</button>
+    <button class="tab" data-v="depts">Departments</button>
+    <button class="tab" data-v="plans">Plans</button>
+    <button class="tab" data-v="latex">Latex</button>
+    <button class="tab" data-v="ptna">Purple · TNA</button>
+    <button class="tab" data-v="buy">Outsourced &amp; Purchase</button>
+    <button class="tab" data-v="stages">Stages</button>
+    <button class="tab" data-v="list">SKU list</button>
+  </nav>
+  <div class="top">
+    <svg class="ring" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="12"/>
+      <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 400" transform="rotate(-90 60 60)"/>
+      <text x="60" y="62" text-anchor="middle" fill="#fff" font-size="24" font-weight="800" id="pct">–</text>
+      <text x="60" y="80" text-anchor="middle" fill="#fff" font-size="10">on track</text>
+    </svg>
+    <div class="big">
+      <div class="hi" id="greet"></div>
+      <div class="n" id="lateN">…</div>
+      <div class="of" id="lateOf"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kOrders">–</b><span>Orders</span></div>
+      <div class="kpi"><b id="kSkus">–</b><span>Open SKUs</span></div>
+      <div class="kpi"><b id="kOut">–</b><span>Outsourced SKUs</span></div>
+      <div class="kpi"><b id="kOwners">–</b><span>Owners</span></div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="msg" class="card loading">Loading…</div>
+
+  <section data-view="overview" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>⚡ Needs your attention</h2>
+        <div class="hint">Faded rows are at zero — tap a row to see those SKUs</div>
+        <div id="attn"></div>
+      </div>
+      <div class="card">
+        <h2>🔥 Late by department</h2>
+        <div class="hint">Late SKUs whose order has open production orders in that department — tap a bar</div>
+        <div id="deptBars"></div>
+        <h2 style="margin-top:18px;font-size:14px">Late by current stage</h2>
+        <div id="stageBars"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🧵 Production thread</h2>
+      <div class="hint">How many open SKUs are sitting at each stage, in production order (red = late)</div>
+      <div id="thread"></div>
+    </div>
+    <div class="card">
+      <h2>👤 Late by owner</h2>
+      <div class="hint">Merchandiser responsible — tap to see their SKUs</div>
+      <div id="ownerBars"></div>
+    </div>
+  </section>
+
+  <section data-view="owners" hidden>
+    <div class="card"><h2>Owners</h2><div class="hint">Open SKUs per merchandiser</div><div class="tbl"><table id="ownTbl"></table></div></div>
+  </section>
+
+  <section data-view="depts" hidden>
+    <div class="card"><h2>Departments</h2><div class="hint">Open production orders per department (from Jet66 production orders) — tap a row for its orders</div><div id="deptErr"></div><div class="tbl"><table id="deptTbl"></table></div></div>
+  </section>
+
+  <section data-view="plans" hidden>
+    <div class="card"><h2>Plans</h2><div class="hint" id="planHint">Open production orders (not fully produced)</div>
+      <div class="tools"><input id="pq" placeholder="Search PP no, order, item, department…"><select id="pDept"><option value="">All departments</option></select></div>
+      <div id="planErr"></div><div class="tbl"><table id="planTbl"></table></div><div class="note" id="planNote"></div></div>
+  </section>
+
+  <section data-view="latex" hidden>
+    <div class="grid">
+      <div class="card"><h2>Latex — SKUs at this stage</h2><div class="hint">From the TNA tracker</div><div id="latexAttn"></div></div>
+      <div class="card"><h2>Latex — open production orders</h2><div class="hint">Department name contains "latex"</div><div id="latexErr"></div><div class="tbl" style="max-height:420px"><table id="latexTbl"></table></div></div>
+    </div>
+  </section>
+
+  <section data-view="ptna" hidden>
+    <div class="grid">
+      <div class="card"><h2>Purple SKUs by owner</h2><div class="hint">Stage deadline passed — tap a bar</div><div id="purpleBars"></div></div>
+      <div class="card"><h2>TNA calendars at risk</h2><div class="hint">Negative float — the delivery cannot be met at agreed lead times</div><div id="riskErr"></div><div class="tbl" style="max-height:460px"><table id="riskTbl"></table></div></div>
+    </div>
+  </section>
+
+  <section data-view="buy" hidden>
+    <div class="card"><h2>Outsourced job work pending</h2><div class="hint">Open JPO lines not fully received — red = order is late</div><div id="jpoErr"></div><div class="tbl" style="max-height:460px"><table id="jpoTbl"></table></div><div class="note" id="jpoNote"></div></div>
+    <div class="card"><h2>Purchase POs pending</h2><div class="hint">Open material PO lines not fully received</div><div id="mpoErr"></div><div class="tbl" style="max-height:460px"><table id="mpoTbl"></table></div><div class="note" id="mpoNote"></div></div>
+  </section>
+
+  <section data-view="stages" hidden>
+    <div class="card"><h2>Stages</h2><div class="hint">Where open SKUs are sitting now</div><div class="tbl"><table id="stgTbl"></table></div></div>
+  </section>
+
+  <section data-view="list" hidden>
+    <div class="card">
+      <h2>SKU list</h2>
+      <div class="hint" id="listHint">All open SKUs</div>
+      <div class="tools">
+        <input id="q" placeholder="Search order, buyer, SKU, owner…">
+        <select id="fColour"><option value="">All colours</option><option value="late">Late (purple + red)</option><option>purple</option><option>red</option><option>orange</option><option>regular</option><option>hold</option></select>
+        <select id="fStage"><option value="">All stages</option></select>
+        <select id="fOwner"><option value="">All owners</option></select>
+      </div>
+      <div class="tbl"><table id="skuTbl"></table></div>
+      <div class="note" id="listNote"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-IN');
+  const isLate = r => r.colour === 'purple' || r.colour === 'red' || r.ex_factory_passed === true;
+  let ALL = [], OPEN = [], STAGE_ORDER = [];
+
+  function show(view){
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+    document.querySelectorAll('section[data-view]').forEach(s => s.hidden = s.dataset.view !== view);
+  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) show(b.dataset.v); });
+
+  function count(rows, key){ const m = {}; rows.forEach(r => { const k = r[key] || '—'; m[k] = (m[k] || 0) + 1; }); return m; }
+
+  function bars(el, map, onPick, top){
+    const items = Object.entries(map).sort((a,b) => b[1]-a[1]).slice(0, top || 10);
+    if (!items.length){ el.innerHTML = '<div class="hint">Nothing late here 🎉</div>'; return; }
+    const max = items[0][1];
+    el.innerHTML = items.map(([k,v]) => `<div class="bar" data-k="${esc(k)}"><div class="l" title="${esc(k)}">${esc(k)}</div><div class="tr"><div class="fl" style="width:${(v/max*100).toFixed(1)}%"></div></div><div class="n">${fmt(v)}</div></div>`).join('');
+    el.onclick = e => { const b = e.target.closest('.bar'); if (b) onPick(b.dataset.k); };
+  }
+
+  function openList(filters, hint){
+    $('q').value = filters.q || '';
+    $('fColour').value = filters.colour || '';
+    $('fStage').value = filters.stage || '';
+    $('fOwner').value = filters.owner || '';
+    $('listHint').textContent = hint || 'All open SKUs';
+    renderList(filters.extra);
+    show('list');
+  }
+
+  let extraFilter = null;
+  function renderList(extra){
+    extraFilter = extra === undefined ? extraFilter : extra;
+    const q = $('q').value.trim().toLowerCase(), c = $('fColour').value, s = $('fStage').value, o = $('fOwner').value;
+    let rows = (c === 'hold' ? ALL.filter(r => r.colour === 'hold') : OPEN).filter(r =>
+      (!c || c === 'hold' || (c === 'late' ? isLate(r) : r.colour === c)) &&
+      (!s || (r.current_stage || '—') === s) &&
+      (!o || (r.merchandiser || '—') === o) &&
+      (!extraFilter || extraFilter(r)) &&
+      (!q || [r.so_number, r.customer, r.sku, r.merchandiser, r.current_stage].join(' ').toLowerCase().includes(q)));
+    rows.sort((a,b) => (a.ex_factory || '9').localeCompare(b.ex_factory || '9'));
+    const shown = rows.slice(0, 500);
+    $('skuTbl').innerHTML = '<thead><tr><th>Order</th><th>Buyer</th><th>SKU</th><th class="num">Qty</th><th class="num">Shipped</th><th>Stage</th><th>State</th><th>Ex-Factory</th><th class="num">Buffer left</th><th>Owner</th><th>Colour</th></tr></thead><tbody>' +
+      shown.map(r => `<tr><td>${esc(r.so_number)}</td><td>${esc(r.customer)}</td><td>${esc(r.sku)}</td><td class="num">${fmt(r.qty)}</td><td class="num">${fmt(r.shipped)}</td><td>${esc(r.current_stage || '—')}</td><td>${esc((r.current_state || '').replace(/_/g,' '))}</td><td>${esc(r.ex_factory || '—')}</td><td class="num">${r.buffer_days ? fmt(r.buffer_days.left) : '—'}</td><td>${esc(r.merchandiser || '—')}</td><td><span class="chip c-${esc(r.colour)}">${esc(r.colour)}</span></td></tr>`).join('') + '</tbody>';
+    $('listNote').textContent = rows.length > 500 ? `Showing 500 of ${fmt(rows.length)} — narrow the search to see the rest.` : `${fmt(rows.length)} SKUs`;
+  }
+  ['q','fColour','fStage','fOwner'].forEach(id => $(id).addEventListener('input', () => renderList(null)));
+
+  function table(el, groupKey, label, order){
+    const g = {};
+    OPEN.forEach(r => { const k = r[groupKey] || '—'; (g[k] = g[k] || {open:0,late:0,orange:0,orders:new Set()}); g[k].open++; if (isLate(r)) g[k].late++; if (r.colour === 'orange') g[k].orange++; g[k].orders.add(r.so_number); });
+    let keys = Object.keys(g);
+    keys.sort(order ? (a,b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) : (a,b) => g[b].late - g[a].late);
+    el.innerHTML = `<thead><tr><th>${label}</th><th class="num">Orders</th><th class="num">Open SKUs</th><th class="num">Late</th><th class="num">Due in 2 days</th><th class="num">On track</th></tr></thead><tbody>` +
+      keys.map(k => { const x = g[k]; const pct = x.open ? Math.round((1 - x.late / x.open) * 100) : 100;
+        return `<tr data-k="${esc(k)}" style="cursor:pointer"><td>${esc(k)}</td><td class="num">${fmt(x.orders.size)}</td><td class="num">${fmt(x.open)}</td><td class="num" style="color:var(--red);font-weight:700">${fmt(x.late)}</td><td class="num">${fmt(x.orange)}</td><td class="num">${pct}%</td></tr>`; }).join('') + '</tbody>';
+    el.onclick = e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+      openList(groupKey === 'merchandiser' ? {owner: tr.dataset.k} : {stage: tr.dataset.k}, `${label}: ${tr.dataset.k}`); };
+  }
+
+  function render(res){
+    ALL = res.rows || [];
+    STAGE_ORDER = res.stage_order || [];
+    OPEN = ALL.filter(r => r.colour !== 'closed' && r.colour !== 'hold' && !r.hold_or_closed);
+    const late = OPEN.filter(isLate);
+    const pct = OPEN.length ? Math.round((1 - late.length / OPEN.length) * 100) : 100;
+
+    const h = new Date().getHours();
+    $('greet').textContent = h < 12 ? 'Good morning 👋' : h < 17 ? 'Good afternoon 👋' : 'Good evening 👋';
+    $('lateN').textContent = `${fmt(late.length)} late`;
+    $('lateOf').textContent = `out of ${fmt(OPEN.length)} open SKUs`;
+    $('pillLate').textContent = fmt(late.length);
+    $('pct').textContent = pct + '%';
+    $('arc').setAttribute('stroke-dasharray', `${(pct/100*314.16).toFixed(1)} 400`);
+    $('kOrders').textContent = fmt(new Set(OPEN.map(r => r.so_number)).size);
+    $('kSkus').textContent = fmt(OPEN.length);
+    $('kOwners').textContent = fmt(new Set(OPEN.map(r => r.merchandiser).filter(Boolean)).size);
+    $('asof').textContent = `Live from Jet66 · data as of ${res.as_of || res.today || '—'}` + (res.truncated ? ' · ' + (res.snapshot_note || 'not every row included') : '');
+
+    const A = [
+      ['Purple SKUs', 'Stage deadline passed', 'var(--pur)', {colour:'purple'}, OPEN.filter(r => r.colour === 'purple').length],
+      ['Ex-Factory passed', 'Red — ship date already gone', 'var(--red)', {colour:'red'}, OPEN.filter(r => r.colour === 'red').length],
+      ['Turning late in 2 days', 'Orange — act now', 'var(--org)', {colour:'orange'}, OPEN.filter(r => r.colour === 'orange').length],
+      ['Stage not started', 'Nobody has moved these yet', 'var(--amb)', {extra: r => r.current_state === 'not_started'}, OPEN.filter(r => r.current_state === 'not_started').length],
+      ['Buffer used up', 'No buffer days left', 'var(--amb)', {extra: r => r.buffer_days && r.buffer_days.left < 0}, OPEN.filter(r => r.buffer_days && r.buffer_days.left < 0).length],
+      ['SKUs without an owner', 'No merchandiser assigned', 'var(--amb)', {extra: r => !r.merchandiser}, OPEN.filter(r => !r.merchandiser).length],
+      ['On hold', 'Paused orders', '#9ca3af', {colour:'hold'}, ALL.filter(r => r.colour === 'hold').length]
+    ];
+    $('attn').innerHTML = A.map((a,i) => `<div class="row ${a[4] ? '' : 'zero'}" data-i="${i}"><span class="dot" style="background:${a[4] ? a[2] : '#d1d5db'}"></span><div class="t">${a[0]}<small>${a[1]}</small></div><div class="v" style="color:${a[4] ? a[2] : 'var(--mut)'}">${fmt(a[4])}</div><span style="color:var(--mut)">›</span></div>`).join('');
+    $('attn').onclick = e => { const r = e.target.closest('.row'); if (!r || r.classList.contains('zero')) return; const a = A[+r.dataset.i]; openList(a[3], a[0]); };
+
+    bars($('stageBars'), count(late, 'current_stage'), k => openList({colour:'late', stage:k}, `Late at ${k}`));
+    bars($('ownerBars'), count(late, 'merchandiser'), k => openList({colour:'late', owner:k}, `Late — ${k}`), 15);
+
+    table($('ownTbl'), 'merchandiser', 'Owner');
+    table($('stgTbl'), 'current_stage', 'Stage', STAGE_ORDER);
+
+    const stages = [...new Set(OPEN.map(r => r.current_stage || '—'))].sort((a,b) => (STAGE_ORDER.indexOf(a)+1||99) - (STAGE_ORDER.indexOf(b)+1||99));
+    $('fStage').innerHTML = '<option value="">All stages</option>' + stages.map(s => `<option>${esc(s)}</option>`).join('');
+    const owners = [...new Set(OPEN.map(r => r.merchandiser || '—'))].sort();
+    $('fOwner').innerHTML = '<option value="">All owners</option>' + owners.map(s => `<option>${esc(s)}</option>`).join('');
+    renderList(null);
+
+    $('msg').hidden = true;
+    show('overview');
+  }
+
+  const CLOSED = /^(closed|cancel|cancelled|draft|rejected|completed|short.?closed)$/i;
+  const openDoc = r => !CLOSED.test(String(r.status || r.po_status || '').trim());
+  const N = v => Number(v ?? 0) || 0;
+  function errIn(id, e){ const el = $(id); if (el){ el.innerHTML = '<div class="err"></div>'; el.firstChild.textContent = e.message || String(e); } }
+  function simpleTable(el, cols, rows, onRow){
+    el.innerHTML = '<thead><tr>' + cols.map(c => `<th class="${c.n ? 'num' : ''}">${c.h}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map((r,i) => `<tr data-i="${i}" ${onRow ? 'style="cursor:pointer"' : ''} ${r._late ? 'style="color:var(--red)"' : ''}>` + cols.map(c => { const v = c.f(r); return `<td class="${c.n ? 'num' : ''}">${c.n ? fmt(v) : esc(v ?? '—')}</td>`; }).join('') + '</tr>').join('') + '</tbody>';
+    el.onclick = onRow ? e => { const tr = e.target.closest('tr[data-i]'); if (tr) onRow(rows[+tr.dataset.i]); } : null;
+    if (!rows.length) el.innerHTML += '<tbody><tr><td colspan="' + cols.length + '" style="color:var(--mut)">Nothing pending 🎉</td></tr></tbody>';
+  }
+  function addAttn(items){
+    const el = $('attn');
+    items.forEach(a => {
+      const d = document.createElement('div');
+      d.className = 'row' + (a.v ? '' : ' zero');
+      d.innerHTML = `<span class="dot" style="background:${a.v ? 'var(--amb)' : '#d1d5db'}"></span><div class="t">${esc(a.t)}<small>${esc(a.s)}</small></div><div class="v" style="color:${a.v ? 'var(--amb)' : 'var(--mut)'}">${fmt(a.v)}</div><span style="color:var(--mut)">›</span>`;
+      d.onclick = e => { e.stopPropagation(); if (a.v) show(a.go); };
+      el.appendChild(d);
+    });
+  }
+
+  function renderThread(){
+    const late = {}, all = {};
+    OPEN.forEach(r => { const k = r.current_stage || '—'; all[k] = (all[k] || 0) + 1; if (isLate(r)) late[k] = (late[k] || 0) + 1; });
+    const keys = [...STAGE_ORDER.filter(k => all[k]), ...Object.keys(all).filter(k => !STAGE_ORDER.includes(k))];
+    const max = Math.max(1, ...keys.map(k => all[k]));
+    $('thread').innerHTML = keys.map(k => `<div class="bar" data-k="${esc(k)}"><div class="l" title="${esc(k)}">${esc(k)}</div><div class="tr" style="background:#eef2f0;border-radius:2px;display:flex"><div style="width:${((all[k]-(late[k]||0))/max*100).toFixed(1)}%;background:#22a05a"></div><div style="width:${((late[k]||0)/max*100).toFixed(1)}%;background:var(--red)"></div></div><div class="n">${fmt(all[k])}<span style="color:var(--red);font-weight:600"> · ${fmt(late[k]||0)}</span></div></div>`).join('') || '<div class="hint">No open SKUs</div>';
+    $('thread').onclick = e => { const b = e.target.closest('.bar'); if (b) openList({stage: b.dataset.k}, `At stage: ${b.dataset.k}`); };
+    // Latex tab (TNA side)
+    const lx = OPEN.filter(r => /latex/i.test(r.current_stage || ''));
+    const L = [['At Latex now', lx.length, {stage: (lx[0] || {}).current_stage || 'Latex'}], ['Late at Latex', lx.filter(isLate).length, {stage: (lx[0] || {}).current_stage || 'Latex', colour: 'late'}], ['Not started', lx.filter(r => r.current_state === 'not_started').length, {stage: (lx[0] || {}).current_stage || 'Latex', extra: r => r.current_state === 'not_started'}]];
+    $('latexAttn').innerHTML = L.map((a,i) => `<div class="row ${a[1] ? '' : 'zero'}" data-i="${i}"><span class="dot" style="background:var(--red)"></span><div class="t">${a[0]}</div><div class="v">${fmt(a[1])}</div><span style="color:var(--mut)">›</span></div>`).join('');
+    $('latexAttn').onclick = e => { const r = e.target.closest('.row'); if (!r || r.classList.contains('zero')) return; const a = L[+r.dataset.i]; openList(a[2], 'Latex — ' + a[0]); };
+    bars($('purpleBars'), count(OPEN.filter(r => r.colour === 'purple'), 'merchandiser'), k => openList({colour:'purple', owner:k}, `Purple — ${k}`), 20);
+  }
+
+  function renderPP(res){
+    const rows = (res.rows || []).filter(r => openDoc(r) && N(r.produced) < N(r.qty));
+    const lateSO = new Set(OPEN.filter(isLate).map(r => r.so_number));
+    const deptOf = {};
+    rows.forEach(r => { r._late = lateSO.has(r.so_ref); (deptOf[r.so_ref] = deptOf[r.so_ref] || new Set()).add((r.party || 'UNASSIGNED').toUpperCase()); });
+    const byDept = {};
+    OPEN.filter(isLate).forEach(r => { const ds = deptOf[r.so_number]; (ds ? [...ds] : ['UNASSIGNED']).forEach(d => byDept[d] = (byDept[d] || 0) + 1); });
+    bars($('deptBars'), byDept, k => { $('pDept').value = k === 'UNASSIGNED' ? '' : k; renderPlans(); show('plans'); });
+    const g = {};
+    rows.forEach(r => { const d = (r.party || 'UNASSIGNED').toUpperCase(); const x = g[d] = g[d] || {d, lines:0, orders:new Set(), pend:0, late:new Set()}; x.lines++; x.orders.add(r.so_ref); x.pend += Math.max(0, N(r.qty) - N(r.produced)); if (r._late) x.late.add(r.so_ref); });
+    const list = Object.values(g).sort((a,b) => b.late.size - a.late.size || b.lines - a.lines);
+    simpleTable($('deptTbl'), [{h:'Department', f:x => x.d}, {h:'Open PP lines', n:1, f:x => x.lines}, {h:'Orders', n:1, f:x => x.orders.size}, {h:'Qty still to produce', n:1, f:x => Math.round(x.pend)}, {h:'Late orders', n:1, f:x => x.late.size}], list, x => { $('pDept').value = x.d; renderPlans(); show('plans'); });
+    $('pDept').innerHTML = '<option value="">All departments</option>' + list.map(x => `<option>${esc(x.d)}</option>`).join('');
+    PP = rows; renderPlans();
+    const lx = rows.filter(r => /latex/i.test(r.party || ''));
+    simpleTable($('latexTbl'), [{h:'PP no', f:r => r.doc_number}, {h:'Order', f:r => r.so_ref}, {h:'Item', f:r => (r.description || '').slice(0, 60)}, {h:'Qty', n:1, f:r => r.qty}, {h:'Produced', n:1, f:r => N(r.produced)}], lx);
+    if (res.truncated) $('planNote').textContent = res.snapshot_note || 'Not every production order is included.';
+  }
+  let PP = [];
+  function renderPlans(){
+    const q = $('pq').value.trim().toLowerCase(), d = $('pDept').value;
+    const rows = PP.filter(r => (!d || (r.party || 'UNASSIGNED').toUpperCase() === d) && (!q || [r.doc_number, r.so_ref, r.description, r.party].join(' ').toLowerCase().includes(q)));
+    simpleTable($('planTbl'), [{h:'PP no', f:r => r.doc_number}, {h:'Date', f:r => r.doc_date}, {h:'Department', f:r => r.party}, {h:'Order', f:r => r.so_ref}, {h:'Item', f:r => (r.description || '').slice(0, 70)}, {h:'Qty', n:1, f:r => r.qty}, {h:'Produced', n:1, f:r => N(r.produced)}, {h:'Status', f:r => r.status}], rows.slice(0, 500));
+    $('planHint').textContent = d ? `Open production orders — ${d}` : 'Open production orders (not fully produced) — red = order is late';
+    if (rows.length > 500) $('planNote').textContent = `Showing 500 of ${fmt(rows.length)} — narrow the search.`;
+  }
+  ['pq','pDept'].forEach(id => $(id).addEventListener('input', renderPlans));
+
+  function renderJPO(res){
+    const lateSO = new Set(OPEN.filter(isLate).map(r => r.so_number));
+    const rows = (res.rows || []).filter(r => openDoc(r) && N(r.jw_bal ?? (N(r.qty) - N(r.received_qty))) > 0);
+    rows.forEach(r => r._late = lateSO.has(r.so_ref));
+    rows.sort((a,b) => (b._late - a._late) || String(a.doc_date).localeCompare(String(b.doc_date)));
+    const rmPend = rows.reduce((t,r) => t + Math.max(0, N(r.rm_qty) - N(r.rm_iss) - N(r.rm_adj)), 0);
+    const outSO = new Set(rows.map(r => r.so_ref));
+    $('kOut').textContent = fmt(OPEN.filter(r => outSO.has(r.so_number)).length);
+    simpleTable($('jpoTbl'), [{h:'JPO', f:r => r.doc_number}, {h:'Date', f:r => r.doc_date}, {h:'Job worker', f:r => r.party}, {h:'Order', f:r => r.so_ref}, {h:'Item', f:r => (r.description || r.item_code || '').slice(0, 60)}, {h:'Qty', n:1, f:r => r.qty}, {h:'Received', n:1, f:r => N(r.jw_rcvd ?? r.received_qty)}, {h:'Balance', n:1, f:r => N(r.jw_bal ?? (N(r.qty) - N(r.received_qty)))}, {h:'Yarn/RM to issue', n:1, f:r => Math.round(Math.max(0, N(r.rm_qty) - N(r.rm_iss) - N(r.rm_adj)) * 100) / 100}], rows.slice(0, 500));
+    $('jpoNote').textContent = `${fmt(rows.length)} open lines` + (res.truncated ? ' · ' + (res.snapshot_note || 'list cut at the row limit') : '');
+    return [{t:'Outsourced job work pending', s:'JPO lines not fully received', v:rows.length, go:'buy'}, {t:'Yarn issue pending (outsourced)', s:'Raw material still to issue on open JPOs', v:Math.round(rmPend * 100) / 100, go:'buy'}];
+  }
+  function renderMPO(res){
+    const rows = (res.rows || []).filter(r => openDoc(r) && N(r.qty) - N(r.received_qty) > 0);
+    rows.sort((a,b) => String(a.doc_date).localeCompare(String(b.doc_date)));
+    simpleTable($('mpoTbl'), [{h:'PO', f:r => r.doc_number}, {h:'Date', f:r => r.doc_date}, {h:'Supplier', f:r => r.party}, {h:'For order', f:r => r.so_ref}, {h:'Item', f:r => (r.item_code || r.description || '').slice(0, 60)}, {h:'Qty', n:1, f:r => r.qty}, {h:'Received', n:1, f:r => N(r.received_qty)}, {h:'Pending', n:1, f:r => N(r.qty) - N(r.received_qty)}], rows.slice(0, 500));
+    $('mpoNote').textContent = `${fmt(rows.length)} open lines` + (res.truncated ? ' · ' + (res.snapshot_note || 'list cut at the row limit') : '');
+    const forOrders = rows.filter(r => r.so_ref && !/^stock$/i.test(r.so_ref)).length;
+    return [{t:'Purchase POs pending', s:'Material PO lines not fully received', v:rows.length, go:'buy'}, {t:'Purchase lines for orders', s:'Pending material tied to a sales order', v:forOrders, go:'buy'}];
+  }
+  function renderRisk(res){
+    const rows = (res.rows || []).filter(r => !/closed/i.test(r.status || '')).sort((a,b) => N(a.float_days) - N(b.float_days));
+    simpleTable($('riskTbl'), [{h:'TNA', f:r => r.tna_number}, {h:'Order', f:r => r.so_number}, {h:'Buyer', f:r => r.customer}, {h:'Delivery', f:r => r.delivery_date}, {h:'Float days', n:1, f:r => r.float_days}, {h:'Status', f:r => r.status}], rows, r => openList({q: r.so_number}, `Order ${r.so_number}`));
+    return [{t:'TNA calendars at risk', s:'Delivery cannot be met at agreed lead times', v:rows.length, go:'ptna'}];
+  }
+
+  // Each dataset renders on its own as soon as it arrives, so one slow list never blocks the page.
+  function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Still computing in Jet66 — it will appear after the next refresh.')), ms))]); }
+  function setLoading(ids){ ids.forEach(id => { const el = $(id); if (el && !el.textContent) el.innerHTML = '<div class="hint">Loading…</div>'; }); }
+
+  async function load(){
+    if (typeof jet66 === 'undefined'){ $('msg').className = 'card'; $('msg').innerHTML = '<div class="err">This page must be opened inside Jet66 → Dashboard Studio → Custom Dashboards.</div>'; return; }
+    const get = k => withTimeout(jet66.data(k), 45000);
+    // Start every download at once…
+    const P = { tna: get('tna'), jpo: get('jpo'), mpo: get('mpo'), pp: get('pp'), risk: get('risk') };
+    Object.values(P).forEach(p => p.catch(() => {}));
+    // …but draw the main page from the TNA tracker alone.
+    try { render(await P.tna); renderThread(); }
+    catch (e) {
+      $('msg').className = 'card'; $('msg').innerHTML = '<div class="err"></div>';
+      $('msg').firstChild.textContent = 'Could not load the TNA tracker: ' + e.message;
+      $('asof').textContent = ''; $('lateN').textContent = '—'; return;
+    }
+    setLoading(['jpoErr','mpoErr','riskErr','deptErr','planErr','latexErr','deptBars']);
+    $('kOut').textContent = '…';
+    const clear = ids => ids.forEach(id => { const el = $(id); if (el && /Loading…/.test(el.textContent)) el.innerHTML = ''; });
+    P.jpo.then(r => { clear(['jpoErr']); addAttn(renderJPO(r)); }, e => { errIn('jpoErr', e); $('kOut').textContent = '—'; });
+    P.mpo.then(r => { clear(['mpoErr']); addAttn(renderMPO(r)); }, e => errIn('mpoErr', e));
+    P.risk.then(r => { clear(['riskErr']); addAttn(renderRisk(r)); }, e => errIn('riskErr', e));
+    P.pp.then(r => { clear(['deptErr','planErr','latexErr','deptBars']); renderPP(r); }, e => ['deptErr','planErr','latexErr','deptBars'].forEach(id => errIn(id, e)));
+  }
+  load();
+})();
+</script>
+</body>
+</html>

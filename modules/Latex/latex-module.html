@@ -6,8 +6,9 @@
 <title>Latex Department - Rugs Creation</title>
 <script type="application/json" id="jet66-data">
 [
-  { "key": "tna",   "tool": "tna_tracker",   "args": { "stages": true } },
-  { "key": "stock", "tool": "stock_summary", "args": { "search": "latex" } }
+  { "key": "latex",   "tool": "tna_tracker",   "args": { "current_stage": "Latex",   "stages": true }, "refresh_minutes": 15 },
+  { "key": "weaving", "tool": "tna_tracker",   "args": { "current_stage": "Weaving", "stages": true }, "refresh_minutes": 30 },
+  { "key": "stock",   "tool": "stock_summary", "args": { "search": "latex" },                          "refresh_minutes": 60 }
 ]
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,7 +171,7 @@
           <div><span class="badge b-inlatex">In latex</span> Latex started, not finished.</div>
           <div><span class="badge b-waiting">Waiting</span> Still in weaving or earlier.</div>
           <div><span class="badge b-late">Late</span> Jet66 TNA marks the latex stage purple.</div>
-          <div>Source: Jet66 TNA Matrix Tracker (Latex stage) and Stock Summary.</div>
+          <div>Source: Jet66 TNA Matrix Tracker (SKUs now at Latex, and SKUs in Weaving that have a Latex stage next) and Stock Summary.</div>
         </div>
       </section>
     </aside>
@@ -192,7 +193,7 @@
     { key: 'ready',   label: 'Ready',    cls: 'b-ready',   rank: 4 },
     { key: 'inlatex', label: 'In latex', cls: 'b-inlatex', rank: 3 },
     { key: 'waiting', label: 'Waiting',  cls: 'b-waiting', rank: 2 },
-    { key: 'done',    label: 'Done',     cls: 'b-done',    rank: 1 }
+    { key: 'done',    label: 'Done',     cls: 'b-done',    rank: 1, hidden: true }
   ];
   const B = {}; BUCKETS.forEach(function (b) { B[b.key] = b; });
 
@@ -261,28 +262,55 @@
   // ---- Load ----
   function setBanner(html, kind) { $('banner').innerHTML = html ? '<div class="banner ' + kind + '" role="status">' + html + '</div>' : ''; }
 
+  // Load each dataset with a time limit, so the page never spins forever.
+  const LOAD_TIMEOUT_MS = 45000;
+  const CACHE_KEY = 'rc-latex-module-v2';
+  function withTimeout(p, label) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(label + ' did not answer in ' + (LOAD_TIMEOUT_MS / 1000) + ' s')); }, LOAD_TIMEOUT_MS); })]);
+  }
+  function rowsOf(env) { const so = env && env.stage_order; return ((env && env.rows) || []).map(function (r) { r.stage_order = so; return r; }); }
+  function errText(e) { return esc((e && e.message) || e || 'unknown error'); }
+  function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
+  function writeCache(obj) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(obj)); } catch (e) { /* storage full or blocked: ignore */ } }
+
   async function loadLive() {
     if (typeof jet66 === 'undefined' || !jet66.data) {
       $('dataSeg').hidden = false;
       setBanner('Not running inside Jet66 — showing demo data. Upload this file to Jet66 → Custom Dashboards for live numbers.', 'info');
       state.src = 'demo'; syncSeg(); apply(demoRows(false), demoStock(false)); return;
     }
-    renderSkeleton();
-    const out = await Promise.allSettled([jet66.data('tna'), jet66.data('stock')]);
+    // 1) Show the last good data at once (if this browser has it), then update.
+    const cached = readCache();
+    if (cached && cached.latex) { state.asOf = (cached.asOf || '') + ' (saved copy, updating…)'; apply(cached.latex.concat(cached.weaving || []), cached.stock || []); }
+    else renderSkeleton();
+
     const errs = [];
-    let tna = [], stock = [];
-    if (out[0].status === 'fulfilled') {
-      const env = out[0].value || {};
-      const so = env.stage_order;
-      tna = (env.rows || []).map(function (r) { r.stage_order = so; return r; });
-      if (env.truncated) errs.push('TNA list was cut at the row limit — some orders may be missing.');
-    } else errs.push('TNA tracker: ' + esc(out[0].reason && out[0].reason.message || out[0].reason));
-    if (out[1].status === 'fulfilled') stock = (out[1].value && out[1].value.rows) || [];
-    else errs.push('Stock summary: ' + esc(out[1].reason && out[1].reason.message || out[1].reason));
-    setBanner(errs.join('<br>'), 'err');
-    state.liveTna = tna; state.liveStock = stock;
-    if (out[0].status === 'fulfilled') state.asOf = out[0].value.as_of || '';
-    apply(tna, stock);
+    const got = { latex: null, weaving: null, stock: null };
+    const pLatex = withTimeout(jet66.data('latex'), 'Latex orders');
+    const pWeaving = withTimeout(jet66.data('weaving'), 'Weaving orders');
+    const pStock = withTimeout(jet66.data('stock'), 'Latex stock');
+
+    // 2) Latex stage first - it is small, so the main table shows fast.
+    try { const env = await pLatex; got.latex = rowsOf(env); state.asOf = env.as_of || ''; if (env.truncated) errs.push('Latex list was cut at the row limit.'); }
+    catch (e) { errs.push('Latex orders: ' + errText(e)); }
+    if (got.latex) apply(got.latex, (cached && cached.stock) || []);
+
+    // 3) Then weaving (upcoming latex work) and material stock.
+    const rest = await Promise.allSettled([pWeaving, pStock]);
+    if (rest[0].status === 'fulfilled') got.weaving = rowsOf(rest[0].value); else errs.push('Weaving orders: ' + errText(rest[0].reason));
+    if (rest[1].status === 'fulfilled') got.stock = (rest[1].value && rest[1].value.rows) || []; else errs.push('Latex stock: ' + errText(rest[1].reason));
+
+    const latex = got.latex || (cached && cached.latex) || [];
+    const weaving = got.weaving || (cached && cached.weaving) || [];
+    const stock = got.stock || (cached && cached.stock) || [];
+    if (got.latex) writeCache({ asOf: state.asOf, latex: got.latex, weaving: weaving, stock: stock });
+    else if (cached) state.asOf = (cached.asOf || '') + ' (saved copy)';
+
+    state.liveTna = latex.concat(weaving); state.liveStock = stock;
+    apply(state.liveTna, stock);
+    if (errs.length) setBanner(errs.join('<br>') + ' <button class="btn" type="button" onclick="location.reload()">Try again</button>', 'err');
+    else setBanner('', '');
+    if (!got.latex && !cached) $('tbody').innerHTML = '<tr><td colspan="9" class="empty">Could not load Latex orders from Jet66. Use “Try again” or the ERP “Refresh now” button.</td></tr>';
   }
 
   function apply(tnaRows, stockRows) {
@@ -354,7 +382,7 @@
 
   function renderTabs() {
     const base = visibleOrders(true);
-    $('tabs').innerHTML = BUCKETS.map(function (b) {
+    $('tabs').innerHTML = BUCKETS.filter(function (b) { return !b.hidden; }).map(function (b) {
       const c = b.key === 'all' ? base.filter(function (o) { return o.bucket !== 'done'; }).length : base.filter(function (o) { return o.bucket === b.key; }).length;
       return '<button type="button" role="tab" class="tab" data-tab="' + b.key + '" aria-selected="' + (state.tab === b.key) + '">' + b.label + '<span class="c">' + c + '</span></button>';
     }).join('');

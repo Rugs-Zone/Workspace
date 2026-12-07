@@ -6,7 +6,8 @@
   <title>Jacquard Dashboard</title>
   <script type="application/json" id="jet66-data">
   [
-    {"key": "jq_so_lines", "tool": "document_lines", "args": {"doc": "sales_order", "description": "JACQUARD", "from": "2025-04-01"}, "refresh_minutes": 60}
+    {"key": "jq_so_lines", "tool": "document_lines", "args": {"doc": "sales_order", "description": "JACQUARD", "from": "2025-04-01"}, "refresh_minutes": 15},
+    {"key": "jq_tna", "tool": "tna_tracker", "args": {"stages": true}, "refresh_minutes": 15}
   ]
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.0.8/400.css">
@@ -162,7 +163,7 @@
     .ov-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-left:1px solid rgba(255,255,255,.25)}
     .ov-kpi{appearance:none;background:none;border:0;border-right:1px solid rgba(255,255,255,.25);color:#fff;text-align:left;padding:4px 14px;cursor:pointer;min-width:0}
     .ov-kpi:hover{background:rgba(255,255,255,.08)}
-    .ov-kpi b{display:block;font:800 clamp(18px,2.4vw,26px)/1.1 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-kpi b{display:block;font:800 clamp(18px,2.4vw,26px)/1.1 var(--sans);white-space:nowrap}
     .ov-kpi span{font:600 11px var(--sans);opacity:.9}
     .ov-cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;position:relative;margin-bottom:8px}
     .ov-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:0 6px 20px rgba(0,0,0,.06);min-width:0}
@@ -184,13 +185,67 @@
     .ov-tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
     .ov-bar{appearance:none;display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:6px 2px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
     .ov-bar:hover{background:var(--brand-tint)}
-    .ov-bar .nm{font:600 12px var(--mono);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-bar .nm{font:600 12px var(--mono);text-transform:uppercase;overflow-wrap:anywhere}
     .ov-bar .tr{height:12px;background:var(--bg);border-radius:3px}
     .ov-bar .tr i{display:block;height:100%;background:var(--red);border-radius:3px}
     .ov-bar .v{font:700 12.5px var(--sans);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
     @media (max-width:860px){.ov-top,.ov-cards{grid-template-columns:minmax(0,1fr)}.ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr));border-left:0;row-gap:10px}.ov-kpi{border-right:0;border-left:1px solid rgba(255,255,255,.25)}}
     @media print{.ov-hero{background:none;color:var(--ink);border:1px solid var(--line)}.ov-kpi{color:var(--ink)}}
-    .jq-note{background:var(--yellow-bg);color:var(--yellow);border-radius:var(--r-sm);padding:8px 12px;margin-bottom:12px;font-size:12.5px;overflow-wrap:anywhere}
+    .ov-dot.purple{background:#7c3aed}.ov-row .n.purple{color:#6d28d9}
+    .jq-tna{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+    .jq-tna.purple{background:#ede9fe;color:#6d28d9}.jq-tna.orange{background:#fef3c7;color:#b45309}.jq-tna.red{background:#fee2e2;color:#b91c1c}
+    .jq-tna.regular{background:#dcfce7;color:#15803d}.jq-tna.none{background:#f1f5f9;color:#3f4a5a}
+    .ov-click{appearance:none;background:none;border:0;color:inherit;cursor:pointer;text-align:left;padding:0;display:block}
+    .ov-click:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+    .ov-purple{appearance:none;margin-top:10px;background:#ede9fe;color:#6d28d9;border:0;border-radius:999px;padding:5px 12px;font:600 13px var(--sans);cursor:pointer}
+    .ov-purple:hover{background:#ddd6fe}
+    .ov-kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+    @media (max-width:860px){.ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+    .ov-kpi:focus-visible,.ov-click:focus-visible,.ov-purple:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    /* ---- Jet66 ERP look (Rules Guide: Design — look like the ERP) ---- */
+    :root,:root[data-theme="dark"],:root[data-theme="light"]{
+      --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --ink-soft:#3f4a5a; --line:#e2e8f0;
+      --brand:#4f46e5; --brand-deep:#4338ca; --brand-tint:#eef2ff;
+      --green:#15803d; --green-bg:#dcfce7; --yellow:#b45309; --yellow-bg:#fef3c7;
+      --red:#b91c1c; --red-bg:#fee2e2; --blue:#1d4ed8; --blue-bg:#dbeafe;
+      --mono:-apple-system,'Segoe UI',Roboto,Arial,sans-serif; --sans:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+      --r:12px; --r-sm:8px; color-scheme:light }
+    body{font-size:13.5px;font-family:var(--sans);font-variant-numeric:tabular-nums}
+    #header .eyebrow,#header .brand,#themeBtn{display:none}
+    .card,.scorecard-card,.ov-cards>*{border-radius:12px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.06)}
+    button,input,select,textarea{border-radius:8px}
+    .ov-hero{background:linear-gradient(135deg,#4f46e5,#4338ca)!important}
+    td,th{overflow-wrap:anywhere} td.num,th.num{text-align:right}
+    .jq-forms{background:#eef2ff;color:#0f172a;border:1px solid #c7d2fe;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+    .jq-forms b{color:#4338ca}
+    /* Pop-ups open as a full page with a Back button */
+    #detailModal.modal-backdrop{padding:0;align-items:stretch;background:var(--bg)}
+    #detailModal .modal-box{max-width:none;max-height:none;height:100vh;border-radius:0}
+    #detailModal .modal-header{position:sticky;top:0;z-index:2;justify-content:flex-start;gap:12px;background:var(--panel)}
+    #detailModal .modal-header h3{flex:1;font-size:15px}
+    .jq-back{background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .jq-back:hover{background:#4338ca}
+    #detailModal .modal-body{flex:1;padding:16px 24px}
+    #detailModal th{position:sticky;top:0;background:var(--panel);z-index:1}
+    #detailModal td:nth-child(1),#detailModal td:nth-child(2){white-space:nowrap}
+    /* SKU photos */
+    .jq-sku{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+    .jq-thumb{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);object-fit:cover;background:#eef2ff;flex:none}
+    .jq-thumb.none{display:inline-flex;align-items:center;justify-content:center;font-size:9px;line-height:1.1;text-align:center;color:#3f4a5a;padding:2px}
+    /* Blue band like the PPC Production Planning page */
+    #header{background:linear-gradient(135deg,#4338ca,#4f46e5)!important}
+    .nav-btn.active{color:#4338ca!important}
+    .ov-split i{background:#86efac!important}
+    .topbar{justify-content:flex-start!important}
+    #viewport{padding:16px 16px 40px!important} .page{max-width:none!important}
+    .jq-chip{appearance:none;border:1px solid #fcd34d;background:#fff;color:#92400e;border-radius:999px;padding:3px 10px;margin:2px 6px 2px 0;font:600 12.5px var(--sans);cursor:pointer;white-space:nowrap}
+    .jq-chip:hover{background:#fef3c7}
+    .jq-tip{font-size:12px;color:#3f4a5a;margin-left:4px}
+    .jq-fix{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+    #detailModal .data-table-wrap{max-height:calc(100vh - 96px)!important;height:auto}
+    #detailModal .jq-fix~.data-table-wrap{max-height:calc(100vh - 150px)!important}
+    #detailModal .modal-body{overflow:hidden;display:flex;flex-direction:column}
+    .jq-note.jq-err{background:#fef2f2!important;color:#b91c1c!important;border:1px solid #fecaca}.jq-note{background:#eef2ff;color:#4338ca;border-radius:var(--r-sm);padding:8px 12px;margin-bottom:12px;font-size:12.5px;overflow-wrap:anywhere}
   </style>
 
 </head>
@@ -200,7 +255,7 @@
 
   <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
     <div class="modal-box">
-      <div class="modal-header"><h3 id="detailModalTitle">Details</h3><button class="modal-close" onclick="closeDetailModal()">&times;</button></div>
+      <div class="modal-header"><button class="jq-back" type="button" onclick="closeDetailModal()">&larr; Back</button><h3 id="detailModalTitle">Details</h3><button class="modal-close" onclick="closeDetailModal()">&times;</button></div>
       <div id="detailModalBody" class="modal-body"></div>
     </div>
   </div>
@@ -228,10 +283,11 @@
         <div class="ov-top">
           <div>
             <div class="ov-greet" id="ov-greet">Jacquard · open orders</div>
-            <div class="ov-big" id="ov-late">–</div>
+            <button class="ov-big ov-click" id="ov-late" onclick="ovDrill('late')" title="See the late SKUs">–</button>
             <div class="ov-of" id="ov-of">Loading…</div>
             <div class="ov-split" role="img" id="ov-split" aria-label=""><i id="ov-split-on" style="width:0"></i></div>
             <div class="ov-split-lbl" id="ov-split-lbl"></div>
+            <button class="ov-purple" id="ov-purple" onclick="ovDrill('purple')" hidden></button>
           </div>
           <div class="ov-kpis">
             <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-orders">–</b><span>Orders</span></button>
@@ -239,6 +295,7 @@
             <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-pcs">–</b><span>Pcs to make</span></button>
             <button class="ov-kpi" onclick="openScorecardAllModal()"><b id="ov-k-sqm">–</b><span>Sqm to make</span></button>
             <button class="ov-kpi" onclick="ovDrill('buyers')"><b id="ov-k-buyers">–</b><span>Buyers</span></button>
+            <button class="ov-kpi" onclick="ovDrill('purple')"><b id="ov-k-purple">–</b><span>Purple at Weaving</span></button>
           </div>
         </div>
       </div>
@@ -522,10 +579,10 @@
       if (!rows || !rows.length) { document.getElementById('detailModalBody').innerHTML = '<div class="empty">No records found.</div>'; }
       else {
         let html = '<div class="data-table-wrap"><table class="data-table"><thead><tr><th>IO No</th><th>SKU</th><th>Buyer</th><th>Merchant</th><th>Category</th>' +
-          '<th>Planned Finish</th><th class="num-col">Planned Pcs</th><th class="num-col">Planned Sqm</th><th class="num-col">Done Pcs</th><th class="num-col">Done Sqm</th>' +
+          '<th>Planned Finish</th><th>TNA</th><th>Stage</th><th class="num-col">Planned Pcs</th><th class="num-col">Planned Sqm</th><th class="num-col">Done Pcs</th><th class="num-col">Done Sqm</th>' +
           '<th class="num-col">Pending Pcs</th><th class="num-col">Pending Sqm</th></tr></thead><tbody>';
         rows.forEach(r => { html += '<tr><td><b>' + r.ioNo + '</b></td><td>' + r.skuNo + '</td><td>' + (r.buyer||'—') + '</td><td>' + (r.merchant||'—') + '</td>' +
-          '<td>' + (r.category||'—') + '</td><td>' + (r.plannedFinish||'—') + '</td><td class="num-col"><b>' + (r.plannedPcs||0) + '</b></td>' +
+          '<td>' + (r.category||'—') + '</td><td>' + (r.plannedFinish||'—') + '</td><td>' + jqTnaBadge(r.tna) + '</td><td>' + (r.stage||'—') + '</td><td class="num-col"><b>' + (r.plannedPcs||0) + '</b></td>' +
           '<td class="num-col">' + Number(r.plannedSqm||0).toFixed(1) + '</td><td class="num-col">' + (r.donePcs||0) + '</td>' +
           '<td class="num-col">' + Number(r.doneSqm||0).toFixed(1) + '</td><td class="num-col">' + (r.pendingPcs||0) + '</td>' +
           '<td class="num-col">' + Number(r.pendingSqm||0).toFixed(1) + '</td></tr>'; });
@@ -964,6 +1021,7 @@
         noFinish: f(r => !okD(r)),
         noSize: f(r => !(Number(r.plannedSqm) > 0)),
         other: f(r => r.category === 'Other'),
+        purple: f(r => r.tna === 'purple'), orange: f(r => r.tna === 'orange'), noTna: f(r => r.tna === 'No TNA'), otherSo: f(r => r.tna === 'Other SO'),
         all: R.slice().sort((a, b) => String(a.buyer).localeCompare(String(b.buyer)))
       };
     }
@@ -979,14 +1037,18 @@
       $('ov-split-on').style.width = on + '%';
       $('ov-split').setAttribute('aria-label', on + ' percent of open SKUs on track');
       $('ov-split-lbl').textContent = on + '% on track · ' + (100 - on) + '% late';
-      const big = (id, v) => { const el = $(id); el.textContent = v > 9999999 ? new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : fmtN(v); el.title = fmtN(v); };
+      const big = (id, v) => { const el = $(id); el.textContent = v >= 1e7 ? (v / 1e7).toFixed(2) + ' Cr' : v >= 1e5 ? (v / 1e5).toFixed(2) + ' L' : fmtN(v); el.title = fmtN(v); };
       $('ov-k-orders').textContent = fmtN(uniq(R, r => r.ioNo));
       $('ov-k-skus').textContent = fmtN(total);
       big('ov-k-pcs', R.reduce((a, r) => a + Number(r.pendingPcs || 0), 0));
       big('ov-k-sqm', R.reduce((a, r) => a + Number(r.pendingSqm || 0), 0));
       $('ov-k-buyers').textContent = fmtN(uniq(R, r => r.buyer));
+      const pur = uniq(S.purple || [], skuKey); $('ov-k-purple').textContent = fmtN(pur);
+      const pb = $('ov-purple'); pb.hidden = !pur; pb.textContent = fmtN(pur) + ' purple at Weaving · weaving is running late ›';
       const items = [
         ['late', 'Late SKUs', 'Ex-factory date passed, still to make', 'red', uniq(S.late, skuKey)],
+        ['purple', 'Purple at Weaving', 'Weaving stage is running late in TNA', 'purple', uniq(S.purple, skuKey)],
+        ['orange', 'Orange at Weaving', '2 days before weaving goes late', 'amber', uniq(S.orange, skuKey)],
         ['week', 'Due this week', 'Ex-factory between today and Sunday', 'amber', uniq(S.week, skuKey)],
         ['next', 'Due in the next 2 weeks', 'After this week, within 14 days', 'amber', uniq(S.next, skuKey)],
         ['cap', 'Looms without capacity', 'Enter 12-hour sqm so load can be checked', 'amber', OV.loomsNoCap],
@@ -1014,7 +1076,7 @@
       openDetailModal('Late · ' + by + ': ' + k, OV.sets.late.filter(r => (r[by] || 'UNASSIGNED') === k)); }
     function ovDrill(k) {
       if (k === 'cap') { alert('Loom capacity is entered in the loom master. ' + OV.loomsNoCap + ' of 7 looms have no 12-hour capacity yet.'); return; }
-      const titles = { late: 'Late SKUs (ex-factory passed)', week: 'Due this week', next: 'Due in the next 2 weeks', noFinish: 'Lines without a valid ex-factory date',
+      const titles = { purple: 'Purple at Weaving (weaving stage late)', orange: 'Orange at Weaving (2 days before late)', noTna: 'PP meeting pending (no TNA yet)', otherSo: 'PP meeting pending (repeat SKU, TNA on other order)', late: 'Late SKUs (ex-factory passed)', week: 'Due this week', next: 'Due in the next 2 weeks', noFinish: 'Lines without a valid ex-factory date',
         noSize: 'Lines without a size', other: 'Lines without a category', buyers: 'All open orders by buyer' };
       openDetailModal(titles[k] || k, OV.sets[k === 'buyers' ? 'all' : k] || []);
     }
@@ -1046,19 +1108,55 @@
         const a = map[k]; if (!a) { map[k] = row; return; }
         a.qty += row.qty; if (row.finish && (!a.finish || row.finish < a.finish)) a.finish = row.finish; if (!a.sqmPc) { a.sqmPc = row.sqmPc; a.size = row.size; } });
       JQ_ROWS.length = 0; Object.values(map).forEach(x => JQ_ROWS.push(x)); }
+    let JQ_TNA_INFO = ''; const JQ_TNA_SETS = { otherSo: [], noTna: [], hold: [], closed: [], moved: [] }; let JQ_TNA_MATCHED = 0;
+    function jqApplyTna(tna) { if (!tna) return; const by = {};
+      const bySku = {}; tna.forEach(t => { by[String(t.so_number || '').replace(/-/g, '') + '|' + (t.sku || '')] = t; (bySku[t.sku] = bySku[t.sku] || []).push(t.so_number); });
+      const keep = [];
+      JQ_ROWS.forEach(r => { const t = by[String(r.io || '').replace(/-/g, '') + '|' + r.sku]; if (!t) { const o = bySku[r.sku]; if (o) { r.tna = 'Other SO'; r.stage = 'TNA on ' + o.join(', '); JQ_TNA_SETS.otherSo.push(r); } else { r.tna = 'No TNA'; JQ_TNA_SETS.noTna.push(r); } return; } JQ_TNA_MATCHED++;
+        const hc = String(t.hold_or_closed || t.colour || '').toLowerCase(); r.stage = t.current_stage || ''; const wv = (t.stages && t.stages.Weaving) || null; const ws = wv ? String(wv.state || '').toLowerCase() : ''; const atWv = String(t.current_stage || '').toLowerCase() === 'weaving'; const col = String(t.colour || '').toLowerCase(); const xfd = jqTnaEnd(t) || t.ex_factory; r.tna = (col === 'purple' || col === 'orange') ? col : 'regular'; r.red = !!t.ex_factory_passed; if (wv && wv.committed_for) r.commit = wv.committed_for;
+        if (String(t.current_stage || '').toLowerCase() !== 'weaving') return; if (hc === 'closed') { JQ_TNA_SETS.closed.push(r); return; } if (hc === 'hold') { JQ_TNA_SETS.hold.push(r); return; }
+        const left = Number(t.qty ?? 0) - Number(t.shipped ?? 0); if (left > 0 && left < r.qty) r.qty = left;
+        if (t.ex_factory && t.ex_factory !== r.finish) { r.soFinish = r.finish; r.finish = t.ex_factory; JQ_TNA_SETS.moved.push(r); }
+        keep.push(r); });
+      JQ_ROWS.length = 0; keep.forEach(r => JQ_ROWS.push(r)); JQ_TNA_INFO = 'tna'; }
+    const JQ_TNA_FIX = {
+      otherSo: ['PP meeting pending: repeat SKU, TNA not made yet', 'This SKU already has a TNA on another order (shown in the Stage column). This order has no TNA yet, usually because its PP meeting is still pending. Nothing is wrong: once the PP meeting is done and the TNA is created in Jet66, it links here by itself. If the PP meeting is already done, create the TNA now.'],
+      noTna: ['PP meeting pending: TNA not made yet', 'No TNA yet for this order + SKU, usually because the PP meeting is still pending. Once the PP meeting is done and the TNA is created in Jet66, it links here by itself at the next refresh. If the PP meeting is already done, create the TNA now.'],
+      hold: ['On hold in TNA (left out of counts)', 'These SKUs are on hold in the TNA. If production should go on, release the hold in Jet66 → TNA Matrix Tracker. They come back here by themselves.'],
+      closed: ['Closed in TNA but sales order still open', 'The TNA is closed, but the sales order line is still open. Fix in Jet66: dispatch or close this line in Sales Orders.'],
+      moved: ['Ex-factory date differs: sales order vs TNA', 'The sales order and the TNA have different ex-factory dates. The dashboard uses the TNA date. Fix in Jet66: correct the date in the Sales Order (or the TNA) so both match.'] };
+    function jqTnaOpen(k) { const rows = JQ_TNA_SETS[k].map(r => { const d = pvDetail(r); if (k === 'moved') d.stage = 'SO date ' + r.soFinish + (r.stage ? ' · ' + r.stage : ''); return escDeep ? escDeep(d) : d; });
+      openDetailModal(JQ_TNA_FIX[k][0], rows); const body = document.getElementById('detailModalBody');
+      const h = document.createElement('div'); h.className = 'jq-fix'; h.setAttribute('role', 'note'); h.textContent = 'How to fix: ' + JQ_TNA_FIX[k][1]; body.insertBefore(h, body.firstChild); }
+    function jqTnaNote() { const n = document.getElementById('jq-note'); if (!n) return; n.hidden = true; n.className = 'jq-note'; return; n.textContent = 'Checked with TNA tracker: ' + JQ_TNA_MATCHED + ' SKUs matched. ';
+      [].forEach(([k, t]) => { const c = JQ_TNA_SETS[k].length; if (!c) return;
+        const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'jq-chip'; bt.textContent = c + ' ' + t + ' ›'; bt.onclick = () => jqTnaOpen(k); n.appendChild(bt); });
+      const tip = document.createElement('span'); tip.className = 'jq-tip'; tip.textContent = 'Click one to see the SKUs and how to fix them in Jet66.'; n.appendChild(tip); }
     function jqGetBridge() { try { if (typeof jet66 !== 'undefined' && jet66 && jet66.data) return jet66; } catch (e) {} return (window.jet66 && window.jet66.data) ? window.jet66 : null; }
     function jqBridge() { return new Promise((ok, no) => { let n = 0; (function t() { const b = jqGetBridge(); if (b) return ok(b);
       if (++n > 100) return no(new Error('Open this dashboard inside Jet66 (Dashboard Studio → Custom Dashboards).')); setTimeout(t, 100); })(); }); }
     function jqRowsOf(res) { if (Array.isArray(res)) return res; if (!res) return []; return res.rows || (res.data && res.data.rows) || []; }
-    const JQ_READY = jqBridge().then(b => b.data('jq_so_lines'))
-      .then(res => { const raw = jqRowsOf(res); jqBuildRows(raw); JQ_ASOF = (res && res.as_of) || '';
+    function jqFetch(b, tries) {
+      return new Promise((ok, no) => {
+        const slow = setTimeout(() => jqNote('Jet66 is still preparing the Jacquard data… it will appear here by itself.'), 15000);
+        b.data('jq_so_lines').then(r => { clearTimeout(slow); ok(r); }, e => { clearTimeout(slow);
+          if (tries > 0 && /time|timed out|wait|not ready|computing|busy/i.test(e.message || '')) { jqNote('Jet66 is still preparing the data… trying again.'); setTimeout(() => jqFetch(b, tries - 1).then(ok, no), 5000); }
+          else no(e); });
+      });
+    }
+    const JQ_READY = jqBridge().then(b => Promise.allSettled([jqFetch(b, 3), b.data('jq_tna')]))
+      .then(([so, tn]) => { if (so.status === 'rejected') throw so.reason; const res = so.value, raw = jqRowsOf(res); jqBuildRows(raw); JQ_ASOF = (res && res.as_of) || '';
+        if (tn.status === 'fulfilled') jqApplyTna(jqRowsOf(tn.value)); else JQ_TNA_INFO = 'TNA tracker could not be read (' + ((tn.reason && tn.reason.message) || 'error') + '), so dates come from the sales orders only.';
         if (res && res.truncated) jqNote(res.snapshot_note || 'Not every order line is included.');
-        else if (!JQ_ROWS.length) jqNote(raw.length ? 'Jet66 sent ' + raw.length + ' lines, but none is an open Jacquard line. Fields received: ' + Object.keys(raw[0]).join(', ') : 'Jet66 sent no Jacquard order lines for your login.');
-        else jqNote(''); });
-    function jqNote(t) { const n = document.getElementById('jq-note'); if (n) { n.textContent = t; n.hidden = !t; } }
+        else if (!JQ_ROWS.length) jqNote(raw.length ? 'Jet66 sent ' + raw.length + ' lines, but none is an open Jacquard line. Fields received: ' + Object.keys(raw[0]).join(', ') : 'Jet66 sent no Jacquard order lines.');
+        else if (JQ_TNA_INFO === 'tna') jqTnaNote(); else jqNote(JQ_TNA_INFO); });
+    function jqNote(t) { const n = document.getElementById('jq-note'); if (n) { n.textContent = t; n.hidden = !t; n.className = 'jq-note' + (/could not|problem|none is|not every/i.test(t || '') ? ' jq-err' : ''); } }
+    function jqTnaEnd(t) { let e = ''; Object.values(t.stages || {}).forEach(g => { if (!g) return; [g.plan_end, g.committed_for].forEach(d => { if (d && d > e) e = d; }); }); return e; }
+    function jqTnaBadge(c) { const L = { purple: 'Purple · weaving late', orange: 'Orange · weaving due soon', red: 'Red · ex-factory passed', regular: 'On time', 'No TNA': 'PP meeting pending', 'Other SO': 'PP pending · repeat SKU' };
+      if (!c) return '—'; const k = c === 'No TNA' ? 'none' : c === 'Other SO' ? 'orange' : c; return '<span class="jq-tna ' + k + '">' + (L[c] || c) + '</span>'; }
     const PREVIEW_LOOMS = [1,2,3,4,5,6,7].map(n => ({ loomNumber: n, width: '', capacity12hr: 0 }));
     function pvDetail(r) { return { ioNo: r.io, skuNo: r.sku, buyer: r.buyer, merchant: r.merchant, category: r.category, color: r.color, size: r.size,
-      plannedFinish: r.finish, plannedPcs: r.qty, plannedSqm: r.qty * r.sqmPc, donePcs: 0, doneSqm: 0, pendingPcs: r.qty, pendingSqm: r.qty * r.sqmPc }; }
+      plannedFinish: r.finish, plannedPcs: r.qty, plannedSqm: r.qty * r.sqmPc, donePcs: 0, doneSqm: 0, pendingPcs: r.qty, pendingSqm: r.qty * r.sqmPc, tna: r.tna || '', stage: r.stage || '' }; }
     function pvWeek(d) { const x = new Date(d + 'T00:00:00'); const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day)); return x; }
     function pvWeekRows(s, e) { return JQ_ROWS.filter(r => r.finish && r.finish >= s && r.finish <= e); }
     function pvWeekSummary(s, e) { const rows = pvWeekRows(s, e); const sqm = rows.reduce((a, r) => a + r.qty * r.sqmPc, 0), pcs = rows.reduce((a, r) => a + r.qty, 0);
@@ -1091,19 +1189,72 @@
         const production = {}, manpower = {}; PREVIEW_LOOMS.forEach(m => { production[m.loomNumber] = {}; dates.forEach(d => production[m.loomNumber][d] = { dayPcs: 0, daySqm: 0, nightPcs: 0, nightSqm: 0 }); });
         dates.forEach(d => manpower[d] = { Day: {}, Night: {} }); return { dates, looms: PREVIEW_LOOMS, production, manpower, rates: {} }; }
     };
+    // ---- Saving: through the ERP's own forms in a pop-up (Rules Guide: Entering data) ----
     const JQ_ALERT = window.alert.bind(window);
-    const JQ_WRITE = ['addPlanLine','addProductionLine','addSamplingPlan','addSamplingProduction','submitShiftCheckpoint','holdJob','resumeJob','transferJob'];
+    const JQ_WRITE = { submitShiftCheckpoint: /checkpoint|shift|jacquard|loom/i, addPlanLine: /plan/i, addProductionLine: /production/i,
+      addSamplingPlan: /sampl/i, addSamplingProduction: /sampl/i, holdJob: /hold/i, resumeJob: /hold|resume/i, transferJob: /transfer/i };
+    const JQ_BUILTIN = { addProductionLine: ['quick_production_entry', 'production_entry'], addSamplingProduction: ['production_entry'], transferJob: ['production_transfer'] };
+    let JQ_FORMS = null;
+    function jqForms() { if (JQ_FORMS) return Promise.resolve(JQ_FORMS);
+      return jqBridge().then(b => b.forms ? b.forms() : []).then(f => (JQ_FORMS = Array.isArray(f) ? f : []), () => (JQ_FORMS = [])); }
+    function jqPickForm(fn) { const ok = (JQ_FORMS || []).filter(f => f.create);
+      const wf = ok.find(f => String(f.key).startsWith('wf:') && JQ_WRITE[fn].test((f.label || '') + ' ' + f.key));
+      if (wf) return wf; for (const k of (JQ_BUILTIN[fn] || [])) { const f = ok.find(x => x.key === k); if (f) return f; } return null; }
+    function jqQuery(args) { const q = {}; (args || []).forEach(a => { if (a && typeof a === 'object') Object.keys(a).forEach(k => {
+        const v = a[k]; if ((typeof v === 'string' && v.length <= 120) || typeof v === 'number' || typeof v === 'boolean') q[k] = v; }); }); return q; }
+    function jqSave(fn, args) {
+      return jqForms().then(() => { const f = jqPickForm(fn);
+        if (!f) { JQ_ALERT('There is no ERP form you may use for this yet. Ask your Jet66 admin to create a Wrapper Form for it (for example "Jacquard shift checkpoint" with photo fields) and give you the right to create it.'); throw new Error(''); }
+        return jqBridge().then(b => b.openForm(f.key, { query: jqQuery(args) })).then(r => { if (r && r.saved) { location.reload(); return { ok: true }; } throw new Error(''); }); })
+        .catch(e => { if (e && e.message) JQ_ALERT(e.message); throw new Error(''); });
+    }
     function serverCall(fnName, args) {
-      if (JQ_WRITE.indexOf(fnName) >= 0) {
-        JQ_ALERT('Saving is not connected yet. This Jet66 version can show data but cannot save entries.');
-        return Promise.reject(new Error('read-only'));
-      }
+      if (JQ_WRITE[fnName]) return jqSave(fnName, args);
       if (!PV[fnName]) return Promise.reject(new Error('This screen is not connected yet.'));
       return JQ_READY.then(() => { const r = PV[fnName].apply(null, args || []); return ESC_FNS.indexOf(fnName) >= 0 ? escDeep(r) : r; })
         .catch(e => { jqNote('Could not load Jet66 data: ' + e.message); throw e; });
     }
-    window.alert = m => { const s = String(m); if (/^Error:|^Failed to initialize/.test(s)) { jqNote('Problem showing the data: ' + s.replace(/^(Error:|Failed to initialize:)\s*/, '')); return; } JQ_ALERT(m); };
+    window.alert = m => { const s = String(m); if (/^(Error:|Failed to initialize:?)\s*$/.test(s)) return;
+      if (/^Error:|^Failed to initialize/.test(s)) { jqNote('Problem showing the data: ' + s.replace(/^(Error:|Failed to initialize:)\s*/, '')); return; } JQ_ALERT(m); };
     window.addEventListener('error', e => jqNote('Problem showing the data: ' + (e.message || 'script error')));
+    // Entry screens: say where saving and photos go
+    jqForms().then(list => { const names = list.filter(f => f.create).map(f => f.label || f.key);
+      ['checkpoint', 'plan', 'production', 'sampling'].forEach(s => { const p = document.querySelector('#screen-' + s + ' .page'); if (!p) return;
+        const d = document.createElement('div'); d.className = 'jq-forms'; d.setAttribute('role', 'note');
+        d.innerHTML = '<b>Save opens the Jet66 form.</b> Fill it there and attach photos in that form — the dashboard cannot store entries itself. ';
+        d.appendChild(document.createTextNode(names.length ? 'Forms you can use: ' + names.join(', ') + '.' : 'You have no ERP form rights yet — ask your admin.'));
+        p.insertBefore(d, p.firstChild); }); });
+    // Dates shown as DD-MMM-YY (data stays YYYY-MM-DD)
+    (function () { const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const rx = /\b(\d{4})-(\d{2})-(\d{2})\b/g, fx = s => s.replace(rx, (m, y, mo, d) => (+mo >= 1 && +mo <= 12) ? d + '-' + M[mo - 1] + '-' + y.slice(2) : m);
+      const skip = n => { const p = n.parentNode; return !p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|INPUT)$/.test(p.nodeName); };
+      const walk = root => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!skip(n) && rx.test(n.nodeValue)) { rx.lastIndex = 0; n.nodeValue = fx(n.nodeValue); } rx.lastIndex = 0; } };
+      new MutationObserver(ms => ms.forEach(m => { m.addedNodes.forEach(n => n.nodeType === 3 ? (!skip(n) && (n.nodeValue = fx(n.nodeValue))) : n.nodeType === 1 && walk(n));
+        if (m.type === 'characterData' && !skip(m.target)) { const v = fx(m.target.nodeValue); if (v !== m.target.nodeValue) m.target.nodeValue = v; } }))
+        .observe(document.body, { childList: true, subtree: true, characterData: true });
+      walk(document.body); })();
+    // Full-page pop-up: Back button, Esc key, no page scroll behind it
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('detailModal').classList.contains('open')) closeDetailModal(); });
+    new MutationObserver(() => { const o = document.getElementById('detailModal').classList.contains('open'); document.body.style.overflow = o ? 'hidden' : '';
+      if (o) document.getElementById('detailModalBody').scrollTop = 0; }).observe(document.getElementById('detailModal'), { attributes: true, attributeFilter: ['class'] });
+    // SKU photos from the Jet66 Item Master (thumbs), fetched when a SKU comes into view
+    const JQ_THUMB = {}, JQ_QUEUE = []; let JQ_BUSY = 0;
+    function jqThumbOf(sku) { if (!JQ_THUMB[sku]) JQ_THUMB[sku] = new Promise(res => { JQ_QUEUE.push([sku, res]); jqPump(); }); return JQ_THUMB[sku]; }
+    function jqPump() { while (JQ_BUSY < 4 && JQ_QUEUE.length) { const [sku, res] = JQ_QUEUE.shift(); JQ_BUSY++;
+      jqBridge().then(b => b.call('item_master', { search: sku, per_page: 5 })).then(r => { const it = ((r && r.rows) || []).find(x => x.item_code === sku);
+        res(it && it.thumbs && it.thumbs[0] || ''); }, () => res('')).finally(() => { JQ_BUSY--; jqPump(); }); } }
+    const JQ_SEEN = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; JQ_SEEN.unobserve(e.target); const box = e.target, sku = box.dataset.sku;
+      jqThumbOf(sku).then(u => { const ph = box.querySelector('.jq-thumb'); if (!u) { ph.textContent = 'No photo'; return; }
+        const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open photo of ' + sku;
+        const img = document.createElement('img'); img.className = 'jq-thumb'; img.alt = 'Photo of ' + sku; img.loading = 'lazy'; img.src = u;
+        img.onerror = () => { const s = document.createElement('span'); s.className = 'jq-thumb none'; s.textContent = 'No photo'; a.replaceWith(s); };
+        a.appendChild(img); ph.replaceWith(a); }); }), { rootMargin: '200px' });
+    function jqDecorate(root) { if (!JQ_ROWS.length) return; const skus = jqDecorate.set || (jqDecorate.set = new Set(JQ_ROWS.map(r => r.sku)));
+      (root.querySelectorAll ? root.querySelectorAll('td') : []).forEach(td => { if (td.querySelector('.jq-sku')) return; const t = td.textContent.trim(); if (!skus.has(t)) return;
+        const w = document.createElement('span'); w.className = 'jq-sku'; w.dataset.sku = t; const ph = document.createElement('span'); ph.className = 'jq-thumb none'; ph.textContent = '…';
+        const tx = document.createElement('span'); tx.textContent = t; w.append(ph, tx); td.textContent = ''; td.appendChild(w); JQ_SEEN.observe(w); }); }
+    JQ_READY.then(() => { jqDecorate.set = null; jqDecorate(document.body);
+      new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && jqDecorate(n.closest && n.closest('table') || n)))).observe(document.body, { childList: true, subtree: true }); }, () => {});
     // ---- INIT ----
     function init() {
             // Slider width is set from screens.length here, not hardcoded in CSS —
