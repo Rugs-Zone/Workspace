@@ -6,7 +6,8 @@
   "Manager now sees mail sent by everyone in the team, even from a shared mailbox",
   "Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)",
   "Every team member can now assign mail to a teammate of the same team",
-  "Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"
+  "Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)",
+  "Internal mail: write to a colleague inside Rugs Email - it shows in the same Inbox and Sent in a purple colour"
  ],
  "fixing": [
   "Mail sent once showing 3 times in Sent",
@@ -25,6 +26,7 @@
   ]
  },
  "guide": [
+  "Internal mail: press ✉ New internal mail under New mail, type a name; it shows in your Inbox/Sent in purple with an Internal tag",
   "Complaint / feedback: the 💬 button at the top takes a picture of your screen and sends it to the admin",
   "Manager reply: asks which team members should also see the mail",
   "Needs owner: new mail goes to the person who usually handles that buyer",

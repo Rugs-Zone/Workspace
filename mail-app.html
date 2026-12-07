@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-07-6';
+const APP_BUILD='2026-12-07-7';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11162,38 +11162,14 @@ setInterval(addBtn,1500);window.rzFeedback=open;
 document.addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-rpshot]');if(!d)return;
  api('reportShot',{id:Number(d.dataset.rpshot)}).then(function(r){if(!r.shot){toast('No screenshot');return}var sc=dlgBox();sc.innerHTML='<div class="dlg" style="max-width:92vw;padding:12px"><img src="'+r.shot+'" style="max-width:100%;max-height:80vh"><div style="text-align:right;margin-top:8px"><button class="btn" id="fbx">Close</button></div></div>';sc.querySelector('#fbx').onclick=function(){sc.remove()}}).catch(function(e){toast(e.message)})});
 })();/* __fbshot:end */</script>
-<script>/* __relnotes:start */(function(){
-var RN={"id":"2026-12-07","title":"What we fixed in Rugs Email","fixed":["Manager reply now asks which team members should also see the mail","Manager now sees mail sent by everyone in the team, even from a shared mailbox","Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)","Every team member can now assign mail to a teammate of the same team","Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"],"fixing":["Mail sent once showing 3 times in Sent","Aman's and Bhawna's missing mail","Wrong dates on some rows","Slow tab / memory on long days"],"score":{"last":78,"lastLabel":"last report","daily":[{"d":"7 Dec","pct":78}]},"guide":["Complaint / feedback: the 💬 button at the top takes a picture of your screen and sends it to the admin","Manager reply: asks which team members should also see the mail","Needs owner: new mail goes to the person who usually handles that buyer","Team members can assign mail to a teammate of the same team","Open a mail beside another: Ctrl+click a mail to read two at once","Search shows newest mail first","My rules: make your own rules to file your mail (menu under your name)"]};RN.at="2026-12-07T08:30:00Z";
-function esc(x){return String(x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function seenKey(){return 'rz-rn-'+RN.id+'-'+(typeof ME!=='undefined'?ME:'x')+'-'+new Date().toDateString()}
-function show(force){
- if(document.getElementById('rnpop'))return;
- var d=RN.fixed.length,t=d+RN.fixing.length,pc=Math.round(d*100/t);
- var sc=document.createElement('div');sc.className='scrim';sc.id='rnpop';sc.setAttribute('role','presentation');
- sc.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(RN.title)+'" style="max-width:460px;width:92vw;padding:18px">'
- +'<h3 style="margin:0 0 6px">'+esc(RN.title)+'</h3>'
- +'<div style="font-size:13px;margin-bottom:4px"><b>'+pc+'% done</b> ('+d+' of '+t+' items)</div>'
- +'<div style="font-size:12.5px;margin-bottom:6px">Technical score: <b>'+RN.score.last+'%</b> ('+esc(RN.score.lastLabel)+') &middot; daily: '+RN.score.daily.map(function(x){return esc(x.d)+' <b>'+x.pct+'%</b>'}).join(' &rarr; ')+'</div><div style="height:10px;background:#e1e1e1;border-radius:6px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:'+pc+'%;background:#0F6CBD"></div></div>'
- +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#10003; Fixed</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixed.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
- +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9881; Still being fixed</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixing.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
- +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9733; What you can do</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.guide.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
- +'<div style="text-align:right"><button class="btn pri" id="rnok" style="min-height:40px">OK, got it</button></div></div>';
- document.body.appendChild(sc);
- function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){}}sc.remove()}
- document.getElementById('rnok').onclick=close;sc.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
- document.getElementById('rnok').focus();
-}
-function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
-window.rzReleaseNotes=function(preview){show(!!preview)};
-setInterval(check,60000);setTimeout(check,8000);
-})();/* __relnotes:end */</script>
+
 <script>/* __intmail:start */(function(){
 var M=[],sel=[];
 function nm(id){var p=who(id);return p?p.name:String(id)}
 function ds(){var sc=document.createElement('div');sc.className='scrim';document.body.appendChild(sc);return sc}
 function load(cb){api('imList',{}).then(function(r){M=r.mails||[];upBadge();if(cb)cb()}).catch(function(e){toast('Internal mail: '+e.message)})}
 function unread(){return M.filter(function(m){return !m.seen}).length}
-function upBadge(){var n=unread();document.querySelectorAll('.imbtn .imn').forEach(function(b){b.textContent=n?' ('+n+')':''})}
+function upBadge(){if(window.__imInj)window.__imInj();var n=unread();document.querySelectorAll('.imbtn .imn').forEach(function(b){b.textContent=n?' ('+n+')':''})}
 function threads(){var g={};M.forEach(function(m){(g[m.thread_id]=g[m.thread_id]||[]).push(m)});
  return Object.keys(g).map(function(k){var a=g[k].sort(function(x,y){return new Date(x.at)-new Date(y.at)});return{id:k,a:a,last:a[a.length-1]}}).sort(function(x,y){return new Date(y.last.at)-new Date(x.last.at)})}
 function fmt(t){return new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
@@ -11227,7 +11203,7 @@ function openThread(tid){
  sc.innerHTML='<div class="dlg" role="dialog" aria-modal="true" style="max-width:640px;width:96vw;max-height:90vh;overflow:auto;padding:16px"><h3 style="margin:0 0 8px">'+esc(t.a[0].subject||'')+'</h3>'
  +t.a.map(function(m){return '<div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0;background:'+(m.from_id==ME?'#eef5fc':'#fff')+'"><div style="font-size:12.5px;color:var(--muted)"><b>'+esc(nm(m.from_id))+'</b> to '+esc((m.to_ids||[]).map(nm).join(', '))+' &middot; '+esc(fmt(m.at))+'</div><div style="white-space:pre-wrap;margin-top:6px;font-size:14px">'+esc(m.body)+'</div></div>'}).join('')
  +'<div style="text-align:right"><button class="btn" id="imb">Back</button> <button class="btn pri" id="imr">Reply</button></div></div>';
- sc.querySelector('#imb').onclick=function(){panel()};sc.querySelector('#imr').onclick=function(){compose(t.id)};
+ sc.querySelector('#imb').onclick=function(){sc.remove()};sc.querySelector('#imr').onclick=function(){compose(t.id)};
 }
 function panel(){
  var sc=document.getElementById('imp')||ds();sc.id='imp';var T=threads();
@@ -11237,8 +11213,49 @@ function panel(){
  sc.onclick=function(e){var b=e.target.closest('[data-t]');if(b)openThread(b.dataset.t)};
  sc.querySelector('#imx').onclick=function(){sc.remove()};sc.querySelector('#imn').onclick=function(){compose()};
 }
-window.rzInternalMail=function(){load(panel)};
+window.rzInternalMail=function(){load(panel)};window.__imThreads=threads;window.__imName=nm;window.__imFmt=fmt;window.__imOpen=function(id){openThread(id)};
 function addBtn(){var n=document.querySelector('#folders .newmail');
  if(n&&!document.querySelector('#folders .imbtn')){var b=document.createElement('button');b.type='button';b.className='btn imbtn';b.style.cssText='width:100%;margin-top:6px;min-height:36px';b.innerHTML='\u2709 New internal mail<span class="imn"></span>';b.onclick=function(){window.rzInternalMail()};n.insertAdjacentElement('afterend',b);upBadge()}}
 setInterval(addBtn,1000);setTimeout(function(){if(typeof ME!=='undefined'&&ME)load()},6000);setInterval(function(){if(typeof ME!=='undefined'&&ME)load()},120000);
 })();/* __intmail:end */</script>
+<script>/* __intmail2:start */(function(){
+function inj(){try{
+ var m=document.querySelector('.list .msgs');if(!m||typeof app==='undefined'||app!=='mail'||!view||view.type!=='box')return;
+ var old=m.querySelectorAll('.imrow');for(var i=0;i<old.length;i++)old[i].remove();
+ if(view.folder!=='inbox'&&view.folder!=='sent')return;
+ if(!window.__imThreads)return;var T=window.__imThreads(),h='';
+ T.forEach(function(t){var mine=t.a.some(function(x){return x.from_id==ME}),inc=t.a.some(function(x){return x.from_id!=ME});
+  if(view.folder==='inbox'?!inc:!mine)return;var un=t.a.some(function(x){return !x.seen}),l=t.last;
+  h+='<div class="imrow" data-imt="'+t.id+'" tabindex="0" role="button" style="cursor:pointer;padding:10px 12px;border-left:5px solid #7b3fbf;background:#f3ecfb;border-bottom:1px solid #e1d6f0;'+(un?'font-weight:800':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(window.__imName(l.from_id))+' <span style="background:#7b3fbf;color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600">\u2709 Internal</span></span><span style="font-size:12px;color:#5b3f86">'+esc(window.__imFmt(l.at))+'</span></div><div style="font-size:13.5px">'+esc(t.a[0].subject||'')+'</div><div style="font-size:12.5px;color:#5b3f86;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(l.body||'').replace(/\s+/g,' ').slice(0,140))+'</div></div>'});
+ if(h)m.insertAdjacentHTML('afterbegin',h);
+}catch(e){}}
+var _rl=renderList;renderList=function(){var r=_rl.apply(this,arguments);inj();return r};
+document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.imrow');if(r){e.stopPropagation();window.__imOpen(r.dataset.imt)}},true);
+document.addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest&&e.target.closest('.imrow');if(r)window.__imOpen(r.dataset.imt)}});
+window.__imInj=inj;
+})();/* __intmail2:end */</script>
+<script>/* __relnotes:start */(function(){
+var RN={"id":"2026-12-07","title":"What we fixed in Rugs Email","fixed":["Manager reply now asks which team members should also see the mail","Manager now sees mail sent by everyone in the team, even from a shared mailbox","Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)","Every team member can now assign mail to a teammate of the same team","Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)","Internal mail: write to a colleague inside Rugs Email - it shows in the same Inbox and Sent in a purple colour"],"fixing":["Mail sent once showing 3 times in Sent","Aman's and Bhawna's missing mail","Wrong dates on some rows","Slow tab / memory on long days"],"score":{"last":78,"lastLabel":"last report","daily":[{"d":"7 Dec","pct":78}]},"guide":["Internal mail: press ✉ New internal mail under New mail, type a name; it shows in your Inbox/Sent in purple with an Internal tag","Complaint / feedback: the 💬 button at the top takes a picture of your screen and sends it to the admin","Manager reply: asks which team members should also see the mail","Needs owner: new mail goes to the person who usually handles that buyer","Team members can assign mail to a teammate of the same team","Open a mail beside another: Ctrl+click a mail to read two at once","Search shows newest mail first","My rules: make your own rules to file your mail (menu under your name)"]};RN.at="2026-12-07T08:30:00Z";
+function esc(x){return String(x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function seenKey(){return 'rz-rn-'+RN.id+'-'+(typeof ME!=='undefined'?ME:'x')+'-'+new Date().toDateString()}
+function show(force){
+ if(document.getElementById('rnpop'))return;
+ var d=RN.fixed.length,t=d+RN.fixing.length,pc=Math.round(d*100/t);
+ var sc=document.createElement('div');sc.className='scrim';sc.id='rnpop';sc.setAttribute('role','presentation');
+ sc.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(RN.title)+'" style="max-width:460px;width:92vw;padding:18px">'
+ +'<h3 style="margin:0 0 6px">'+esc(RN.title)+'</h3>'
+ +'<div style="font-size:13px;margin-bottom:4px"><b>'+pc+'% done</b> ('+d+' of '+t+' items)</div>'
+ +'<div style="font-size:12.5px;margin-bottom:6px">Technical score: <b>'+RN.score.last+'%</b> ('+esc(RN.score.lastLabel)+') &middot; daily: '+RN.score.daily.map(function(x){return esc(x.d)+' <b>'+x.pct+'%</b>'}).join(' &rarr; ')+'</div><div style="height:10px;background:#e1e1e1;border-radius:6px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:'+pc+'%;background:#0F6CBD"></div></div>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#10003; Fixed</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixed.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9881; Still being fixed</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixing.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9733; What you can do</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.guide.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="text-align:right"><button class="btn pri" id="rnok" style="min-height:40px">OK, got it</button></div></div>';
+ document.body.appendChild(sc);
+ function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){}}sc.remove()}
+ document.getElementById('rnok').onclick=close;sc.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+ document.getElementById('rnok').focus();
+}
+function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
+window.rzReleaseNotes=function(preview){show(!!preview)};
+setInterval(check,60000);setTimeout(check,8000);
+})();/* __relnotes:end */</script>
