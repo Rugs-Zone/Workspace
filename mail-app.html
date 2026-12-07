@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-07-4';
+const APP_BUILD='2026-12-07-5';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11163,9 +11163,9 @@ document.addEventListener('click',function(e){var d=e.target.closest&&e.target.c
  api('reportShot',{id:Number(d.dataset.rpshot)}).then(function(r){if(!r.shot){toast('No screenshot');return}var sc=dlgBox();sc.innerHTML='<div class="dlg" style="max-width:92vw;padding:12px"><img src="'+r.shot+'" style="max-width:100%;max-height:80vh"><div style="text-align:right;margin-top:8px"><button class="btn" id="fbx">Close</button></div></div>';sc.querySelector('#fbx').onclick=function(){sc.remove()}}).catch(function(e){toast(e.message)})});
 })();/* __fbshot:end */</script>
 <script>/* __relnotes:start */(function(){
-var RN={"id":"2026-12-07","title":"What we fixed in Rugs Email","fixed":["Manager reply now asks which team members should also see the mail","Manager now sees mail sent by everyone in the team, even from a shared mailbox","Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)","Every team member can now assign mail to a teammate of the same team","Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"],"fixing":["Mail sent once showing 3 times in Sent","Aman's and Bhawna's missing mail","Wrong dates on some rows","Slow tab / memory on long days"],"score":{"last":78,"lastLabel":"last report","daily":[{"d":"7 Dec","pct":78}]}};RN.at="2099-01-01T00:00:00Z";
+var RN={"id":"2026-12-07","title":"What we fixed in Rugs Email","fixed":["Manager reply now asks which team members should also see the mail","Manager now sees mail sent by everyone in the team, even from a shared mailbox","Needs owner: a new mail goes to the person who usually handles that buyer (95% or more)","Every team member can now assign mail to a teammate of the same team","Hi / Dear name rule still comes first, same for Team Pulse (Jatin = Ashok)"],"fixing":["Mail sent once showing 3 times in Sent","Aman's and Bhawna's missing mail","Wrong dates on some rows","Slow tab / memory on long days"],"score":{"last":78,"lastLabel":"last report","daily":[{"d":"7 Dec","pct":78}]},"guide":["Complaint / feedback: the 💬 button at the top takes a picture of your screen and sends it to the admin","Manager reply: asks which team members should also see the mail","Needs owner: new mail goes to the person who usually handles that buyer","Team members can assign mail to a teammate of the same team","Open a mail beside another: Ctrl+click a mail to read two at once","Search shows newest mail first","My rules: make your own rules to file your mail (menu under your name)"]};RN.at="2026-12-07T08:30:00Z";
 function esc(x){return String(x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function seenKey(){return 'rz-rn-'+RN.id+'-'+(typeof ME!=='undefined'?ME:'x')}
+function seenKey(){return 'rz-rn-'+RN.id+'-'+(typeof ME!=='undefined'?ME:'x')+'-'+new Date().toDateString()}
 function show(force){
  if(document.getElementById('rnpop'))return;
  var d=RN.fixed.length,t=d+RN.fixing.length,pc=Math.round(d*100/t);
@@ -11176,13 +11176,14 @@ function show(force){
  +'<div style="font-size:12.5px;margin-bottom:6px">Technical score: <b>'+RN.score.last+'%</b> ('+esc(RN.score.lastLabel)+') &middot; daily: '+RN.score.daily.map(function(x){return esc(x.d)+' <b>'+x.pct+'%</b>'}).join(' &rarr; ')+'</div><div style="height:10px;background:#e1e1e1;border-radius:6px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:'+pc+'%;background:#0F6CBD"></div></div>'
  +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#10003; Fixed</div><ul style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixed.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
  +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9881; Still being fixed</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.fixing.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
+ +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9733; What you can do</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.guide.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
  +'<div style="text-align:right"><button class="btn pri" id="rnok" style="min-height:40px">OK, got it</button></div></div>';
  document.body.appendChild(sc);
  function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){}}sc.remove()}
  document.getElementById('rnok').onclick=close;sc.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
  document.getElementById('rnok').focus();
 }
-function check(){try{if(Date.now()<Date.parse(RN.at)+7200000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
+function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
 window.rzReleaseNotes=function(preview){show(!!preview)};
 setInterval(check,60000);setTimeout(check,8000);
 })();/* __relnotes:end */</script>

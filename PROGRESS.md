@@ -113,3 +113,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 7 Dec 2026 (app 2026-12-07-2): R8m - a team member now also means someone with access to the manager's mailbox (Abhishek's sent mail reaches Jagjit's Inbox even if his own team differs). server/patch-mgr-team-access.js
 - 7 Dec 2026 (app 2026-12-07-3, server 2026-12-07-b): usual-handler 95% auto-owner, members assign inside own team, release-notes pop-up (2 h after publish, progress bar; preview: rzReleaseNotes(true)). Not yet live-tested.
 - 7 Dec 2026 (app 2026-12-07-4, server 2026-12-07-c): header 💬 Complaint/feedback button with screen capture -> Admin Problems page (📷 Screenshot); release pop-up shows technical score (78% last report) + daily. Not yet live-tested.
+- 7 Dec 2026 (app 2026-12-07-5): what's-new pop-up now shows from 2 pm IST 7 Dec for 2 days, once a day per person, with a 'what you can do' guide.

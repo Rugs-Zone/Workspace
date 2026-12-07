@@ -23,5 +23,14 @@
     "pct": 78
    }
   ]
- }
+ },
+ "guide": [
+  "Complaint / feedback: the 💬 button at the top takes a picture of your screen and sends it to the admin",
+  "Manager reply: asks which team members should also see the mail",
+  "Needs owner: new mail goes to the person who usually handles that buyer",
+  "Team members can assign mail to a teammate of the same team",
+  "Open a mail beside another: Ctrl+click a mail to read two at once",
+  "Search shows newest mail first",
+  "My rules: make your own rules to file your mail (menu under your name)"
+ ]
 }
