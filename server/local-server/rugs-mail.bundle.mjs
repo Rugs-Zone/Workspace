@@ -625,6 +625,32 @@ async function saveMessage(box, m, sentBy = null) {
   await sb.from("rm_messages").upsert(row, { onConflict: "mailbox,gmail_id" });
   return row;
 }
+
+/* __repairEmptyOut 8 Dec 2026 */
+var REPAIR_TRIED = /* @__PURE__ */ new Set();
+async function repairEmptyOut() {
+  const since = new Date(Date.now() - 60 * 864e5).toISOString();
+  const { data } = await sb.from("rm_messages").select("mailbox,gmail_id,gmail_thread_id,snippet,body_text").eq("direction", "out").eq("body_text", "").gt("sent_at", since).order("sent_at", { ascending: false }).limit(60);
+  const todo = (data || []).filter((r) => !String(r.snippet || "").trim() && !REPAIR_TRIED.has(r.mailbox + "|" + r.gmail_id)).slice(0, 5);
+  const threads = /* @__PURE__ */ new Map();
+  for (const r of todo) {
+    REPAIR_TRIED.add(r.mailbox + "|" + r.gmail_id);
+    try {
+      const rt = await gToken(r.mailbox, READ);
+      const full = await gmail(rt, "messages/" + r.gmail_id + "?format=full");
+      await saveMessage(r.mailbox, full, null);
+      threads.set(r.mailbox + "|" + r.gmail_thread_id, r);
+    } catch (e) {
+    }
+  }
+  for (const r of threads.values()) {
+    try {
+      await rebuildThread(r.mailbox, r.gmail_thread_id, false);
+    } catch (e) {
+    }
+  }
+  return todo.length;
+}
 async function rebuildThread(box, tid, newIn) {
   const { data: ms } = await sb.from("rm_messages").select("direction,subject,snippet,sent_at,labels,from_email,from_name,to_text,cc_text,delivered_to,list_unsub,sent_by").eq("mailbox", box).eq("gmail_thread_id", tid).order("sent_at");
   if (!ms || !ms.length) return;
@@ -1500,7 +1526,7 @@ async function handle(a, p, t0) {
     if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
     if (!await takeLock()) return [{ skipped: "another sync is still running" }];
     try {
-      return await cronRun(t0);
+      { const __r = await cronRun(t0); try { await repairEmptyOut(); } catch (e) {} return __r; }
     } finally {
       await freeLock();
     }
