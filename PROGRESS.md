@@ -153,3 +153,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (desktop 1.7.2): auto-update now looks at releases of Rugs-Zone/rugs-email-app (repo to be created by Priyanshu; release NOT yet published). Installer in Downloads\Rugs Email App.
 - 8 Dec 2026: desktop 1.7.2 release published at Rugs-Zone/rugs-email-app (setup + latest.yml verified). PCs need 1.7.2 installed once; auto-update to a newer version not yet tested on Windows.
 - 8 Dec 2026 (app 2026-12-08-27): login-code/OTP mails now open for the mailbox team (Priyanshu's choice); password mails stay locked. server/patch-otp-team.js
+- 8 Dec 2026 (app 2026-12-08-28): password mails unlocked too, after Priyanshu confirmed; no mail is locked as private now. server/patch-unlock-all.js

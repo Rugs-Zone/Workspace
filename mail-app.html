@@ -741,7 +741,7 @@ function applyOrg(){DEPTS=S.org.depts.map(d=>({...d}));PEOPLE=mkPeople(S.org.peo
 S.ui=S.ui||{col:{},wF:240,wL:400};S.profiles=S.profiles||{};
 applyOrg();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}if(window.__liveReady)liveFlush()};
-/* __otpteam */const isPrivate=t=>/password/i.test(t.sub)&&!/one[- ]?time pass ?(word|code)/i.test(t.sub);
+/* __otpteam __unlockall */const isPrivate=t=>false;
 
 /* ---------- state helpers ---------- */
 function st(t){if(t.status==='done')return'done';if(!t.owner)return'new';if(t.status==='promised'&&t.due!=null){if(t.due<sod(NOW))return'late';if(t.due<sod(NOW)+D)return'today';return'prom'}return'open'}
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-27';
+const APP_BUILD='2026-12-08-28';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
