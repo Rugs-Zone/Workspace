@@ -3,7 +3,7 @@ if(s.includes('__mailpopup')){console.log('already');process.exit(0)}
 s+=`\n<script>/* __mailpopup:start 8 Dec 2026: Outlook-style small card at the bottom right when new mail arrives or a mail is given to me */
 (function(){
  var st=document.createElement('style');st.textContent=
- '#mpop{position:fixed;right:16px;bottom:96px;z-index:9000;display:flex;flex-direction:column;gap:12px;width:440px;max-width:calc(100vw - 32px);box-sizing:border-box}'+
+ '#mpop{position:fixed;right:16px;bottom:64px;z-index:9000;display:flex;flex-direction:column;gap:8px;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box}'+
  '#mpop *{box-sizing:border-box}'+
  '#mpop .mp{flex:0 0 auto;position:relative;display:block;width:100%;background:#fff;color:#1b1a19;border:1px solid #d6d3d1;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.28);padding:12px 40px 8px 12px;font:13px/1.4 inherit;cursor:pointer;text-align:left;overflow:hidden;animation:mpin .22s ease-out}'+
  '@keyframes mpin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#mpop .mp{animation:none}#mpop .mpb{display:none}}'+
@@ -11,9 +11,9 @@ s+=`\n<script>/* __mailpopup:start 8 Dec 2026: Outlook-style small card at the b
  '#mpop .mh{display:flex;align-items:center;gap:6px;margin-bottom:6px}#mpop .mk{font-size:11.5px;font-weight:800;color:#fff;background:#ff5a0a;border-radius:99px;padding:2px 9px}#mpop .mk.g{background:#0f6cbd}'+
  '#mpop .mr{display:flex;gap:10px;align-items:flex-start}#mpop .av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#1f5fa8;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}'+
  '#mpop .tx{min-width:0;flex:1}#mpop .mf{display:block;font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
- '#mpop .ms{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#111}#mpop .mb{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:#4a4745;font-size:12.5px;margin-top:2px}'+
+ '#mpop .ms{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#111}#mpop .mb{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:#4a4745;font-size:12.5px;margin-top:2px}'+
  '#mpop .mx{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:#f1efed;color:#222;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#mpop .mx:hover,#mpop .mx:focus-visible{background:#e0ddda;outline:2px solid #0f6cbd}'+
- '#mpop .ft{display:flex;gap:14px;margin-top:8px;padding-top:6px;border-top:1px solid #ece9e7}#mpop .ft span{font-size:12px;font-weight:700;color:#0f5aa8;cursor:pointer;padding:2px 0}#mpop .ft span:hover{text-decoration:underline}'+
+ '#mpop .ft{display:none;gap:14px;margin-top:8px;padding-top:6px;border-top:1px solid #ece9e7}#mpop .ft span{font-size:12px;font-weight:700;color:#0f5aa8;cursor:pointer;padding:2px 0}#mpop .ft span:hover{text-decoration:underline}'+
  '#mpop .qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#mpop .qa button{flex:0 0 auto;width:auto;min-width:0;overflow:visible;white-space:nowrap;font-family:inherit;font-weight:600;font-size:12px;border:1px solid #c8c6c4;background:#f7f6f5;color:#1b1a19;border-radius:6px;padding:4px 10px;cursor:pointer;min-height:28px}#mpop .qa button:hover{background:#ece9e7}#mpop .qa .pr{background:#0f6cbd;border-color:#0f6cbd;color:#fff}#mpop .mk.r{background:#b3261e}#mpop .mp.crit{border-left:5px solid #b3261e}'+
  '#mpop .mpb{position:absolute;left:0;bottom:0;height:3px;background:#ff5a0a;width:100%;transform-origin:left;animation:mpbar 9s linear forwards}@keyframes mpbar{to{transform:scaleX(0)}}'+
  '#mpop .mp:hover .mpb{animation-play-state:paused}'+
