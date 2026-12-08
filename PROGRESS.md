@@ -129,3 +129,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-6): Outlook-style small card at bottom right for new mail and for a mail given to you (click opens it, x closes, 9 s, max 3). server/patch-mail-popup.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-7): new-mail card redesigned - sender circle, clear round close button (was clipped off screen), Hide all, Mute for 1 hour, timer bar. server/patch-mail-popup.js
 - 8 Dec 2026 (app 2026-12-08-8): new-mail card now has Reply / Done / Take over buttons, Team Pulse 'Give to' picker, Sound choice (cycles tones/off), and critical mails stay until closed. server/patch-mail-popup.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-9): mail card - removed Give-to picker, fixed squashed buttons and overlapping cards, no false 'Given to you' cards after Switch ID or bulk loads. server/patch-mail-popup.js
