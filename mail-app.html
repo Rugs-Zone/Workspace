@@ -1008,7 +1008,7 @@ function _renderRead(){const el=$('#read');if(!el)return;const t=S.threads.find(
  ${!priv&&t.label&&s!=='done'?(()=>{const L=LB(t.label),tgt=null;return `<div class="aihint"><span>✦</span><b>${esc(L.hint)}<small>${t.ai?`AI tagged this conversation as <span style="color:color-mix(in srgb,${L.c} 62%,var(--fg));font-weight:700">${L.name}</span> · ${t.conf}% sure — it only describes the topic, it doesn't move the mail`:`Topic set to ${L.name} by the team`}</small></b>${tgt?`<button class="btn vio" data-xferto="${t.id}" data-dto="${tgt.id}">↪ Send to ${esc(tgt.name)}</button>`:''}</div>`})():''}
  ${priv?'<p style="color:var(--muted);margin:0">This email holds a login code. Rugs Email keeps it hidden from the team and shows it only to the account owner.</p>':`
  ${t.promise&&s!=='done'?`<div class="promise ${s==='late'?'late':''}"><span>${s==='late'?ico('clock'):ico('promise')}</span><b>${esc(t.promise)}<br><span class="sub">${esc(who(t.owner)?.name||'')} · ${dueTxt(t)}</span></b><button class="btn" data-promise="${t.id}">Edit</button></div>`:s!=='done'?`<button class="btn" style="width:fit-content" data-promise="${t.id}">${ico('promise')} Add a promise + due date</button>`:''}
- ${t.msgs.map((m,mi)=>({m,mi})).reverse().map(({m,mi})=>`<article class="mail ${os.has(mi)?'':'collapsed'}" id="msg-${t.id}-${mi}" data-mtog="${mi}"><header>${av(m.from)}<div class="w"><b>${esc(m.from)}${m.by?`<span class="via">via ${esc(m.email.split('@')[0])}@</span>`:''}</b><span>${m.by?esc(m.email)+' → '+esc(t.email):esc(m.email)+' → '+esc(d.box)+'rugscreation.com'}</span></div><time>${tLong(m.at)}</time></header><div class="msnip">${esc(pvClean(m.body).slice(0,140))||(m.light?'Click to read this mail':'(no text)')}</div>${m.failed?`<div class="notsent"><b>\u26a0 Not sent</b> \u2014 this mail is still only on your screen.${m.failErr?` <span class="sub">${esc(m.failErr)}</span>`:''}${m.hadFiles?' Write it again and attach the files, they are not kept here.':''}<span class="sp"></span>${m.hadFiles?'':`<button class="btn" data-resend="${t.id}|${mi}">\u21bb Try again</button>`}<button class="btn" data-dropmsg="${t.id}|${mi}">Remove</button></div>`:m.sending?'<div class="notsent snd">\u23f3 Sending\u2026</div>':''}<div class="mbody">${os.has(mi)&&m.saved?`<div class="rawnote" style="margin:0 0 6px">\u26a0 ${esc(m.savedWhy||'Google Mail no longer has the original of this mail, so this is the copy Rugs Email saved.')} Pictures and the exact layout are not in it.</div>`:''}${!os.has(mi)?'':m.light?`${pvClean(m.body)?`<p style="white-space:pre-wrap">${esc(pvClean(m.body).slice(0,1200))}</p>`:''}${m.lfail&&!m.loading?`<p style="color:var(--muted)">\u26a0 Couldn\u2019t load \u2014 <button class="btn" data-lretry="${mi}">\u21bb Retry</button></p>`:`<p style="color:var(--muted)">\u23f3 Opening this mail\u2026</p>`}`:(!m.by&&!isInternal(m.email))||m.raw?`${inviteBar(m,mi,t)}${picBar(m,mi)}<div class="raw"><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Original email from ${esc(m.from)}" data-pics="${picsOk(m)?1:0}" srcdoc="${esc(picHTML(m,m.raw||originalHTML(m)))}"></iframe></div>${m.privPics?`<span class="rawnote">\ud83d\uddbc ${m.privPics>1?m.privPics+' pictures':'A picture'} in this mail (a Gmail signature logo) cannot be shown \u2014 Google keeps it inside the sender\u2019s own account</span>`:''}${m.saved?'':`<span class="rawnote">${ico('mail')} Shown exactly as received — formatting, logo, signature and banners untouched</span>`}${attHTML(m,t)}`:`${m.html?`<div class="rich">${rzSafe(noPriv(m.html))}</div>`:`<p>${esc(m.body)}</p>`}${m.sig&&!/data-sig=/.test(m.html||'')?`<div class="sig ${m.by?'ours':''}"><small>${m.by?'Signature · '+esc(who(m.by).name.split(' ')[0]):'Signature'}</small>${sigView(m.sig)}</div>`:''}${trailHTML(m.trail)}${attHTML(m,t)}`}</div></article>`).join('')}
+ ${t.msgs.map((m,mi)=>({m,mi})).reverse().map(({m,mi})=>`<article class="mail ${os.has(mi)?'':'collapsed'}" id="msg-${t.id}-${mi}" data-mtog="${mi}"><header>${av(m.from)}<div class="w"><b>${esc(m.from)}${m.by?`<span class="via">via ${esc(m.email.split('@')[0])}@</span>`:''}</b><span>${m.by?esc(m.email)+' → '+esc(t.email):esc(m.email)+' → '+esc(d.box)+'rugscreation.com'}</span></div><time>${tLong(m.at)}</time></header><div class="msnip">${esc(pvClean(m.body||String(m.html||'').replace(/<(style|script)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ')).slice(0,140))||(m.light?'Click to read this mail':((m.files&&m.files.length)||/<img/i.test(m.html||'')?'(picture / file only - no words)':'(no text)'))}</div>${m.failed?`<div class="notsent"><b>\u26a0 Not sent</b> \u2014 this mail is still only on your screen.${m.failErr?` <span class="sub">${esc(m.failErr)}</span>`:''}${m.hadFiles?' Write it again and attach the files, they are not kept here.':''}<span class="sp"></span>${m.hadFiles?'':`<button class="btn" data-resend="${t.id}|${mi}">\u21bb Try again</button>`}<button class="btn" data-dropmsg="${t.id}|${mi}">Remove</button></div>`:m.sending?'<div class="notsent snd">\u23f3 Sending\u2026</div>':''}<div class="mbody">${os.has(mi)&&m.saved?`<div class="rawnote" style="margin:0 0 6px">\u26a0 ${esc(m.savedWhy||'Google Mail no longer has the original of this mail, so this is the copy Rugs Email saved.')} Pictures and the exact layout are not in it.</div>`:''}${!os.has(mi)?'':m.light?`${pvClean(m.body)?`<p style="white-space:pre-wrap">${esc(pvClean(m.body).slice(0,1200))}</p>`:''}${m.lfail&&!m.loading?`<p style="color:var(--muted)">\u26a0 Couldn\u2019t load \u2014 <button class="btn" data-lretry="${mi}">\u21bb Retry</button></p>`:`<p style="color:var(--muted)">\u23f3 Opening this mail\u2026</p>`}`:(!m.by&&!isInternal(m.email))||m.raw?`${inviteBar(m,mi,t)}${picBar(m,mi)}<div class="raw"><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Original email from ${esc(m.from)}" data-pics="${picsOk(m)?1:0}" srcdoc="${esc(picHTML(m,m.raw||originalHTML(m)))}"></iframe></div>${m.privPics?`<span class="rawnote">\ud83d\uddbc ${m.privPics>1?m.privPics+' pictures':'A picture'} in this mail (a Gmail signature logo) cannot be shown \u2014 Google keeps it inside the sender\u2019s own account</span>`:''}${m.saved?'':`<span class="rawnote">${ico('mail')} Shown exactly as received — formatting, logo, signature and banners untouched</span>`}${attHTML(m,t)}`:`${m.html?`<div class="rich">${rzSafe(noPriv(m.html))}</div>`:`<p>${esc(m.body)}</p>`}${m.sig&&!/data-sig=/.test(m.html||'')?`<div class="sig ${m.by?'ours':''}"><small>${m.by?'Signature · '+esc(who(m.by).name.split(' ')[0]):'Signature'}</small>${sigView(m.sig)}</div>`:''}${trailHTML(m.trail)}${attHTML(m,t)}`}</div></article>`).join('')}
  ${ro?'':`<div class="inline"><div class="to">Quick reply to ${esc(t.email)}</div><textarea id="qr" placeholder="Write a reply…" aria-label="Quick reply"></textarea><footer><input type="text" id="qrP" placeholder="Promise (optional)" aria-label="Promise"><input type="date" id="qrD" aria-label="Due date"><span class="grow"></span><button class="btn" data-full="${t.id}" title="Open the full editor with fonts, colours, pictures">⤢ Full editor</button><button class="btn pri" data-qsend="${t.id}">Send</button></footer></div>`}
  ${atrailHTML(t)}`}
  </div>`}
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-07-9';
+const APP_BUILD='2026-12-08-2';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11213,7 +11213,7 @@ function panel(){
  sc.onclick=function(e){var b=e.target.closest('[data-t]');if(b)openThread(b.dataset.t)};
  sc.querySelector('#imx').onclick=function(){sc.remove()};sc.querySelector('#imn').onclick=function(){compose()};
 }
-window.rzInternalMail=function(){load(panel)};window.__imThreads=threads;window.__imName=nm;window.__imFmt=fmt;window.__imOpen=function(id){openThread(id)};
+window.rzInternalMail=function(){load(panel)};window.__imLoad=load;window.__imThreads=threads;window.__imName=nm;window.__imFmt=fmt;window.__imOpen=function(id){openThread(id)};
 function addBtn(){var n=document.querySelector('#folders .newmail');
  if(n&&!document.querySelector('#folders .imbtn')){var b=document.createElement('button');b.type='button';b.className='btn imbtn';b.style.cssText='width:100%;margin-top:6px;min-height:36px';b.innerHTML='\u2709 New internal mail<span class="imn"></span>';b.onclick=function(){window.rzInternalMail()};n.insertAdjacentElement('afterend',b);upBadge()}}
 setInterval(addBtn,1000);setTimeout(function(){if(typeof ME!=='undefined'&&ME)load()},6000);setInterval(function(){if(typeof ME!=='undefined'&&ME)load()},120000);
@@ -11260,3 +11260,39 @@ window.rzReleaseNotes=function(preview){show(!!preview)};
 setInterval(check,60000);setTimeout(check,8000);
 })();/* __relnotes:end */</script>
 <script>/* __pulsechips 7 Dec 2026: Team Pulse manager dashboard chips - only Ashish and Jatin */function pulseHide(p){try{var d=dept(p.dept);if(!d||!/pulse/i.test(d.name||''))return false;return /^(arun|ashok|team)\b/i.test(String(p.name||'').trim())}catch(e){return false}}</script>
+
+<script>/* __imcompose:start 8 Dec 2026 - see server/patch-im-compose.js */
+(function(){
+var PULSE=/^(jatin|ashish|shubham)\b/i;
+try{var _tp=teamPeople;teamPeople=function(did){var a=_tp.apply(this,arguments);try{var d=dept(did);if(d&&/pulse/i.test(d.name||''))return a.filter(function(p){return PULSE.test(String(p.name||'').trim())})}catch(e){}return a}}catch(e){}
+function resolve(txt){var out=[],bad=[];String(txt||'').split(/[,;\n]+/).forEach(function(raw){
+ var v=raw.replace(/<([^>]*)>/,' $1 ').replace(/\s+/g,' ').trim().toLowerCase();if(!v)return;
+ var em=(v.match(/[^\s]+@[^\s]+/)||[''])[0];
+ var hit=PEOPLE.filter(function(p){if(p.active===false||p.id===ME)return false;var n=String(p.name||'').toLowerCase(),e=String(p.email||p.login||'').toLowerCase();
+  return (em&&e&&e===em)||n===v||(!em&&n.indexOf(v)===0)||(!em&&e&&e.split('@')[0]===v)});
+ if(hit.length>=1){if(out.indexOf(hit[0].id)<0)out.push(hit[0].id)}else bad.push(raw.trim())});
+ return {ids:out,bad:bad}}
+window.rzInternalMail=function(){
+ try{compose({})}catch(e){toast('Could not open the window');return}
+ var go=function(){var L=document.querySelector('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||!L.querySelector('#cb'))return;
+  dl.setAttribute('data-im','1');var h=dl.querySelector('header h3');if(h)h.textContent='New internal mail \u00b7 Rugs Zone people only';
+  ['#cf','#cc','#cai'].forEach(function(q){var e=L.querySelector(q);var r=e&&(e.closest('.fld')||e.closest('.ai'));if(r)r.style.display='none'});
+  var ct=L.querySelector('#ct');if(ct){ct.placeholder='Type a Rugs Zone person\u2019s name';ct.setAttribute('data-imto','1')}
+  var cb=L.querySelector('#cb');if(cb&&!cb.getAttribute('data-imclr')){cb.setAttribute('data-imclr','1');cb.innerHTML='<br>'}};
+ [0,120,500,1200].forEach(function(ms){setTimeout(go,ms)});
+ setTimeout(function(){var t=document.querySelector('#layer #ct');if(t)t.focus()},200)};
+var busy=false;
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest&&e.target.closest('#layer .olk-send,#layer [data-send]');if(!b)return;
+ var L=document.querySelector('#layer'),dl=L&&L.querySelector('.dlg[data-im]');if(!dl)return;
+ e.preventDefault();e.stopImmediatePropagation();if(busy)return;
+ var to=resolve((L.querySelector('#ct')||{}).value);
+ if(!to.ids.length){toast(to.bad.length?'Not a Rugs Zone person: '+to.bad.join(', '):'Type who to send it to');return}
+ if(to.bad.length){toast('Not a Rugs Zone person: '+to.bad.join(', '));return}
+ var body=((L.querySelector('#cb')||{}).innerText||'').trim();
+ if(!body){toast('Write a message first');return}
+ busy=true;b.disabled=true;
+ api('imSend',{to:to.ids,subject:((L.querySelector('#cs')||{}).value||'').slice(0,200),body:body,threadId:null})
+ .then(function(){busy=false;L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){}})
+ .catch(function(er){busy=false;b.disabled=false;toast(er.message||'Not sent')})},true);
+})();/* __imcompose:end */</script>
