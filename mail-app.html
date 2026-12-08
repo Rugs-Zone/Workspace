@@ -3379,11 +3379,11 @@ function weekSummary(uid){const p=who(uid);if(!p||!['Manager','Admin'].includes(
 const _pdW=pageDash;pageDash=function(){const h=_pdW();const ws=weekSummary(dashAs||ME);return ws?h.replace(/(<section class="box dayrep">[\s\S]*?<\/section>)/,'$1'+ws):h};
 document.addEventListener('click',e=>{if(!e.target.closest('[data-weekcopy]'))return;navigator.clipboard?.writeText(window.__weekTxt||'').then(()=>toast('Copied — paste it in WhatsApp'),()=>toast('Could not copy'))});
 /* (8) Files: every attachment, searchable */
-function allFiles(){const out=[];S.threads.forEach(t=>{if(isPrivate(t)||!inScope(t))return;t.msgs.forEach(m=>{const fs=(m.files&&m.files.length?m.files:(m.atts||[])).filter(x=>x&&x.name&&!(/^image\//i.test(x.mime||'')&&(x.size||0)<40000));
+function allFiles(){const out=[];S.threads.forEach(t=>{if(isPrivate(t)||!inScope(t))return;t.msgs.forEach(m=>{const fs=attSplit(m).show.filter(x=>x&&x.name&&!/^(ATT\d+|image\d{3})\.(png|jpe?g|gif)$/i.test(x.name)&&!(/^image\//i.test(x.mime||'')&&(x.size||0)<40000));/* __filesopen */
   fs.forEach(x=>out.push({name:x.name,size:x.size,link:x.link||'',t,m}))})});return out.sort((a,b)=>b.m.at-a.m.at)}
 let fq='';
 function filesList(){const q=fq.trim().toLowerCase(),all=allFiles(),rows=(q?all.filter(f=>[f.name,f.t.from,f.t.email,f.t.sub,dept(f.t.dept).name].join(' ').toLowerCase().includes(q)):all).slice(0,300);
- return rows.length?rows.map(f=>`<div class="frow"><span class="fic">${/\.pdf$/i.test(f.name)?'📄':/\.(xlsx?|csv)$/i.test(f.name)?'📊':/\.(jpe?g|png|gif|webp|heic)$/i.test(f.name)?'🖼️':/\.(docx?)$/i.test(f.name)?'📝':'📎'}</span><span class="w"><b>${esc(f.name)}</b><small>${esc(f.t.from)} · ${esc(cleanSub(f.t.sub))} · ${esc(dept(f.t.dept).name)} · ${esc(tShort(f.m.at))}${f.size?' · '+fsize(f.size):''}</small></span>${f.link?`<a class="btn" href="${esc(f.link)}" target="_blank" rel="noopener">Open in Drive ↗</a>`:''}<button class="btn" data-b4go="${f.t.id}">Open mail</button></div>`).join('')+(all.length>300&&!q?'<div class="empty">Showing the newest 300 — search to find older files</div>':''):`<div class="empty"><b>No files found</b><span>${S.loadingMail?'Mail is still loading…':'Try another word — file name, buyer, subject or team.'}</span></div>`}
+ return rows.length?rows.map(f=>`<div class="frow"><span class="fic">${/\.pdf$/i.test(f.name)?'📄':/\.(xlsx?|csv)$/i.test(f.name)?'📊':/\.(jpe?g|png|gif|webp|heic)$/i.test(f.name)?'🖼️':/\.(docx?)$/i.test(f.name)?'📝':'📎'}</span><span class="w"><b>${esc(f.name)}</b><small>${esc(f.t.from)} · ${esc(cleanSub(f.t.sub))} · ${esc(dept(f.t.dept).name)} · ${esc(tShort(f.m.at))}${f.size?' · '+fsize(f.size):''}</small></span>${f.m.gid?`<button class="btn" data-fprev="${esc(f.name)}" data-pbox="${esc(f.t.box)}" data-gid="${esc(f.m.gid)}">Open file</button>`:f.link?`<a class="btn" href="${esc(f.link)}" target="_blank" rel="noopener">Open in Drive ↗</a>`:''}<button class="btn" data-b4go="${f.t.id}">Open mail</button></div>`).join('')+(all.length>300&&!q?'<div class="empty">Showing the newest 300 — search to find older files</div>':''):`<div class="empty"><b>No files found</b><span>${S.loadingMail?'Mail is still loading…':'Try another word — file name, buyer, subject or team.'}</span></div>`}
 function pageFiles(){return `<div class="page"><h2>Files</h2><p class="lead">Every attachment in your mailboxes — POs, lab tests, artwork, photos. Search by file name, buyer, subject or team.</p><input type="search" id="fq" value="${esc(fq)}" placeholder="🔎 Search files — e.g. PO 4664, lab test, IKEA" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--pane);font:inherit;margin-bottom:12px"><div id="flist" class="flist">${filesList()}</div></div>`}
 const _rrnd=render;render=function(){_rrnd();if(app==='files'){$('#main').innerHTML=pageFiles();const i=$('#fq');if(i){i.oninput=()=>{fq=i.value;$('#flist').innerHTML=filesList()};}}};
 /* (10) snippets: type /ship, /sample … then space */
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-23';
+const APP_BUILD='2026-12-08-24';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11574,3 +11574,4 @@ cfView=function(file){var x=ofxExt(file.name),media=/^(video|audio)\//.test(file
   body.replaceChildren(d)}).catch(function(e){logErr(e);toast('This zip cannot be read')})};
 })();
 </script>
+<script>document.addEventListener('click',function(e){var b=e.target.closest('[data-fprev]');if(b)previewAtt(b.dataset.pbox,b.dataset.gid,b.dataset.fprev)});</script>
