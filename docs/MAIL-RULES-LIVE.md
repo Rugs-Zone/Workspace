@@ -173,3 +173,7 @@ is DONE** — see section A+ above.
 | R46 | **Viewer libraries and fonts come from `/vendor/`** (own site); the internet address is only a backup |
 | R47 | **Times in system emails are IST.** Task emails (`rz_outbox_fix_deadline_ist`) and buyer-visit / inspection emails (`rz_outbox_fix_visit_ist`) are fixed by triggers on `deleg_outbox` |
 | R15a | (8 Dec) In Sent, a mail a colleague wrote TO ME (my login/alias in To) is not shown - it stays in my Inbox; other managers still see it in Sent. patch-sent-not-to-me.js |
+| R29b | (8 Dec) A team MEMBER can change a conversation's owner to a colleague of the SAME team (Owner box); it then reaches that colleague's Inbox. patch-member-assign.js |
+| R48 | (8 Dec) New-mail / given-to-you card, bottom right: Reply / Done / Take over, Hide all, Mute 1 h, sound choice; critical mails stay until closed. patch-mail-popup.js |
+| R49 | (8 Dec) Sending retries Gmail read-back 4 times; the server re-reads sent mails stored without words (empty or missing) every 10 min. patch-send-retry.js, patch-repair-widen.js |
+| R50 | (8 Dec) A mail's ⋯ menu can save it as .eml or attach it to a new mail (proof). patch-save-mail-file.js |
