@@ -126,3 +126,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-5): team members (not only managers) can now change a mail's owner to a colleague in their own team via the Owner box; reaches that person's Inbox. server/patch-member-assign.js. Not live-tested.
 - 8 Dec 2026 (server 2026-12-08-d): sent mail now asks Gmail up to 4 times (1.5 s apart) for its words before the saved-text fallback, and logs why; fewer 'Click to read this mail'. server/patch-send-retry.js. Not live-tested.
 - 8 Dec 2026 (server 2026-12-08-e): FIX - Team Pulse routing and buyer-handler jobs failed every minute since 7 Dec (SQL had $ instead of $$); now fixed, so Ashok->Jatin and usual-handler rules can run. server.mjs
+- 8 Dec 2026 (app 2026-12-08-6): Outlook-style small card at bottom right for new mail and for a mail given to you (click opens it, x closes, 9 s, max 3). server/patch-mail-popup.js. Not live-tested.
