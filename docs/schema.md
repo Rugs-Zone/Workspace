@@ -213,3 +213,6 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
 - `rm_check_password(login, pw)` — bcrypt (`crypt`, cost 10); `rm_set_password` writes it. The browser never hashes a password.
 - Triggers on `deleg_outbox` (BEFORE INSERT): `rz_outbox_fix_deadline_ist` (task emails: deadline text rewritten to IST from `deleg_tasks.deadline`) and `rz_outbox_fix_visit_ist` (subject and body of "Buyer visiting — …" / "Inspection visit — …": UTC text converted to IST).
 - Mail server files update themselves from `server/local-server/version.txt` (now `2026-12-04-b`).
+
+## 5:30 pm pending-mail task (8 Dec 2026)
+Edge function `mail-pending-task` (own key, actions preview/send/verify), cron `mail-pending-task-1730` (12:00 UTC, Mon-Sat), tables `mail_pending_cfg`, `mail_pending_tokens`, `mail_pending_runs` (one row per person per day; no repeats). Counts come from the office server action `pendingCounts`. Rugs Email login → Rugs Zone person exceptions are in `FIXED` inside the function.
