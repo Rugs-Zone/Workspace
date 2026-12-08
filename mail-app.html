@@ -2819,7 +2819,7 @@ function attSplit(m){
  list.forEach(x=>{
   const a=Object.assign({},meta(x.name),x);
   const img=isImgAtt(a),small=(a.size||0)<INL_SMALL,inline=a.inline===true||!!a.cid;
-  const junk=img&&(bodyUsesAtt(m,a)||(inline&&small)||(small&&SIG_NAME.test(String(a.name||''))));
+  const junk=img&&(bodyUsesAtt(m,a)||(inline&&small)||(inline&&(a.size||0)<150*1024)||(inline&&SIG_NAME.test(String(a.name||''))&&(a.size||0)<500*1024)/* __signotatt */||(small&&SIG_NAME.test(String(a.name||''))));
   (junk?hide:show).push(x)});
  return{show,hide}}
 const SHOWINL={};                                  /* gid -> the person asked to see them */
@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-21';
+const APP_BUILD='2026-12-08-22';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4598,7 +4598,7 @@ function attTop(){const R=document.getElementById('read'),t=openId&&T_(openId);i
   if(box&&!box.classList.contains('olkatt')){box.classList.add('olkatt');mb.prepend(box)}
   // folded mail: show how many files it has
   const mi=+String(art.id).split('-').pop(),m=t.msgs[mi];
-  const n=m?((m.files&&m.files.filter(x=>x.name).length)||(m.atts||[]).filter(x=>!(/^image\//i.test(x.mime||'')&&(x.size||0)<40000)).length):0;
+  const n=m?attSplit(m).show.length:0;
   const h=art.querySelector('header .w b');
   if(h&&n&&!h.querySelector('.olkclip'))h.insertAdjacentHTML('beforeend',' <span class="olkclip" title="'+n+' attachment'+(n>1?'s':'')+'">📎 '+n+'</span>')})}
 const _rrA=renderRead;renderRead=function(){const r=_rrA.apply(this,arguments);try{attTop()}catch(e){console.log('attTop',e)}return r};
