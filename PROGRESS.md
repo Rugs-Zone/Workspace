@@ -151,3 +151,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-25): Focused / Other tabs now change the list (speed cache was skipping the redraw); chips stay after pressing Inbox. server/patch-focused-redraw.js. Tested headless.
 - 8 Dec 2026 (app 2026-12-08-26, server 2026-12-08-h, desktop 1.7.1): viewer close button no longer hidden in .exe; text/HTML files never run; 60 MB upload cap; app deletes saved mail on sign-out/401; buyers sheet removed from repo (still in history). Not tested on Windows.
 - 8 Dec 2026 (desktop 1.7.2): auto-update now looks at releases of Rugs-Zone/rugs-email-app (repo to be created by Priyanshu; release NOT yet published). Installer in Downloads\Rugs Email App.
+- 8 Dec 2026: desktop 1.7.2 release published at Rugs-Zone/rugs-email-app (setup + latest.yml verified). PCs need 1.7.2 installed once; auto-update to a newer version not yet tested on Windows.
