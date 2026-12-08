@@ -22,7 +22,7 @@ Three lists: **A** what is live, **B** what is agreed but deliberately NOT live 
 | R8 | Mail we sent that nobody has answered — **Sent only**, not the Inbox |
 | R8m | **A team MANAGER also sees his own team members' sent mail as rows in his Inbox**, at each mail's own time, as well as in Sent — tagged "Sent by &lt;name&gt;", arriving read, never work (no Needs owner, no My work, no Done) and never changing the owner. The sender himself and the other members are unchanged (R8), the manager's own sent mail stays in his Sent, and an Admin is not included |
 | R9 | Mail we sent to our own mailbox — Inbox **and** Sent |
-| R10 | A **login code (OTP)** — shown to the whole team even if owned, tagged, never counts as work |
+| R10 | A **login code (OTP)** — shown to the whole team even if owned, tagged, never counts as work; opens and reads like any mail (8 Dec 2026). Password mails stay locked |
 | R11 | **Workspace notifications** — their own folder, never in the Inbox or any work list |
 | R12 | **Automatic mail** (no-reply, newsletters) — closed as Done and tagged "Auto" on arrival |
 | R13 | **Archive / Junk / Deleted** — out of the Inbox, still readable in that folder |
