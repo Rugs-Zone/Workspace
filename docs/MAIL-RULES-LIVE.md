@@ -172,3 +172,4 @@ is DONE** — see section A+ above.
 | R45 | **Server CORS** allows only rugserp.com (and sub-domains) and localhost (`guardCors` in server.mjs) |
 | R46 | **Viewer libraries and fonts come from `/vendor/`** (own site); the internet address is only a backup |
 | R47 | **Times in system emails are IST.** Task emails (`rz_outbox_fix_deadline_ist`) and buyer-visit / inspection emails (`rz_outbox_fix_visit_ist`) are fixed by triggers on `deleg_outbox` |
+| R15a | (8 Dec) In Sent, a mail a colleague wrote TO ME (my login/alias in To) is not shown - it stays in my Inbox; other managers still see it in Sent. patch-sent-not-to-me.js |
