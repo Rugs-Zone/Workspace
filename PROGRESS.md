@@ -122,3 +122,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-2): New internal mail now opens the same window as New mail (Send via Rugs Zone only); Team Pulse owner list = Jatin, Ashish, Shubham. server/patch-im-compose.js. Not yet live-tested.
 - 8 Dec 2026 (app 2026-12-08-3, server 2026-12-08-a): own sent mail stored with no text (Gmail unreadable right after send) now keeps its words + snippet; folded empty mail says 'Click to read this mail'. server/patch-sent-empty.js
 - 8 Dec 2026 (server 2026-12-08-b): server now re-reads our own sent mails stored with no text from Gmail (5 per 30 s, once each) so old '(no text)' sent mails fix themselves. server/patch-repair-empty-out.js
+- 8 Dec 2026 (app 2026-12-08-4, server 2026-12-08-c): Reply/Reply all no longer puts mailer-daemon, postmaster, no-reply, bounces or shadow.outlook ids in To/Cc; server also drops them from Cc/Bcc on send. server/patch-no-system-addr.js

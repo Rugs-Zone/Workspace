@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-3';
+const APP_BUILD='2026-12-08-4';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11296,3 +11296,14 @@ document.addEventListener('click',function(e){
  .then(function(){busy=false;L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){}})
  .catch(function(er){busy=false;b.disabled=false;toast(er.message||'Not sent')})},true);
 })();/* __imcompose:end */</script>
+
+<script>/* __sysaddr:start 8 Dec 2026 - see server/patch-no-system-addr.js */
+(function(){
+var SYS=/^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?[+\-_a-z0-9]*|abuse)@/i,SHD=/@shadow\.outlook\.com$/i;
+function bad(x){x=String(x||'').trim().toLowerCase();return SYS.test(x)||SHD.test(x)}
+function clean(v){return String(v||'').split(/[,;]/).map(function(x){return x.trim()}).filter(function(x){if(!x)return false;var a=(x.match(/[^\s<>"]+@[^\s<>"]+/)||[x])[0];return !bad(a)}).join(', ')}
+try{var _ac=allCc;allCc=function(t){return clean(_ac.apply(this,arguments))}}catch(e){}
+try{var _rt=replyTo;replyTo=function(t){var r=_rt.apply(this,arguments);var c=clean(r);return c||(bad(r)?'':r)}}catch(e){}
+try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);
+ [0,60,250,700].forEach(function(ms){setTimeout(function(){['#ct','#cc'].forEach(function(q){var e=document.querySelector('#layer '+q);if(e&&e.value){var c=clean(e.value);if(c!==e.value.trim())e.value=c}})},ms)});return r}}catch(e){}
+})();/* __sysaddr:end */</script>

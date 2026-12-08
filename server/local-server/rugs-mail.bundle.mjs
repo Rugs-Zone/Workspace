@@ -898,7 +898,9 @@ async function send(u, p) {
     subject = p.forward ? /^fwd?:/i.test(base) ? base : "Fwd: " + base : /^re:/i.test(base) ? base : "Re: " + base;
   }
   subject = oneLine(subject) || "(no subject)";
-  const cc = oneLine(p.cc), bcc = oneLine(p.bcc);
+  /* __sysaddr 8 Dec 2026 */ const __sys = (x) => /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?[+\-_a-z0-9]*|abuse)@/i.test(x) || /@(shadow\.outlook\.com|googlemail\.com)$/i.test(x) && /^(mailer-daemon|postmaster)@/i.test(x);
+  const __clean = (s) => String(s || "").split(/[,;]/).map((x) => x.trim()).filter((x) => x && !__sys((x.match(/[^\s<>"]+@[^\s<>"]+/) || [x])[0])).join(", ");
+  const cc = oneLine(__clean(p.cc)), bcc = oneLine(__clean(p.bcc));
   const fromName = oneLine(`${u.name} \u2013 Rugs Creation`.replace(/"/g, ""));
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
   const files = (Array.isArray(p.files) ? p.files : []).slice(0, 20).map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
