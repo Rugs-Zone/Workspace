@@ -586,6 +586,24 @@ var ADMIN_KEYS = ["rules", "blocked", "cats", "folders", "templates", "circulars
 async function log(box, tid, uid, kind, text) {
   await sb.from("rm_activity").insert({ mailbox: box, gmail_thread_id: tid, user_id: uid, kind, text });
 }
+/* __bigbody 8 Dec 2026: Gmail leaves a very large text/html (pictures inside) as an attachment id, with no data; partOf() then found nothing and the mail was saved and shown with no words */
+function bigPart(p, mime2) {
+  if (!p) return null;
+  if (p.mimeType === mime2 && !p.body?.data && p.body?.attachmentId) return p.body.attachmentId;
+  for (const c of p.parts || []) { const r = bigPart(c, mime2); if (r) return r; }
+  return null;
+}
+async function bigText(box, m) {
+  try {
+    const aid = bigPart(m.payload, "text/plain") || bigPart(m.payload, "text/html");
+    if (!aid) return "";
+    const isHtml = !bigPart(m.payload, "text/plain");
+    const rt = await gToken(box, READ);
+    const a = await gmail(rt, "messages/" + m.id + "/attachments/" + aid);
+    const raw = a && a.data ? dec(a.data) : "";
+    return isHtml ? htmlToText(raw.slice(0, 3e5)) : raw;
+  } catch (e) { console.log("[bigbody] failed", m && m.id, String(e && e.message || e).slice(0, 120)); return ""; }
+}
 async function saveMessage(box, m, sentBy = null) {
   const h = {};
   const dlv = [];
@@ -597,6 +615,7 @@ async function saveMessage(box, m, sentBy = null) {
   const fromA = addrs(h.from)[0] || "";
   let html = partOf(m.payload, "text/html"), text = partOf(m.payload, "text/plain");
   if (!text && html) text = htmlToText(html.slice(0, 15e4));
+  if (!text && !html) text = await bigText(box, m);   /* __bigbody */
   const atts = attachments(m.payload);
   const row = {
     mailbox: box,
@@ -1402,7 +1421,8 @@ async function threadFull(box, tid, ids) {
     }
     /* the mail Gmail gave us. A rescued one keeps the id the app asked for on purpose. */
     let html = partOf(gm.payload, "text/html");
-    const text = partOf(gm.payload, "text/plain") || (html ? htmlToText(html.slice(0, 15e4)) : "");
+    let text = partOf(gm.payload, "text/plain") || (html ? htmlToText(html.slice(0, 15e4)) : "");
+    if (!text && !html) text = await bigText(box, gm);   /* __bigbody */
     if (html) html = withCidLinks(x.gmail_id, gm.payload, html, allIx);
     return { ...x, body_html: html, body_text: (text || x.body_text || "").slice(0, 6e4) };
   }));
