@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-24';
+const APP_BUILD='2026-12-08-25';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11510,6 +11510,7 @@ var _lr=listRows;listRows=function(){var r=_lr.apply(this,arguments);
   var o=0;r.forEach(function(t){if(isOther(t))o++});CNT.o=o;CNT.f=r.length-o;
   if(FOC==='focused')return r.filter(function(t){return !isOther(t)});if(FOC==='other')return r.filter(isOther)}catch(e){logErr(e)}
  return r};
+function redo(){var m=document.querySelector('.list .msgs');if(m)m.innerHTML=''}
 function chips(){var seg=document.querySelector('.seg');if(!seg||!(view&&view.type==='box'&&view.folder==='inbox'))return;
  var have=seg.querySelector('[data-foc="focused"]');
  if(!have){var first=seg.querySelector('[data-filt="all"]');if(!first)return;
@@ -11518,14 +11519,15 @@ function chips(){var seg=document.querySelector('.seg');if(!seg||!(view&&view.ty
  seg.querySelectorAll('[data-foc]').forEach(function(b){var k=b.dataset.foc;b.textContent=(k==='focused'?'Focused ':'Other ')+(k==='focused'?CNT.f:CNT.o);b.setAttribute('aria-pressed',String(FOC===k))});
  var a=seg.querySelector('[data-filt="all"]');if(a&&FOC!=='all')a.setAttribute('aria-pressed','false')}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-foc]');
- if(b){FOC=b.dataset.foc;try{localStorage.setItem(TK,FOC)}catch(x){logErr(x)}try{render()}catch(x){logErr(x)}return}
- var c=e.target.closest&&e.target.closest('[data-filt]');if(c&&FOC!=='all'){FOC='all';try{localStorage.setItem(TK,'all')}catch(x){logErr(x)}}},true);
+ if(b){FOC=b.dataset.foc;try{localStorage.setItem(TK,FOC)}catch(x){logErr(x)}redo();try{render()}catch(x){logErr(x)}return}
+ var c=e.target.closest&&e.target.closest('[data-filt]');if(c&&FOC!=='all'){FOC='all';try{localStorage.setItem(TK,'all')}catch(x){logErr(x)}redo()}},true);
 var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{chips()}catch(e){logErr(e)}return r};
+var _rlF=renderList;renderList=function(){var r=_rlF.apply(this,arguments);try{chips()}catch(e){logErr(e)}return r};
 function btn(){var bar=document.getElementById('rzCmd');if(!bar)return;var b=document.getElementById('rzFocBtn');
  var t=typeof openId!=='undefined'&&openId&&T_(openId);
  if(!b){b=document.createElement('button');b.type='button';b.id='rzFocBtn';b.style.cssText='display:none';bar.appendChild(b);
   b.addEventListener('click',function(){var t2=openId&&T_(openId);if(!t2)return;var e=sender(t2);if(!e)return;var m=ov();m[e]=isOther(t2)?'f':'o';
-   try{localStorage.setItem(OVK,JSON.stringify(m))}catch(x){logErr(x)}try{toast('Sender moved to '+(m[e]==='o'?'Other':'Focused'))}catch(x){logErr(x)}try{render()}catch(x){logErr(x)}})}
+   try{localStorage.setItem(OVK,JSON.stringify(m))}catch(x){logErr(x)}try{toast('Sender moved to '+(m[e]==='o'?'Other':'Focused'))}catch(x){logErr(x)}redo();try{render()}catch(x){logErr(x)}})}
  if(t&&sender(t)){b.style.display='';b.textContent=isOther(t)?'Move to Focused':'Move to Other'}else b.style.display='none'}
 setInterval(function(){try{btn()}catch(e){logErr(e)}},800);
 })();/* __focother:end */</script>
