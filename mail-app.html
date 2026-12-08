@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-13';
+const APP_BUILD='2026-12-08-14';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11453,9 +11453,9 @@ try{window.sentByUs=sentByUs}catch(e){logErr(e)}
 <script>/* __emptybodyfetch:start 8 Dec 2026 - a mail stored with no words is read from Gmail when its conversation is open */
 setInterval(function(){try{
  var t=openId&&T_(openId);if(!t||!t.msgs||document.hidden)return;
- var need=t.msgs.filter(function(m){return m&&m.gid&&!m.light&&!m.loading&&!m.full&&!m.__ebf&&!String(m.body||'').trim()&&!String(m.raw||'').trim()&&!(m.files&&m.files.length)});
+ var need=t.msgs.filter(function(m){return m&&m.gid&&!m.light&&!m.loading&&!m.__ebf&&!String(m.body||'').trim()&&!String(m.raw||'').trim()&&!(m.files&&m.files.length)});
  if(!need.length)return;
- need.forEach(function(m){m.__ebf=1;m.light=true});
- openLight(t,need);
+ need.forEach(function(m){m.__ebf=1;m.light=true;m.full=false;try{delete RAWC[m.gid]}catch(e){}});
+ openLight(t,need).then(function(){need.forEach(function(m){if(!String(m.body||'').trim()&&!String(m.raw||'').trim()){m.light=false;m.body='(No words came back for this mail. Gmail shows it - open it there, or press Reload mail in the Rugs Email menu.)';try{redrawRead(t)}catch(e){logErr(e)}}})});
 }catch(e){logErr(e)}},2500);
 /* __emptybodyfetch:end */</script>
