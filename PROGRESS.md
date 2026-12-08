@@ -149,3 +149,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-23, desktop 1.7.0): all attachments open in one in-app viewer (+video, audio, zip); .exe self repair, update check, speed check. server/patch-viewer-all.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-24): Files page opens files inside the app (not Drive) and hides signature pictures (ATT/image00N). server/patch-files-open.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-25): Focused / Other tabs now change the list (speed cache was skipping the redraw); chips stay after pressing Inbox. server/patch-focused-redraw.js. Tested headless.
+- 8 Dec 2026 (app 2026-12-08-26, server 2026-12-08-h, desktop 1.7.1): viewer close button no longer hidden in .exe; text/HTML files never run; 60 MB upload cap; app deletes saved mail on sign-out/401; buyers sheet removed from repo (still in history). Not tested on Windows.

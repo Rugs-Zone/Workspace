@@ -441,3 +441,10 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* 8 Dec 2026: desktop app - the viewer's buttons stay left of the Windows minimise / close buttons (no extra space in a browser). */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = ".v2vbar,.cfvbar{padding-right:calc(100vw - env(titlebar-area-width,100vw) + 12px)!important;-webkit-app-region:no-drag}";
+  document.head.appendChild(st);
+})();
