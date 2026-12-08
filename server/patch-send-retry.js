@@ -1,0 +1,6 @@
+const fs=require('fs');const f='server/local-server/rugs-mail.bundle.mjs';let s=fs.readFileSync(f,'utf8');
+if(s.includes('__sendretry')){console.log('already');process.exit(0)}
+const a="    const rt = await gToken(box, READ);\n    const full = await gmail(rt, `messages/${sent.id}?format=full`);\n    row = await saveMessage(box, full, u.id);\n  } catch {";
+if(s.split(a).length!==2)throw new Error('anchor');
+const b="    /* __sendretry 8 Dec 2026: Gmail often cannot read a mail the second it is sent - ask up to 4 times, 1.5 s apart, before using the saved-text fallback, and say why in the log */\n    let __err = null;\n    for (let __i = 0; __i < 4 && !row; __i++) {\n      try {\n        if (__i) await new Promise((r) => setTimeout(r, 1500));\n        const rt = await gToken(box, READ);\n        const full = await gmail(rt, `messages/${sent.id}?format=full`);\n        row = await saveMessage(box, full, u.id);\n      } catch (e) { __err = e; row = null; }\n    }\n    if (!row) { console.log('[send] read-back failed, using saved text:', box, sent.id, String((__err && __err.message) || __err).slice(0, 200)); throw __err || new Error('read-back failed'); }\n  } catch {";
+s=s.replace(a,b);fs.writeFileSync(f,s);console.log('patched');

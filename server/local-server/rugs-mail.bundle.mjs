@@ -910,9 +910,17 @@ async function send(u, p) {
   const sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
   let row = null;
   try {
-    const rt = await gToken(box, READ);
-    const full = await gmail(rt, `messages/${sent.id}?format=full`);
-    row = await saveMessage(box, full, u.id);
+    /* __sendretry 8 Dec 2026: Gmail often cannot read a mail the second it is sent - ask up to 4 times, 1.5 s apart, before using the saved-text fallback, and say why in the log */
+    let __err = null;
+    for (let __i = 0; __i < 4 && !row; __i++) {
+      try {
+        if (__i) await new Promise((r) => setTimeout(r, 1500));
+        const rt = await gToken(box, READ);
+        const full = await gmail(rt, `messages/${sent.id}?format=full`);
+        row = await saveMessage(box, full, u.id);
+      } catch (e) { __err = e; row = null; }
+    }
+    if (!row) { console.log('[send] read-back failed, using saved text:', box, sent.id, String((__err && __err.message) || __err).slice(0, 200)); throw __err || new Error('read-back failed'); }
   } catch {
     row = { gmail_thread_id: sent.threadId };
     await sb.from("rm_messages").upsert({ mailbox: box, gmail_id: sent.id, gmail_thread_id: sent.threadId, direction: "out", from_email: box, from_name: fromName, to_text: to, cc_text: cc, subject, body_text: (String(p.text || "").trim() || String(p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim()).slice(0, 8e3), snippet: String(p.text || p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim().slice(0, 200), body_html: "", sent_at: (/* @__PURE__ */ new Date()).toISOString(), sent_by: u.id }, { onConflict: "mailbox,gmail_id" });
