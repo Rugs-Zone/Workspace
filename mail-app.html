@@ -11092,7 +11092,7 @@ setInterval(function(){try{if(!window.__liveReady||document.hidden)return;
  api('getSetting',{key:'shared_msgs'}).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.shared_msgs=r.value;SHV++;try{render()}catch(e){logErr(e)}}}).catch(function(){})}catch(e){logErr(e)}},180000);
 
 function team(t){return PEOPLE.filter(function(p){return p.dept===t.dept&&p.active!==false&&p.id!==ME&&p.role!=='Admin'})}
-function close(sc){try{sc.remove()}catch(e){}}
+function close(sc){try{sc.remove()}catch(e){logErr(e)}}
 function ask(t){
  var me=who(ME);if(!me||['Manager','Lead'].indexOf(me.role)<0||!t||!t.id||String(t.id).indexOf(':')<0||t._local)return;
  var list=team(t);if(!list.length)return;
@@ -11228,7 +11228,7 @@ function inj(){try{
   if(view.folder==='inbox'?!inc:!mine)return;var un=t.a.some(function(x){return !x.seen}),l=t.last;
   h+='<div class="imrow" data-imt="'+t.id+'" tabindex="0" role="button" style="cursor:pointer;padding:10px 12px;border-left:5px solid #7b3fbf;background:#f3ecfb;border-bottom:1px solid #e1d6f0;'+(un?'font-weight:800':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(window.__imName(l.from_id))+' <span style="background:#7b3fbf;color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600">\u2709 Internal</span></span><span style="font-size:12px;color:#5b3f86">'+esc(window.__imFmt(l.at))+'</span></div><div style="font-size:13.5px">'+esc(t.a[0].subject||'')+'</div><div style="font-size:12.5px;color:#5b3f86;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(l.body||'').replace(/\s+/g,' ').slice(0,140))+'</div></div>'});
  if(h)m.insertAdjacentHTML('afterbegin',h);
-}catch(e){}}
+}catch(e){logErr(e)}}
 var _rl=renderList;renderList=function(){var r=_rl.apply(this,arguments);inj();return r};
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('.imrow');if(r){e.stopPropagation();window.__imOpen(r.dataset.imt)}},true);
 document.addEventListener('keydown',function(e){if(e.key==='Enter'){var r=e.target.closest&&e.target.closest('.imrow');if(r)window.__imOpen(r.dataset.imt)}});
@@ -11251,11 +11251,11 @@ function show(force){
  +'<div style="font-weight:700;font-size:13px;margin:6px 0 2px">&#9733; What you can do</div><ul style="margin:0 0 12px 18px;padding:0;font-size:13px;line-height:1.5">'+RN.guide.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'
  +'<div style="text-align:right"><button class="btn pri" id="rnok" style="min-height:40px">OK, got it</button></div></div>';
  document.body.appendChild(sc);
- function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){}}sc.remove()}
+ function close(){if(!force){try{localStorage.setItem(seenKey(),'1')}catch(e){logErr(e)}}sc.remove()}
  document.getElementById('rnok').onclick=close;sc.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
  document.getElementById('rnok').focus();
 }
-function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){}}
+function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){logErr(e)}}
 window.rzReleaseNotes=function(preview){show(!!preview)};
 setInterval(check,60000);setTimeout(check,8000);
 })();/* __relnotes:end */</script>
@@ -11264,7 +11264,7 @@ setInterval(check,60000);setTimeout(check,8000);
 <script>/* __imcompose:start 8 Dec 2026 - see server/patch-im-compose.js */
 (function(){
 var PULSE=/^(jatin|ashish|shubham)\b/i;
-try{var _tp=teamPeople;teamPeople=function(did){var a=_tp.apply(this,arguments);try{var d=dept(did);if(d&&/pulse/i.test(d.name||''))return a.filter(function(p){return PULSE.test(String(p.name||'').trim())})}catch(e){}return a}}catch(e){}
+try{var _tp=teamPeople;teamPeople=function(did){var a=_tp.apply(this,arguments);try{var d=dept(did);if(d&&/pulse/i.test(d.name||''))return a.filter(function(p){return PULSE.test(String(p.name||'').trim())})}catch(e){logErr(e)}return a}}catch(e){logErr(e)}
 function resolve(txt){var out=[],bad=[];String(txt||'').split(/[,;\n]+/).forEach(function(raw){
  var v=raw.replace(/<([^>]*)>/,' $1 ').replace(/\s+/g,' ').trim().toLowerCase();if(!v)return;
  var em=(v.match(/[^\s]+@[^\s]+/)||[''])[0];
@@ -11293,7 +11293,7 @@ document.addEventListener('click',function(e){
  if(!body){toast('Write a message first');return}
  busy=true;b.disabled=true;
  api('imSend',{to:to.ids,subject:((L.querySelector('#cs')||{}).value||'').slice(0,200),body:body,threadId:null})
- .then(function(){busy=false;L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){}})
+ .then(function(){busy=false;L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){logErr(e)}})
  .catch(function(er){busy=false;b.disabled=false;toast(er.message||'Not sent')})},true);
 })();/* __imcompose:end */</script>
 
@@ -11302,10 +11302,10 @@ document.addEventListener('click',function(e){
 var SYS=/^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?[+\-_a-z0-9]*|abuse)@/i,SHD=/@shadow\.outlook\.com$/i;
 function bad(x){x=String(x||'').trim().toLowerCase();return SYS.test(x)||SHD.test(x)}
 function clean(v){return String(v||'').split(/[,;]/).map(function(x){return x.trim()}).filter(function(x){if(!x)return false;var a=(x.match(/[^\s<>"]+@[^\s<>"]+/)||[x])[0];return !bad(a)}).join(', ')}
-try{var _ac=allCc;allCc=function(t){return clean(_ac.apply(this,arguments))}}catch(e){}
-try{var _rt=replyTo;replyTo=function(t){var r=_rt.apply(this,arguments);var c=clean(r);return c||(bad(r)?'':r)}}catch(e){}
+try{var _ac=allCc;allCc=function(t){return clean(_ac.apply(this,arguments))}}catch(e){logErr(e)}
+try{var _rt=replyTo;replyTo=function(t){var r=_rt.apply(this,arguments);var c=clean(r);return c||(bad(r)?'':r)}}catch(e){logErr(e)}
 try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);
- [0,60,250,700].forEach(function(ms){setTimeout(function(){['#ct','#cc'].forEach(function(q){var e=document.querySelector('#layer '+q);if(e&&e.value){var c=clean(e.value);if(c!==e.value.trim())e.value=c}})},ms)});return r}}catch(e){}
+ [0,60,250,700].forEach(function(ms){setTimeout(function(){['#ct','#cc'].forEach(function(q){var e=document.querySelector('#layer '+q);if(e&&e.value){var c=clean(e.value);if(c!==e.value.trim())e.value=c}})},ms)});return r}}catch(e){logErr(e)}
 })();/* __sysaddr:end */</script>
 
 <script>/* __memberassign:start 8 Dec 2026: any active team member can change the owner to a colleague of the SAME team (server already allows it) */
