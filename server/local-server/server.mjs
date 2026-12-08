@@ -175,7 +175,7 @@ else {
   /* __pulseroute 7 Dec 2026: TEAM PULSE ROUTING. (1) the buyer list: mail from those buyers that nobody owns goes to Jatin (TBM, HHG, LGH, SUKI, BLM, NSU, MILES, FANCY, ITS)
      or Ashish (JJF, FRA, BASIC LABEL, OSCAR, LP, EUROG, LTA, FLI, C&D). A buyer is recognised by its name inside the sender address or the subject.
      (2) everything owned by Ashok that is not done moves to Jatin Munjal, so mail that is given to Ashok by any other rule ends up with Jatin within a minute. */
-  every(60000, sql("rm-pulse-routing", `do $ declare r record; begin
+  every(60000, sql("rm-pulse-routing", `do $$ declare r record; begin
     for r in
       select th.mailbox, th.gmail_thread_id, u.id new_id, u.name new_name
       from public.rm_threads th
@@ -206,11 +206,11 @@ else {
        where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id;
       insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
         values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Moved from Ashok to ' || r.new_name || ' \u2014 Team Pulse rule');
-    end loop; end $;`));
+    end loop; end $$;`));
   /* __buyerhandler 7 Dec 2026: the buyer's USUAL HANDLER. A new mail nobody was given by the alias / domain / name / trail rules
      (so it has been waiting 3+ minutes) goes to the one team member who handled 95% or more of that buyer's earlier conversations
      (at least 3 of them, last 12 months, same team). Never touches a mail that has an owner; skipped when that person is on leave. */
-  every(60000, sql("rm-buyer-handler", `do $ declare r record; begin
+  every(60000, sql("rm-buyer-handler", `do $$ declare r record; begin
     for r in
       select th.mailbox, th.gmail_thread_id, h.owner_id new_id, u.name new_name, h.n, h.tot
       from public.rm_threads th
@@ -231,7 +231,7 @@ else {
        where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id and owner_id is null;
       if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
         values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' \u2014 usual handler of this buyer (' || r.n || ' of ' || r.tot || ' earlier conversations)'); end if;
-    end loop; end $;`));
+    end loop; end $$;`));
   every(300000, sql("rm-keyword-topics", "select public.rm_keyword_topics(300, false)"));
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));
