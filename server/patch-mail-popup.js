@@ -11,7 +11,7 @@ s+=`\n<script>/* __mailpopup:start 8 Dec 2026: Outlook-style small card at the b
  document.head.appendChild(st);
  var lastAct=0;['click','keydown'].forEach(function(e){document.addEventListener(e,function(){lastAct=Date.now()},true)});
  function box(){var b=document.getElementById('mpop');if(!b){b=document.createElement('div');b.id='mpop';b.setAttribute('role','status');b.setAttribute('aria-live','polite');document.body.appendChild(b)}return b}
- function clean(x){x=String(x||'');try{if(typeof pvClean==='function')x=pvClean(x)}catch(e){}return x.replace(/\\s+/g,' ').trim().slice(0,160)}
+ function clean(x){x=String(x||'');try{if(typeof pvClean==='function')x=pvClean(x)}catch(e){logErr(e)}return x.replace(/\\s+/g,' ').trim().slice(0,160)}
  window.mailPopup=function(t,why){try{
   if(!t||typeof S==='undefined')return;var b=box();
   var old=b.querySelector('[data-pid="'+String(t.id).replace(/"/g,'')+'"]');if(old)old.remove();
@@ -22,17 +22,17 @@ s+=`\n<script>/* __mailpopup:start 8 Dec 2026: Outlook-style small card at the b
   function arm(){clearTimeout(timer);timer=setTimeout(kill,9000)}
   el.addEventListener('mouseenter',function(){clearTimeout(timer)});el.addEventListener('mouseleave',arm);
   el.querySelector('.mx').addEventListener('click',function(e){e.stopPropagation();kill()});
-  function open(){try{app='mail';openId=t.id;render()}catch(e){}kill()}
+  function open(){try{app='mail';openId=t.id;render()}catch(e){logErr(e)}kill()}
   el.addEventListener('click',open);el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}else if(e.key==='Escape')kill()});
   b.appendChild(el);while(b.children.length>3)b.firstChild.remove();arm();
- }catch(e){try{logErr(e)}catch(_){}}};
+ }catch(e){logErr(e)}};
  /* new mail: wrap the existing desktop-alert hook that poll() already calls with the list of fresh conversations */
  var _dn=window.deskNotify;
  deskNotify=function(fresh){try{
    var mine=(fresh||[]).filter(function(t){return (!t.owner||t.owner===ME)&&t.status!=='done'&&(!t.folder||t.folder==='inbox')});
    mine.slice(0,3).forEach(function(t){mailPopup(t,'New mail')});
    if(mine.length>3){var b=box();var e=document.createElement('div');e.className='mp';e.innerHTML='<span class="mk">New mail</span><b>+ '+(mine.length-3)+' more new mails</b>';b.appendChild(e);setTimeout(function(){e.remove()},7000)}
-  }catch(e){}
+  }catch(e){logErr(e)}
   return _dn&&_dn.apply(this,arguments)};
  /* a mail given to me by somebody else (checked every 5 s, quiet on the first look and when I did it myself) */
  var mineSet=null;
@@ -41,7 +41,7 @@ s+=`\n<script>/* __mailpopup:start 8 Dec 2026: Outlook-style small card at the b
    var now=new Set();S.threads.forEach(function(t){if(t.owner===ME)now.add(t.id)});
    if(mineSet===null){mineSet=now;return}
    if(Date.now()-lastAct>3000){now.forEach(function(id){if(!mineSet.has(id)){var t=S.threads.filter(function(x){return x.id===id})[0];if(t&&t.status!=='done')mailPopup(t,'Given to you')}})}
-   mineSet=now}catch(e){}},5000);
+   mineSet=now}catch(e){logErr(e)}},5000);
 })();
 /* __mailpopup:end */</script>\n`;
 fs.writeFileSync(f,s);console.log('patched');
