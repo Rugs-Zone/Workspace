@@ -82,7 +82,8 @@ http.createServer(async (rq, rs) => {
   }
   let pj = {};
   try {
-    const chunks = []; for await (const c of rq) chunks.push(c);
+    const MAX_BODY = 60 * 1048576; let got = 0; const chunks = [];   /* 8 Dec 2026: no unlimited uploads */
+    for await (const c of rq) { if ((got += c.length) > MAX_BODY) { rs.writeHead(413, { "content-type": "application/json", "access-control-allow-origin": rq.headers.origin || "*" }); rs.end('{"error":"Too big to send"}'); return rq.destroy(); } chunks.push(c); }
     const body = Buffer.concat(chunks);
     const req = new Request("http://localhost" + rq.url, { method: rq.method, headers: rq.headers, body: ["GET", "HEAD"].includes(rq.method) ? undefined : body });
     try { pj = JSON.parse(body.toString("utf8") || "{}"); } catch {}

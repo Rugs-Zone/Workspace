@@ -3974,7 +3974,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-25';
+const APP_BUILD='2026-12-08-26';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4309,7 +4309,7 @@ const ofxCan=n=>['xlsx','xlsm','xls','csv','ods','docx','pptx'].includes(ofxExt(
 async function officeRender(buf,name,el){const ext=ofxExt(name);
  if(['xlsx','xlsm','xls','csv','ods'].includes(ext)){await loadJS(OFX.xlsx);const wb=XLSX.read(buf,{type:'array'});
   el.innerHTML='<div class="ofx-tabs" role="tablist" aria-label="Sheets">'+wb.SheetNames.map((n,i)=>'<button type="button" role="tab" aria-selected="'+(i===0)+'" data-ofs="'+i+'">'+esc(n)+'</button>').join('')+'</div><div class="ofx-sheet"></div>';
-  const show=i=>{el.querySelector('.ofx-sheet').innerHTML=XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[i]]);el.querySelectorAll('[data-ofs]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.ofs===i)))};
+  const show=i=>{el.querySelector('.ofx-sheet').innerHTML=XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[i]]);el.querySelectorAll('.ofx-sheet a[href]').forEach(a=>{if(!/^(https?|mailto):/i.test(a.getAttribute('href')))a.removeAttribute('href');else{a.target='_blank';a.rel='noopener'}});el.querySelectorAll('[data-ofs]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.ofs===i)))};
   el.querySelector('.ofx-tabs').onclick=e=>{const b=e.target.closest('[data-ofs]');if(b)show(+b.dataset.ofs)};show(0);return true}
  if(ext==='docx'){await loadJS(OFX.jszip);await loadJS(OFX.docx);el.innerHTML='<div class="ofx-doc"></div>';await docx.renderAsync(buf,el.firstChild,null,{inWrapper:true,ignoreLastRenderedPageBreak:true});return true}
  if(ext==='pptx'){await loadJS(OFX.pptx);el.innerHTML='<div class="ofx-ppt"></div>';const w=Math.max(320,Math.min(960,(el.clientWidth||960)-24));const pv=pptxPreview.init(el.firstChild,{width:w,height:Math.round(w*9/16)});await pv.preview(buf);return true}
@@ -4320,7 +4320,8 @@ function cfView(file){if(emlIs(file.name,file.type)||emlIsMsg(file.name)){emlOve
  const off=ofxCan(file.name),old=/\.(doc|ppt|pps)$/i.test(file.name),isPdf=/pdf/i.test(ty)||/\.pdf$/i.test(file.name);
  const can=/^image\//.test(ty)||/pdf/.test(ty)||/^text\/|json/.test(ty);
  ov.innerHTML='<div class="cfvbar"><b>'+esc(file.name)+'</b><small>'+fsize(file.size)+'</small><span style="flex:1"></span><button type="button" class="btn" data-cfvdl>⬇ Download</button><button type="button" class="btn" data-cfvx aria-label="Close preview (Esc)">✕ Close</button></div><div class="cfvbody">'
-  +(off?'<div class="cfvoffice" aria-live="polite"><div class="cfvmsg dark">Opening '+esc(file.name)+'…</div></div>':isPdf?'<div class="cfvoffice cfvpdf"></div>':/^image\//.test(ty)?'<img src="'+url+'" alt="'+esc(file.name)+'">':can?'<iframe src="'+url+'" title="'+esc(file.name)+'"></iframe>':'<div class="cfvmsg"><b>'+esc(file.name)+'</b><span>'+(old?'This is the old Word / PowerPoint format, which can\'t be drawn in the browser. It will be attached as it is.':'This kind of file can\'t be shown here. It will be attached as it is.')+'</span><button type="button" class="btn" data-cfvdl>⬇ Save a copy to check it</button></div>')+'</div>';
+  +(off?'<div class="cfvoffice" aria-live="polite"><div class="cfvmsg dark">Opening '+esc(file.name)+'…</div></div>':isPdf?'<div class="cfvoffice cfvpdf"></div>':/^image\//.test(ty)?'<img src="'+url+'" alt="'+esc(file.name)+'">':can&&/pdf/.test(ty)?'<iframe src="'+url+'" title="'+esc(file.name)+'"></iframe>':can?'<pre class="cfvoffice cfvtext" style="padding:16px;white-space:pre-wrap;display:block"></pre>':'<div class="cfvmsg"><b>'+esc(file.name)+'</b><span>'+(old?'This is the old Word / PowerPoint format, which can\'t be drawn in the browser. It will be attached as it is.':'This kind of file can\'t be shown here. It will be attached as it is.')+'</span><button type="button" class="btn" data-cfvdl>⬇ Save a copy to check it</button></div>')+'</div>';
+ /* __prevsafe */const tx=ov.querySelector('.cfvtext');if(tx)file.slice(0,200000).text().then(s=>{tx.textContent=s});
  if(isPdf&&!off){const el=ov.querySelector('.cfvpdf');file.arrayBuffer().then(b=>pdfMount(el,new Uint8Array(b),file.name)).catch(e=>{el.innerHTML='<div class="pdfv-msg"><b>'+esc(file.name)+' could not be read</b><span>'+esc(e&&e.message||'The file may be damaged.')+'</span></div>'})}
  if(off){const el=ov.querySelector('.cfvoffice');file.arrayBuffer().then(b=>officeRender(b,file.name,el)).catch(e=>{el.innerHTML='<div class="cfvmsg dark"><b>'+esc(file.name)+' could not be shown</b><span>'+esc(e&&e.message||'The file may be damaged or protected.')+' It will still be attached as it is.</span><button type="button" class="btn" data-cfvdl>⬇ Save a copy to check it</button></div>'})}
  const back=document.activeElement;document.body.appendChild(ov);
