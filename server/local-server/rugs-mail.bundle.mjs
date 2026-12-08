@@ -887,7 +887,7 @@ async function send(u, p) {
     row = await saveMessage(box, full, u.id);
   } catch {
     row = { gmail_thread_id: sent.threadId };
-    await sb.from("rm_messages").upsert({ mailbox: box, gmail_id: sent.id, gmail_thread_id: sent.threadId, direction: "out", from_email: box, from_name: fromName, to_text: to, cc_text: cc, subject, body_text: String(p.text || "").slice(0, 8e3), body_html: "", sent_at: (/* @__PURE__ */ new Date()).toISOString(), sent_by: u.id }, { onConflict: "mailbox,gmail_id" });
+    await sb.from("rm_messages").upsert({ mailbox: box, gmail_id: sent.id, gmail_thread_id: sent.threadId, direction: "out", from_email: box, from_name: fromName, to_text: to, cc_text: cc, subject, body_text: (String(p.text || "").trim() || String(p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim()).slice(0, 8e3), snippet: String(p.text || p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim().slice(0, 200), body_html: "", sent_at: (/* @__PURE__ */ new Date()).toISOString(), sent_by: u.id }, { onConflict: "mailbox,gmail_id" });
   }
   await rebuildThread(box, sent.threadId, false);
   if (!p.threadId) await sb.from("rm_threads").update({ owner_id: u.id, status: "open" }).eq("mailbox", box).eq("gmail_thread_id", sent.threadId);
