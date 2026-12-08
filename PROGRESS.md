@@ -135,3 +135,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-10): mail ⋯ menu now has 'Save this mail as a file (.eml)' and 'Attach this mail to a new mail' (proof, opens in Outlook). server/patch-save-mail-file.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-11): new R15a - a mail a colleague wrote TO me (Vinay -> Shubham) no longer shows in my Sent, only my Inbox. server/patch-sent-not-to-me.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-12): no text under 12 px in the app (59 places raised); rule lines R29b, R48-R50 added to docs/MAIL-RULES-LIVE.md. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-13): 'Click to read this mail' - an open conversation now reads any mail stored with no words from Gmail by itself (once per mail), so it fills without clicking. server/patch-empty-body-fetch.js. Not live-tested.
