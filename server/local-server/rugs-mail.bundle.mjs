@@ -627,20 +627,21 @@ async function saveMessage(box, m, sentBy = null) {
 }
 
 /* __repairEmptyOut 8 Dec 2026 */
-var REPAIR_TRIED = /* @__PURE__ */ new Set();
+var REPAIR_TRIED = /* @__PURE__ */ new Map();
 async function repairEmptyOut() {
   const since = new Date(Date.now() - 60 * 864e5).toISOString();
-  const { data } = await sb.from("rm_messages").select("mailbox,gmail_id,gmail_thread_id,snippet,body_text").eq("direction", "out").eq("body_text", "").gt("sent_at", since).order("sent_at", { ascending: false }).limit(60);
-  const todo = (data || []).filter((r) => !String(r.snippet || "").trim() && !REPAIR_TRIED.has(r.mailbox + "|" + r.gmail_id)).slice(0, 5);
+  const { data } = await sb.from("rm_messages").select("mailbox,gmail_id,gmail_thread_id,snippet,body_text").eq("direction", "out").or("body_text.is.null,body_text.eq.").gt("sent_at", since).order("sent_at", { ascending: false }).limit(60);
+  /* __repairwiden */ const __now = Date.now(); const todo = (data || []).filter((r) => !(REPAIR_TRIED.get(r.mailbox + "|" + r.gmail_id) > __now - 6e5)).slice(0, 5);
   const threads = /* @__PURE__ */ new Map();
   for (const r of todo) {
-    REPAIR_TRIED.add(r.mailbox + "|" + r.gmail_id);
+    REPAIR_TRIED.set(r.mailbox + "|" + r.gmail_id, Date.now());
     try {
       const rt = await gToken(r.mailbox, READ);
       const full = await gmail(rt, "messages/" + r.gmail_id + "?format=full");
       await saveMessage(r.mailbox, full, null);
       threads.set(r.mailbox + "|" + r.gmail_thread_id, r);
     } catch (e) {
+      console.log("[repair] failed", r.gmail_id, String(e && e.message || e).slice(0, 120));
     }
   }
   for (const r of threads.values()) {

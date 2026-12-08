@@ -131,3 +131,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-8): new-mail card now has Reply / Done / Take over buttons, Team Pulse 'Give to' picker, Sound choice (cycles tones/off), and critical mails stay until closed. server/patch-mail-popup.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-9): mail card - removed Give-to picker, fixed squashed buttons and overlapping cards, no false 'Given to you' cards after Switch ID or bulk loads. server/patch-mail-popup.js
 - 8 Dec 2026: full audit written to docs/AUDIT-2026-12-08.md (measured counts, open problems, 2-hour fix order). No code change.
+- 8 Dec 2026 (server 2026-12-08-f): sent mail with no saved words is now re-read from Gmail whether text is empty or missing (was empty only), retried every 10 min, failures logged. server/patch-repair-widen.js. Not live-tested.
