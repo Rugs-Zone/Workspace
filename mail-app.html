@@ -3988,7 +3988,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-7';
+const APP_BUILD='2026-12-09-9';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11595,3 +11595,94 @@ cfView=function(file){var x=ofxExt(file.name),media=/^(video|audio)\//.test(file
 <style>/* 9 Dec 2026 (audit P2-10): Windows High Contrast - focus, the selected row and unread mail stay visible */
 @media (forced-colors: active){:focus-visible{outline:2px solid Highlight!important;outline-offset:2px}.list .m.open{outline:2px solid Highlight!important;forced-color-adjust:none;background:Highlight!important;color:HighlightText!important}.list .m.unread{border-left:4px solid CanvasText!important;font-weight:800!important}button,.btn{border:1px solid ButtonText!important}}
 </style>
+<script>/* __rzspeed:start 9 Dec 2026 - typing never waits for the list; Reply / New mail can be minimised */
+(function(){
+/* 1. While somebody is typing (search box, a mail, any text box) the big list is not redrawn on every
+      key or by the background check for new mail. The redraw waits for a short pause in the typing,
+      longer on a slow PC (twice the time the last redraw took). A click always redraws at once. */
+var lastKey=0,lastDur=0,pend=null;
+document.addEventListener('keydown',function(e){var t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t.tagName))&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key!=='Enter'&&e.key!=='Escape')lastKey=performance.now();else lastKey=0},true);
+['pointerdown','mousedown','touchstart'].forEach(function(ev){document.addEventListener(ev,function(){lastKey=0},true)});
+var _r=render;
+render=function(){var now=performance.now(),quiet=Math.min(1500,Math.max(450,lastDur*2));
+ if(!lastKey||now-lastKey>=quiet){if(pend){clearTimeout(pend);pend=null}var t0=performance.now();try{return _r.apply(this,arguments)}finally{lastDur=performance.now()-t0}}
+ if(!pend)pend=setTimeout(function(){pend=null;render()},quiet-(now-lastKey)+30)};
+window.rzSpeed=function(){return{lastRedrawMs:Math.round(lastDur),waitAfterTypingMs:Math.round(Math.min(1500,Math.max(450,lastDur*2)))}};
+
+/* 2. Minimise a mail you are writing (like Outlook): it shrinks to a bar at the bottom right, you read
+      other mail, and a click on the bar brings it back exactly as it was. Nothing is sent or lost. */
+var st=document.createElement('style');st.textContent=
+ '.scrim.cmin{position:fixed!important;inset:auto 16px 0 auto!important;background:none!important;backdrop-filter:none!important;pointer-events:none!important;display:block!important;padding:0!important;z-index:49!important;animation:none!important}'
++'.scrim.cmin .dlg{pointer-events:auto;width:300px!important;max-width:calc(100vw - 32px);max-height:none!important;border-radius:10px 10px 0 0!important;animation:none!important;box-shadow:0 -2px 14px rgba(0,0,0,.25)}'
++'.scrim.cmin .dlg>.body,.scrim.cmin .dlg>footer,.scrim.cmin [data-dmax]{display:none!important}'
++'.scrim.cmin .dlg>header{cursor:pointer;background:#0f6cbd;color:#fff;padding:8px 10px}'
++'.scrim.cmin .dlg>header h3{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;margin:0}'
++'.scrim.cmin .dlg>header .x{color:#fff}'
++'[data-cmin]{font-size:18px;line-height:1}';
+document.head.appendChild(st);
+var isComp=function(d){var a=(d&&d.getAttribute('aria-label'))||'';return /^(New mail|Reply|Forward|New internal mail)/.test(a)};
+function place(){var all=[].slice.call(document.querySelectorAll('#layer .scrim.cmin'));all.forEach(function(sc,i){sc.style.setProperty('right',(16+i*312)+'px','important')})}
+function mini(d){var sc=d.closest('.scrim'),h3=d.querySelector('header h3'),sub=d.querySelector('#cs');if(!sc)return;
+ if(!sc.dataset.title)sc.dataset.title=h3?h3.textContent:'';if(h3)h3.textContent=sc.dataset.title+(sub&&sub.value.trim()?': '+sub.value.trim():'');
+ sc.classList.add('cmin');var b=d.querySelector('[data-cmin]');if(b){b.textContent='▴';b.title='Open again';b.setAttribute('aria-label','Open the mail you are writing')}place()}
+function restore(sc){var L=document.getElementById('layer');
+ var other=[].slice.call(L.children).filter(function(x){return x!==sc&&!x.classList.contains('cmin')});
+ if(other.length){try{toast('Close the window that is open first')}catch(e){}return}
+ sc.classList.remove('cmin');sc.style.removeProperty('right');var d=sc.querySelector('.dlg'),h3=d&&d.querySelector('header h3');if(h3&&sc.dataset.title)h3.textContent=sc.dataset.title;
+ var b=d&&d.querySelector('[data-cmin]');if(b){b.textContent='—';b.title='Minimise - read other mail, then click the bar to come back';b.setAttribute('aria-label','Minimise')}
+ L.appendChild(sc);place();var ed=sc.querySelector('#cb');if(ed)try{ed.focus()}catch(e){}}
+var L0=document.getElementById('layer');
+if(L0){var keep=[];
+ new MutationObserver(function(){
+  /* another window (or a close) emptied the layer: put the minimised mail back, untouched */
+  keep=keep.filter(function(sc){return sc.classList.contains('cmin')});
+  keep.forEach(function(sc){if(sc.parentNode!==L0)L0.appendChild(sc)});
+  var d=L0.querySelector('.scrim:not(.cmin) .dlg');
+  if(d&&isComp(d)&&!d.querySelector('[data-cmin]')){var h=d.querySelector('header');if(h){var b=document.createElement('button');b.type='button';b.className='x';b.dataset.cmin='1';b.textContent='—';b.title='Minimise - read other mail, then click the bar to come back';b.setAttribute('aria-label','Minimise');
+   h.insertBefore(b,h.querySelector('[data-dmax],[data-x]'));
+   b.onclick=function(e){e.stopPropagation();var sc=d.closest('.scrim');if(sc.classList.contains('cmin'))restore(sc);else{mini(d);if(keep.indexOf(sc)<0)keep.push(sc)}};
+   h.addEventListener('click',function(e){var sc=d.closest('.scrim');if(sc.classList.contains('cmin')&&!e.target.closest('[data-x],[data-cmin]'))restore(sc)})}}
+  place();
+ }).observe(L0,{childList:true});
+ /* the minimised mail's own Close still closes it */
+ L0.addEventListener('click',function(e){var x=e.target.closest('.scrim.cmin [data-x]');if(!x)return;e.stopPropagation();e.preventDefault();var sc=x.closest('.scrim');
+  if(!confirm('Close this mail without sending? It stays in Drafts.'))return;sc.classList.remove('cmin');keep=keep.filter(function(s){return s!==sc});sc.remove();place()},true);
+ /* a click on the dim area of a minimised mail never closes it */
+}
+})();
+/* __rzspeed:end */</script>
+<script>/* __rzreads:start 9 Dec 2026 - rule R51: read / unread is per person */
+(function(){
+/* Until today one person opening a mail made it read for the whole team. Now each person has their own
+   read marks (kept on the office server, table rm_reads). The team's shared value is still kept as t._su
+   and is only used for mail older than the day this was switched on, so nobody's old unread mail changes. */
+var R={},B=0,READY=false,SINCE=0,FRESH={},Q={},qT=null;
+var key=function(t){return String(t.box||'').toLowerCase()+'|'+gidOf(t)};
+function lastIn(t){var a=0,ms=t.msgs||[];if(!ms.length)return t.last||0;
+ for(var i=0;i<ms.length;i++){var m=ms[i];if(!m)continue;var inn=typeof recvMsg==='function'?recvMsg(m,t):!m.ours;if(inn&&m.at>a)a=m.at}return a}
+function mine(t){var r=R[key(t)],li=lastIn(t);if(r)return r.u?true:li>r.at+999;return li>B?true:!!t._su}
+function push(t,u){var k=key(t);R[k]={at:Date.now(),u:!!u};Q[k]={mailbox:String(t.box||'').toLowerCase(),tid:gidOf(t),unread:!!u};
+ clearTimeout(qT);qT=setTimeout(function(){var items=Object.keys(Q).map(function(k){return Q[k]});Q={};if(items.length)api('myRead',{items:items}).catch(function(e){logErr(e)})},800)}
+function one(t){if(!t||t._local)return;var k=key(t);
+ if(Object.prototype.hasOwnProperty.call(FRESH,k)){t._su=FRESH[k];delete FRESH[k]}
+ else if(t._mu===undefined)t._su=!!t.unread;
+ else if(!!t.unread!==t._mu){if(READY)push(t,t.unread);else t._su=!!t.unread}
+ if(READY)t.unread=mine(t);t._mu=!!t.unread}
+function all(){try{(S.threads||[]).forEach(one)}catch(e){logErr(e)}}
+window.rzReadsSync=all;
+var _api=api;api=async function(action,p){var r=await _api.apply(this,arguments);
+ try{if(r&&Array.isArray(r.threads))r.threads.forEach(function(x){if(x&&x.mailbox&&x.gmail_thread_id&&'unread' in x)FRESH[String(x.mailbox).toLowerCase()+'|'+x.gmail_thread_id]=!!x.unread})}catch(e){logErr(e)}
+ return r};
+var _ll=loadList;loadList=async function(){all();var r=await _ll.apply(this,arguments);all();return r};
+var _ml=mergeList;mergeList=function(){all();var r=_ml.apply(this,arguments);all();return r};
+/* the team value goes to the server unchanged - my own read marks never change it */
+var _fl=flushNow;flushNow=function(){all();var sw=[];try{(S.threads||[]).forEach(function(t){if(t._su!==undefined&&!!t.unread!==t._su){sw.push([t,t.unread]);t.unread=t._su}})}catch(e){logErr(e)}
+ try{return _fl.apply(this,arguments)}finally{sw.forEach(function(x){x[0].unread=x[1]})}};
+var _rd=render;render=function(){all();return _rd.apply(this,arguments)};
+async function load(){if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN)return;
+ try{var j=await _api('myReads',{since:SINCE});if(!j||!j.ok)return;(j.rows||[]).forEach(function(x){if(x.t==='*'){B=x.at;return}R[x.m+'|'+x.t]={at:x.at,u:!!x.u}});
+  SINCE=j.now||Date.now();if(!READY){READY=true;(S.threads||[]).forEach(function(t){t._mu=undefined});all();render()}}catch(e){logErr(e)}}
+setTimeout(load,4000);setInterval(load,60000);
+window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:Object.keys(R).length}};
+})();
+/* __rzreads:end */</script>

@@ -139,6 +139,26 @@ http.createServer(async (rq, rs) => {
       log("pendingCounts served:", r.rows.length, "rows");
       rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, rows: r.rows }));
     }
+    /* 9 Dec 2026 (rule R51): read / unread is kept PER PERSON. A manager opening a mail does not make it read
+       for the team member, and the other way round. myReads gives the signed-in person their own marks,
+       myRead saves them. A Switch ID session can look but never changes the person's marks. */
+    if (pj.action === "myReads" || pj.action === "myRead") {
+      const hh = { ...SRV_CORS, "content-type": "application/json" };
+      const me = await sessionUser(pj.token);
+      if (!me) { rs.writeHead(401, hh); return rs.end(JSON.stringify({ error: "Please sign in again" })); }
+      await readsTable();
+      if (pj.action === "myRead") {
+        if (me.switched_by) { rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, skipped: "switch id" })); }
+        const items = (Array.isArray(pj.items) ? pj.items : []).slice(0, 500).filter((x) => x && x.mailbox && x.tid);
+        for (const x of items) await pool.query(`insert into public.rm_reads (user_id, mailbox, tid, at, u) values ($1, lower($2), $3, now(), $4)
+          on conflict (user_id, mailbox, tid) do update set at = now(), u = excluded.u`, [me.id, String(x.mailbox), String(x.tid), !!x.unread]);
+        rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, saved: items.length }));
+      }
+      await pool.query(`insert into public.rm_reads (user_id, mailbox, tid, at, u) values ($1, '*', '*', now(), false) on conflict do nothing`, [me.id]);
+      const since = Number(pj.since) || 0;
+      const r = await pool.query(`select mailbox, tid, (extract(epoch from at) * 1000)::bigint at, u from public.rm_reads where user_id = $1 and (tid = '*' or at > to_timestamp($2 / 1000.0))`, [me.id, since]);
+      rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, now: Date.now(), rows: r.rows.map((x) => ({ m: x.mailbox, t: x.tid, at: Number(x.at), u: x.u })) }));
+    }
     if (pj.action === "serverStatus") {
       const r2 = await serverStatus(pj);
       if (r2.status >= 400) log("REFUSED serverStatus ->", r2.status, String(r2.body.error || ""));
@@ -1725,6 +1745,21 @@ if (process.env.ONETIME_OFF !== "1") setTimeout(() => ashishSentJob(ASH).catch((
    Nothing in here can change anything - it only reports. */
 const SRV_CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const ver = () => { try { return myVer() || "(none)"; } catch { return "?"; } };
+async function sessionUser(token) {
+  if (!token) return null;
+  const h = crypto.createHash("sha256").update(String(token)).digest("hex");
+  const r = await pool.query(`select u.id, u.name, u.role, s.switched_by from public.rm_sessions s join public.rm_users u on u.id = s.user_id
+      where s.token_hash = $1 and s.expires_at > now() and u.active`, [h]);
+  return r.rows[0] || null;
+}
+let readsReady = false;
+async function readsTable() {
+  if (readsReady) return;
+  await pool.query(`create table if not exists public.rm_reads (user_id text not null, mailbox text not null, tid text not null,
+    at timestamptz not null default now(), u boolean not null default false, primary key (user_id, mailbox, tid))`);
+  await pool.query("create index if not exists rm_reads_user_at on public.rm_reads (user_id, at)");
+  readsReady = true;
+}
 async function adminOf(token) {
   if (!token) return null;
   const h = crypto.createHash("sha256").update(String(token)).digest("hex");
