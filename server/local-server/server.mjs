@@ -165,8 +165,30 @@ http.createServer(async (rq, rs) => {
       const d = (await pool.query("select id, name, track_from from public.rm_departments order by created_at")).rows;
       rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, data: { email: d, by: me.name } }));
     }
-    const res = await H[pick(rq.url, pj)](req);
+    /* 9 Dec 2026 (audit P1-1): the same mail is sent only once. The app gives every mail its own clientId and
+       keeps it on Try again and in the desktop Outbox; a repeat of a mail that already went gets the first answer back. */
+    let sendKey = null, res = null;
+    if (pj.action === "send" && typeof pj.clientId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(pj.clientId)) {
+      try {
+        const ins = await pool.query("insert into public.rm_send_ids (client_id, mailbox) values ($1, $2) on conflict do nothing returning client_id", [pj.clientId, String(pj.mailbox || "")]);
+        if (ins.rowCount) sendKey = pj.clientId;
+        else {
+          const r = (await pool.query("select result, at from public.rm_send_ids where client_id = $1", [pj.clientId])).rows[0];
+          if (r && r.result) { log("send: repeat of a mail that already went - not sent again", String(pj.mailbox || "")); res = new Response(JSON.stringify(r.result), { status: 200, headers: { "content-type": "application/json" } }); }
+          else {
+            const fresh = r && Date.now() - new Date(r.at).getTime() < 120000;
+            if (!fresh) await pool.query("delete from public.rm_send_ids where client_id = $1", [pj.clientId]);
+            res = new Response(JSON.stringify({ error: fresh ? "This mail is still being sent - wait a moment, then look in Sent" : "This mail may already have gone - look in Sent first; if it is not there, press Try again" }), { status: 409, headers: { "content-type": "application/json" } });
+          }
+        }
+      } catch (e) { log("send-once check skipped:", e.message); }
+    }
+    if (!res) res = await H[pick(rq.url, pj)](req);
     const out = Buffer.from(await res.arrayBuffer());
+    if (sendKey) {
+      try { if (res.status < 400) { let j = null; try { j = JSON.parse(out.toString("utf8")); } catch {} if (j && !j.error) await pool.query("update public.rm_send_ids set result = $2 where client_id = $1", [sendKey, j]); else await pool.query("delete from public.rm_send_ids where client_id = $1", [sendKey]); }
+            else await pool.query("delete from public.rm_send_ids where client_id = $1", [sendKey]); } catch (e) { log("send-once save:", e.message); }
+    }
     /* 23 Nov 2026: a refused request used to leave NOTHING in server-log.txt, which is why
        "the user was not created" could not be looked up afterwards. Only the action name, the
        status and the server's own message are written - never the body, so no password or
@@ -182,7 +204,7 @@ http.createServer(async (rq, rs) => {
       rs.end(gz || out);
     }
   } catch (e) { const id = crypto.randomBytes(3).toString("hex"); log("CRASHED [" + id + "]", pj.action || rq.url, "->", String(e.message || e)); rs.writeHead(500, { "content-type": "application/json" }); rs.end(JSON.stringify({ error: "The mail server had a problem (ref " + id + "). Try again; if it keeps happening, tell the admin this ref." })); }   /* 9 Dec 2026 (audit P2-13): no database details to callers */
-}).listen(PORT, () => console.log(new Date().toISOString(), "rugs-mail local API on port", PORT));
+}).listen(PORT, process.env.LISTEN_HOST || undefined, () => console.log(new Date().toISOString(), "rugs-mail local API on port", PORT, process.env.LISTEN_HOST ? "(only " + process.env.LISTEN_HOST + ")" : "(all network cards)"));   /* 9 Dec 2026 (audit P2-14): LISTEN_HOST=127.0.0.1 in .env when a tunnel or proxy on this PC fronts the server */
 
 /* ---- timers that replace the pg_cron jobs ---- */
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -477,6 +499,15 @@ else setTimeout(async () => {
    One small table. It is created here rather than by hand, because this server is the only
    thing that can reach the office database. Created once; after that the statement does
    nothing. The admin reads it in Rugs Email -> Admin -> Problems. */
+/* 9 Dec 2026 (audit P1-1): one row per mail the app sent, kept 30 days */
+async function sendIdsTable() {
+  try {
+    await pool.query("create table if not exists public.rm_send_ids (client_id text primary key, mailbox text, result jsonb, at timestamptz not null default now())");
+    await pool.query("delete from public.rm_send_ids where at < now() - interval '30 days'");
+  } catch (e) { log("send-once table:", e.message); }
+}
+setTimeout(() => sendIdsTable().catch(() => {}), 6000);
+setInterval(() => sendIdsTable().catch(() => {}), 86400000);
 async function reportsTable() {
   try {
     await pool.query(`create table if not exists public.rm_reports (
