@@ -160,3 +160,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 2026-12-09-2: Removed 9 unused files + 5 private docs from repo (backup in Downloads\Rugs Email App\repo-backup); Delete has no Undo wait.
 - 2026-12-09-3: Try again on a failed NEW mail no longer says 'Conversation not found' (retry now sends it as a new mail).
 - 9 Dec 2026 (server 2026-12-09-a): audit P0-3 part 1: server update now runs node --check on every new file before swapping it in. Rollback guard + signed updates (P0-2) still open. Not tested on Windows.
+- 2026-12-09-4: audit P1-18: password kept in memory only when a forced password change needs it, cleared on sign-out.
+- 9 Dec 2026 (desktop source 1.7.3, NOT built or published): damaged saved-mail file kept as .corrupt; PST export removes the store from Outlook when done. Source zip in Downloads\Rugs Email App.

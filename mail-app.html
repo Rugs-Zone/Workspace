@@ -1773,13 +1773,13 @@ function showLogin(msg){document.body.classList.add('signedout');const L=$('#log
   if(!raw){err.hidden=false;err.textContent='Enter your user ID (work email).';return}
   if(!pw){err.hidden=false;err.textContent='Enter your password.';return}
   bt.disabled=true;bt.textContent='Signing in…';err.hidden=true;
-  try{const r=await api('login',{login:raw.includes('@')?raw:raw+'@'+DOMAIN,password:pw});window._lastPw=pw;TOKEN=r.token;try{localStorage.setItem('rugs-token',TOKEN)}catch(e){logErr(e)}await enterApp(r);toast('Signed in as '+r.me.name)}
+  try{const r=await api('login',{login:raw.includes('@')?raw:raw+'@'+DOMAIN,password:pw});window._lastPw=(r.me&&r.me.must_change)?pw:'';TOKEN=r.token;try{localStorage.setItem('rugs-token',TOKEN)}catch(e){logErr(e)}await enterApp(r);toast('Signed in as '+r.me.name)}
   catch(e){err.hidden=false;err.textContent=e.message;bt.disabled=false;bt.textContent='Sign in';$('#lgP').select()}};
  $('#lgGo').onclick=go;['lgE','lgP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
  setTimeout(()=>$('#lgE')?.focus(),50)}
 function signIn(pid){ME=pid;S.session=pid;save();dashAs='';app='dash';adminTab='overview';openId=null;lfilt='';filt='all';view={type:'box',dept:who(ME).dept,folder:'inbox'};
  $('#login').hidden=true;$('#login').innerHTML='';document.body.classList.remove('signedout');render();toast(`Signed in as ${who(ME).name}`)}
-function signOut(){api('logout').catch(e=>logErr(e)).finally(()=>sessionEnd(''))}
+function signOut(){window._lastPw='';api('logout').catch(e=>logErr(e)).finally(()=>sessionEnd(''))}
 /* ---------- LIVE: Rugs Email server (Supabase) · Gmail through Google Workspace ---------- */
 let metaSaved={},lastList=0,polling=false,pollT=null,AI_ON=false;
 const KIND={send:'s',forward:'s',reopen:'a',assign:'a',transfer:'x',promise:'p',done:'d',note:'n'};
@@ -3983,7 +3983,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-3';
+const APP_BUILD='2026-12-09-4';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
