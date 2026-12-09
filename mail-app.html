@@ -4022,9 +4022,11 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-17';
+const APP_BUILD='2026-12-09-18';
 (function(){
  let pending=false,bar=null;
+ /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
+ let LASTACT=Date.now();['mousedown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true,capture:true}));
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
   return !!(L&&L.innerHTML.trim())||!!(qr&&qr.value.trim())||!!document.querySelector('.cfview,#preload')};
  let want='';
@@ -4035,13 +4037,13 @@ const APP_BUILD='2026-12-09-17';
   try{(window.top||window).location.reload()}catch(e){location.reload()}};
  const offer=()=>{if(bar)return;bar=document.createElement('div');bar.setAttribute('role','status');
   bar.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10070;background:var(--ink,#111);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);font-size:13.5px;max-width:calc(100% - 32px)';
-  bar.innerHTML='<span>A new version of Rugs Email is ready. It will refresh when you finish writing.</span><button type="button" class="btn pri">Refresh now</button>';
+  bar.innerHTML='<span>A new version of Rugs Email is ready. It will refresh by itself when you stop working for 5 minutes.</span><button type="button" class="btn pri">Refresh now</button>';
   bar.querySelector('button').onclick=go;document.body.appendChild(bar)};
- const check=()=>{if(pending){if(!busy())go();return}
+ const check=()=>{if(pending){if(!busy()&&(document.hidden||Date.now()-LASTACT>300000))go();return}
   let u;try{u=new URL('mail-version.txt',document.baseURI).href}catch(e){return}
   fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=String(v||'').trim();
    if(!v||v===APP_BUILD||!/^[\w.-]{1,40}$/.test(v)||tried(v))return;
-   want=v;pending=true;if(busy())offer();else go()}).catch(e=>logErr(e))};
+   want=v;pending=true;offer()}).catch(e=>logErr(e))};
  setInterval(check,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  setTimeout(check,20000)})();
