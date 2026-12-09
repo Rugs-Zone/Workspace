@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-26';
+const APP_BUILD='2026-12-09-27';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -4080,7 +4080,7 @@ const LV_DEF={sort:'date',dir:'desc',vf:'all',pane:'right',conv:true,lines:1};
    that is still in place and tested, so it is a one-word change either way. */
 const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='conv')?true:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='mail')?false:!(typeof RON==='function'&&RON('R17'))});   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
 function setLV(k,v){const x={...LV(),[k]:v};S.prefs={...S.prefs,lv:x};api('savePrefs',{prefs:{lv:x}}).catch(e=>toast('Not saved: '+e.message));applyLV();render()}
-function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look')}
+function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look');b.classList.remove('fp-min','fp-off');if(v.fpane==='min'||v.fpane==='off')b.classList.add('fp-'+v.fpane)}
 const myAddrs=()=>{const me=who(ME);if(!me)return[];return[String(me.login||'').toLowerCase(),...String(me.perm?.aliases||'').toLowerCase().split(/[\s,;]+/)].filter(x=>x.includes('@'))};
 const hasAtt=t=>!!t.att||t.msgs.some(m=>(m.atts&&m.atts.length)||(m.files&&m.files.length));
 const sizeOf=t=>t.msgs.reduce((a,m)=>a+String(m.body||'').length+[...(m.files||[]),...(m.atts||[])].reduce((x,y)=>x+(+y.size||0),0),0);
@@ -4128,6 +4128,7 @@ const VM_GROUPS=()=>[
  ['cmode','Show as',[['','Team setting'],['conv','Conversations'],['mail','One row per mail']]],
  ['cols','Extra columns',[['','None'],['to','To'],['size','Size'],['both','To and Size']]],
  ['aarch','Auto-archive (my view)',[[0,'Off'],[30,'Done mail older than 30 days'],[90,'Done mail older than 90 days']]],
+ ['fpane','Folder pane',[['normal','Normal'],['min','Minimized'],['off','Off']]],
  ['reset','Reset',[['1','Reset view to normal']]]];
 function vmHTML(){const v=LV();return '<div class="vmenu" role="menu" aria-label="View options">'+VM_GROUPS().map(([k,l,opts,only])=>'<div class="vmg'+(only?' vm-'+only:'')+'" role="group" aria-label="'+l+'"><div class="vmh">'+l+'</div>'+opts.map(([val,lab])=>'<button type="button" role="menuitemradio" aria-checked="'+(v[k]===val)+'" data-vset="'+k+'" data-vval="'+esc(JSON.stringify(val))+'"><span class="vck" aria-hidden="true">'+(v[k]===val?'✓':'')+'</span>'+lab+'</button>').join('')+'</div>').join('')+'</div>'}
 function vmLabel(){const v=LV(),n=[];if(v.sort!=='date'||v.dir!=='desc')n.push({from:'From',subject:'Subject',size:'Size',date:'Date'}[v.sort]);if(v.vf!=='all')n.push({unread:'Unread',att:'Attachments',flag:'Flagged',men:'@Me',tome:'To me'}[v.vf]);return n.length?'View: '+n.join(', '):'View'}
@@ -12152,3 +12153,24 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
  setInterval(function(){try{groupBar();paneBtns()}catch(e){logErr(e)}},800);
 })();
 </script>
+<style id="olk-b8">/* __olkb8 9 Dec 2026 - rows ~72 px like Outlook; folder pane Minimized / Off */
+body.olk-look.dn-normal .m{padding-top:6px!important;padding-bottom:6px!important;line-height:1.25}
+body.olk-look.dn-compact .m .body>.tags,body.olk-look.dn-compact .m .body>.pre{display:none!important}
+body.olk-look.dn-compact .m{padding-top:4px!important;padding-bottom:4px!important}
+body.olk-look .m .tags{margin-top:1px!important;min-height:0;line-height:1.2}
+body.olk-look .m .pre{margin-top:0}
+body.olk-look .m .body{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:center}
+body.olk-look .m .body>.r1,body.olk-look .m .body>.sub{grid-column:1 / -1}
+body.olk-look .m .body>.pre{grid-column:1;min-width:0}
+body.olk-look .m .body>.tags{grid-column:2;margin-top:0!important;max-width:200px;justify-content:flex-end}
+body.olk-look .m .body>*:not(.r1):not(.sub):not(.pre):not(.tags){grid-column:1 / -1}
+body.olk-look.pl0 .m .body>.tags{grid-column:1 / -1;justify-content:flex-start;max-width:none}
+body.fp-off .folders,body.fp-off .split[data-split="F"]{display:none!important}
+body.fp-min{--wF:58px!important}
+body.fp-min .folders{width:58px!important;min-width:58px!important;overflow-x:hidden}
+body.fp-min .folders .lbl,body.fp-min .folders .n,body.fp-min .folders .cnt,body.fp-min .folders h3,body.fp-min .folders .grp-h,body.fp-min .folders .fhead,body.fp-min .folders .addr,body.fp-min .folders [data-compose] span,body.fp-min .folders .star,body.fp-min .folders .fstar{display:none!important}
+body.fp-min .folders h4,body.fp-min .folders .h4,body.fp-min .folders .mbxname,body.fp-min .folders .fi .c,body.fp-min .folders .olstar,body.fp-min .folders .fi .lbl{display:none!important}
+body.fp-min .folders .fi{justify-content:center;padding-left:0;padding-right:0;position:relative}
+body.fp-min .folders .fi .fcb{display:block!important;position:absolute;top:2px;right:4px;font-size:11px;background:#0F6CBD;color:#fff!important;border-radius:9px;padding:0 4px;line-height:15px}
+body.fp-min .split[data-split="F"]{display:none}
+</style>
