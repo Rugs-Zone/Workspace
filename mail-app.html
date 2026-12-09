@@ -4022,7 +4022,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-16';
+const APP_BUILD='2026-12-09-17';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11169,8 +11169,20 @@ function ask(t){
   .catch(function(er){b.disabled=false;b.textContent='Share';toast('Not shared: '+(er&&er.message||er))})};
  setTimeout(function(){var c=sc.querySelector('.shP:not(:disabled)');if(c)c.focus()},0)}
 /* after a manager sends a reply */
+/* 9 Dec 2026 R56: a manager's / lead's reply is shown to the whole team by itself, unless "Hide this reply from team members" was ticked. No pop-up. */
+function autoShare(t){var me=who(ME);if(!me||['Manager','Lead'].indexOf(me.role)<0||!t||!t.id||String(t.id).indexOf(':')<0||t._local)return;
+ var already=(entry(t)&&entry(t).to)||[];var ids=team(t).map(function(p){return p.id}).filter(function(id){return already.indexOf(id)<0});if(!ids.length)return;
+ api('shareMsg',{mailbox:t.box,threadId:gidOf(t),to:ids}).then(function(r){S.settings=S.settings||{};if(r&&r.shared)S.settings.shared_msgs=r.shared;SHV++;try{render()}catch(e){logErr(e)}
+  toast('Reply shown to '+ids.length+' team member'+(ids.length>1?'s':''))}).catch(function(er){toast('Reply not shown to the team: '+(er&&er.message||er))})}
+window.RZ_HIDE_TEAM=false;
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='rzHideTeam')window.RZ_HIDE_TEAM=!!e.target.checked},true);
+try{var _cpS=compose;compose=function(o){window.RZ_HIDE_TEAM=false;var r=_cpS.apply(this,arguments);
+ try{var me=who(ME);if(o&&o.t&&!o.fwd&&me&&['Manager','Lead'].indexOf(me.role)>=0&&team(o.t).length){var L=$('#layer'),sg=L&&L.querySelector('.sigpick');
+  if(sg&&!L.querySelector('#rzHideTeam')){var lb=document.createElement('label');lb.className='rzhidet';lb.style.cssText='display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:6px 0;min-height:32px;cursor:pointer';
+   lb.title='Not ticked: your reply is shown to your team members in their Inbox, tagged Shared by you. Tick it to keep this reply only for you.';
+   lb.innerHTML='<input type="checkbox" id="rzHideTeam"> Hide this reply from team members';sg.parentNode.insertBefore(lb,sg.nextSibling)}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 try{var _srS=sendReply;sendReply=function(t,txt,p,dv,fwd){var r=_srS.apply(this,arguments);
- try{if(!fwd&&t)setTimeout(function(){ask(t)},600)}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ try{var hid=window.RZ_HIDE_TEAM;window.RZ_HIDE_TEAM=false;if(!fwd&&t&&!hid)setTimeout(function(){autoShare(t)},600)}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 window.rzShareAsk=ask;
 })();
 </script>

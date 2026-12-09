@@ -267,6 +267,28 @@ else {
       if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
         values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' — the mail says "Hi ' || initcap(r.nm) || '" (name rule, replaces the alias rule)'); end if;
     end loop; end $$;`));
+  /* __ashokgreet 9 Dec 2026 (R55): Ashok has left Team Pulse. A mail that greets him ("Dear Ashok", "Hi Ashok") goes to Jatin Munjal -
+     when nobody owns it yet, or when only an automatic rule gave it to somebody else (nobody took, assigned or replied). R29 kept. */
+  every(60000, sql("rm-ashok-greet", `do $$ declare r record; begin
+    for r in
+      select th.mailbox, th.gmail_thread_id, th.owner_id old_id, j.id new_id, j.name new_name
+      from public.rm_threads th
+      join public.rm_departments tp on lower(tp.mailbox)=lower(th.mailbox) and lower(tp.mailbox) like 'teampulse@%'
+      join public.rm_users j on j.dept_id=tp.id and j.active and lower(j.login) in ('jatinmunjal@rugscreation.com','jatinmunjyal@rugscreation.com')
+      cross join lateral (select public.rm_greet_name(m.body_text) nm from public.rm_messages m
+        where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='in'
+        order by m.sent_at desc limit 1) g
+      where lower(coalesce(g.nm,''))='ashok' and th.owner_id is distinct from j.id
+        and coalesce(th.folder,'inbox')='inbox' and coalesce(th.status,'')<>'done' and th.last_msg_at >= now() - interval '2 days'
+        and (th.owner_id is null or (
+             not exists (select 1 from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.user_id is not null and a.kind in ('assign','take','transfer'))
+         and not exists (select 1 from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='out' and m.sent_by=th.owner_id)))
+    loop
+      update public.rm_threads set owner_id=r.new_id, status=case when coalesce(status,'new')='new' then 'open' else status end, for_owner=null, updated_at=now()
+       where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id and owner_id is not distinct from r.old_id;
+      if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
+        values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' \u2014 the mail says "Dear Ashok"; Ashok has left, Jatin has his mail'); end if;
+    end loop; end $$;`));
   /* __pulseroute 7 Dec 2026: TEAM PULSE ROUTING. (1) the buyer list: mail from those buyers that nobody owns goes to Jatin (TBM, HHG, LGH, SUKI, BLM, NSU, MILES, FANCY, ITS)
      or Ashish (JJF, FRA, BASIC LABEL, OSCAR, LP, EUROG, LTA, FLI, C&D). A buyer is recognised by its name inside the sender address or the subject.
      (2) everything owned by Ashok that is not done moves to Jatin Munjal, so mail that is given to Ashok by any other rule ends up with Jatin within a minute. */
