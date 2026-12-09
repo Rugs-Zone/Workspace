@@ -4035,7 +4035,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-36';
+const APP_BUILD='2026-12-09-37';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -11209,20 +11209,43 @@ function ask(t){
   .catch(function(er){b.disabled=false;b.textContent='Share';toast('Not shared: '+(er&&er.message||er))})};
  setTimeout(function(){var c=sc.querySelector('.shP:not(:disabled)');if(c)c.focus()},0)}
 /* after a manager sends a reply */
-/* 9 Dec 2026 R56: a manager's / lead's reply is shown to the whole team by itself, unless "Hide this reply from team members" was ticked. No pop-up. */
-function autoShare(t){var me=who(ME);if(!me||['Manager','Lead'].indexOf(me.role)<0||!t||!t.id||String(t.id).indexOf(':')<0||t._local)return;
- var already=(entry(t)&&entry(t).to)||[];var ids=team(t).map(function(p){return p.id}).filter(function(id){return already.indexOf(id)<0});if(!ids.length)return;
- api('shareMsg',{mailbox:t.box,threadId:gidOf(t),to:ids}).then(function(r){S.settings=S.settings||{};if(r&&r.shared)S.settings.shared_msgs=r.shared;SHV++;try{render()}catch(e){logErr(e)}
-  toast('Reply shown to '+ids.length+' team member'+(ids.length>1?'s':''))}).catch(function(er){toast('Reply not shown to the team: '+(er&&er.message||er))})}
+/* 9 Dec 2026 R56 (changed by R57): a manager's / lead's reply is shown to the concerned person (owner or buyer's person) by itself; Send ▾ 'Send and hide from team' keeps it private. No pop-up, no tick box. */
+/* 9 Dec 2026 R57: the reply is shown to the CONCERNED person only - the owner, or the buyer's person (Admin -> Buyer memory) - not the whole team. */
+var BMC={v:null,at:0};
+function bmGet(){if(Date.now()-BMC.at<900000)return;BMC.at=Date.now();api('getSetting',{key:'buyer_memory'}).then(function(r){BMC.v=r&&r.value||{}}).catch(function(){BMC.at=0})}
+function buyerPerson(t){try{var v=BMC.v;if(!v||!t)return null;var em=String(t.email||'').toLowerCase(),dm=em.split('@')[1]||'';if(!dm||/@rugscreation\.com$/.test(em))return null;
+ var key=/^(gmail|yahoo|hotmail|outlook|live|icloud|rediffmail)\.com$/.test(dm)?em:dm;var id=(v.pins||{})[key];
+ if(id==null){var a=(v.auto||[]).find(function(x){return x.dom===key&&x.ok});if(a)id=a.uid}
+ var p=id==null?null:PEOPLE.find(function(q){return String(q.id)===String(id)});return p&&p.active!==false&&p.dept===t.dept?p:null}catch(e){logErr(e);return null}}
+window.rzBuyerPerson=buyerPerson;
+function autoShare(t,to){var me=who(ME);if(!me||['Manager','Lead'].indexOf(me.role)<0||!t||!t.id||String(t.id).indexOf(':')<0||t._local||!to||to===ME)return;
+ var already=(entry(t)&&entry(t).to)||[];if(already.indexOf(to)>=0)return;var p=who(to);
+ api('shareMsg',{mailbox:t.box,threadId:gidOf(t),to:[to]}).then(function(r){S.settings=S.settings||{};if(r&&r.shared)S.settings.shared_msgs=r.shared;SHV++;try{render()}catch(e){logErr(e)}
+  toast('Reply shown to '+(p?p.name.split(' ')[0]:'the owner'))}).catch(function(er){toast('Reply not shown to '+(p?p.name.split(' ')[0]:'the owner')+': '+(er&&er.message||er))})}
 window.RZ_HIDE_TEAM=false;
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='rzHideTeam')window.RZ_HIDE_TEAM=!!e.target.checked},true);
 try{var _cpS=compose;compose=function(o){window.RZ_HIDE_TEAM=false;var r=_cpS.apply(this,arguments);
- try{var me=who(ME);if(o&&o.t&&!o.fwd&&me&&['Manager','Lead'].indexOf(me.role)>=0&&team(o.t).length){var L=$('#layer'),sg=L&&L.querySelector('.sigpick');
-  if(sg&&!L.querySelector('#rzHideTeam')){var lb=document.createElement('label');lb.className='rzhidet';lb.style.cssText='display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:6px 0;min-height:32px;cursor:pointer';
-   lb.title='Not ticked: your reply is shown to your team members in their Inbox, tagged Shared by you. Tick it to keep this reply only for you.';
-   lb.innerHTML='<input type="checkbox" id="rzHideTeam"> Hide this reply from team members';sg.parentNode.insertBefore(lb,sg.nextSibling)}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
-try{var _srS=sendReply;sendReply=function(t,txt,p,dv,fwd){var r=_srS.apply(this,arguments);
- try{var hid=window.RZ_HIDE_TEAM;window.RZ_HIDE_TEAM=false;if(!fwd&&t&&!hid)setTimeout(function(){autoShare(t)},600)}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ try{var me=who(ME);if(o&&o.t&&!o.fwd&&me&&['Manager','Lead'].indexOf(me.role)>=0){bmGet();var L=$('#layer'),sb=L&&L.querySelector('[data-send]');
+  if(sb&&!L.querySelector('#rzSendHide')){var b=document.createElement('button');b.type='button';b.className='btn';b.id='rzSendHide';b.textContent='▾';
+   b.title='More send options';b.setAttribute('aria-label','More send options');b.setAttribute('aria-haspopup','menu');b.style.cssText='min-width:28px;padding:0 6px;margin-left:-4px';
+   sb.parentNode.insertBefore(b,sb.nextSibling);
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();var old=L.querySelector('.rzshm');if(old){old.remove();return}
+    var m=document.createElement('div');m.className='rzshm';m.setAttribute('role','menu');
+    m.style.cssText='position:absolute;z-index:99;background:var(--bg,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:4px;min-width:230px';
+    m.innerHTML='<button type="button" role="menuitem" class="btn" style="width:100%;justify-content:flex-start;border:0;min-height:36px">Send and hide from team</button>';
+    var rc=b.getBoundingClientRect(),hr=(b.offsetParent||document.body).getBoundingClientRect();m.style.right=Math.max(0,hr.right-rc.right)+'px';m.style.bottom=(hr.bottom-rc.top+4)+'px';
+    (b.offsetParent||document.body).appendChild(m);var it=m.querySelector('button');it.focus();
+    it.onclick=function(){window.RZ_HIDE_TEAM=true;m.remove();sb.click()};
+    m.addEventListener('keydown',function(k){if(k.key==='Escape'){m.remove();b.focus()}});
+    setTimeout(function(){document.addEventListener('click',function c(x){if(!m.contains(x.target)){m.remove();document.removeEventListener('click',c,true)}},true)},0)}}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+try{var _srS=sendReply;sendReply=function(t,txt,p,dv,fwd){var me=who(ME),mgr=!!(me&&['Manager','Lead'].indexOf(me.role)>=0),was=t&&t.owner;var r=_srS.apply(this,arguments);
+ try{var hid=window.RZ_HIDE_TEAM;window.RZ_HIDE_TEAM=false;
+  if(!fwd&&t&&mgr){var bp=buyerPerson(t),to=null;
+   /* the buyer's person owns it, even when the manager answered (R57); a colleague's ownership is never taken away */
+   if(hid&&(!was||was===ME)){if(!was){t.owner=ME;if(t.status==='new')t.status='open';hist(t,'a','Kept by '+me.name+' - replied and hid it from the team');save()}}
+   else if(bp&&bp.id!==ME&&(!was||was===ME)){t.owner=bp.id;if(t.status==='new')t.status='open';hist(t,'a','Given to '+bp.name+' - buyer\'s person (R57); '+me.name+' replied');save();to=bp.id}
+   else if(was&&was!==ME)to=was;
+   if(!hid&&to)setTimeout(function(){autoShare(t,to)},600)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 window.rzShareAsk=ask;
 })();
 </script>

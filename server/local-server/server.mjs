@@ -369,7 +369,7 @@ else {
      Team Pulse mail anyway) -> the buyer's person: Jatin or Ashish if he handled 95%+ of that buyer's conversations (at least 3,
      last 12 months, same email domain; exact address for gmail/yahoo/hotmail/outlook), else the Team Pulse buyer list.
      Moves only mail nobody owns (after 3 min, so alias/name rules go first) or mail an AUTOMATIC rule gave Shubham
-     (nobody took/assigned/transferred it and Shubham has not replied). A person's own choice is never touched (R29). */
+     (nobody took/assigned/transferred it; Shubham replying does not keep it - the buyer's person owns it and sees the reply). A person's own choice is never touched (R29). */
   every(60000, sql("rm-pulse-greet", `do $$ declare r record; begin
     for r in
       select th.mailbox, th.gmail_thread_id, th.owner_id old_id, coalesce(h.owner_id, bl.uid) new_id, nu.name new_name,
@@ -407,8 +407,7 @@ else {
         and th.owner_id is distinct from coalesce(h.owner_id, bl.uid)
         and not exists (select 1 from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.user_id is not null and a.kind in ('assign','take','transfer'))
         and ( (th.owner_id is null and coalesce(th.status,'new')='new' and th.last_msg_at <= now() - interval '3 minutes')
-           or (lower(coalesce(ou.name,'')) like 'shubham%'
-               and not exists (select 1 from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='out' and m.sent_by=th.owner_id)) )
+           or lower(coalesce(ou.name,'')) like 'shubham%' )
     loop
       update public.rm_threads set owner_id=r.new_id, status=case when coalesce(status,'new')='new' then 'open' else status end, for_owner=null, updated_at=now()
        where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id and owner_id is not distinct from r.old_id;
