@@ -4035,7 +4035,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-37';
+const APP_BUILD='2026-12-09-38';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12438,4 +12438,44 @@ function bmSave(dom,uid){var v=BM.v||{};var pins=Object.assign({},v.pins||{});do
 document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('[data-bmpin]');if(!s)return;bmSave(s.getAttribute('data-bmpin'),s.value)});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#bmAdd');if(!b)return;bmSave(($('#bmNew')||{}).value,($('#bmNewWho')||{}).value)});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='bmQ'){BM.q=e.target.value;var p=e.target.selectionStart;render();var n=$('#bmQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}});
+</script>
+<script>/* __netlight 9 Dec 2026: NET LIGHT in the status bar - green "Net good", yellow "Net slow", red "Net weak / No net".
+   No new requests and no new timer: it reads the browser's own network figures (navigator.connection: rtt, downlink) and the
+   real speed of files this page already downloaded (pictures in mails, attachments), and repaints when either changes.
+   Why: on a weak line pictures inside a mail do not load and staff think the mail is broken (Shubham / Jatin, 9 Dec). */
+(function(){try{
+var NL={kbps:[],lvl:'',warned:0};
+function conn(){return navigator.connection||navigator.mozConnection||navigator.webkitConnection||null}
+function med(a){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y});return b[b.length>>1]}
+function level(){
+ if(!navigator.onLine)return{l:'red',t:'No net',why:'This PC is not connected to the internet.'};
+ var c=conn(),rtt=c&&c.rtt,dl=c&&c.downlink,et=c&&c.effectiveType,k=med(NL.kbps),bad=0,mid=0,bits=[];
+ if(et==='slow-2g'||et==='2g'){bad=1}else if(et==='3g'){mid=1}
+ if(rtt!=null&&rtt>0){bits.push('delay '+rtt+' ms');if(rtt>900)bad=1;else if(rtt>350)mid=1}
+ if(dl!=null&&dl>0){bits.push('speed '+dl+' Mbps');if(dl<0.7)bad=1;else if(dl<2)mid=1}
+ if(k!=null){bits.push('pictures '+(k>=1000?(k/1000).toFixed(1)+' Mbps':Math.round(k)+' kbps'));if(k<400)bad=1;else if(k<1500)mid=1}
+ if(window.RZ_SLOW)mid=1;
+ var why=bits.length?bits.join(' · '):'measured from this page';
+ if(bad)return{l:'red',t:'Net weak',why:why+'. Pictures in mails may not load - wait a moment and open the mail again.'};
+ if(mid)return{l:'yellow',t:'Net slow',why:why+'. Big pictures and files may take longer.'};
+ return{l:'green',t:'Net good',why:why};
+}
+function paint(){try{var el=document.getElementById('statusbar');if(!el||el.hidden)return;var n=el.querySelector('#stN');
+ if(!n){n=document.createElement('span');n.id='stN';n.className='stnet';n.setAttribute('role','status');n.setAttribute('aria-live','polite');var d=el.querySelector('#stD');el.insertBefore(n,d||null)}
+ var v=level();n.className='stnet '+v.l;n.textContent=v.t;n.title=v.t+' - '+v.why;
+ if(v.l==='red'&&NL.lvl!=='red'&&Date.now()-NL.warned>600000&&window.__liveReady){NL.warned=Date.now();try{toast(v.t+' - pictures in mails may not load right now')}catch(e){}}
+ NL.lvl=v.l}catch(e){logErr(e)}}
+window.rzNetLevel=level;
+try{var _sp=stbarPaint;stbarPaint=function(){var r=_sp.apply(this,arguments);paint();return r}}catch(e){logErr(e)}
+var c=conn();if(c&&c.addEventListener)c.addEventListener('change',paint);
+window.addEventListener('online',paint);window.addEventListener('offline',paint);
+try{new PerformanceObserver(function(list){list.getEntries().forEach(function(e){
+  if(e.transferSize>40000&&e.duration>50){NL.kbps.push(e.transferSize*8/e.duration);if(NL.kbps.length>7)NL.kbps.shift()}});paint()})
+ .observe({type:'resource',buffered:true})}catch(e){}
+var st=document.createElement('style');st.textContent='.stnet{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;margin:0 8px;white-space:nowrap;cursor:help}'
+ +'.stnet:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}'
+ +'.stnet.green{color:#1a7f37}.stnet.yellow{color:#9a6700}.stnet.red{color:#c62828}'
+ +'.stnet.yellow:before{background:#e3a008}';
+document.head.appendChild(st);
+}catch(e){logErr(e)}})();
 </script>
