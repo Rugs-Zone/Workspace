@@ -1282,13 +1282,19 @@ async function applyRules() {
   let n = 0;
   for (const t of ts || []) {
     const em = low(t.counterpart_email), dom = em.split("@")[1] || "", patch = { rules_checked: true };
+    /* __rulecolleague 9 Dec 2026: the real senders of this conversation, so a rule for a colleague's address works too */
+    let senders = "";
+    if (rules.some((r) => r && !r.off && r.from)) {
+      try { const { data: fm } = await sb.from("rm_messages").select("from_email,from_name").eq("mailbox", t.mailbox).eq("gmail_thread_id", t.gmail_thread_id).order("sent_at", { ascending: true }).limit(20);
+        senders = (fm || []).map((x) => low(x.from_email) + " " + low(x.from_name)).join(" | "); } catch { }
+    }
     if (blocked.some((b) => b && (em === b || dom === b.replace(/^@/, "")))) {
       patch.folder = "junk";
       patch.prev_folder = t.folder || "inbox";
     } else for (const r of rules) {
       if (!r || r.off) continue;
       if (r.mailbox && low(r.mailbox) !== low(t.mailbox)) continue;
-      if (r.from && !(em.includes(low(r.from)) || low(t.counterpart_name).includes(low(r.from)))) continue;
+      if (r.from && !(em.includes(low(r.from)) || low(t.counterpart_name).includes(low(r.from)) || senders.includes(low(r.from)))) continue;
       if (r.subject && !low(t.subject).includes(low(r.subject))) continue;
       if (!r.from && !r.subject && !r.mailbox) continue;
       if (r.folder) {
