@@ -4035,7 +4035,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-31';
+const APP_BUILD='2026-12-09-32';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12324,3 +12324,13 @@ body.rzfit-open #rzCmd{flex-wrap:wrap!important;overflow-x:visible}
  window.addEventListener('resize',soon);
  var seen=null;setInterval(function(){var c=document.getElementById('rzCmd');if(c&&c!==seen){seen=c;try{new ResizeObserver(soon).observe(c);new MutationObserver(soon).observe(c,{childList:true})}catch(e){logErr(e)}soon()}},1000);
 })();</script>
+<script>/* __deskfile 9 Dec 2026: inside the Windows app, the File and Send / Receive tabs normally come from the app itself.
+   Apps 1.8.1-1.8.3 lose them when the page reloads, so the page adds them too (same buttons, same marker, never twice).
+   They open the app's own menu through the link every app version understands. Not shown in a web browser. */
+(function(){if(!/Electron/.test(navigator.userAgent||''))return;
+ var go=function(id){try{window.open('about:blank#rz-'+id)}catch(e){logErr(e)}};
+ var mk=function(id,label){var b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.rzm=id;b.onclick=function(e){e.stopPropagation();go(id)};return b};
+ var add=function(){var t=document.getElementById('rzTabs');if(!t||t.querySelector('[data-rzm]'))return;
+  t.insertBefore(mk('file','File'),t.firstChild);var h=t.querySelector('[data-t=home]');if(h)h.after(mk('io','Send / Receive'))};
+ setTimeout(function tick(){try{add()}catch(e){logErr(e)}setTimeout(tick,2000)},2500)})();
+</script>
