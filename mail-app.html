@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-22';
+const APP_BUILD='2026-12-09-23';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -11912,5 +11912,41 @@ html[data-theme=dark] body.olk-look .list .msgs .day,body.dark.olk-look .list .m
    else if(a==='block'){var em=String(t.email||'').toLowerCase();rcAsk('Block '+em+'? Their new mail goes straight to Junk for the whole team.',function(){S.blocked=[].concat(S.blocked||[],[em]);save();toast('Blocked '+em);render()})}
    else if(a==='unblock'){var em2=String(t.email||'').toLowerCase();S.blocked=(S.blocked||[]).filter(function(x){return String(x).toLowerCase()!==em2});save();toast('Never block: '+em2);render()}
   }catch(er){logErr(er);toast('Could not do that: '+er.message)}},true);
+})();
+</script>
+<style>/* __olkb4 */ .rzcx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rzcx .btn{min-height:32px;font-size:12.5px}.rzcx .rzwc{margin-left:auto;font-size:12px;color:var(--muted,#666)}
+.rzab{position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}.rzab .box{background:var(--bg,#fff);color:var(--fg,#111);width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.rzab header{padding:12px 16px;border-bottom:1px solid var(--line,#ddd);display:flex;gap:8px;align-items:center}.rzab header input{flex:1;min-height:36px}.rzab ul{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1}.rzab li label{display:flex;gap:10px;align-items:center;padding:7px 6px;border-radius:6px;cursor:pointer;font-size:13.5px}.rzab li label:hover{background:#F3F8FD}.rzab li small{color:var(--muted,#666)}
+.rzab footer{padding:10px 16px;border-top:1px solid var(--line,#ddd);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}</style>
+<script>/* __olkb4 9 Dec 2026 - Outlook batch 4: compose extras (audit 2026-12-09). Address book, Check names, Date & time,
+   simple Voting buttons, word count. Bcc, importance, read receipt, templates, Send later, table, picture, link, line already exist. */
+(function(){
+ function contacts(){var m={};try{(PEOPLE||[]).forEach(function(p){if(p.active!==false&&p.login)m[String(p.login).toLowerCase()]={n:p.name,e:String(p.login).toLowerCase(),k:'Colleague'}});
+  (S.threads||[]).slice(0,3000).forEach(function(t){var e=String(t.email||'').toLowerCase();if(e&&e.indexOf('@')>0&&!m[e]&&!/no-?reply|mailer-daemon|postmaster|bounce/.test(e))m[e]={n:String(t.from||'').split(' (')[0],e:e,k:'Buyer / outside'}})}catch(e){logErr(e)}
+  return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return (a.k===b.k?0:a.k==='Colleague'?-1:1)||a.n.localeCompare(b.n)})}
+ function addTo(inp,list){if(!inp||!list.length)return;var cur=String(inp.value||'').trim();inp.value=(cur?cur.replace(/[,;\s]*$/,'')+', ':'')+list.join(', ');inp.dispatchEvent(new Event('input',{bubbles:true}))}
+ function book(L){var all=contacts(),w=document.createElement('div');w.className='rzab';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Address book');
+  w.innerHTML='<div class="box"><header><b>\u{1F4D2} Address book</b><input type="search" placeholder="Search name or address" aria-label="Search"></header><ul></ul><footer><button class="btn" data-ab="close">Close</button><button class="btn" data-ab="bcc">Add to Bcc</button><button class="btn" data-ab="cc">Add to Cc</button><button class="btn pri" data-ab="to">Add to To</button></footer></div>';
+  document.body.appendChild(w);var ul=w.querySelector('ul'),q=w.querySelector('input'),picked={};
+  function draw(){var f=q.value.trim().toLowerCase();ul.innerHTML=all.filter(function(c){return !f||c.n.toLowerCase().indexOf(f)>=0||c.e.indexOf(f)>=0}).slice(0,300).map(function(c){return '<li><label><input type="checkbox" value="'+esc(c.e)+'"'+(picked[c.e]?' checked':'')+'> <span><b>'+esc(c.n||c.e)+'</b><br><small>'+esc(c.e)+' · '+c.k+'</small></span></label></li>'}).join('')||'<li style="padding:12px">Nobody found</li>'}
+  ul.addEventListener('change',function(e){if(e.target.value)picked[e.target.value]=e.target.checked});q.oninput=draw;draw();q.focus();
+  w.addEventListener('click',function(e){var b=e.target.closest('[data-ab]');if(e.target===w||b&&b.dataset.ab==='close'){w.remove();return}if(!b)return;
+   var list=Object.keys(picked).filter(function(k){return picked[k]});if(!list.length){toast('Tick at least one person');return}
+   var id=b.dataset.ab==='to'?'#ct':b.dataset.ab==='cc'?'#cc':'#cbcc';if(id==='#cbcc'){var bw=L.querySelector('#bccW');if(bw&&bw.hidden){var tg=L.querySelector('#bccTog');if(tg)tg.click()}}
+   addTo(L.querySelector(id),list);w.remove();toast(list.length+' added')});
+  w.addEventListener('keydown',function(e){if(e.key==='Escape')w.remove()})}
+ function checkNames(L){var bad=[],n=0;['#ct','#cc','#cbcc'].forEach(function(id){var i=L.querySelector(id);if(!i||!i.value.trim())return;try{var r=fixRcpt(i.value);if(r.v!==i.value){i.value=r.v;n++}bad=bad.concat(r.bad||[])}catch(e){logErr(e)}});
+  toast(bad.length?'Not an address: '+bad.slice(0,3).join(', '):'✔ All names are real addresses'+(n?' (fixed '+n+')':''))}
+ function insertHTML(ed,h){ed.focus();document.execCommand('insertHTML',false,h)}
+ function vote(ed){var sub=(document.querySelector('#layer #cs')||{}).value||'';var a=['Approve','Reject'];
+  var h='<div style="margin:8px 0;padding:8px 10px;border:1px solid #c8c8c8;border-radius:6px;font:13px Segoe UI,Arial">Please vote: '+a.map(function(x){return '<a href="mailto:?subject='+encodeURIComponent(x+': '+sub)+'" style="display:inline-block;margin:0 4px;padding:3px 10px;border:1px solid #0F6CBD;border-radius:4px;color:#0F6CBD;text-decoration:none">'+x+'</a>'}).join('')+'</div><div><br></div>';insertHTML(ed,h)}
+ try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);try{var L=$('#layer'),ed=L&&L.querySelector('#cb'),rtb=L&&L.querySelector('.rtb');if(!ed||!rtb||L.querySelector('.rzcx'))return r;
+  var bar=document.createElement('div');bar.className='rzcx';
+  bar.innerHTML='<button type="button" class="btn" data-cx="book" title="Pick people from the address book">\u{1F4D2} Address book</button><button type="button" class="btn" data-cx="check" title="Check the To / Cc / Bcc names">✔ Check names</button><button type="button" class="btn" data-cx="date">\u{1F552} Date & time</button><button type="button" class="btn" data-cx="vote" title="Adds Approve / Reject buttons that reply with that word">\u{1F5F3} Voting buttons</button><span class="rzwc" aria-live="polite"></span>';
+  rtb.parentNode.insertBefore(bar,rtb);var wc=bar.querySelector('.rzwc');
+  var upd=function(){var t=String(ed.innerText||'').trim();wc.textContent=(t?t.split(/\s+/).length:0)+' words'};upd();var tm=0;ed.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(upd,400)});
+  bar.addEventListener('click',function(e){var b=e.target.closest('[data-cx]');if(!b)return;e.preventDefault();var a=b.dataset.cx;
+   try{if(a==='book')book(L);else if(a==='check')checkNames(L);else if(a==='date')insertHTML(ed,esc(new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})));else if(a==='vote')vote(ed)}catch(er){logErr(er)}});
+ }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 })();
 </script>
