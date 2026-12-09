@@ -97,6 +97,7 @@ function guardCors(rq, rs) {
     return wh(code, a, b);
   };
 }
+let inFlight = 0; const IN_FLIGHT_MAX = 200 * 1048576;   // audit P0-8: memory held by uploads being read, all callers together
 http.createServer(async (rq, rs) => {
   guardCors(rq, rs);
   if (rq.method === "GET" && rq.url.startsWith("/health")) {
@@ -111,7 +112,21 @@ http.createServer(async (rq, rs) => {
   let pj = {};
   try {
     const MAX_BODY = 60 * 1048576; let got = 0; const chunks = [];   /* 8 Dec 2026: no unlimited uploads */
-    for await (const c of rq) { if ((got += c.length) > MAX_BODY) { rs.writeHead(413, { "content-type": "application/json", "access-control-allow-origin": rq.headers.origin || "*" }); rs.end('{"error":"Too big to send"}'); return rq.destroy(); } chunks.push(c); }
+    /* 9 Dec 2026 (audit P0-8): a declared size over the cap is refused before reading; all uploads together may hold at most
+       IN_FLIGHT_MAX in memory (several big uploads at once get "busy, try again"); a sender that trickles bytes is cut after 2 min. */
+    const tooBig = (code, msg) => { rs.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": rq.headers.origin || "*" }); rs.end(JSON.stringify({ error: msg })); rq.destroy(); };
+    const declared = Number(rq.headers["content-length"] || 0);
+    if (declared > MAX_BODY) return tooBig(413, "Too big to send");
+    rq.setTimeout(120000, () => rq.destroy());
+    let counted = 0; const give = () => { inFlight -= counted; counted = 0; };
+    try {
+      for await (const c of rq) {
+        got += c.length; inFlight += c.length; counted += c.length;
+        if (got > MAX_BODY) { give(); return tooBig(413, "Too big to send"); }
+        if (inFlight > IN_FLIGHT_MAX && got > 1048576) { give(); return tooBig(503, "Server busy, try again in a minute"); }
+        chunks.push(c);
+      }
+    } finally { give(); }
     const body = Buffer.concat(chunks);
     const req = new Request("http://localhost" + rq.url, { method: rq.method, headers: rq.headers, body: ["GET", "HEAD"].includes(rq.method) ? undefined : body });
     try { pj = JSON.parse(body.toString("utf8") || "{}"); } catch {}
