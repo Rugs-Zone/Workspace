@@ -3988,7 +3988,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-9';
+const APP_BUILD='2026-12-09-10';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11627,10 +11627,10 @@ function mini(d){var sc=d.closest('.scrim'),h3=d.querySelector('header h3'),sub=
  sc.classList.add('cmin');var b=d.querySelector('[data-cmin]');if(b){b.textContent='▴';b.title='Open again';b.setAttribute('aria-label','Open the mail you are writing')}place()}
 function restore(sc){var L=document.getElementById('layer');
  var other=[].slice.call(L.children).filter(function(x){return x!==sc&&!x.classList.contains('cmin')});
- if(other.length){try{toast('Close the window that is open first')}catch(e){}return}
+ if(other.length){try{toast('Close the window that is open first')}catch(e){logErr(e)}return}
  sc.classList.remove('cmin');sc.style.removeProperty('right');var d=sc.querySelector('.dlg'),h3=d&&d.querySelector('header h3');if(h3&&sc.dataset.title)h3.textContent=sc.dataset.title;
  var b=d&&d.querySelector('[data-cmin]');if(b){b.textContent='—';b.title='Minimise - read other mail, then click the bar to come back';b.setAttribute('aria-label','Minimise')}
- L.appendChild(sc);place();var ed=sc.querySelector('#cb');if(ed)try{ed.focus()}catch(e){}}
+ L.appendChild(sc);place();var ed=sc.querySelector('#cb');if(ed)try{ed.focus()}catch(e){logErr(e)}}
 var L0=document.getElementById('layer');
 if(L0){var keep=[];
  new MutationObserver(function(){
