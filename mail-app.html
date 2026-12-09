@@ -2492,7 +2492,7 @@ function rzSentPop(ok,p){document.querySelectorAll('dialog.rzsent').forEach(x=>x
   +'</p><form method="dialog"><button class="btn pri" autofocus>OK</button></form>';
  d.addEventListener('close',()=>d.remove());document.body.appendChild(d);d.showModal()}
 /* send / reply / forward — with Bcc, importance, read receipt, files and Send later */
-liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id,o=NEXT_OPTS||{};NEXT_OPTS=null;m.sending=true;m.imp=!!o.important;
+liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id,o=NEXT_OPTS||{};NEXT_OPTS=null;m.sending=true;if(isNew)m.wasNew=true;m.imp=!!o.important;
  const go=async()=>{
   // Reading + base64-encoding several attachments (then the actual upload)
   // can take a real few seconds with NOTHING else on screen to show it's
@@ -3585,7 +3585,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-resend],[d
  const v=String(b.dataset.resend||b.dataset.dropmsg||'');const cut=v.lastIndexOf('|');
  const t=T_(idv(v.slice(0,cut))),mi=+v.slice(cut+1);if(!t||!t.msgs[mi])return;
  const m=t.msgs[mi];
- if(b.dataset.resend){m.failed=false;m.failErr='';try{liveSend(t,m,m.fwd,false)}catch(x){m.failed=true}render();return}
+ if(b.dataset.resend){m.failed=false;m.failErr='';try{liveSend(t,m,m.fwd,!!m.wasNew)}catch(x){m.failed=true}render();return}
  t.msgs.splice(mi,1);if(!t.msgs.length){S.threads=S.threads.filter(x=>x!==t);openId=null}
  try{save()}catch(x){logErr(x)}render();toast('Taken off this conversation');});
 (function(){const st=document.createElement('style');st.textContent=[
@@ -3983,7 +3983,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-2';
+const APP_BUILD='2026-12-09-3';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');

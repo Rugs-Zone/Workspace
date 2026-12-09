@@ -158,3 +158,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 9 Dec 2026 (app 2026-12-09-1): Send goes at once (8 s Undo removed), checked in Gmail, then 'Mail has been sent' pop-up.
 - 2026-12-09-2: Delete no longer shows the 10-second Undo wait (row, toolbar, keyboard, drag, bulk); move/archive Undo kept; send already instant.
 - 2026-12-09-2: Removed 9 unused files + 5 private docs from repo (backup in Downloads\Rugs Email App\repo-backup); Delete has no Undo wait.
+- 2026-12-09-3: Try again on a failed NEW mail no longer says 'Conversation not found' (retry now sends it as a new mail).
