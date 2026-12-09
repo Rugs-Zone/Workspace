@@ -4,7 +4,14 @@
 <!-- __csp19 9 Dec 2026 (audit P1-19): the page may only talk to our own servers, so a script that got in cannot send the sign-in key anywhere else -->
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://mail-api.rugserp.com https://mail-api.rugscreation.com https://asbgfjngxsabnnzgxugu.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://rugs-att.local http://localhost:* http://127.0.0.1:* data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
+<title>Rugs Email</title><script>/* __fastdate 9 Dec 2026: toLocale*String with options builds a new date formatter on every call, which is slow on old PCs (list redraw spent most time here). Keep one formatter per locale+options and reuse it. Same output. */
+(function(){try{var P=Date.prototype,C=new Map(),DF=['weekday','year','month','day','dateStyle'],TF=['dayPeriod','hour','minute','second','fractionalSecondDigits','timeStyle'];
+function has(o,a){for(var i=0;i<a.length;i++)if(o[a[i]]!==undefined)return true;return false}
+function wrap(name,need,dflt){var orig=P[name];P[name]=function(loc,opt){if(typeof loc!=='string'||!opt||typeof opt!=='object'||opt.dateStyle||opt.timeStyle||isNaN(this))return orig.apply(this,arguments);var k;try{k=name+'|'+loc+'|'+JSON.stringify(opt)}catch(e){return orig.apply(this,arguments)}var f=C.get(k);if(!f){var o=Object.assign({},opt);if(!need(o))Object.assign(o,dflt);try{f=new Intl.DateTimeFormat(loc,o)}catch(e){return orig.apply(this,arguments)}if(C.size>200)C.clear();C.set(k,f)}return f.format(this)}}
+wrap('toLocaleDateString',function(o){return has(o,DF)},{year:'numeric',month:'numeric',day:'numeric'});
+wrap('toLocaleTimeString',function(o){return has(o,TF)},{hour:'numeric',minute:'numeric',second:'numeric'});
+wrap('toLocaleString',function(o){return has(o,DF)||has(o,TF)},{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+}catch(e){console.warn('fastdate off',e)}})();</script><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
 window.rzSendCheck=function(a){var out=[];try{var t=String(a.text||'').replace(/\s+/g,' ');
 if(!a.files&&/\b(attach(ed|ment|ments|ing)?|enclosed|enclosing|pfa|please find)\b/i.test(t)&&!/\b(no|not|without) attach/i.test(t))out.push('You wrote about an attachment, but no file is attached.');
 if(a.newMail&&!String(a.subject||'').trim())out.push('The subject is empty.');
@@ -4028,10 +4035,10 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-30';
+const APP_BUILD='2026-12-09-31';
 (function(){
  let pending=false,bar=null;
- /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
+ /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
  let LASTACT=Date.now();['mousedown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true,capture:true}));
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
   return !!(L&&L.innerHTML.trim())||!!(qr&&qr.value.trim())||!!document.querySelector('.cfview,#preload')};
@@ -4043,14 +4050,14 @@ const APP_BUILD='2026-12-09-30';
   try{(window.top||window).location.reload()}catch(e){location.reload()}};
  const offer=()=>{if(bar)return;bar=document.createElement('div');bar.setAttribute('role','status');
   bar.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10070;background:var(--ink,#111);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);font-size:13.5px;max-width:calc(100% - 32px)';
-  bar.innerHTML='<span>A new version of Rugs Email is ready. It will refresh by itself when you stop working for 5 minutes.</span><button type="button" class="btn pri">Refresh now</button>';
+  bar.innerHTML='<span>A new version of Rugs Email is ready. It will refresh by itself when you stop working for 2 minutes.</span><button type="button" class="btn pri">Refresh now</button>';
   bar.querySelector('button').onclick=go;document.body.appendChild(bar)};
- const check=()=>{if(pending){if(!busy()&&(document.hidden||Date.now()-LASTACT>300000))go();return}
+ const check=()=>{if(pending){if(!busy()&&(document.hidden||Date.now()-LASTACT>120000))go();return}
   let u;try{u=new URL('mail-version.txt',document.baseURI).href}catch(e){return}
   fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=String(v||'').trim();
    if(!v||v===APP_BUILD||!/^[\w.-]{1,40}$/.test(v)||tried(v))return;
    want=v;pending=true;offer()}).catch(e=>logErr(e))};
- setInterval(check,60000);
+ setInterval(check,60000);setInterval(()=>{if(pending)check()},15000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  setTimeout(check,20000)})();
 async function idbRead(){try{const c=await mdbGet('u:'+ME);if(!c||c.v!==MDB_V||!Array.isArray(c.t)||!c.t.length||!c.now||Date.now()-c.now>7*D)return false;
@@ -4093,14 +4100,16 @@ function mentionsMe(t){const first=(who(ME)?.name||'').split(' ')[0].toLowerCase
  return notesOf(t).some(h=>String(h.txt||'').toLowerCase().includes(k)&&!String(h.txt).startsWith('📝 '+who(ME).name+':'))||t.msgs.some(m=>!m.ours&&!m.by&&String(m.body||'').toLowerCase().includes(k))}
 function toMe(t){const mine=myAddrs();if(!mine.length)return false;return (t.to||[]).some(a=>mine.includes(String(a).toLowerCase()))||t.msgs.some(m=>{const x=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase();return mine.some(a=>x.includes(a))})}
 // conversations off: one row per mail (the row still opens its conversation)
+const RZPRE=new WeakMap();function rzPreOf(m){const b=String(m.body||'');let c=RZPRE.get(m);if(!c||c.b!==b){let q=b.slice(0,4000).replace(/\s+/g,' ');if(q.length<201&&b.length>4000)q=b.replace(/\s+/g,' ');c={b,p:q.slice(0,200)};RZPRE.set(m,c)}return c.p}
 function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=view.type==='all'||(view.type==='box'&&view.folder==='inbox');const out=[];
- rows.forEach(t=>{const _pv=(()=>{try{const p=who(ME);return !p||p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role)}catch(e){return true}})();
+ /* __fastexplode 9 Dec 2026: work out "can see all" once, not once per mail */const _pv=(()=>{try{const p=who(ME);return !p||p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role)}catch(e){return true}})();
+ rows.forEach(t=>{
   /* 30 Nov 2026 (R15): a colleague's mail to the team box (designer@ -> Team Pulse) is "our side" but it is THEIR sent mail,
      so it must not be a row in a member's Sent. Only mine, or mail nobody can be named for, is. */
   const mine=m=>sentByUs(m,t)&&(_pv||(()=>{const ok=id=>m.by?m.by===id:(()=>{const w=sentWho(m,t);return !w||w===id})();const mid=(typeof mirrorId==='function')?mirrorId():'';return ok(ME)||(!!mid&&ok(mid))||rzHandedIds().some(ok)})());   /* __sentmine; 3 Dec 2026: a mirrored person (Jatin -> Ashok) also gets the mail of the person he mirrors as ROWS of its own, so a colleague's mail inside Ashok's thread is not shown as a Sent row */   /* what WE sent, as the Sent folder counts it */
   const ms=t.msgs.filter(m=>sent?mine(m):inb?recvMsg(m,t):true);const lastIn=[...t.msgs].reverse().find(m=>recvMsg(m,t));
   if(!ms.length){out.push(t);return}
-  ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=String(m.body||'').replace(/\s+/g,' ').slice(0,200);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
+  ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=rzPreOf(m);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
  return out}
 const _lrV=listRows;listRows=function(){let r=_lrV();const v=LV();
  if(v.vf!=='all')r=r.filter(t=>v.vf==='unread'?mrUnread(t)/*__mr35u2*/:v.vf==='att'?hasAtt(t):v.vf==='flag'?!!t.flag:v.vf==='men'?mentionsMe(t):v.vf==='tome'?toMe(t):v.vf==='imp'?(typeof critOf==='function'&&critOf(t).length>0):v.vf==='cat'?!!(t.cats&&t.cats.filter(c=>c!=='ignored').length):true);
