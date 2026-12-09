@@ -11,7 +11,7 @@ const ROOT = path.resolve(here, "..");
 const PW = process.env.PW_DIR || ["/opt/npm-tools/node_modules/playwright", path.join(ROOT, "node_modules/playwright"), "playwright"].find(p => { try { require.resolve(p); return true; } catch { return false; } });
 const { chromium } = require(PW);
 const CHROME = process.env.CHROME || ["/usr/bin/google-chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(p => fs.existsSync(p));
-const BOOT = fs.readFileSync(path.join(here, "gate", "desk-boot-1.8.4.js"), "utf8");
+const BOOT = fs.readFileSync(path.join(here, "gate", "desk-boot-1.8.5.js"), "utf8");
 const out = []; const ok = (n, cond, why) => out.push({ n, ok: !!cond, why: cond ? "" : why });
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
