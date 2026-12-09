@@ -4022,7 +4022,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-13';
+const APP_BUILD='2026-12-09-14';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11726,10 +11726,17 @@ window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:
 <script>/* __rzsentdup:start 9 Dec 2026 - a mail that Gmail HAS sent but this screen marked 'Not sent' (the rzSentCheck
    name clash) is taken off the screen once the real sent mail is here, so it no longer shows twice */
 (function(){
-function clean(){try{var have=new Set();(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m){if(m&&m.gid&&!m.failed&&!m.sending)have.add(String(m.gid))})});
- var changed=false;
- var emptied=new Set();
- (S.threads||[]).forEach(function(t){if(!t.msgs||!t.msgs.length)return;var before=t.msgs.length;t.msgs=t.msgs.filter(function(m){return !(m&&m.failed&&m.gid&&have.has(String(m.gid)))});if(t.msgs.length!==before){changed=true;if(!t.msgs.length)emptied.add(t)}});
+function txt(m){return String((m&&(m.body||m.snip||''))||'').replace(/\s+/g,' ').trim().slice(0,80).toLowerCase()}
+function rank(m){return (m.failed?0:4)+(m.sending?0:2)+(m.wasNew||m.local?0:1)+((m.html||'').length>((m.body||'').length)?1:0)}
+function clean(){try{var changed=false,emptied=new Set();
+ (S.threads||[]).forEach(function(t){var ms=t.msgs;if(!ms||ms.length<2)return;var drop=new Set();
+  /* the same Gmail mail twice (the screen's own copy and the real one): keep the real one */
+  var byG={};ms.forEach(function(m){if(m&&m.gid){var k=String(m.gid);(byG[k]=byG[k]||[]).push(m)}});
+  Object.keys(byG).forEach(function(k){var a=byG[k];if(a.length<2)return;a.sort(function(x,y){return rank(y)-rank(x)});a.slice(1).forEach(function(m){drop.add(m)})});
+  /* a 'Not sent' copy with no Gmail id, when our real sent mail with the same words is here (within 15 min) */
+  ms.forEach(function(m){if(!m||drop.has(m)||!(m.failed)||m.sending)return;var w=txt(m);if(w.length<10)return;
+   if(ms.some(function(x){return x!==m&&!drop.has(x)&&x.gid&&!x.failed&&!x.sending&&Math.abs((x.at||0)-(m.at||0))<9e5&&txt(x)===w}))drop.add(m)});
+  if(drop.size){t.msgs=ms.filter(function(m){return !drop.has(m)});changed=true;if(!t.msgs.length)emptied.add(t)}});
  if(emptied.size)S.threads=S.threads.filter(function(t){return !emptied.has(t)});
  if(changed){try{if(openId&&!T_(openId))openId=null}catch(e){logErr(e)}try{save()}catch(e){logErr(e)}}
  return changed}catch(e){logErr(e);return false}}
