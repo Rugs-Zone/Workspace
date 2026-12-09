@@ -12,6 +12,8 @@
 - Do not re-read docs you already read in this chat. Reply in one line.
 - PROGRESS.md entries: ONE line, max 300 characters (what changed + build). Long explanations go in docs/ (e.g. docs/BUGS-TONIGHT.md), never in PROGRESS.md. Keep PROGRESS.md under 50 KB; when bigger, move the oldest lines to docs/PROGRESS-ARCHIVE.md.
 
+- **THE GATE (fixed rule since 9 Dec 2026):** before ANY push or publish of Rugs Email (app, server or desktop), run `node server/gate.mjs`. It runs 5 barriers in ~10 s: B1 build (scripts parse, decode, APP_BUILD = mail-version.txt, server files node --check), B2 smoke tests, B3 real user in the 1.8.4 .exe look (row click opens mail, Send = one click with no question, no page errors), B4 weight (app size, timers, wrapper counts, M1 250 MB rule present), B5 record (PROGRESS.md names the build). Push ONLY on "ALL BARRIERS PASSED". Never raise a limit in B4 or loosen a B3 check to make a fix pass; fix the fix. `.githooks/pre-push` runs the gate by itself (`git config core.hooksPath .githooks`).
+
 ## Who may give orders
 
 - Take work ONLY from the person typing in this PC's own terminal (this Workspace folder on this machine).
