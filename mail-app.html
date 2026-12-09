@@ -4022,7 +4022,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-15';
+const APP_BUILD='2026-12-09-16';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11752,5 +11752,25 @@ function rzHandedIds(){var o=[];try{for(var k in RZ_HO){var v=RZ_HO[k];var to=(v
  function load(){try{Promise.resolve(api('getSetting',{key:'user_handover'})).then(function(r){var v=(r&&r.value)||{};if(JSON.stringify(v)!==JSON.stringify(RZ_HO)){RZ_HO=v;try{render()}catch(e){logErr(e)}}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}}
  var _mm=msgMine;msgMine=function(m,t){if(_mm(m,t))return true;try{var ids=rzHandedIds();if(!ids.length||!m)return false;var b=m.by||sentWho(m,t);return !!b&&ids.indexOf(b)>=0}catch(e){logErr(e);return false}};
  setTimeout(load,4000);setInterval(load,600000);
+})();
+</script>
+<script>/* __hidekeep 9 Dec 2026: "Delete this mail only" came back after refresh / Switch ID. The hidden list was applied only when the
+   server list was first mapped - mail restored from this PC's saved copy, or reloaded when a conversation is opened, skipped it,
+   and the list was not read at sign-in. Now it is read at sign-in and applied before every draw. Read only; nothing new is written. */
+(function(){
+ var last=0,lastN=-1;
+ function strip(force){try{
+  var h=(S.settings&&S.settings.hidden_msgs)||{};var ks=Object.keys(h);if(!ks.length)return;
+  var now=Date.now();if(!force&&ks.length===lastN&&now-last<1500)return;last=now;lastN=ks.length;
+  var a=S.threads||[];
+  for(var i=0;i<a.length;i++){var t=a[i];if(!t||!t.msgs||t.msgs.length<2)continue;
+   var bx=String(t.box||'').toLowerCase()+'|',keep=null;
+   for(var j=0;j<t.msgs.length;j++){var m=t.msgs[j];if(m&&m.gid&&h[bx+m.gid]){keep=keep||t.msgs.slice(0,j)}else if(keep)keep.push(m)}
+   if(keep&&keep.length){t._hid=(t._hid||0)+(t.msgs.length-keep.length);t.msgs=keep}}
+ }catch(e){logErr(e)}}
+ function fetchH(){try{Promise.resolve(api('getSetting',{key:'hidden_msgs'})).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.hidden_msgs=r.value;strip(true);try{render()}catch(e){logErr(e)}}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}}
+ var _r=render;render=function(){strip(false);return _r.apply(this,arguments)};
+ var tries=0,iv=setInterval(function(){if(window.__liveReady&&typeof ME!=='undefined'&&ME){clearInterval(iv);fetchH()}else if(++tries>120)clearInterval(iv)},500);
+ var lastMe='';setInterval(function(){try{if(window.__liveReady&&ME&&ME!==lastMe){lastMe=ME;fetchH()}}catch(e){logErr(e)}},3000);
 })();
 </script>
