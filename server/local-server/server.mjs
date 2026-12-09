@@ -8,6 +8,31 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/* ---- 9 Dec 2026 (audit P0-3): update safety net. Runs first, before the rest of this file.
+   An update first backs up ALL files (.bak), then swaps them and writes update-state.json.
+   - power cut half-way through a swap  -> next start puts every .bak back
+   - the new version restarts 3 times in 5 minutes without ever running 90 s -> every .bak goes back, that version is skipped ---- */
+const STATE_FILE = path.join(here, "update-state.json");
+const readState = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")); } catch { return {}; } };
+const writeState = (o) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(o)); } catch {} };
+function rollBack(st, why) {
+  console.log(new Date().toISOString(), "UPDATE ROLLBACK -", why, "- putting the old files back");
+  for (const f of st.files || []) { try { fs.copyFileSync(path.join(here, f + ".bak"), path.join(here, f)); } catch (e) { console.log("rollback could not restore", f, e.message); } }
+  try { fs.writeFileSync(path.join(here, "version.txt"), st.from || ""); } catch {}
+  writeState({ phase: "rolledback", bad: st.to, at: Date.now() });
+  process.exit(0);
+}
+{
+  const st = readState();
+  if (st.phase === "swapping") rollBack(st, "an update was cut off half-way");
+  else if (st.phase === "new") {
+    st.starts = (st.starts || []).filter((t) => Date.now() - t < 300000); st.starts.push(Date.now());
+    if (st.starts.length >= 3) rollBack(st, "version " + st.to + " restarted " + st.starts.length + " times without staying up");
+    writeState(st);
+    setTimeout(() => { const c = readState(); if (c.phase === "new") writeState({ phase: "ok", ver: c.to, at: Date.now() }); }, 90000);
+  }
+}
+
 /* ---- 25 Nov 2026: the server remembers its own last log lines   __srvlog:start ----
    The Server page in Rugs Zone / Rugs Email shows them, so nobody has to sit at this PC to
    find out why something was refused. Only what already goes to the screen is kept, and a
@@ -1770,6 +1795,7 @@ async function selfUpdate() {
   if (!r.ok) return log("update check: the update address answered", r.status);
   const want = (await r.text()).trim();
   if (!want || want === myVer()) return;
+  if (readState().bad === want) return;   /* this version was rolled back before: wait for a newer one */
   log("update available:", myVer() || "(none)", "->", want, "- downloading");
   /* 9 Dec 2026 (audit P0-2): if UPDATE_PUBKEY is set in .env, only a release signed with the matching private key is installed */
   let man = null;
@@ -1804,13 +1830,16 @@ async function selfUpdate() {
       if (c.status !== 0) return log("update stopped -", f, "has a code error, nothing was changed:", String(c.stderr || c.error || "").split("\n").slice(0, 3).join(" | ").slice(0, 300));
     }
   } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch {} }
+  const names = got.map((x) => x[0]), prevVer = myVer();
+  for (const f of names) { const p = path.join(here, f); fs.copyFileSync(p, p + ".bak"); }   /* back up ALL files first */
+  writeState({ phase: "swapping", from: prevVer, to: want, files: names });
   for (const [f, txt] of got) {
     const p = path.join(here, f);
-    try { fs.copyFileSync(p, p + ".bak"); } catch {}
     fs.writeFileSync(p + ".new", txt);
     fs.renameSync(p + ".new", p);
   }
   fs.writeFileSync(verFile, want);
+  writeState({ phase: "new", from: prevVer, to: want, files: names, starts: [] });
   log("updated to", want, "- restarting now");
   process.exit(0);
 }

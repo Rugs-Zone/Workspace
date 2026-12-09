@@ -18,3 +18,7 @@ index (*).html
 
 Team-Pulse-buyers.xlsx
 *AUDIT*PRIVATE*
+
+# server update safety net (never commit)
+update-state.json
+*.bak
