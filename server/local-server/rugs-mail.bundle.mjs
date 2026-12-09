@@ -854,6 +854,7 @@ ${o.cc ? `Cc: ${foldAddr(o.cc)}\r
 MIME-Version: 1.0\r
 `;
   if (o.important) s += "X-Priority: 1 (Highest)\r\nImportance: High\r\n";
+  if (o.replyTo && /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(o.replyTo)) s += "Reply-To: " + o.replyTo + "\r\n";   /* __replyto 9 Dec 2026 */
   if (o.receipt) s += `Disposition-Notification-To: ${o.receipt}\r
 Return-Receipt-To: ${o.receipt}\r
 `;
@@ -925,7 +926,7 @@ async function send(u, p) {
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
   const files = (Array.isArray(p.files) ? p.files : []).slice(0, 20).map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
   if (files.reduce((a, f) => a + f.b64.length * 0.75, 0) > 16 * 1024 * 1024) throw new E("Those files are too big to send \u2014 a mail carries about 15 MB. Remove one, or put it in Google Drive and send the link.");
-  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", files });
+  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files });
   const tok = await gToken(box, SEND);
   const sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
   let row = null;

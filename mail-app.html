@@ -2542,7 +2542,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   files=files.concat(o.extraFiles||[]);
   /* 9 Dec 2026 (audit P1-1): one id per mail, kept on Try again - the server sends a mail with the same id only once */
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
-  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
+  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,replyTo:o.replyTo||'',files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
    if(isNew){S.threads=S.threads.filter(x=>x!==t);await loadList(false);const nid=boxDept()[box.toLowerCase()]+':'+r.threadId;if(openId===localId)openId=nid}else await loadList(false);render()})
@@ -2582,7 +2582,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
  foot.insertAdjacentHTML('afterbegin','<span id="asv" class="asv"></span>');
  send.insertAdjacentHTML('beforebegin',`<button class="btn" id="cLater" title="Choose when it goes out">🕒 Send later</button>`);
  const origSend=send.onclick;
- const opts=extra=>{NEXT_OPTS={bcc:q('#bccW').hidden?'':q('#cbcc').value.trim(),important:q('#cImp').checked,receipt:q('#cRr').checked,sig:sigText(sel.value),fileList:[...(q('#cat')?.files||[])],...extra};clearInterval(iv)};
+ const opts=extra=>{NEXT_OPTS={bcc:q('#bccW').hidden?'':q('#cbcc').value.trim(),important:q('#cImp').checked,receipt:q('#cRr').checked,replyTo:(q('#cRt')&&/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(q('#cRt').value.trim()))?q('#cRt').value.trim():'',sig:sigText(sel.value),fileList:[...(q('#cat')?.files||[])],...extra};clearInterval(iv)};
  /* 16 Nov 2026 FIX: this used to end with "if (slot != null && o.draft == null) o.draft = slot".
     "slot" stopped existing on 14 Nov (drafts moved to a fixed id: draftId / o.did / DRAFT_GONE),
     so reading it threw ReferenceError and killed every Send / Reply / Forward click before
@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-23';
+const APP_BUILD='2026-12-09-24';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -4078,7 +4078,7 @@ const LV_DEF={sort:'date',dir:'desc',vf:'all',pane:'right',conv:true,lines:1};
 /* __backtoyesterday 26 Nov 2026: one row per conversation, as it was on 25 Nov. Turning
    this to false gives every mail its own row again (explode()); everything that supports
    that is still in place and tested, so it is a one-word change either way. */
-const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:!(typeof RON==='function'&&RON('R17'))});   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
+const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='conv')?true:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='mail')?false:!(typeof RON==='function'&&RON('R17'))});   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
 function setLV(k,v){const x={...LV(),[k]:v};S.prefs={...S.prefs,lv:x};api('savePrefs',{prefs:{lv:x}}).catch(e=>toast('Not saved: '+e.message));applyLV();render()}
 function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look')}
 const myAddrs=()=>{const me=who(ME);if(!me)return[];return[String(me.login||'').toLowerCase(),...String(me.perm?.aliases||'').toLowerCase().split(/[\s,;]+/)].filter(x=>x.includes('@'))};
@@ -4124,7 +4124,11 @@ const VM_GROUPS=()=>[
  ['vf','Show',[['all','All'],['unread','Unread'],['att','Has attachments'],['flag','Flagged'],['imp','Important'],['cat','Categorized'],['men','@Mentions me'],['tome','Sent to me or Cc']]],
  ['pane','Reading pane',[['right','Right'],['bottom','Bottom'],['off','Off']],'wide'],
  ['lines','Preview',[[0,'No preview'],[1,'1 line'],[2,'2 lines'],[3,'3 lines']]],
- ['dens','Spacing',[['normal','Normal'],['compact','Compact'],['tight','Tighter spacing']]]];
+ ['dens','Spacing',[['normal','Normal'],['compact','Compact'],['tight','Tighter spacing']]],
+ ['cmode','Show as',[['','Team setting'],['conv','Conversations'],['mail','One row per mail']]],
+ ['cols','Extra columns',[['','None'],['to','To'],['size','Size'],['both','To and Size']]],
+ ['aarch','Auto-archive (my view)',[[0,'Off'],[30,'Done mail older than 30 days'],[90,'Done mail older than 90 days']]],
+ ['reset','Reset',[['1','Reset view to normal']]]];
 function vmHTML(){const v=LV();return '<div class="vmenu" role="menu" aria-label="View options">'+VM_GROUPS().map(([k,l,opts,only])=>'<div class="vmg'+(only?' vm-'+only:'')+'" role="group" aria-label="'+l+'"><div class="vmh">'+l+'</div>'+opts.map(([val,lab])=>'<button type="button" role="menuitemradio" aria-checked="'+(v[k]===val)+'" data-vset="'+k+'" data-vval="'+esc(JSON.stringify(val))+'"><span class="vck" aria-hidden="true">'+(v[k]===val?'✓':'')+'</span>'+lab+'</button>').join('')+'</div>').join('')+'</div>'}
 function vmLabel(){const v=LV(),n=[];if(v.sort!=='date'||v.dir!=='desc')n.push({from:'From',subject:'Subject',size:'Size',date:'Date'}[v.sort]);if(v.vf!=='all')n.push({unread:'Unread',att:'Attachments',flag:'Flagged',men:'@Me',tome:'To me'}[v.vf]);return n.length?'View: '+n.join(', '):'View'}
 let _vmOpen=false,_vmBtn=null;
@@ -11948,5 +11952,67 @@ html[data-theme=dark] body.olk-look .list .msgs .day,body.dark.olk-look .list .m
   bar.addEventListener('click',function(e){var b=e.target.closest('[data-cx]');if(!b)return;e.preventDefault();var a=b.dataset.cx;
    try{if(a==='book')book(L);else if(a==='check')checkNames(L);else if(a==='date')insertHTML(ed,esc(new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})));else if(a==='vote')vote(ed)}catch(er){logErr(er)}});
  }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+})();
+</script>
+<style>/* __olkb5 */
+body.olk-look .fiw:has(.fi[data-userf]){padding-left:18px}
+body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
+.m .rzcol{font-size:12px;color:var(--muted,#666);margin-right:8px;white-space:nowrap}
+.rzpn{display:inline-flex;gap:4px;margin-right:6px}.rzpn .btn{min-height:32px;min-width:36px}
+#rzRem{position:fixed;right:16px;bottom:64px;z-index:10060;width:min(360px,92vw);background:var(--bg,#fff);color:var(--fg,#111);border:1px solid #c8c8c8;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#rzRem header{padding:8px 12px;font-weight:700;border-bottom:1px solid #e3e3e3;display:flex;justify-content:space-between;align-items:center}
+#rzRem ul{list-style:none;margin:0;padding:6px 8px;max-height:260px;overflow:auto}#rzRem li{display:flex;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #f0f0f0;font-size:13px}#rzRem li span{flex:1;cursor:pointer}
+.vmenu{max-height:calc(100vh - 140px);overflow:auto}
+.rzoff{display:flex;flex-direction:column;gap:2px;margin-top:6px}.rzoff a{font-size:12px;text-decoration:none;color:inherit;text-align:center;padding:4px 0;border-radius:6px}.rzoff a:hover{background:rgba(0,0,0,.06)}
+</style>
+<script>/* __olkb5 9 Dec 2026 - Outlook batch 5 (audit 2026-12-09, second part). All personal or read-only except Recover deleted,
+   which puts a purged conversation back in the Inbox (the same as moving it). */
+(function(){
+ /* View menu: Reset view */
+ try{var _sl=setLV;setLV=function(k,v){if(k==='reset'){S.prefs={...S.prefs,lv:{...LV_DEF}};api('savePrefs',{prefs:{lv:{...LV_DEF}}}).catch(function(e){logErr(e)});applyLV();render();toast('View reset');return}return _sl(k,v)}}catch(e){logErr(e)}
+ document.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('[data-vset="reset"]');if(!o)return;e.preventDefault();e.stopPropagation();try{vmClose()}catch(x){logErr(x)}setLV('reset',1)},true);
+ /* Auto-archive (my view only): done mail older than N days leaves MY Inbox list; nothing is moved for anybody */
+ try{var _lr=listRows;listRows=function(){var r=_lr.apply(this,arguments);try{var n=+(LV().aarch||0);if(n&&view&&(view.type==='all'||view.type==='box'&&view.folder==='inbox')){var lim=Date.now()-n*864e5;r=r.filter(function(t){return !(t.status==='done'&&(t.last||0)<lim)})}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ /* Extra columns */
+ try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{var c=LV().cols||'';if(c&&h.indexOf('rzcol')<0){var x='';
+  if(c==='to'||c==='both')x+='<span class="rzcol" title="To">To: '+esc(String((t.to||[])[0]||'').split('@')[0])+'</span>';
+  if(c==='size'||c==='both'){var b=typeof sizeOf==='function'?sizeOf(t):0;x+='<span class="rzcol" title="Size">'+(b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB')+'</span>'}
+  h=h.replace('<div class="sub">','<div class="sub">'+x)}}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
+ /* Recover deleted items: right-click Deleted */
+ function recover(){var L=(S.threads||[]).filter(function(t){return t.folder==='purged'&&(typeof seeMine!=='function'||seeMine(t))}).sort(function(a,b){return (b.last||0)-(a.last||0)}).slice(0,200);
+  if(!L.length){toast('No emptied mail is loaded right now - search for it to bring it back');return}
+  var w=document.createElement('div');w.className='rzab';w.innerHTML='<div class="box"><header><b>♻ Recover deleted items</b></header><ul>'+L.map(function(t){return '<li><label><input type="checkbox" value="'+esc(t.id)+'"> <span><b>'+esc(cleanSub(t.sub))+'</b><br><small>'+esc(t.from||'')+' · '+esc(new Date(t.last).toLocaleDateString('en-IN'))+'</small></span></label></li>'}).join('')+'</ul><footer><button class="btn" data-rc="x">Close</button><button class="btn pri" data-rc="ok">Recover to Inbox</button></footer></div>';
+  document.body.appendChild(w);w.addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(e.target===w||b&&b.dataset.rc==='x'){w.remove();return}if(!b)return;
+   var ids=[].map.call(w.querySelectorAll('input:checked'),function(i){return i.value});if(!ids.length){toast('Tick at least one');return}
+   ids.forEach(function(id){var t=T_(id);if(t){t.folder='inbox';try{hist(t,'n','Recovered from deleted by '+who(ME).name)}catch(x){logErr(x)}}});save();render();w.remove();toast(ids.length+' recovered to Inbox')})}
+ document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('.fi[data-f="deleted"]');if(!b)return;setTimeout(function(){var m=document.querySelector('.cmenu.fmenu');if(m&&!m.querySelector('[data-rec]')){m.insertAdjacentHTML('beforeend','<hr><button type="button" role="menuitem" data-rec>♻ Recover deleted items</button>')}},0)},true);
+ document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-rec]')){e.preventDefault();var m=document.querySelector('.cmenu.fmenu');if(m)m.remove();recover()}},true);
+ /* Send to OneNote (simple): copy the mail as text so it can be pasted into OneNote */
+ try{var _cm=cmOpen;cmOpen=function(t){var r=_cm.apply(this,arguments);try{var m=document.querySelector('.cmenu:not(.fmenu)');var p=m&&m.querySelector('[data-cmx="print"]');if(p&&!m.querySelector('[data-one]'))p.insertAdjacentHTML('afterend','<button type="button" role="menuitem" data-one>\u{1F4D3} Copy for OneNote</button>');window.__rzOneT=t}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('[data-one]')))return;e.preventDefault();e.stopPropagation();var t=window.__rzOneT;try{cmClose()}catch(x){logErr(x)}if(!t)return;
+  var txt=cleanSub(t.sub)+'\n\n'+(t.msgs||[]).map(function(m){return (m.from||'')+' - '+new Date(m.at).toLocaleString('en-IN')+'\n'+(m.body||'')}).join('\n\n---\n\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject(new Error('no clipboard'))).then(function(){toast('Copied - paste it into OneNote (Ctrl+V)')}).catch(function(){toast('Could not copy here')})},true);
+ /* Previous / Next in the reading pane */
+ function step(d){try{var rows=[].slice.call(document.querySelectorAll('.list .m[data-open]'));var i=rows.findIndex(function(r){return r.classList.contains('open')});var n=rows[i+d];if(n){n.click();n.scrollIntoView({block:'nearest'})}else toast(d<0?'This is the first mail':'This is the last mail')}catch(e){logErr(e)}}
+ try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">▲</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">▼</button></span>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ setInterval(function(){try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">\u25B2</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">\u25BC</button></span>')}catch(e){logErr(e)}},700);
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pn]');if(!b)return;e.preventDefault();step(+b.dataset.pn)},true);
+ /* Reminders window: follow-ups that are due */
+ var GONE={};
+ function rem(){try{if(!window.__liveReady)return;var now=Date.now(),due=(S.threads||[]).filter(function(t){return t.remind&&t.remind<=now&&t.status!=='done'&&!GONE[t.id]&&(typeof seeMine!=='function'||seeMine(t))}).slice(0,20);
+  var w=document.getElementById('rzRem');if(!due.length){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='rzRem';w.setAttribute('role','alertdialog');w.setAttribute('aria-label','Reminders');document.body.appendChild(w)}
+  w.innerHTML='<header>⏰ '+due.length+' reminder'+(due.length>1?'s':'')+'<button class="btn" data-rm="all">Dismiss all</button></header><ul>'+due.map(function(t){return '<li><span data-rmo="'+esc(t.id)+'">'+esc(cleanSub(t.sub))+'<br><small>'+esc(t.from||'')+'</small></span><button class="btn" data-rms="'+esc(t.id)+'" title="Snooze 1 hour">1 h</button><button class="btn" data-rmd="'+esc(t.id)+'">Dismiss</button></li>'}).join('')+'</ul>'}catch(e){logErr(e)}}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#rzRem [data-rm],#rzRem [data-rmo],#rzRem [data-rms],#rzRem [data-rmd]');if(!b)return;e.preventDefault();
+  try{if(b.dataset.rm){(S.threads||[]).forEach(function(t){if(t.remind&&t.remind<=Date.now())GONE[t.id]=1})}
+   else if(b.dataset.rmo){open(b.dataset.rmo)}
+   else if(b.dataset.rms){var t=T_(b.dataset.rms);if(t){t.remind=Date.now()+36e5;save()}}
+   else if(b.dataset.rmd){var t2=T_(b.dataset.rmd);if(t2){t2.remind=0;save()}}
+   rem();render()}catch(er){logErr(er)}},true);
+ setInterval(rem,60000);setTimeout(rem,15000);window.rzRemCheck=rem;
+ /* Compose: Direct replies to (Reply-To header) */
+ try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);try{var L=$('#layer'),c=L&&L.querySelector('.copts');if(c&&!L.querySelector('#cRt'))c.insertAdjacentHTML('beforeend','<label class="copt" title="Replies to this mail go to this address">↩ Replies go to <input type="email" id="cRt" placeholder="(optional) address" style="width:200px;min-height:30px"></label>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ /* Word / Excel / PowerPoint links on the app bar */
+ try{var _rd2=render;render=function(){var r=_rd2.apply(this,arguments);try{var rail=document.querySelector('.rail, nav.apps, .appbar');if(rail&&!rail.querySelector('.rzoff'))rail.insertAdjacentHTML('beforeend','<div class="rzoff"><a href="https://www.office.com/launch/word" target="_blank" rel="noopener" title="Word">\u{1F4DD}<br>Word</a><a href="https://www.office.com/launch/excel" target="_blank" rel="noopener" title="Excel">\u{1F4CA}<br>Excel</a><a href="https://www.office.com/launch/powerpoint" target="_blank" rel="noopener" title="PowerPoint">\u{1F4FD}<br>PowerPoint</a></div>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 })();
 </script>
