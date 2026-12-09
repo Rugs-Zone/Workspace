@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-21';
+const APP_BUILD='2026-12-09-22';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -4098,7 +4098,7 @@ function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=vi
   ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=String(m.body||'').replace(/\s+/g,' ').slice(0,200);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
  return out}
 const _lrV=listRows;listRows=function(){let r=_lrV();const v=LV();
- if(v.vf!=='all')r=r.filter(t=>v.vf==='unread'?mrUnread(t)/*__mr35u2*/:v.vf==='att'?hasAtt(t):v.vf==='flag'?!!t.flag:v.vf==='men'?mentionsMe(t):v.vf==='tome'?toMe(t):true);
+ if(v.vf!=='all')r=r.filter(t=>v.vf==='unread'?mrUnread(t)/*__mr35u2*/:v.vf==='att'?hasAtt(t):v.vf==='flag'?!!t.flag:v.vf==='men'?mentionsMe(t):v.vf==='tome'?toMe(t):v.vf==='imp'?(typeof critOf==='function'&&critOf(t).length>0):v.vf==='cat'?!!(t.cats&&t.cats.filter(c=>c!=='ignored').length):true);
  if(!v.conv)r=explode(r);
  const sent=view.type==='box'&&view.folder==='sent',dk=t=>t._one?t.last:(sent?lastOut(t):t.last),sg=v.dir==='asc'?1:-1;
  const key=v.sort==='to'?t=>String((t.to||[])[0]||'').toLowerCase():v.sort==='cat'?t=>String((t.cats&&t.cats[0]&&typeof catOf==='function'&&(catOf(t.cats[0])||{}).name)||'~').toLowerCase():v.sort==='from'?t=>String(t.from||'').toLowerCase():v.sort==='subject'?t=>cleanSub(t.sub).toLowerCase().replace(/^((re|fw|fwd)\s*:\s*)+/i,''):v.sort==='size'?sizeOf:dk;
@@ -4121,7 +4121,7 @@ const VM_GROUPS=()=>[
     order - where the words hit decides, date only inside one group - is this choice. */
  ['sort','Sort by',[['date','Date'],['from','From'],['to','To'],['subject','Subject'],['size','Size'],['cat','Category'],['match','Best match']]],
  ['dir','Order',LV().sort==='date'||LV().sort==='size'||LV().sort==='match'?[['desc',LV().sort==='size'?'Largest first':'Newest first'],['asc',LV().sort==='size'?'Smallest first':'Oldest first']]:[['asc','A to Z'],['desc','Z to A']]],
- ['vf','Show',[['all','All'],['unread','Unread'],['att','Has attachments'],['flag','Flagged'],['men','@Mentions me'],['tome','To me']]],
+ ['vf','Show',[['all','All'],['unread','Unread'],['att','Has attachments'],['flag','Flagged'],['imp','Important'],['cat','Categorized'],['men','@Mentions me'],['tome','Sent to me or Cc']]],
  ['pane','Reading pane',[['right','Right'],['bottom','Bottom'],['off','Off']],'wide'],
  ['lines','Preview',[[0,'No preview'],[1,'1 line'],[2,'2 lines'],[3,'3 lines']]],
  ['dens','Spacing',[['normal','Normal'],['compact','Compact'],['tight','Tighter spacing']]]];
@@ -11874,5 +11874,43 @@ html[data-theme=dark] body.olk-look .list .msgs .day,body.dark.olk-look .list .m
   e.preventDefault();var a=x.dataset.fm,b=back;close();if(!b)return;var own=b.dataset.userf||'';
   try{if(a==='open')b.click();else if(a==='read')markAll(b);else if(a==='new')newF();else if(a==='ren')rename(own);else if(a==='up')moveF(own,-1);else if(a==='down')moveF(own,1);else if(a==='az')sortAZ();else if(a==='del')delF(own)}catch(er){logErr(er)}},true);
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.querySelector('.cmenu.fmenu')){close();if(back&&back.isConnected)back.focus()}});
+})();
+</script>
+<script>/* __olkb3 9 Dec 2026 - Outlook batch 3: more on a mail's right-click (audit 2026-12-09).
+   Categorize, Follow up (Today / Tomorrow / This week / Next week / Custom), Find related, Quick print,
+   Create rule, Block sender / Never block. All use the app's own existing tools (catPick, whenDlg, rulesDlg, S.blocked). */
+(function(){
+ var CT=null;
+ function at(d,h){var x=new Date();x.setDate(x.getDate()+d);x.setHours(h,0,0,0);return +x}
+ function fri(){var d=new Date();var n=(5-d.getDay()+7)%7;d.setDate(d.getDate()+n);d.setHours(17,0,0,0);if(+d<Date.now())d.setDate(d.getDate()+7);return +d}
+ function mon(){var d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));d.setHours(9,0,0,0);return +d}
+ function setRem(t,v){t.remind=v;hist(t,'n',v?'Follow-up reminder '+fmtWhen(v)+' by '+who(ME).name:'Reminder removed');save();render();toast(v?'⏰ Follow up '+fmtWhen(v):'Follow-up cleared')}
+ try{var _cm=cmOpen;cmOpen=function(t,x,y,row){var r=_cm.apply(this,arguments);try{CT=t;var m=document.querySelector('.cmenu:not(.fmenu)');if(!m||m.querySelector('[data-cmx]'))return r;
+  var full=canSee(t.dept)==='full',em=String(t.email||'').toLowerCase(),bl=(S.blocked||[]).map(function(b){return String(b).toLowerCase()}).indexOf(em)>=0;
+  var it=function(a,l,dis){return '<button type="button" role="menuitem" data-cmx="'+a+'"'+(dis?' disabled':'')+'>'+l+'</button>'};
+  var h='<hr>'+it('cat','\u{1F3A8} Categorize…',!full)
+   +'<div class="cmsub"><button type="button" role="menuitem" aria-haspopup="menu" data-cmx="fu"'+(full?'':' disabled')+'>⏰ Follow up ▸</button><div class="cmlist" role="menu" aria-label="Follow up">'
+   +it('fu:today','Today (5 pm)')+it('fu:tom','Tomorrow (9 am)')+it('fu:week','This week (Friday 5 pm)')+it('fu:next','Next week (Monday 9 am)')+it('fu:custom','Custom…')+(t.remind?it('fu:clear','Clear follow up'):'')+'</div></div>'
+   +it('rel','\u{1F50D} Find related')+it('print','\u{1F5A8} Quick print')+it('rule','⚙ Create rule…',!full)
+   +(em&&em.indexOf('@rugscreation.com')<0?(bl?it('unblock','✅ Never block sender'):it('block','\u{1F6AB} Block sender (to Junk)',!full)):'');
+  var hr=m.querySelector('[data-cm="report"]');if(hr&&hr.previousElementSibling&&hr.previousElementSibling.tagName==='HR')hr.previousElementSibling.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h);
+  var R=m.getBoundingClientRect();if(R.bottom>innerHeight-4)m.style.top=Math.max(4,innerHeight-R.height-4)+'px';
+ }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ function printT(t){try{var w=window.open('','_blank','width=900,height=700');if(!w){toast('Allow pop-ups to print');return}
+  var body=(t.msgs||[]).map(function(m){return '<div style="border-top:1px solid #ccc;padding:10px 0"><b>'+esc(m.from||'')+'</b> &lt;'+esc(m.email||'')+'&gt;<br><small>'+esc(new Date(m.at).toLocaleString('en-IN'))+(m.to?' · To: '+esc(m.to):'')+'</small><pre style="white-space:pre-wrap;font:14px/1.5 Segoe UI,Arial,sans-serif">'+esc(m.body||'')+'</pre></div>'}).join('');
+  w.document.write('<!doctype html><title>'+esc(cleanSub(t.sub))+'</title><body style="font:14px Segoe UI,Arial,sans-serif;margin:24px"><h2>'+esc(cleanSub(t.sub))+'</h2>'+body+'<script>setTimeout(function(){print()},300)<\/script></body>');w.document.close()}catch(e){logErr(e);toast('Could not print')}}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-cmx]');if(!b||b.dataset.cmx==='fu')return;e.preventDefault();e.stopPropagation();
+  var t=CT,a=b.dataset.cmx;try{cmClose()}catch(x){logErr(x)}if(!t)return;
+  try{
+   if(a==='cat')catPick(t);
+   else if(a==='fu:today'){var v=new Date();v.setHours(17,0,0,0);if(+v<Date.now())v=new Date(Date.now()+36e5);setRem(t,+v)}
+   else if(a==='fu:tom')setRem(t,at(1,9));else if(a==='fu:week')setRem(t,fri());else if(a==='fu:next')setRem(t,mon());else if(a==='fu:clear')setRem(t,0);
+   else if(a==='fu:custom')whenDlg('⏰ Follow up',P_TIMES(),function(v){setRem(t,v)});
+   else if(a==='rel'){var q=document.getElementById('q');if(q){q.value=String(t.email||cleanSub(t.sub)||'');q.dispatchEvent(new Event('input',{bubbles:true}));render();toast('Showing mail related to '+q.value)}}
+   else if(a==='print')printT(t);
+   else if(a==='rule')rulesDlg({from:String(t.email||'').toLowerCase(),subject:''});
+   else if(a==='block'){var em=String(t.email||'').toLowerCase();rcAsk('Block '+em+'? Their new mail goes straight to Junk for the whole team.',function(){S.blocked=[].concat(S.blocked||[],[em]);save();toast('Blocked '+em);render()})}
+   else if(a==='unblock'){var em2=String(t.email||'').toLowerCase();S.blocked=(S.blocked||[]).filter(function(x){return String(x).toLowerCase()!==em2});save();toast('Never block: '+em2);render()}
+  }catch(er){logErr(er);toast('Could not do that: '+er.message)}},true);
 })();
 </script>
