@@ -364,6 +364,100 @@ else {
       if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
         values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' \u2014 usual handler of this buyer (' || r.n || ' of ' || r.tot || ' earlier conversations)'); end if;
     end loop; end $$;`));
+  /* __pulsegreet 9 Dec 2026 (R57, Priyanshu): TEAM PULSE - the buyer's own person owns the mail, whoever the greeting names.
+     "Dear Jatin" / "Dear Ashish" -> that person (name rule). "Dear team", no greeting, or "Dear Shubham" (the manager, who sees all
+     Team Pulse mail anyway) -> the buyer's person: Jatin or Ashish if he handled 95%+ of that buyer's conversations (at least 3,
+     last 12 months, same email domain; exact address for gmail/yahoo/hotmail/outlook), else the Team Pulse buyer list.
+     Moves only mail nobody owns (after 3 min, so alias/name rules go first) or mail an AUTOMATIC rule gave Shubham
+     (nobody took/assigned/transferred it and Shubham has not replied). A person's own choice is never touched (R29). */
+  every(60000, sql("rm-pulse-greet", `do $$ declare r record; begin
+    for r in
+      select th.mailbox, th.gmail_thread_id, th.owner_id old_id, coalesce(h.owner_id, bl.uid) new_id, nu.name new_name,
+             case when h.pinned then 'Buyer memory (set by admin) for ' || d.dom when h.owner_id is not null then 'usual person for this buyer (' || h.n || ' of ' || h.tot || ' earlier conversations)' else 'Team Pulse buyer list' end why
+      from public.rm_threads th
+      join public.rm_departments tp on lower(tp.mailbox)=lower(th.mailbox) and lower(tp.mailbox) like 'teampulse@%'
+      left join public.rm_users ou on ou.id=th.owner_id
+      cross join lateral (select lower(coalesce(public.rm_greet_name(m.body_text),'')) nm from public.rm_messages m
+        where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='in' order by m.sent_at desc limit 1) g
+      cross join lateral (select lower(split_part(th.counterpart_email,'@',2)) dom,
+        lower(split_part(th.counterpart_email,'@',2)) in ('gmail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com','rediffmail.com') free) d
+      left join lateral (select bm.uid owner_id, 0 n, 0 tot, true pinned from (select (st.value->'pins'->>d.dom)::int uid from public.rm_settings st where st.key='buyer_memory') bm
+          join public.rm_users pu on pu.id=bm.uid and pu.dept_id=tp.id and pu.active and coalesce(pu.on_leave::text,'') not in ('true','t')
+        union all
+        select o.owner_id, o.n, o.tot, false from (
+          select x.owner_id, count(*)::int n, (sum(count(*)) over ())::int tot from public.rm_threads x
+          join public.rm_users hu on hu.id=x.owner_id and hu.dept_id=tp.id and (lower(hu.name) like 'jatin%' or lower(hu.name) like 'ashish%')
+          where lower(x.mailbox)=lower(th.mailbox) and x.gmail_thread_id<>th.gmail_thread_id
+            and x.last_msg_at >= now() - interval '12 months'
+            and (case when d.free then lower(x.counterpart_email)=lower(th.counterpart_email) else lower(split_part(x.counterpart_email,'@',2))=d.dom end)
+          group by x.owner_id) o
+        join public.rm_users hu2 on hu2.id=o.owner_id and hu2.active and coalesce(hu2.on_leave::text,'') not in ('true','t')
+        where o.tot >= 3 and o.n::numeric / o.tot >= 0.95
+        order by 4 desc, 2 desc limit 1) h on true
+      left join lateral (select u.id uid from (values ('turnerbianca','jatin',false),('hansehome','jatin',false),('lightliving','jatin',false),('sissyboy','jatin',false),('blomus','jatin',false),('nourison','jatin',false),('rossman','jatin',false),('fancy','jatin',true),('iteminternational','jatin',false),('jja','ashish',true),('flairrugs','ashish',false),('deekhoorn','ashish',false),('loods','ashish',false),('liverpool','ashish',false),('eurogroup','ashish',false),('lightly','ashish',false),('floralis','ashish',false),('yuugen','ashish',false)) rt(kw, who_name, email_only)
+          join public.rm_users u on u.dept_id=tp.id and u.active and lower(u.name) like rt.who_name||'%'
+          where position(rt.kw in regexp_replace(lower(coalesce(th.counterpart_email,'')),'[^a-z0-9]','','g'))>0
+             or (not rt.email_only and position(rt.kw in regexp_replace(lower(coalesce((select m.subject from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id limit 1),'')),'[^a-z0-9]','','g'))>0)
+          limit 1) bl on true
+      join public.rm_users nu on nu.id=coalesce(h.owner_id, bl.uid)
+      where coalesce(th.folder,'inbox')='inbox' and coalesce(th.status,'new')<>'done' and coalesce(th.has_in,true)
+        and th.last_msg_at >= now() - interval '2 days'
+        and th.counterpart_email is not null and th.counterpart_email not ilike '%@rugscreation.com'
+        and g.nm not in ('jatin','ashish','ashok')
+        and th.owner_id is distinct from coalesce(h.owner_id, bl.uid)
+        and not exists (select 1 from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.user_id is not null and a.kind in ('assign','take','transfer'))
+        and ( (th.owner_id is null and coalesce(th.status,'new')='new' and th.last_msg_at <= now() - interval '3 minutes')
+           or (lower(coalesce(ou.name,'')) like 'shubham%'
+               and not exists (select 1 from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='out' and m.sent_by=th.owner_id)) )
+    loop
+      update public.rm_threads set owner_id=r.new_id, status=case when coalesce(status,'new')='new' then 'open' else status end, for_owner=null, updated_at=now()
+       where mailbox=r.mailbox and gmail_thread_id=r.gmail_thread_id and owner_id is not distinct from r.old_id;
+      if found then insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text)
+        values (r.mailbox, r.gmail_thread_id, null, 'assign', 'Auto-assigned to ' || r.new_name || ' — ' || r.why || ' (R57); Shubham still sees it'); end if;
+    end loop; end $$;`));
+  /* __buyermemory 9 Dec 2026 (R57): Admin -> Buyer memory. Every 15 min the office server writes into rm_settings 'buyer_memory':
+     auto  = per Team Pulse buyer domain (exact address for gmail/yahoo/...), how many conversations Jatin / Ashish owned in 12 months,
+             and who gets the buyer (95%+ of at least 3);
+     audit = the score of that rule on the last 30 days: (a) mails the rule gave somebody, kept vs moved by a person afterwards;
+             (b) back-test: Team Pulse conversations a PERSON decided (assign/take/transfer, or the owner replied), and whether the rule
+             would have picked the same person. pins (set by the admin on that page) are never touched here. */
+  every(900000, sql("rm-buyer-memory", `do $$ declare a jsonb; au jsonb; tp_mb text; begin
+    select mailbox into tp_mb from public.rm_departments where lower(mailbox) like 'teampulse@%' limit 1;
+    if tp_mb is null then return; end if;
+    with t as (select case when lower(split_part(x.counterpart_email,'@',2)) in ('gmail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com','rediffmail.com')
+                  then lower(x.counterpart_email) else lower(split_part(x.counterpart_email,'@',2)) end dom, u.id uid, u.name
+             from public.rm_threads x join public.rm_users u on u.id=x.owner_id and (lower(u.name) like 'jatin%' or lower(u.name) like 'ashish%')
+             where lower(x.mailbox)=lower(tp_mb) and x.last_msg_at >= now()-interval '12 months'
+               and x.counterpart_email is not null and x.counterpart_email not ilike '%@rugscreation.com'),
+         c as (select dom, uid, name, count(*)::int n, sum(count(*)) over (partition by dom)::int tot from t group by dom, uid, name),
+         top as (select distinct on (dom) dom, uid, name, n, tot from c order by dom, n desc)
+    select coalesce(jsonb_agg(jsonb_build_object('dom',dom,'uid',uid,'who',name,'n',n,'tot',tot,'ok',(tot>=3 and n::numeric/tot>=0.95)) order by tot desc),'[]'::jsonb) into a from top;
+    with gave as (select ac.gmail_thread_id, ac.at, u.id uid from public.rm_activity ac join public.rm_users u on ac.text like 'Auto-assigned to ' || u.name || ' %'
+                  where lower(ac.mailbox)=lower(tp_mb) and ac.user_id is null and ac.at >= now()-interval '30 days'
+                    and (ac.text like '%usual handler%' or ac.text like '%(R57)%')),
+         kept as (select g.*, (th.owner_id=g.uid and not exists (select 1 from public.rm_activity b where b.mailbox=th.mailbox and b.gmail_thread_id=g.gmail_thread_id
+                   and b.user_id is not null and b.kind in ('assign','take','transfer') and b.at>g.at)) ok
+                  from gave g join public.rm_threads th on lower(th.mailbox)=lower(tp_mb) and th.gmail_thread_id=g.gmail_thread_id),
+         truth as (select th.gmail_thread_id, th.owner_id, case when lower(split_part(th.counterpart_email,'@',2)) in ('gmail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com','rediffmail.com')
+                     then lower(th.counterpart_email) else lower(split_part(th.counterpart_email,'@',2)) end dom
+                   from public.rm_threads th join public.rm_users u on u.id=th.owner_id and (lower(u.name) like 'jatin%' or lower(u.name) like 'ashish%')
+                   where lower(th.mailbox)=lower(tp_mb) and th.last_msg_at >= now()-interval '30 days'
+                     and th.counterpart_email is not null and th.counterpart_email not ilike '%@rugscreation.com'
+                     and (exists (select 1 from public.rm_activity b where b.mailbox=th.mailbox and b.gmail_thread_id=th.gmail_thread_id and b.user_id is not null and b.kind in ('assign','take','transfer'))
+                       or exists (select 1 from public.rm_messages m where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='out' and m.sent_by=th.owner_id))),
+         pred as (select tr.*, (select o.uid from (select x.owner_id uid, count(*) n, sum(count(*)) over () tot from public.rm_threads x
+                     join public.rm_users u on u.id=x.owner_id and (lower(u.name) like 'jatin%' or lower(u.name) like 'ashish%')
+                     where lower(x.mailbox)=lower(tp_mb) and x.gmail_thread_id<>tr.gmail_thread_id and x.last_msg_at >= now()-interval '12 months'
+                       and (case when position('@' in tr.dom)>0 then lower(x.counterpart_email)=tr.dom else lower(split_part(x.counterpart_email,'@',2))=tr.dom end)
+                     group by x.owner_id) o where o.tot>=3 and o.n::numeric/o.tot>=0.95 order by o.n desc limit 1) p from truth tr)
+    select jsonb_build_object(
+      'given',(select count(*) from kept),'kept',(select count(*) from kept where ok),
+      'tested',(select count(*) from pred),'covered',(select count(*) from pred where p is not null),
+      'right',(select count(*) from pred where p=owner_id),
+      'wrong',(select coalesce(jsonb_agg(jsonb_build_object('dom',dom,'thread',gmail_thread_id)),'[]'::jsonb) from (select * from pred where p is not null and p<>owner_id limit 20) w)) into au;
+    insert into public.rm_settings(key, value, updated_at) values ('buyer_memory', jsonb_build_object('pins','{}'::jsonb,'auto',a,'audit',au,'at',now()), now())
+    on conflict (key) do update set value = jsonb_build_object('pins',coalesce(public.rm_settings.value->'pins','{}'::jsonb),'auto',a,'audit',au,'at',now()), updated_at=now();
+  end $$;`));
   every(300000, sql("rm-keyword-topics", "select public.rm_keyword_topics(300, false)"));
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));

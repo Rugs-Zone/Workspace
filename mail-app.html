@@ -1214,11 +1214,11 @@ function pageAdmin(){if(who(ME).role!=='Admin'){const ad=PEOPLE.filter(p=>p.role
  const who_=ad.length?ad.join(' and '):'the admin';
  return `<div class="page"><h2>Admin</h2><p class="lead">Only ${ad.length>1?'the admins':'the admin'} (${esc(who_)}) can open this. Ask ${ad.length>1?'one of them':'them'} if you need something changed.</p></div>`}
  const waitN=(REPS||[]).filter(r=>!r.done_at).length;
- const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server'],['tester','🧪 Live tester']];   /* 24 Nov 2026 */
+ const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server'],['tester','🧪 Live tester'],['buyers','🧠 Buyer memory']];   /* 24 Nov 2026 */
  if(adminTab==='probs')repsLoad();
  let body='';
  if(adminTab==='probs'){body=repsHTML()}
- if(adminTab==='srv'){body=srvHTML()}if(adminTab==='tester'){body=typeof testerHTML==='function'?testerHTML():''}
+ if(adminTab==='srv'){body=srvHTML()}if(adminTab==='tester'){body=typeof testerHTML==='function'?testerHTML():''}if(adminTab==='buyers'){body=typeof bmHTML==='function'?bmHTML():''}
  if(adminTab==='overview'){const act=PEOPLE.filter(p=>p.active);
   body=`<div class="tiles"><div class="tile"><b>${DEPTS.length}</b><span>Departments</span></div><div class="tile"><b>${DEPTS.length}</b><span>Shared mailboxes</span></div><div class="tile good"><b>${act.length}</b><span>Active users</span></div><div class="tile"><b>${PEOPLE.length-act.length}</b><span>Deactivated</span></div><div class="tile cool"><b>${PEOPLE.filter(p=>Object.keys(p.access||{}).some(k=>p.access[k])).length}</b><span>People with shared access</span></div></div>
   ${boxStatusHTML()}<div class="dgr"><section class="box"><h3>Departments and their mailbox</h3>${DEPTS.map(d=>`<div class="prow"><span class="nm"><span class="ddot" style="background:${d.color}"></span>${esc(d.name)}</span><span class="vv">${esc(mailOf(d))} · ${PEOPLE.filter(p=>p.dept===d.id&&p.active).length} people</span></div>`).join('')}<button class="btn" data-atab="depts" style="width:fit-content">Manage departments →</button></section>
@@ -4035,7 +4035,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-35';
+const APP_BUILD='2026-12-09-36';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -8010,7 +8010,7 @@ const _paRules = pageAdmin;
 pageAdmin = function () {
   if (adminTab === 'rules' && who(ME) && who(ME).role === 'Admin') {
     const waitN = (typeof REPS !== 'undefined' ? (REPS || []) : []).filter(r => !r.done_at).length;
-    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server'], ['tester', '🧪 Live tester']];
+    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server'], ['tester', '🧪 Live tester'], ['buyers', '🧠 Buyer memory']];
     return '<div class="page"><h2>Admin</h2><div class="seg" role="tablist">' +
       tabs.map(([k, l]) => '<button class="chip" role="tab" data-atab="' + k + '" aria-pressed="' + (adminTab === k) + '">' + l + '</button>').join('') +
       '</div>' + rulesHTML(true) + '</div>';
@@ -12373,4 +12373,46 @@ body.rzfit-open #rzCmd{flex-wrap:wrap!important;overflow-x:visible}
  var b=document.createElement('button');b.type='button';b.className='btn rztools';b.setAttribute('aria-expanded','false');b.title='Address book, Check names, Date, Voting, Translate, Dictate, Confidential, Theme, After sending';b.textContent='\u{1F9F0} Tools ▾';
  var opt=L.querySelector('.copts');(opt||bar.parentNode).appendChild(b);
  b.onclick=function(e){e.preventDefault();var on=!bar.classList.contains('open');bar.classList.toggle('open',on);b.setAttribute('aria-expanded',String(on))}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}})();
+</script>
+<script>/* __buyermem 9 Dec 2026 (R57): Admin -> Buyer memory. Shows which Team Pulse buyer goes to Jatin / Ashish (learned by the
+   office server from 12 months of history, 95%+ of at least 3), lets the admin fix a buyer to one person, and shows how right the
+   rule was on the last 30 days. Reads/writes rm_settings 'buyer_memory' through getSetting / saveSetting (admin only). */
+var BM={v:null,busy:false,err:'',q:''};
+function bmLoad(){if(BM.busy)return;BM.busy=true;api('getSetting',{key:'buyer_memory'}).then(function(r){BM.v=r&&r.value||{};BM.err=''}).catch(function(e){BM.err=(e&&e.message)||'could not load'}).then(function(){BM.busy=false;if(typeof adminTab!=='undefined'&&adminTab==='buyers')render()})}
+function bmPct(a,b){return b?Math.round(a*100/b)+'%':'-'}
+function bmHTML(){
+ if(!BM.v&&!BM.busy&&!BM.err)bmLoad();
+ var v=BM.v||{},auto=v.auto||[],pins=v.pins||{},au=v.audit||null;
+ var ppl=(PEOPLE||[]).filter(function(p){return p.active&&/^(jatin|ashish)/i.test(p.name||'')});
+ var h='<section class="box"><h3>Buyer memory <span>Team Pulse - which buyer goes to which person</span></h3>'
+  +'<p class="lead">New mail from a buyer goes to the person who handled <b>95% or more</b> of that buyer\'s mail in the last 12 months (at least 3 conversations). "Dear Jatin" / "Dear Ashish" still go to that person; "Dear team" and "Dear Shubham" go to the buyer\'s person, and Shubham still sees them. Pick a name in <b>Fixed to</b> to decide a buyer yourself.</p>';
+ if(BM.err)h+='<p class="lead" style="color:var(--bad)">'+esc(BM.err)+'</p>';
+ if(!BM.v){return h+'<p class="lead">Loading...</p></section>'}
+ if(au){h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
+  +'<div class="box" style="padding:10px 14px;margin:0"><b style="font-size:20px">'+bmPct(au.kept,au.given)+'</b><br><small>kept by the person it was given to ('+au.kept+' of '+au.given+' mails, last 30 days)</small></div>'
+  +'<div class="box" style="padding:10px 14px;margin:0"><b style="font-size:20px">'+bmPct(au.right,au.covered)+'</b><br><small>right when it picks ('+au.right+' of '+au.covered+' person-decided mails)</small></div>'
+  +'<div class="box" style="padding:10px 14px;margin:0"><b style="font-size:20px">'+bmPct(au.covered,au.tested)+'</b><br><small>of person-decided mails the rule would cover ('+au.covered+' of '+au.tested+')</small></div></div>';
+  if((au.wrong||[]).length)h+='<p class="lead"><b>Wrong picks:</b> '+au.wrong.map(function(w){return esc(w.dom)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(', ')+'</p>';}
+ else h+='<p class="lead">No score yet - the office server writes it every 15 minutes after the update.</p>';
+ if(v.at)h+='<p class="lead"><small>Updated '+esc(new Date(v.at).toLocaleString('en-IN'))+'</small></p>';
+ h+='<input id="bmQ" class="in" placeholder="Find a buyer domain" value="'+esc(BM.q)+'" style="max-width:280px;margin:6px 0">';
+ var doms={};auto.forEach(function(x){doms[x.dom]=x});Object.keys(pins).forEach(function(d){if(!doms[d])doms[d]={dom:d,n:0,tot:0,ok:false}});
+ var rows=Object.keys(doms).map(function(d){return doms[d]}).filter(function(x){return !BM.q||x.dom.indexOf(BM.q.toLowerCase())>=0});
+ h+='<div style="overflow:auto;max-height:60vh"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Buyer</th><th align="left">Mostly handled by</th><th align="left">Share</th><th align="left">Gets new mail</th><th align="left">Fixed to</th></tr></thead><tbody>'
+  +rows.slice(0,400).map(function(x){var pin=pins[x.dom];var pinName=pin&&((PEOPLE.find(function(p){return p.id==pin})||{}).name);
+   var gets=pinName?esc(pinName)+' <small>(fixed)</small>':(x.ok?esc(x.who):'<span style="color:var(--muted)">Needs owner / buyer list</span>');
+   return '<tr style="border-top:1px solid var(--line,#ddd)"><td style="padding:6px 8px"><b>'+esc(x.dom)+'</b></td><td>'+esc(x.who||'-')+'</td><td>'+(x.tot?x.n+' of '+x.tot+' ('+bmPct(x.n,x.tot)+')':'-')+'</td><td>'+gets+'</td>'
+    +'<td><select data-bmpin="'+esc(x.dom)+'" aria-label="Fix '+esc(x.dom)+' to a person"><option value="">Auto</option>'+ppl.map(function(p){return '<option value="'+p.id+'"'+(pin==p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></td></tr>'}).join('')
+  +'</tbody></table></div>';
+ h+='<p class="lead" style="margin-top:8px">Add a buyer by hand: <input id="bmNew" class="in" placeholder="buyer.com" style="max-width:200px"> <select id="bmNewWho">'+ppl.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('')+'</select> <button class="btn" id="bmAdd">Fix</button></p>';
+ return h+'</section>';
+}
+function bmSave(dom,uid){var v=BM.v||{};var pins=Object.assign({},v.pins||{});dom=String(dom||'').trim().toLowerCase().replace(/^.*@(?=[^@]+\.[^@]+$)/,function(m){return /^(gmail|yahoo|hotmail|outlook|live|icloud|rediffmail)\./.test(dom.split('@')[1]||'')?m:''});
+ if(!dom||!/\./.test(dom))return toast('Type a buyer domain like buyer.com');
+ if(uid)pins[dom]=+uid;else delete pins[dom];
+ var nv=Object.assign({},v,{pins:pins});
+ api('saveSetting',{key:'buyer_memory',value:nv}).then(function(){BM.v=nv;toast(uid?dom+' fixed to '+((PEOPLE.find(function(p){return p.id==uid})||{}).name||'that person'):dom+' back to Auto');render()}).catch(function(e){toast('Not saved - '+((e&&e.message)||'error'))})}
+document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('[data-bmpin]');if(!s)return;bmSave(s.getAttribute('data-bmpin'),s.value)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#bmAdd');if(!b)return;bmSave(($('#bmNew')||{}).value,($('#bmNewWho')||{}).value)});
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='bmQ'){BM.q=e.target.value;var p=e.target.selectionStart;render();var n=$('#bmQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}});
 </script>
