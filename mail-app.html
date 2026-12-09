@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rugs Email</title><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
-window.rzSendCheck=function(a){var out=[];try{var t=String(a.text||'').replace(/\s+/g,' ');
+window.rzSendCheck=function(a){var out=[];return out;/* 9 Dec 2026 night: send checks off - Send always sends */try{var t=String(a.text||'').replace(/\s+/g,' ');
 if(!a.files&&/\b(attach(ed|ment|ments|ing)?|enclosed|enclosing|pfa|please find)\b/i.test(t)&&!/\b(no|not|without) attach/i.test(t))out.push('You wrote about an attachment, but no file is attached.');
 if(a.newMail&&!String(a.subject||'').trim())out.push('The subject is empty.');
 if((a.rcpts||0)>8)out.push('This goes to '+a.rcpts+' people.');
@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-28';
+const APP_BUILD='2026-12-09-29';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -5791,6 +5791,7 @@ const _ivSent=inView;inView=function(t){
      ======================================================================= */
   const ATT_WORDS = /\b(attach|attached|attaching|attachment|attachments|enclosed|pfa)\b/i;
   function preSendWarnings(L) {
+    return []; /* 9 Dec 2026 night: send checks off - Send always sends */
     const w = [];
     const v = id => { const el = L.querySelector(id); return el ? String(el.value || '').trim() : ''; };
     const sub = v('#cs'), to = v('#ct'), cc = v('#cc');
@@ -11949,7 +11950,7 @@ html[data-theme=dark] body.olk-look .list .msgs .day,body.dark.olk-look .list .m
   var bar=document.createElement('div');bar.className='rzcx';
   bar.innerHTML='<button type="button" class="btn" data-cx="book" title="Pick people from the address book">\u{1F4D2} Address book</button><button type="button" class="btn" data-cx="check" title="Check the To / Cc / Bcc names">✔ Check names</button><button type="button" class="btn" data-cx="date">\u{1F552} Date & time</button><button type="button" class="btn" data-cx="vote" title="Adds Approve / Reject buttons that reply with that word">\u{1F5F3} Voting buttons</button><span class="rzwc" aria-live="polite"></span>';
   rtb.parentNode.insertBefore(bar,rtb);var wc=bar.querySelector('.rzwc');
-  var upd=function(){var t=String(ed.innerText||'').trim();wc.textContent=(t?t.split(/\s+/).length:0)+' words'};upd();var tm=0;ed.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(upd,400)});
+  var upd=function(){var c=ed.cloneNode(true);c.querySelectorAll('[data-sig],.sigbox,blockquote,.gmail_quote,[data-trail],[data-quote],.quoted,table').forEach(function(n){n.remove()});var t=String(c.textContent||'').trim();wc.textContent=(t?t.split(/\s+/).length:0)+' words'};upd();var tm=0;ed.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(upd,400)});
   bar.addEventListener('click',function(e){var b=e.target.closest('[data-cx]');if(!b)return;e.preventDefault();var a=b.dataset.cx;
    try{if(a==='book')book(L);else if(a==='check')checkNames(L);else if(a==='date')insertHTML(ed,esc(new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})));else if(a==='vote')vote(ed)}catch(er){logErr(er)}});
  }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
@@ -11996,7 +11997,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
  /* Previous / Next in the reading pane */
  function step(d){try{var rows=[].slice.call(document.querySelectorAll('.list .m[data-open]'));var i=rows.findIndex(function(r){return r.classList.contains('open')});var n=rows[i+d];if(n){n.click();n.scrollIntoView({block:'nearest'})}else toast(d<0?'This is the first mail':'This is the last mail')}catch(e){logErr(e)}}
  try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">▲</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">▼</button></span>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
- setInterval(function(){try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">\u25B2</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">\u25BC</button></span>')}catch(e){logErr(e)}},700);
+ setInterval(function(){try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">\u25B2</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">\u25BC</button></span>')}catch(e){logErr(e)}},1500);
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pn]');if(!b)return;e.preventDefault();step(+b.dataset.pn)},true);
  /* Reminders window: follow-ups that are due */
  var GONE={};
@@ -12155,7 +12156,7 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
    w.innerHTML='<button type="button" data-rzp="right" title="Reading pane on the right">◨</button><button type="button" data-rzp="bottom" title="Reading pane at the bottom">⬓</button><button type="button" data-rzp="off" title="Reading pane off">□</button>';host.appendChild(w)}
   [].forEach.call(w.querySelectorAll('[data-rzp]'),function(x){x.setAttribute('aria-pressed',String(x.dataset.rzp===p))})}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rzp]');if(!b)return;e.preventDefault();try{setLV('pane',b.dataset.rzp)}catch(er){logErr(er)}},true);
- setInterval(function(){try{groupBar();paneBtns()}catch(e){logErr(e)}},800);
+ setInterval(function(){try{if(document.hidden)return;groupBar();paneBtns()}catch(e){logErr(e)}},1500);
 })();
 </script>
 <style id="olk-b8">/* __olkb8 9 Dec 2026 - rows ~72 px like Outlook; folder pane Minimized / Off */
@@ -12261,6 +12262,21 @@ body.rz-ribbon-min #rzCmd{display:none!important}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#statusbar [data-zz]');if(b){e.preventDefault();var z=(S.ui&&S.ui.zoom)||1;setZoom(z+(+b.dataset.zz)*0.1);return}
   var s2=e.target.closest&&e.target.closest('#statusbar .rzsync');if(s2){e.preventDefault();alert('Sync details\n\n'+(s2.dataset.full||'')+'\n\nLast check for new mail: '+(S.lastSync?new Date(S.lastSync).toLocaleTimeString('en-IN'):'not yet')+(window.RZ_SLOW?'\nProblem: '+window.RZ_SLOW:''))}},true);
  function stack(){[].forEach.call(document.querySelectorAll('#rzCmd .rzgb'),function(g){var bs=g.querySelectorAll('button'),sm=g.querySelectorAll('button.rzsm');g.classList.toggle('rzstack',sm.length>=2&&sm.length===bs.length)})}
- setInterval(function(){try{addBtns();folderTab();stbar();stack()}catch(e){logErr(e)}},800);
+ setInterval(function(){try{if(document.hidden)return;addBtns();folderTab();stbar();stack()}catch(e){logErr(e)}},1500);
 })();
+</script>
+<style id="audit-0912">/* 9 Dec 2026 night audit fixes */
+/* 2. clicking a row opens the mail: the hover buttons sit small on the top line only (over the time), never over the subject */
+.list .m .qa{top:2px!important;right:6px!important;padding:1px!important;gap:0!important;border-radius:6px!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}
+.list .m .qa button{min-width:24px!important;width:24px!important;height:22px!important;min-height:22px!important;padding:0!important}
+.list .m .qa button svg{width:14px!important;height:14px!important}
+/* 3. compose extras live behind one Tools button */
+.rzcx{display:none!important}.rzcx.open{display:flex!important}
+.rztools{min-height:32px;font-size:12.5px}
+</style>
+<script>/* 9 Dec 2026 night audit: compose extras (Address book ... After sending) behind one "Tools" button so the window is not crowded */
+(function(){try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);try{var L=$('#layer'),bar=L&&L.querySelector('.rzcx');if(bar&&!L.querySelector('.rztools')){
+ var b=document.createElement('button');b.type='button';b.className='btn rztools';b.setAttribute('aria-expanded','false');b.title='Address book, Check names, Date, Voting, Translate, Dictate, Confidential, Theme, After sending';b.textContent='\u{1F9F0} Tools ▾';
+ var opt=L.querySelector('.copts');(opt||bar.parentNode).appendChild(b);
+ b.onclick=function(e){e.preventDefault();var on=!bar.classList.contains('open');bar.classList.toggle('open',on);b.setAttribute('aria-expanded',String(on))}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}})();
 </script>
