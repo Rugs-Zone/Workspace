@@ -4035,7 +4035,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-33';
+const APP_BUILD='2026-12-09-34';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6305,7 +6305,12 @@ document.addEventListener('keydown',e=>{
  }catch(x){logErr(x)}
 },true);
 const _openRow=open;
+/* __opentop 9 Dec 2026: the reading pane is kept between mails, so its scroll stayed where the LAST mail was read and a new
+   mail opened showing old mails at the bottom. A different conversation now starts at the top; the clicked mail is
+   scrolled to again once late content (pictures, a mail still loading) has settled, unless the person scrolled. */
+const rzPaneTop=()=>{try{const b=document.querySelector('#read .rbody');if(b)b.scrollTop=0}catch(e){logErr(e)}};
 open=function(id){
+ const _prevOpen=(typeof openId!=='undefined')?openId:null;
  let want=null;
  if(WANT_MI&&WANT_MI.id===id)want=WANT_MI.mi;
  WANT_MI=null;
@@ -6319,14 +6324,24 @@ open=function(id){
  if(oneMail&&t&&t.msgs&&t.msgs[want]){openMsgs[id]=new Set([want])}   /* last word, whatever ran underneath */
  if(t&&want!=null&&t.msgs&&t.msgs[want]){
   try{if(t.msgs[want].light)openLight(t,[t.msgs[want]])}catch(e){logErr(e)}   /* not read from Gmail yet */
+  if(id!==_prevOpen)rzPaneTop();
+  const yOf=(a,box)=>{let y=0,n=a;while(n&&n!==box){y+=n.offsetTop;n=n.offsetParent}if(n!==box)y=a.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;return Math.max(0,y-12)};
+  let aimed=-1;
   setTimeout(()=>{try{
    const a=document.getElementById('msg-'+id+'-'+want),box=a&&a.closest('.rbody');
-   if(!a)return;
-   if(box){let y=0,n=a;while(n&&n!==box){y+=n.offsetTop;n=n.offsetParent}if(n!==box)y=a.offsetTop-box.offsetTop;
-    box.scrollTo({top:Math.max(0,y-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+   if(!a){rzPaneTop();return}
+   if(box){aimed=yOf(a,box);box.scrollTo({top:aimed,behavior:'auto'})}
    a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash');
   }catch(e){logErr(e)}},40);
+  setTimeout(()=>{try{
+   if(typeof openId!=='undefined'&&openId!==id)return;
+   const a=document.getElementById('msg-'+id+'-'+want),box=a&&a.closest('.rbody');
+   if(!a||!box)return;
+   if(aimed>=0&&Math.abs(box.scrollTop-Math.min(aimed,box.scrollHeight-box.clientHeight))>4)return;   /* they scrolled: leave it */
+   const y=yOf(a,box);if(Math.abs(y-box.scrollTop)>4)box.scrollTo({top:y,behavior:'auto'});
+  }catch(e){logErr(e)}},900);
  }
+ else if(id!==_prevOpen)setTimeout(rzPaneTop,0);
  return r};
 /* __rowmail:end */</script>
 
