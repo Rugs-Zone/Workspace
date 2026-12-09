@@ -1297,7 +1297,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if('uadd'in d){const n=$('#nuName').value.trim(),lg=$('#nuLogin').value.trim().toLowerCase(),pw=$('#nuPass').value;
   if(!n||!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(lg)){toast('Add a full name and a valid user ID (email)');return}if(pw.length<6){toast('Password needs at least 6 characters');return}
   if(PEOPLE.some(z=>z.login===lg)){toast('That user ID already exists');return}const nid='u'+Date.now().toString(36);PEOPLE.push(mkPeople([P(nid,n,$('#nuDept').value,$('#nuRole').value,lg,pw)])[0]);saveOrg(true);const _ub=document.querySelector('[data-uadd]');if(_ub){_ub.disabled=true;_ub.textContent='Creating…'}toast('Creating '+n+'… this can take a few seconds');(async()=>{try{const _sv=await window._orgP;if(!_sv)throw new Error('the server did not save it. Press ↻ Refresh and try again');await api('setPassword',{id:nid,password:pw});try{applyBoot(await api('boot'))}catch(e){logErr(e)}USRQ='';['#nuName','#nuLogin','#nuPass'].forEach(function(q){const el=$(q);if(el)el.value=''});render();const made=(PEOPLE||[]).some(function(z){return z.id===nid||String(z.login||'').toLowerCase()===lg});toast(made?n+' created — they can sign in now':n+' was saved but is not in the list yet. Press ↻ Refresh in a moment.');}catch(e){try{applyBoot(await api('boot'))}catch(x){logErr(x)}render();toast('Could not create '+n+': '+((e&&e.message)||'the server refused it'));}finally{const bt=document.querySelector('[data-uadd]');if(bt){bt.disabled=false;bt.textContent='+ Create user'}}})();return}
- if(d.qdel){e.stopPropagation();const t=T_(d.qdel);t.prev=t.folder;t.folder='deleted';hist(t,'n',`Deleted from Rugs Email by ${who(ME).name} — original kept in ${dept(t.dept).box}rugscreation.com`);save();if(openId==t.id)openId=null;undoToast('Deleted · the original stays in the company mailbox',()=>{t.folder=t.prev&&t.prev!=='deleted'?t.prev:'inbox';reopenMail(t);hist(t,'n',`Delete undone by ${who(ME).name}`);save();render()});render();return}
+ if(d.qdel){e.stopPropagation();const t=T_(d.qdel);t.prev=t.folder;t.folder='deleted';hist(t,'n',`Deleted from Rugs Email by ${who(ME).name} — original kept in ${dept(t.dept).box}rugscreation.com`);save();if(openId==t.id)openId=null;toast('Deleted · the original stays in the company mailbox');render();return;undoToast('x',()=>{t.folder=t.prev&&t.prev!=='deleted'?t.prev:'inbox';reopenMail(t);hist(t,'n',`Delete undone by ${who(ME).name}`);save();render()});render();return}
  if(d.restore){e.stopPropagation();const t=T_(d.restore);t.folder=t.prev&&t.prev!=='deleted'?t.prev:'inbox';reopenMail(t);hist(t,'n',`Restored by ${who(ME).name}`);save();toast('Restored to '+t.folder);render();return}
  if(d.dashas!==undefined){dashAs=d.dashas;render();return}
  if(d.jump){e.preventDefault();{const k=d.jump.lastIndexOf('-'),tid=idv(d.jump.slice(0,k)),mi=d.jump.slice(k+1);(openMsgs[tid]=openMsgs[tid]||new Set()).add(+mi);renderRead()}const a=document.getElementById('msg-'+d.jump),box=a?.closest('.rbody');if(a&&box){setTimeout(()=>{let y=0,n=a;while(n&&n!==box){y+=n.offsetTop;n=n.offsetParent}if(n!==box)y=a.offsetTop-box.offsetTop;box.scrollTo({top:Math.max(0,y-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')},0)}return}
@@ -3295,7 +3295,7 @@ document.addEventListener('drop',e=>{if(!dragId)return;const f=dropTarget(e);if(
  let to;if(f.dataset.userf)to=f.dataset.userf;else{if(f.dataset.box!==t.dept){toast('Use Transfer to send mail to another department');return}to=f.dataset.f}
  if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}
  if(t.folder===to)return;const from=t.folder,prev=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name} (drag and drop)`);save();if(openId===t.id)openId=null;render();
- undoToast(to==='deleted'?'Deleted':'Moved to '+to[0].toUpperCase()+to.slice(1),()=>{t.folder=from;t.prev=prev;if(from!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`);save();render()})});
+ if(to==='deleted'){toast('Deleted');return}undoToast('Moved to '+to[0].toUpperCase()+to.slice(1),()=>{t.folder=from;t.prev=prev;if(from!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`);save();render()})});
 /* (6) reading pane: Pin / Snooze / Category … folded behind "More" */
 const _rrN=renderRead;
 renderRead=function(){_rrN();const x=document.querySelector('#read .xacts'),a=document.querySelector('#read .rtop .acts:not(.xacts)');if(!x||!a)return;
@@ -3423,7 +3423,7 @@ document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.che
  if(c.id==='bkMove'&&c.value){bulkMove(c.value);return}});
 function bulkMove(to){if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const ts=[...SEL].map(T_).filter(t=>t&&canSee(t.dept)==='full'&&t.folder!==to);const back=ts.map(t=>[t,t.folder,t.prev]);
  ts.forEach(t=>{t.prev=t.folder;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name}`)});save();SEL.clear();if(openId&&ts.some(t=>t.id===openId))openId=null;render();
- undoToast(`${ts.length} mail${ts.length===1?'':'s'} ${to==='deleted'?'deleted':'moved to '+to}`,()=>{back.forEach(([t,f,p])=>{t.folder=f;t.prev=p;if(f!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`)});save();render()})}
+ if(to==='deleted'){toast(ts.length+' mail'+(ts.length===1?'':'s')+' deleted');return}undoToast(`${ts.length} mail${ts.length===1?'':'s'} moved to ${to}`,()=>{back.forEach(([t,f,p])=>{t.folder=f;t.prev=p;if(f!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`)});save();render()})}
 
 /* 24 Nov 2026: a bulk "Done" used to close everything ticked in one click with no question.
    On 16 Nov that closed 367 Team Alpha conversations in twenty minutes, 178 of them buyer
@@ -3478,7 +3478,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='p'){e.preventDefault();printThread(t);return}
  if(ro)return;
  if(k==='x'){SEL.has(t.id)?SEL.delete(t.id):SEL.add(t.id);renderListKeep();return}
- if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();openId=nx?nx.id:null;render();undoToast(to==='deleted'?'Deleted':'Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
+ if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();openId=nx?nx.id:null;render();if(to==='deleted'){toast('Deleted');return}undoToast('Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
  if(k==='d'){done1(t);return}   /* 24 Nov 2026: warns + Undo when nobody answered */
  if(k==='s'){t.flag=!t.flag;save();render();return}
  if(k==='u'){t.unread=true;save();openId=null;render();return}});
@@ -3983,7 +3983,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-1';
+const APP_BUILD='2026-12-09-2';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4144,7 +4144,7 @@ document.addEventListener('click',e=>{const m=document.querySelector('.cmenu');i
  else if(a==='mine'){assign(t,ME);toast('Assigned to you');render()}
  else if(a==='flag'){t.flag=!t.flag;save();render()}
  else if(a==='unread'){t.unread=!t.unread;save();render()}
- else if(a.startsWith('to:')){const to=a.slice(3),from=t.folder,prev=t.prev;t.prev=from;t.folder=to;hist(t,'n',`Moved to ${to} by ${who(ME).name}`);save();if(openId===t.id)openId=null;render();if(typeof undoToast==='function')undoToast('Moved to '+to,()=>{t.folder=from;t.prev=prev;hist(t,'n',`Move undone by ${who(ME).name}`);save();render()})}
+ else if(a.startsWith('to:')){const to=a.slice(3),from=t.folder,prev=t.prev;t.prev=from;t.folder=to;hist(t,'n',`Moved to ${to} by ${who(ME).name}`);save();if(openId===t.id)openId=null;render();if(to==='deleted')toast('Deleted');else if(typeof undoToast==='function')undoToast('Moved to '+to,()=>{t.folder=from;t.prev=prev;hist(t,'n',`Move undone by ${who(ME).name}`);save();render()})}
  else if(a==='ignore'){const c=t.cats||[];if(c.includes('ignored')){t.cats=c.filter(x=>x!=='ignored');hist(t,'n',`Ignore turned off by ${who(ME).name}`);save();toast('Conversation no longer ignored');render();return}
   /* __r13i 27 Nov 2026: ignoring ARCHIVES the conversation. It used to go to Deleted, and a
      trigger on the office server then sent every later mail in it to Deleted as well. A new mail

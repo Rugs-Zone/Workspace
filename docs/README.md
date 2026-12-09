@@ -11,10 +11,7 @@ loads PROGRESS.md with `@PROGRESS.md`, so moving either of them would quietly br
 | MAIL-RULES-LOCKED.md | The decisions the owner settled, and the ones still open. |
 | MAIL-RULES-ANSWERS.md | Plain-English answers to the rules he marked "did not understand", and the changes he asked for. |
 | BUGS-TONIGHT.md | The bug log for the night of 26/27 Nov, with what the tester still has to click through. |
-| TONIGHT-PLAN-26-NOV.md | The plan for that night — roles, phases, checklists. |
-| EMAIL-AUDIT-2026-11-18.md | The 18 Nov audit of Rugs Email. |
 | schema.md | The shape of the mail tables. |
-| chat-14-nov-2026.md | Notes kept from the 14 Nov session. |
 
 The rules are also **inside the app**: Admin → 📜 Mail rules (with the switches), and the menu
 under your own name → 📜 Mail rules (read-only, for everybody).
