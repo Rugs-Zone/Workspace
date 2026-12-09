@@ -2510,7 +2510,10 @@ const extraSigs=()=>Array.isArray(S.prefs?.sigs)?S.prefs.sigs:[];
 const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
 const toLocalInput=ms=>{const d=new Date(ms-new Date().getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
 /* 9 Dec 2026: after Send, ask Gmail (through the server) for that very mail; only then say it has been sent */
-async function rzSentCheck(box,r,p){if(!r||!r.messageId)return false;
+/* 9 Dec 2026 fix: was named rzSentCheck, which a console helper of the same name replaced - so every send
+   ended in 'Not sent ... rzSentCheck(...).then is not a function' although Gmail HAD sent it, and the local
+   copy stayed beside the real one (the mail showed twice). */
+async function rzConfirmSent(box,r,p){if(!r||!r.messageId)return false;
  for(let i=0;i<3;i++){try{const x=await api('thread',{mailbox:box,threadId:r.threadId,ids:[r.messageId]});
    if((x.messages||[]).some(y=>y.gmail_id===r.messageId&&!y.light))return true}catch(e){logErr(e,'sent check')}
   await new Promise(ok=>setTimeout(ok,1500))}
@@ -2541,7 +2544,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
-  api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';rzSentCheck(box,r,payload).then(ok=>{sbar.remove();rzSentPop(ok,payload)});
+  api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
    if(isNew){S.threads=S.threads.filter(x=>x!==t);await loadList(false);const nid=boxDept()[box.toLowerCase()]+':'+r.threadId;if(openId===localId)openId=nid}else await loadList(false);render()})
   .catch(e=>{sbar.remove();m.sending=false;m.failed=true;m.failErr=String(e.message||'');m.hadFiles=(o.fileList||[]).length>0;
    const _big=(o.fileList||[]).length&&/546|resource|too large|payload|busy for a moment|Failed to fetch/i.test(String(e.message||''));
@@ -4019,7 +4022,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-12';
+const APP_BUILD='2026-12-09-13';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11720,3 +11723,17 @@ setTimeout(load,4000);setInterval(load,60000);
 window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:Object.keys(R).length}};
 })();
 /* __rzreads:end */</script>
+<script>/* __rzsentdup:start 9 Dec 2026 - a mail that Gmail HAS sent but this screen marked 'Not sent' (the rzSentCheck
+   name clash) is taken off the screen once the real sent mail is here, so it no longer shows twice */
+(function(){
+function clean(){try{var have=new Set();(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m){if(m&&m.gid&&!m.failed&&!m.sending)have.add(String(m.gid))})});
+ var changed=false;
+ var emptied=new Set();
+ (S.threads||[]).forEach(function(t){if(!t.msgs||!t.msgs.length)return;var before=t.msgs.length;t.msgs=t.msgs.filter(function(m){return !(m&&m.failed&&m.gid&&have.has(String(m.gid)))});if(t.msgs.length!==before){changed=true;if(!t.msgs.length)emptied.add(t)}});
+ if(emptied.size)S.threads=S.threads.filter(function(t){return !emptied.has(t)});
+ if(changed){try{if(openId&&!T_(openId))openId=null}catch(e){logErr(e)}try{save()}catch(e){logErr(e)}}
+ return changed}catch(e){logErr(e);return false}}
+var _r=render;render=function(){clean();return _r.apply(this,arguments)};
+window.rzSentDupClean=clean;
+})();
+/* __rzsentdup:end */</script>
