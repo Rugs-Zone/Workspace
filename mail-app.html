@@ -2478,7 +2478,20 @@ const pickSig=()=>NEXT_OPTS&&NEXT_OPTS.sig!=null?NEXT_OPTS.sig:sigOf(ME);
 const extraSigs=()=>Array.isArray(S.prefs?.sigs)?S.prefs.sigs:[];
 const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
 const toLocalInput=ms=>{const d=new Date(ms-new Date().getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
-/* send / reply / forward — with Bcc, importance, read receipt, files, Undo (8 s) and Send later */
+/* 9 Dec 2026: after Send, ask Gmail (through the server) for that very mail; only then say it has been sent */
+async function rzSentCheck(box,r,p){if(!r||!r.messageId)return false;
+ for(let i=0;i<3;i++){try{const x=await api('thread',{mailbox:box,threadId:r.threadId,ids:[r.messageId]});
+   if((x.messages||[]).some(y=>y.gmail_id===r.messageId&&!y.light))return true}catch(e){logErr(e,'sent check')}
+  await new Promise(ok=>setTimeout(ok,1500))}
+ return false}
+function rzSentPop(ok,p){document.querySelectorAll('dialog.rzsent').forEach(x=>x.remove());
+ const d=document.createElement('dialog');d.className='rzsent';d.setAttribute('aria-label',ok?'Mail has been sent':'Mail not yet confirmed');
+ d.style.cssText='border:1px solid var(--line);border-top:4px solid var('+(ok?'--green':'--amber')+');border-radius:8px;background:var(--pane);color:var(--fg);padding:20px 24px;width:min(360px,90vw);text-align:center;box-shadow:var(--shadow);overflow-wrap:anywhere';
+ d.innerHTML='<h2 style="margin:0 0 8px;font-size:17px">'+(ok?'✓ Mail has been sent':'Sent, but not yet confirmed')+'</h2><p style="margin:0 0 14px;color:var(--muted)">'
+  +(ok?'To: '+esc(String(p.to||'').slice(0,200))+'<br>Subject: '+esc(String(p.subject||'(no subject)').slice(0,200)):'Check your Sent folder. Do not send it again.')
+  +'</p><form method="dialog"><button class="btn pri" autofocus>OK</button></form>';
+ d.addEventListener('close',()=>d.remove());document.body.appendChild(d);d.showModal()}
+/* send / reply / forward — with Bcc, importance, read receipt, files and Send later */
 liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id,o=NEXT_OPTS||{};NEXT_OPTS=null;m.sending=true;m.imp=!!o.important;
  const go=async()=>{
   // Reading + base64-encoding several attachments (then the actual upload)
@@ -2495,19 +2508,15 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   files=files.concat(o.extraFiles||[]);
   const payload={mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
-  api('send',payload).then(async r=>{sbar.remove();m.sending=false;m.gid=r.messageId;toast('Delivered ✓');
+  api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';rzSentCheck(box,r,payload).then(ok=>{sbar.remove();rzSentPop(ok,payload)});
    if(isNew){S.threads=S.threads.filter(x=>x!==t);await loadList(false);const nid=boxDept()[box.toLowerCase()]+':'+r.threadId;if(openId===localId)openId=nid}else await loadList(false);render()})
   .catch(e=>{sbar.remove();m.sending=false;m.failed=true;m.failErr=String(e.message||'');m.hadFiles=(o.fileList||[]).length>0;
    const _big=(o.fileList||[]).length&&/546|resource|too large|payload|busy for a moment|Failed to fetch/i.test(String(e.message||''));
    toast(_big?'Not sent — the attachments are too big for one mail. Keep them under 15 MB in total, or send a Google Drive link.':'Not sent: '+e.message);if(isNew)t.hist.push({t:'n',txt:'Not sent: '+e.message,at:Date.now()});render()})};
  const dropLocal=()=>{if(isNew){S.threads=S.threads.filter(x=>x!==t);if(openId===localId)openId=null}else{const i=t.msgs.indexOf(m);if(i>=0)t.msgs.splice(i,1)}render()};
  if(o.sendAt){go();return}
- /* Undo send: wait 8 seconds before it really goes */
- let undone=false;const bar=document.createElement('div');bar.className='undobar';bar.setAttribute('role','status');
- bar.innerHTML=`<span>Sending in <b>8</b> s…</span><button type="button">Undo</button>`;document.body.appendChild(bar);
- let n=8;const tick=setInterval(()=>{n--;const b=bar.querySelector('b');if(b)b.textContent=n;if(n<=0){clearInterval(tick);bar.remove();if(!undone)go()}},1000);
- bar.querySelector('button').onclick=()=>{undone=true;clearInterval(tick);bar.remove();
-  S.drafts.unshift({to:fwd?(t._fwdTo||''):(t._replyTo||replyTo(t)),sub:t.sub,body:m.body,html:m.html||'',at:Date.now(),tid:isNew?null:t.id});save();dropLocal();toast('Not sent — moved to Drafts ✎')}};
+ /* 9 Dec 2026: no Undo wait - the mail goes at once */
+ go()};
 /* compose: add Bcc, options, templates, more signatures, autosave and Send later */
 const _compose=compose;
 compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q('#cb');if(!ed)return;
@@ -3974,7 +3983,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-08-28';
+const APP_BUILD='2026-12-09-1';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');

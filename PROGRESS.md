@@ -155,3 +155,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 8 Dec 2026 (app 2026-12-08-27): login-code/OTP mails now open for the mailbox team (Priyanshu's choice); password mails stay locked. server/patch-otp-team.js
 - 8 Dec 2026 (app 2026-12-08-28): password mails unlocked too, after Priyanshu confirmed; no mail is locked as private now. server/patch-unlock-all.js
 - 8 Dec 2026 (server 2026-12-08-i): 5:30 pm Mon-Sat Rugs Zone task for Team Alpha/Pulse with each person's pending mails (before 4 pm, not Done; ownerless -> manager; due next day 11 am). Edge fn mail-pending-task + cron; first run sent to 9 people.
+- 9 Dec 2026 (app 2026-12-09-1): Send goes at once (8 s Undo removed), checked in Gmail, then 'Mail has been sent' pop-up.
