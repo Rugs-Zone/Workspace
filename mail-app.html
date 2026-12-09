@@ -1716,7 +1716,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
   const stat=(cb,s)=>{const el=cb.closest('label')&&cb.closest('label').querySelector('.ost');if(el)el.textContent=s||''};
   const pull=(i,cb,after)=>{const a=OA[i];if(!a){after&&after(false);return}
    stat(cb,'getting it…');
-   api('attachment',{mailbox:t.box,gmailId:a.gid,name:a.name}).then(r=>{
+   api('attachment',attDupSz(t.msgs[a.mi],a)?{mailbox:t.box,gmailId:a.gid,name:a.name,size:a.size}:{mailbox:t.box,gmailId:a.gid,name:a.name}).then(r=>{
     const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
     a.file=new File([u8],a.name,{type:r.mime||a.mime||'application/octet-stream'});
     stat(cb,'');addFiles([a.file]);after&&after(true)})
@@ -3163,20 +3163,23 @@ const ATTB={};
    file name, so an attachment opened yesterday opens today without going to Gmail at all.
    It is only a cache: anything missing or broken simply means one normal fetch. */
 const ATT_CACHE='rugs-att-v1';
-const attKeyURL=(box,gid,name)=>'https://rugs-att.local/'+encodeURIComponent(box)+'/'+encodeURIComponent(gid)+'/'+encodeURIComponent(name);
-function attCacheGet(box,gid,name){
+const attKeyURL=(box,gid,name,sz)=>'https://rugs-att.local/'+encodeURIComponent(box)+'/'+encodeURIComponent(gid)+'/'+encodeURIComponent(name)+(sz?'?size='+sz:'');
+/* 9 Dec 2026 (audit P0-6): two files of the same name in one mail are told apart by size (the server picks by size).
+   A name used once is asked for by name only, as before, so saved copies still match. */
+function attDupSz(m,a){try{const n=a&&a.name;if(!n||!a.size||!m)return 0;return (m.atts||[]).filter(x=>x&&x.name===n).length>1?a.size:0}catch(e){return 0}}
+function attCacheGet(box,gid,name,sz){
  try{if(!window.caches)return Promise.resolve(null);
-  return caches.open(ATT_CACHE).then(c=>c.match(attKeyURL(box,gid,name)))
+  return caches.open(ATT_CACHE).then(c=>c.match(attKeyURL(box,gid,name,sz)))
    .then(r=>r?r.arrayBuffer().then(b=>({u8:new Uint8Array(b),mime:fileMime(name,r.headers.get('content-type')||'')})):null)
    .catch(()=>null)}catch(e){return Promise.resolve(null)}}
-function attCachePut(box,gid,name,u8,mime){
+function attCachePut(box,gid,name,u8,mime,sz){
  try{if(!window.caches||!u8||u8.length>25*1024*1024)return;
-  caches.open(ATT_CACHE).then(c=>c.put(attKeyURL(box,gid,name),new Response(u8,{headers:{'Content-Type':mime||'application/octet-stream'}}))).catch(()=>null)}catch(e){logErr(e)}}
-function attBytes(box,gid,name){const k=box+'|'+gid+'|'+name;
+  caches.open(ATT_CACHE).then(c=>c.put(attKeyURL(box,gid,name,sz),new Response(u8,{headers:{'Content-Type':mime||'application/octet-stream'}}))).catch(()=>null)}catch(e){logErr(e)}}
+function attBytes(box,gid,name,sz){const k=box+'|'+gid+'|'+name+(sz?'|'+sz:'');
  if(ATTB[k])return ATTB[k];
  /* __mem 26 Nov 2026: remember how big it was, for the memory sweeper */
- return ATTB[k]=attCacheGet(box,gid,name).then(hit=>hit||attFetch(box,gid,name)
-   .then(r=>{const u8=b64Bytes(r.b64),mime=fileMime(name,r.mime);attCachePut(box,gid,name,u8,mime);return{u8,mime}}))
+ return ATTB[k]=attCacheGet(box,gid,name,sz).then(hit=>hit||attFetch(box,gid,name,sz)
+   .then(r=>{const u8=b64Bytes(r.b64),mime=fileMime(name,r.mime);attCachePut(box,gid,name,u8,mime,sz);return{u8,mime}}))
   .then(r=>{try{ATT_SZ[k]=((r&&(r.b64||r.data))||'').length||0}catch(e){logErr(e)}return r})
   .catch(e=>{delete ATTB[k];delete ATT_SZ[k];throw e})}
 window.rzAttBytes=attBytes;                       // mail-v2.js shares the same memory
@@ -3189,13 +3192,13 @@ function attPrefetch(t){
    if(!(open?open.has(i):i===last)||!m.gid)return;
    (m.atts||[]).forEach(a=>{
     if(n>=1||!a.name||(a.size||0)>2*1024*1024)return;   /* 24 Nov 2026: the first one only */
-    const k=t.box+'|'+m.gid+'|'+a.name;if(ATTB[k])return;
-    n++;CID_Q.push(()=>attBytes(t.box,m.gid,a.name).catch(e=>logErr(e)));
+    const sz=attDupSz(m,a),k=t.box+'|'+m.gid+'|'+a.name+(sz?'|'+sz:'');if(ATTB[k])return;
+    n++;CID_Q.push(()=>attBytes(t.box,m.gid,a.name,sz).catch(e=>logErr(e)));
    })});
   if(n)cidPump();
  }catch(e){logErr(e)}}
-function previewAtt(box,gid,name){const L=dlg('👁 '+name,'<p class="lead" style="margin:0">Opening…</p>','<button class="btn" data-dl disabled>⬇ Download</button><button class="btn pri" data-c>Close</button>',true);L.querySelector('[data-c]').onclick=()=>{L.innerHTML=''};
- attBytes(box,gid,name).then(r=>{const u8=r.u8;const mime=r.mime,url=URL.createObjectURL(new Blob([u8],{type:mime}));
+function previewAtt(box,gid,name,sz){const L=dlg('👁 '+name,'<p class="lead" style="margin:0">Opening…</p>','<button class="btn" data-dl disabled>⬇ Download</button><button class="btn pri" data-c>Close</button>',true);L.querySelector('[data-c]').onclick=()=>{L.innerHTML=''};
+ attBytes(box,gid,name,sz).then(r=>{const u8=r.u8;const mime=r.mime,url=URL.createObjectURL(new Blob([u8],{type:mime}));
   const body=L.querySelector('.body'),dl=L.querySelector('[data-dl]');dl.disabled=false;dl.onclick=()=>saveFile(u8,name,mime);
   if(emlIsMsg(name))body.innerHTML='<div class="empty"><b>'+esc(name)+'</b><span>This is an Outlook .msg file. It cannot be opened here yet — press ⬇ Download to open it in Outlook.</span></div>';
   else if(emlIs(name,mime))emlMount(body,u8,name);
@@ -3983,7 +3986,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-4';
+const APP_BUILD='2026-12-09-5';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -4438,12 +4441,12 @@ const ATHUMB={};                                  // gid|name -> data: URL, this
 function attListOf(m){return attShown(m)}   /* 24 Nov 2026: the same real-files rule as the bar */
 /* 4 Dec 2026 (__attq): at most 2 file requests at once, so Gmail does not refuse the rest */
 const ATQ={n:0,w:[]};
-function attFetch(box,gid,name){
- return new Promise((ok,no)=>{const go=()=>{ATQ.n++;api('attachment',{mailbox:box,gmailId:gid,name})
+function attFetch(box,gid,name,sz){
+ return new Promise((ok,no)=>{const go=()=>{ATQ.n++;api('attachment',sz?{mailbox:box,gmailId:gid,name,size:sz}:{mailbox:box,gmailId:gid,name})
    .then(ok,no).then(()=>{ATQ.n--;const f=ATQ.w.shift();if(f)f()})};
   if(ATQ.n<2)go();else ATQ.w.push(go)})}
-function attSave(box,gid,name){
- attFetch(box,gid,name).then(r=>{
+function attSave(box,gid,name,sz){
+ attFetch(box,gid,name,sz).then(r=>{
   saveFile(b64Bytes(r.b64),name,r.mime)})
  .catch(e=>toast(e.message||'Could not download that file',true))}
 function attMenu(btn,a){
@@ -4461,10 +4464,10 @@ function attMenu(btn,a){
  const key=e=>{if(e.key==='Escape'){e.preventDefault();close();btn.focus()}};
  setTimeout(()=>{document.addEventListener('mousedown',out,true);document.addEventListener('keydown',key,true)},0);
  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;close();
-  if(k==='open'&&emlIs(a.name,a.mime)&&a.gid){previewAtt(a.box,a.gid,a.name);return}   /* 24 Nov 2026: Drive cannot show a mail file */
+  if(k==='open'&&emlIs(a.name,a.mime)&&a.gid){previewAtt(a.box,a.gid,a.name,a.sz);return}   /* 24 Nov 2026: Drive cannot show a mail file */
   if(k==='open'&&a.link&&!a.gid){window.open(a.link,'_blank','noopener');return}
-  if(k==='save'){if(a.gid)attSave(a.box,a.gid,a.name);else if(a.link)window.open(a.link,'_blank','noopener');else toast('That file is still being copied — try again in a moment');return}
-  if(a.gid)previewAtt(a.box,a.gid,a.name);
+  if(k==='save'){if(a.gid)attSave(a.box,a.gid,a.name,a.sz);else if(a.link)window.open(a.link,'_blank','noopener');else toast('That file is still being copied — try again in a moment');return}
+  if(a.gid)previewAtt(a.box,a.gid,a.name,a.sz);
   else if(a.link)window.open(a.link,'_blank','noopener');
   else toast('That file is still being copied — try again in a moment')});
  p.querySelector('button').focus()}
@@ -4472,8 +4475,8 @@ function attMenu(btn,a){
 const _thObs=typeof IntersectionObserver==='function'?new IntersectionObserver(es=>{
   es.forEach(en=>{if(!en.isIntersecting)return;_thObs.unobserve(en.target);const f=en.target._olkth;if(f)f()})
  },{rootMargin:'200px'}):null;
-function olkThumbLater(el,im,box,gid,name,k){
- const go=()=>{attFetch(box,gid,name).then(r=>{
+function olkThumbLater(el,im,box,gid,name,k,sz){
+ const go=()=>{attFetch(box,gid,name,sz).then(r=>{
    if(!r||!r.b64){im.remove();return}
    ATHUMB[k]='data:'+(r.mime||'image/png')+';base64,'+r.b64;im.src=ATHUMB[k]}).catch(()=>{im.remove()})};
  if(!_thObs){go();return}
@@ -4496,19 +4499,19 @@ function olkExtras(){
    const x=list[i]||{};
    const name=el.dataset.name||x.name||'';
    const mime=el.dataset.mime||x.mime||'';
-   const link=el.dataset.link||x.link||(el.tagName==='A'?el.getAttribute('href')||'':'');
+   const link=el.dataset.link||x.link||(el.tagName==='A'?el.getAttribute('href')||'':'');const sz=x.name===name?attDupSz(m,x):0;
    const gid=el.dataset.gid||m.gid||'';
    if(!name)return;
    const isImg=/^image\//i.test(mime)||/\.(png|jpe?g|gif|webp|bmp)$/i.test(name);
    if(isImg&&gid&&!el.querySelector('.olkth')){
-    const k=gid+'|'+name,im=document.createElement('img');im.className='olkth';im.alt='';
+    const k=gid+'|'+name+(sz?'|'+sz:''),im=document.createElement('img');im.className='olkth';im.alt='';
     el.insertAdjacentElement('afterbegin',im);
     if(ATHUMB[k])im.src=ATHUMB[k];
     /* 24 Nov 2026: the picture is fetched only once this tile is really on screen - drawing a
        mail no longer costs one Gmail fetch per picture before anybody has clicked anything */
-    else olkThumbLater(el,im,t.box,gid,name,k)}
+    else olkThumbLater(el,im,t.box,gid,name,k,sz)}
    /* 24 Nov 2026: an attached mail (.eml) opens in Rugs Email, not in Drive */
-   if(gid)el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();previewAtt(t.box,gid,name)},true);
+   if(gid)el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();previewAtt(t.box,gid,name,sz)},true);
    const mb=document.createElement('button');
    mb.type='button';mb.className='olkam';mb.textContent='⋯';
    mb.title='Open, Save or Preview '+name;mb.setAttribute('aria-label',mb.title);
@@ -4519,8 +4522,8 @@ function olkExtras(){
    db.title='Download '+name;db.setAttribute('aria-label',db.title);
    el.insertAdjacentElement('afterend',db);
    db.onclick=e=>{e.preventDefault();e.stopPropagation();
-    if(gid)attSave(t.box,gid,name);else if(link)window.open(link,'_blank','noopener');else toast('That file is still being copied — try again in a moment')};
-   mb.onclick=e=>{e.preventDefault();e.stopPropagation();attMenu(mb,{box:t.box,gid,name,mime,link})}})});
+    if(gid)attSave(t.box,gid,name,sz);else if(link)window.open(link,'_blank','noopener');else toast('That file is still being copied — try again in a moment')};
+   mb.onclick=e=>{e.preventDefault();e.stopPropagation();attMenu(mb,{box:t.box,gid,name,mime,link,sz})}})});
 }
 const _rrE=renderRead;renderRead=function(){const r=_rrE.apply(this,arguments);try{olkExtras()}catch(e){console.log('olkExtras',e)}return r};
 /* ---------- STEP 6 (18 Nov 2026): Empty Junk / Empty Deleted ----------
@@ -5474,8 +5477,8 @@ const _ivSent=inView;inView=function(t){
       const list = typeof attSplit === 'function' ? attSplit(m).show : ((m && m.atts) || []);
       list.forEach(a => {
         if (!a || !a.name || !m.gid) return;
-        const k = m.gid + '|' + a.name; if (seen[k]) return; seen[k] = 1;
-        out.push({ name: a.name, gid: m.gid });
+        const sz = attDupSz(m, a), k = m.gid + '|' + a.name + (sz ? '|' + sz : ''); if (seen[k]) return; seen[k] = 1;
+        out.push({ name: a.name, gid: m.gid, sz });
       });
     });
     return out;
@@ -5506,7 +5509,7 @@ const _ivSent=inView;inView=function(t){
         }
         const it = list[i++];
         say('Getting file ' + i + ' of ' + list.length + '...');
-        return api('attachment', { mailbox: t.box, gmailId: it.gid, name: it.name })
+        return api('attachment', it.sz ? { mailbox: t.box, gmailId: it.gid, name: it.name, size: it.sz } : { mailbox: t.box, gmailId: it.gid, name: it.name })
           .then(r => {
             let nm = it.name || ('file' + i);
             if (used[nm]) {
@@ -11572,8 +11575,8 @@ setInterval(function(){try{build();show()}catch(e){logErr(e)}},700);
 <script>/* __viewall 8 Dec 2026 */
 (function(){
 var T={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',svg:'image/svg+xml',txt:'text/plain',log:'text/plain',csv:'text/csv',json:'application/json',xml:'text/plain',ics:'text/plain',vcf:'text/plain',html:'text/plain',htm:'text/plain',mp4:'video/mp4',webm:'video/webm',mov:'video/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'};
-previewAtt=function(box,gid,name){toast('Opening '+name+'...');
- attBytes(box,gid,name).then(function(r){var x=ofxExt(name);cfView(new File([r.u8],name,{type:T[x]||r.mime||'application/octet-stream'}))}).catch(function(e){toast(e.message)})};
+previewAtt=function(box,gid,name,sz){toast('Opening '+name+'...');
+ attBytes(box,gid,name,sz).then(function(r){var x=ofxExt(name);cfView(new File([r.u8],name,{type:T[x]||r.mime||'application/octet-stream'}))}).catch(function(e){toast(e.message)})};
 var _v=cfView;
 cfView=function(file){var x=ofxExt(file.name),media=/^(video|audio)\//.test(file.type||'');
  _v(file);if(!media&&x!=='zip')return;
