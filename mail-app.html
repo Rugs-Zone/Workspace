@@ -11964,7 +11964,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
 #rzRem header{padding:8px 12px;font-weight:700;border-bottom:1px solid #e3e3e3;display:flex;justify-content:space-between;align-items:center}
 #rzRem ul{list-style:none;margin:0;padding:6px 8px;max-height:260px;overflow:auto}#rzRem li{display:flex;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid #f0f0f0;font-size:13px}#rzRem li span{flex:1;cursor:pointer}
 .vmenu{max-height:calc(100vh - 140px);overflow:auto}
-.rzoff{display:flex;flex-direction:column;gap:2px;margin-top:6px}.rzoff a{font-size:12px;text-decoration:none;color:inherit;text-align:center;padding:4px 0;border-radius:6px}.rzoff a:hover{background:rgba(0,0,0,.06)}
+.rzoff{display:flex;flex-direction:column;gap:2px;margin-top:6px;max-width:100%;overflow:hidden}.rzoff a{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;color:inherit;text-align:center;padding:4px 0;border-radius:6px}.rzoff a:hover{background:rgba(0,0,0,.06)}
 </style>
 <script>/* __olkb5 9 Dec 2026 - Outlook batch 5 (audit 2026-12-09, second part). All personal or read-only except Recover deleted,
    which puts a purged conversation back in the Inbox (the same as moving it). */
@@ -12014,7 +12014,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
  /* Compose: Direct replies to (Reply-To header) */
  try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);try{var L=$('#layer'),c=L&&L.querySelector('.copts');if(c&&!L.querySelector('#cRt'))c.insertAdjacentHTML('beforeend','<label class="copt" title="Replies to this mail go to this address">↩ Replies go to <input type="email" id="cRt" placeholder="(optional) address" style="width:200px;min-height:30px"></label>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
  /* Word / Excel / PowerPoint links on the app bar */
- try{var _rd2=render;render=function(){var r=_rd2.apply(this,arguments);try{var rail=document.querySelector('.rail, nav.apps, .appbar');if(rail&&!rail.querySelector('.rzoff'))rail.insertAdjacentHTML('beforeend','<div class="rzoff"><a href="https://www.office.com/launch/word" target="_blank" rel="noopener" title="Word">\u{1F4DD}<br>Word</a><a href="https://www.office.com/launch/excel" target="_blank" rel="noopener" title="Excel">\u{1F4CA}<br>Excel</a><a href="https://www.office.com/launch/powerpoint" target="_blank" rel="noopener" title="PowerPoint">\u{1F4FD}<br>PowerPoint</a></div>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ try{var _rd2=render;render=function(){var r=_rd2.apply(this,arguments);try{var rail=document.querySelector('.rail, nav.apps, .appbar');if(rail&&!rail.querySelector('.rzoff'))rail.insertAdjacentHTML('beforeend','<div class="rzoff"><a href="https://www.office.com/launch/word" target="_blank" rel="noopener" title="Word">\u{1F4DD}<br>Word</a><a href="https://www.office.com/launch/excel" target="_blank" rel="noopener" title="Excel">\u{1F4CA}<br>Excel</a><a href="https://www.office.com/launch/powerpoint" target="_blank" rel="noopener" title="PowerPoint">\u{1F4FD}<br>PPT</a></div>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 })();
 </script>
 <style>/* __olkb6 */
@@ -12137,13 +12137,18 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
  /* chips: on a read mail, "Done" and "Auto" carry no news - hide them (they stay on unread mail and in the reading pane) */
  try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{if(t&&!t.unread)h=h.replace(/<span class="tag[^"]*"[^>]*>\s*(?:✓\s*)?(?:Done|Auto)\s*<\/span>/g,'')}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
  /* ribbon: group the command bar buttons with a label under each group, like Outlook */
- var NAMES={new:'New',del:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',flag:'Tags',unr:'Tags',snz:'Tags'};
- function groupBar(){var b=document.getElementById('rzCmd');if(!b||b.dataset.grouped)return;var kids=[].slice.call(b.children),grp=[],out=[];
-  kids.forEach(function(k){if(k.classList.contains('sp')){if(grp.length)out.push(grp);grp=[]}else grp.push(k)});if(grp.length)out.push(grp);
-  out.forEach(function(g){var first=g.find(function(x){return x.dataset&&x.dataset.c});var nm=first?(NAMES[first.dataset.c]||'Move'):'More';
-   var w=document.createElement('div');w.className='rzg';w.setAttribute('role','group');w.setAttribute('aria-label',nm);var bb=document.createElement('div');bb.className='rzgb';
-   g[0].parentNode.insertBefore(w,g[0]);g.forEach(function(x){bb.appendChild(x)});w.appendChild(bb);var l=document.createElement('span');l.className='rzgl';l.textContent=nm;w.appendChild(l)});
-  b.dataset.grouped='1'}
+ var ORDER=['New','Delete','Respond','Move','Tags','Send / Receive','More'];
+ var KEYG={new:'New',rzpop:'New',del:'Delete',arc:'Delete',done:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',rzmv:'Move',oth:'Move',fo:'Move',flag:'Tags',unr:'Tags',snz:'Tags',rzio:'Send / Receive'};
+ function gOf(x){if(/^move to\b/i.test((x.textContent||'').trim()))return 'Move';var k=x.dataset.c||(x.hasAttribute('data-rzpop')?'rzpop':x.hasAttribute('data-rzmv')?'rzmv':x.hasAttribute('data-rzio')?'rzio':'');
+  if(KEYG[k])return KEYG[k];var t=(x.textContent||'').toLowerCase();if(/other|focused|move/.test(t))return 'Move';if(/send|receive/.test(t))return 'Send / Receive';return 'More'}
+ function groupBar(){var b=document.getElementById('rzCmd');if(!b)return;
+  [].forEach.call(b.querySelectorAll(':scope>.sp'),function(x){x.remove()});
+  var loose=[].filter.call(b.querySelectorAll('button'),function(x){if(!x.textContent.trim())return false;var g=x.closest('.rzg');return x.parentNode===b||(g&&g.dataset.g!==gOf(x))});if(!loose.length)return;
+  loose.forEach(function(x){var nm=gOf(x),w=b.querySelector(':scope>.rzg[data-g="'+nm+'"]');
+   if(!w){w=document.createElement('div');w.className='rzg';w.dataset.g=nm;w.setAttribute('role','group');w.setAttribute('aria-label',nm);w.innerHTML='<div class="rzgb"></div><span class="rzgl"></span>';w.querySelector('.rzgl').textContent=nm;
+    var after=null;[].forEach.call(b.querySelectorAll(':scope>.rzg'),function(g){if(ORDER.indexOf(g.dataset.g)<ORDER.indexOf(nm))after=g});
+    if(after)after.after(w);else b.insertBefore(w,b.firstChild)}
+   if(x.style.display==='none'||!x.textContent.trim())w.querySelector('.rzgb').appendChild(x);else w.querySelector('.rzgb').appendChild(x)})}
  /* status bar: Reading pane Right / Bottom / Off */
  function paneBtns(){var st=document.getElementById('stT');if(!st)return;var host=st.parentNode;var w=host.querySelector('.rzpane'),p=(LV().pane||'right');
   if(!w){w=document.createElement('span');w.className='rzpane';w.setAttribute('role','group');w.setAttribute('aria-label','Reading pane');
