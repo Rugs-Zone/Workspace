@@ -22,3 +22,17 @@ Cause: every redraw of the mail list (search, background check for new mail) tak
 - Make the list redraw itself cheaper (only redraw rows that changed). Biggest remaining cost; a larger change.
 - Windows 7 / 8 PCs: the desktop app (Electron 45) needs Windows 10 or newer, and Chrome/Edge stopped updating on Windows 7/8 in 2023. Those PCs should use Windows 10, or the browser they have.
 - 4 GB RAM PCs: keep only one Rugs Email tab or window open.
+
+## Round 2 (build 2026-12-09-12): clicks on a slow PC (CPU 6x slower, 1,500 conversations)
+
+| action | before | after |
+|---|---|---|
+| open an unread mail | 840-1,140 ms | 490-720 ms |
+| open a read mail | 436 ms | 166 ms |
+| search result after the pause | 1,084 ms | ~540 ms |
+| clear search | 806 ms | 390 ms |
+| new mail arrives | 942 ms | 514 ms |
+
+What changed: (1) R54 - unchanged list rows are kept, hover buttons are added only when needed (list HTML 571 KB -> 174 KB); (2) Focused/Other no longer reads browser storage and scans mail text for every mail on every redraw (cached per mail). A test proves the kept-row list is identical to a full rebuild in 18 situations (open, chips, Focused/Other, search, Sent, new mail, unread, flag, done, delete, scroll for more).
+
+Left: the remaining time is spread over many small checks (who may see a mail, folder counts, the reading pane). Next step if still needed: remember "who may see this mail" between redraws.

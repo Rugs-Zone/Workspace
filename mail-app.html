@@ -858,7 +858,38 @@ function renderList(){const el=document.querySelector('.list');if(!el)return;
  if(special){const arr=S.drafts;h+=arr.length?arr.map((m,i)=>`<div class="m" ${view.folder==='drafts'?`data-draft="${i}"`:''}><span>${av(m.by||who(ME).name)}</span><div class="body"><div class="r1"><span class="who">To: ${esc(m.to)}</span><span class="time">${tShort(m.at)}</span></div><div class="sub">${esc(m.sub||'(no subject)')}</div><div class="pre">${view.folder==='drafts'?'<b style="color:var(--red)">Draft</b> · '+esc(m.body||''):'Sent by '+esc(m.by)}</div></div></div>`).join(''):`<div class="empty"><b>Nothing here</b></div>`}
  else if(!rows.length)h+=emptyBox();/*__design13*/
  else{let lastDay='';const _cap=capRows(rows);rows.slice(0,_cap).forEach(t=>{const day=dayLabel(rowWhen(t));if(day!==lastDay){h+=`<div class="day">${day}</div>`;lastDay=day}h+=rowHTML(t)});if(rows.length>_cap)h+=`<div class="listmore" data-listmore>Showing ${convCount(rows,_cap).toLocaleString('en-IN')} of ${convCount(rows).toLocaleString('en-IN')} conversations — scroll for more</div>`}
- h+='</div>';el.innerHTML=h}
+ h+='</div>';rzSetList(el,h)}
+/* 9 Dec 2026 (speed, R54): the list is no longer thrown away and rebuilt on every redraw. Rows whose HTML did
+   not change are KEPT (no new layout, scroll stays put); only changed, new or removed rows are touched. On an old
+   PC this is most of the time a redraw took. window.__rzFullList=true brings back the old full rebuild. */
+/* each row's hover buttons (Done, Flag, Archive, Delete ... about 2/3 of a row's HTML) are put in only when the
+   mouse or keyboard reaches that row, or the row is the open one - they are hidden until then anyway */
+const RZQA=new Map(),RZQK=new Map();let RZQN=0;
+function rzQaFill(row){try{const q=row&&row.querySelector('.qa[data-qk]');if(q&&!q.childNodes.length){const c=RZQA.get(q.dataset.qk);if(c)q.innerHTML=c}}catch(e){logErr(e)}}
+['mouseover','focusin','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{const r=e.target&&e.target.closest&&e.target.closest('.list .m');if(r)rzQaFill(r)},{passive:true,capture:true}));
+function rzSetList(el,h){
+ if(RZQK.size>4000){RZQA.clear();RZQK.clear()}
+ h=h.replace(/<div class="qa">([\s\S]*?)<\/div>/g,(m,c)=>{let k=RZQK.get(c);if(!k){k='q'+(++RZQN);RZQK.set(c,k);RZQA.set(k,c)}return '<div class="qa" data-qk="'+k+'"></div>'});
+ const done=()=>{el.querySelectorAll('.m.open').forEach(rzQaFill)};
+ const full=()=>{el.innerHTML=h;rzMarkList(el);done()};
+ try{
+  if(window.__rzFullList||el.children.length!==2)return full();
+  const oh=el.children[0],om=el.children[1];
+  if(!oh.classList.contains('lhead')||!om.classList.contains('msgs')||!om.__rzk)return full();
+  const tp=document.createElement('template');tp.innerHTML=h;const nf=tp.content;
+  if(nf.children.length!==2)return full();
+  const nh=nf.children[0],nm=nf.children[1];
+  if(!nh.classList.contains('lhead')||!nm.classList.contains('msgs'))return full();
+  const rawOf=n=>n.nodeType===1?n.outerHTML:'#'+n.nodeType+n.textContent;
+  const hr=rawOf(nh);if(oh.__rz!==hr){nh.__rz=hr;el.replaceChild(nh,oh)}
+  const pool=new Map();[...om.childNodes].forEach(n=>{const k=n.__rz;if(k==null)return;const a=pool.get(k);a?a.push(n):pool.set(k,[n])});
+  const want=[...nm.childNodes].map(n=>{const k=rawOf(n),a=pool.get(k);if(a&&a.length)return a.shift();n.__rz=k;return n});
+  const keepSet=new Set(want);[...om.childNodes].forEach(n=>{if(!keepSet.has(n))n.remove()});
+  for(let i=0;i<want.length;i++){const cur=om.childNodes[i];if(cur!==want[i])om.insertBefore(want[i],cur||null)}
+  done();
+ }catch(e){logErr(e);full()}}
+function rzMarkList(el){try{const oh=el.children[0],om=el.children[1];if(!oh||!om)return;
+ oh.__rz=oh.outerHTML;om.__rzk=1;[...om.childNodes].forEach(n=>{n.__rz=n.nodeType===1?n.outerHTML:'#'+n.nodeType+n.textContent})}catch(e){logErr(e)}}
 /* 16 Nov 2026: the name on a row = who sent the NEWEST mail in that conversation, like Outlook.
    Our own person's name when we answered last (e.g. "Ashok"), the buyer's name when they wrote
    last. Also covers rows that used to show nothing, because an internal thread has no outside
@@ -3988,7 +4019,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-10';
+const APP_BUILD='2026-12-09-12';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11513,11 +11544,14 @@ setInterval(function(){try{sync()}catch(e){logErr(e)}},1000);
 <script>/* __focother:start */(function(){
 var FOC='all',CNT={f:0,o:0},OVK='rz-foc-ov',TK='rz-foc-tab';
 try{var sv=localStorage.getItem(TK);if(sv==='focused'||sv==='other')FOC=sv}catch(e){logErr(e)}
-function ov(){try{return JSON.parse(localStorage.getItem(OVK)||'{}')||{}}catch(e){logErr(e);return {}}}
+/* 9 Dec 2026 (speed): read the Focused/Other choices once, not once per mail per redraw */
+var OVC=null,OVV=0;function ov(){if(OVC)return OVC;try{OVC=JSON.parse(localStorage.getItem(OVK)||'{}')||{}}catch(e){logErr(e);OVC={}}return OVC}
+window.addEventListener('storage',function(e){if(e.key===OVK){OVC=null;OVV++}});
 function lastMsg(t){var m=t&&t.msgs;return m&&m.length?m[m.length-1]:null}
 function sender(t){var m=lastMsg(t);return String((m&&m.email)||t.email||'').toLowerCase()}
 var RX=/(^|[^a-z])(no-?reply|do-?not-?reply|notifications?|newsletter|mailer|mailer-daemon|postmaster|bounce|bounces|alerts?|marketing-?mail|updates)([^a-z]|$)/;
-function isOther(t){var e=sender(t),o=ov()[e];if(o==='f')return false;if(o==='o')return true;
+var ISO=new Map();function isOther(t){if(!t)return false;var m=lastMsg(t),k=(m?(m.gid||m.at)+'|'+(m.raw?1:0):'-')+'|'+OVV+'|'+sender(t),id=String(t.id),c=ISO.get(id);if(c&&c.k===k)return c.v;var v=isOther0(t);if(ISO.size>20000)ISO.clear();ISO.set(id,{k:k,v:v});return v}
+function isOther0(t){var e=sender(t),o=ov()[e];if(o==='f')return false;if(o==='o')return true;
  var loc=e.split('@')[0]||'';if(RX.test(loc))return true;
  var m=lastMsg(t),txt=String((m&&(m.raw||m.body))||'').slice(0,6000).toLowerCase();return txt.indexOf('unsubscribe')>=0&&!(m&&m.ours)}
 var _lr=listRows;listRows=function(){var r=_lr.apply(this,arguments);
@@ -11542,7 +11576,7 @@ function btn(){var bar=document.getElementById('rzCmd');if(!bar)return;var b=doc
  var t=typeof openId!=='undefined'&&openId&&T_(openId);
  if(!b){b=document.createElement('button');b.type='button';b.id='rzFocBtn';b.style.cssText='display:none';bar.appendChild(b);
   b.addEventListener('click',function(){var t2=openId&&T_(openId);if(!t2)return;var e=sender(t2);if(!e)return;var m=ov();m[e]=isOther(t2)?'f':'o';
-   try{localStorage.setItem(OVK,JSON.stringify(m))}catch(x){logErr(x)}try{toast('Sender moved to '+(m[e]==='o'?'Other':'Focused'))}catch(x){logErr(x)}redo();try{render()}catch(x){logErr(x)}})}
+   try{localStorage.setItem(OVK,JSON.stringify(m))}catch(x){logErr(x)}OVV++;try{toast('Sender moved to '+(m[e]==='o'?'Other':'Focused'))}catch(x){logErr(x)}redo();try{render()}catch(x){logErr(x)}})}
  if(t&&sender(t)){b.style.display='';b.textContent=isOther(t)?'Move to Focused':'Move to Other'}else b.style.display='none'}
 setInterval(function(){try{btn()}catch(e){logErr(e)}},800);
 })();/* __focother:end */</script>
