@@ -1779,6 +1779,17 @@ async function selfUpdate() {
     if (txt.length < 2000 || /^\s*</.test(txt)) return log("update stopped -", f, "does not look like code - nothing was changed");
     got.push([f, txt]);
   }
+  /* 9 Dec 2026 (audit P0-3): every new file must pass `node --check` in a temp folder before anything is swapped in */
+  const chk = path.join(os.tmpdir(), "rz-upd-" + process.pid);
+  try {
+    fs.mkdirSync(chk, { recursive: true });
+    const { spawnSync } = await import("node:child_process");
+    for (const [f, txt] of got) {
+      const t = path.join(chk, f); fs.writeFileSync(t, txt);
+      const c = spawnSync(process.execPath, ["--check", t], { encoding: "utf8", timeout: 30000 });
+      if (c.status !== 0) return log("update stopped -", f, "has a code error, nothing was changed:", String(c.stderr || c.error || "").split("\n").slice(0, 3).join(" | ").slice(0, 300));
+    }
+  } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch {} }
   for (const [f, txt] of got) {
     const p = path.join(here, f);
     try { fs.copyFileSync(p, p + ".bak"); } catch {}
