@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-27';
+const APP_BUILD='2026-12-09-28';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -12128,7 +12128,7 @@ body.olk-look .m.unread,body.olk-look .m.open{border-left-width:3px!important}
 body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
 #rzCmd .rzg{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:0 6px;border-right:1px solid #e1e1e1}
 #rzCmd .rzg:last-child{border-right:0}#rzCmd .rzg .rzgb{display:flex;gap:4px}
-#rzCmd .rzg .rzgl{font-size:12px;color:var(--muted-olk);line-height:1.1}
+#rzCmd .rzg .rzgl{font-size:12px;white-space:nowrap;color:var(--muted-olk);line-height:1.1}
 #rzCmd .sp{display:none}
 .rzpane{display:inline-flex;gap:2px;margin-left:10px}.rzpane button{min-height:24px;min-width:28px;padding:0 6px;border:1px solid #c8c8c8;border-radius:4px;background:#fff;font-size:12px;cursor:pointer}.rzpane button[aria-pressed=true]{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
 </style>
@@ -12137,15 +12137,15 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
  /* chips: on a read mail, "Done" and "Auto" carry no news - hide them (they stay on unread mail and in the reading pane) */
  try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{if(t&&!t.unread)h=h.replace(/<span class="tag[^"]*"[^>]*>\s*(?:✓\s*)?(?:Done|Auto)\s*<\/span>/g,'')}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
  /* ribbon: group the command bar buttons with a label under each group, like Outlook */
- var ORDER=['New','Delete','Respond','Move','Tags','Send / Receive','More'];
- var KEYG={new:'New',rzpop:'New',del:'Delete',arc:'Delete',done:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',rzmv:'Move',oth:'Move',fo:'Move',flag:'Tags',unr:'Tags',snz:'Tags',rzio:'Send / Receive'};
- function gOf(x){if(/^move to\b/i.test((x.textContent||'').trim()))return 'Move';var k=x.dataset.c||(x.hasAttribute('data-rzpop')?'rzpop':x.hasAttribute('data-rzmv')?'rzmv':x.hasAttribute('data-rzio')?'rzio':'');
+ var ORDER=['New','Delete','Respond','Quick Steps / Team','Move','Tags','Find / Speech','Send / Receive','More','~'];
+ var KEYG={new:'New',rzpop:'New',del:'Delete',arc:'Delete',done:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',rzmv:'Move',oth:'Move',fo:'Move',flag:'Tags',unr:'Tags',snz:'Tags',rzio:'Send / Receive',rznew:'New',rzdel:'Delete',rzmore:'Respond',rzqs:'Quick Steps / Team',rzrules:'Move',rzone:'Move',rztags:'Tags',rzppl:'Find / Speech',rzab:'Find / Speech',rzfilt:'Find / Speech',rzread:'Find / Speech',rztr:'Find / Speech',rzteam:'Quick Steps / Team',rzcol:'~'};
+ function gOf(x){var k0=x.dataset.c||'';if(KEYG[k0])return KEYG[k0];if(/^move to\b/i.test((x.textContent||'').trim()))return 'Move';var k=x.dataset.c||(x.hasAttribute('data-rzpop')?'rzpop':x.hasAttribute('data-rzmv')?'rzmv':x.hasAttribute('data-rzio')?'rzio':'');
   if(KEYG[k])return KEYG[k];var t=(x.textContent||'').toLowerCase();if(/other|focused|move/.test(t))return 'Move';if(/send|receive/.test(t))return 'Send / Receive';return 'More'}
  function groupBar(){var b=document.getElementById('rzCmd');if(!b)return;
   [].forEach.call(b.querySelectorAll(':scope>.sp'),function(x){x.remove()});
   var loose=[].filter.call(b.querySelectorAll('button'),function(x){if(!x.textContent.trim())return false;var g=x.closest('.rzg');return x.parentNode===b||(g&&g.dataset.g!==gOf(x))});if(!loose.length)return;
   loose.forEach(function(x){var nm=gOf(x),w=b.querySelector(':scope>.rzg[data-g="'+nm+'"]');
-   if(!w){w=document.createElement('div');w.className='rzg';w.dataset.g=nm;w.setAttribute('role','group');w.setAttribute('aria-label',nm);w.innerHTML='<div class="rzgb"></div><span class="rzgl"></span>';w.querySelector('.rzgl').textContent=nm;
+   if(!w){w=document.createElement('div');w.className='rzg';w.dataset.g=nm;w.setAttribute('role','group');w.setAttribute('aria-label',nm);w.innerHTML='<div class="rzgb"></div><span class="rzgl"></span>';w.querySelector('.rzgl').textContent=({'Quick Steps / Team':'Quick Steps','Find / Speech':'Find','Send / Receive':'Send/Receive'})[nm]||nm;
     var after=null;[].forEach.call(b.querySelectorAll(':scope>.rzg'),function(g){if(ORDER.indexOf(g.dataset.g)<ORDER.indexOf(nm))after=g});
     if(after)after.after(w);else b.insertBefore(w,b.firstChild)}
    if(x.style.display==='none'||!x.textContent.trim())w.querySelector('.rzgb').appendChild(x);else w.querySelector('.rzgb').appendChild(x)})}
@@ -12179,3 +12179,88 @@ body.fp-min .folders .fi{justify-content:center;padding-left:0;padding-right:0;p
 body.fp-min .folders .fi .fcb{display:block!important;position:absolute;top:2px;right:4px;font-size:11px;background:#0F6CBD;color:#fff!important;border-radius:9px;padding:0 4px;line-height:15px}
 body.fp-min .split[data-split="F"]{display:none}
 </style>
+<style id="olk-b9">/* __olkb9 9 Dec 2026 - Status bar + Ribbon spec */
+:root{--status-h:24px}
+#statusbar{min-height:var(--status-h)!important;height:var(--status-h);background:#F3F3F3!important;border-top:1px solid #D1D1D1!important;font-size:12px!important;align-items:center}
+#statusbar #stT{font-size:12px!important}
+#statusbar .rzsync{display:inline-flex;align-items:center;gap:8px;margin:0 10px;cursor:pointer;font-size:12px;color:#333;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:0}
+#statusbar .rzsync .bar{display:inline-block;width:120px;height:6px;background:#ddd;border-radius:3px;overflow:hidden;flex:0 0 auto}#statusbar .rzsync .bar i{display:block;height:100%;background:#0F6CBD}
+#statusbar .rzz{display:inline-flex;align-items:center;gap:4px;margin-left:10px}#statusbar .rzz button{min-width:22px;min-height:20px;border:0;background:none;font-size:14px;cursor:pointer}#statusbar .rzz input{width:90px}#statusbar .rzz span{min-width:38px;text-align:right}
+#rz-save{display:none!important}
+.mp,.mpwrap{bottom:calc(var(--status-h) + 10px)!important}
+#rzCmd .rzdd::after{content:" \25BE";font-size:11px}
+#rzCmd{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#rzCmd .rzg{flex:0 0 auto;padding:0 4px!important}
+#rzCmd .rzgb{gap:0!important}#rzCmd .rzgb button{padding:2px 7px!important}
+#rzCmd button.rzsm svg{display:none!important}#rzCmd button.rzsm{gap:2px!important;font-size:12px!important;min-height:22px!important;padding:1px 6px!important;justify-content:flex-start}
+#rzCmd .rzgb.rzstack{display:grid!important;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 4px!important}
+body.rz-ribbon-min #rzCmd{display:none!important}
+#rzFold{display:none;gap:6px;flex-wrap:wrap;padding:6px 12px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#d6d3d1)}#rzFold button{font:inherit;font-size:13px;min-height:32px;padding:4px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer}
+</style>
+<script>/* __olkb9 9 Dec 2026 - Status bar + Ribbon (spec 2026-12-09). Uses only actions the app already has. */
+(function(){
+ /* ---------- helpers ---------- */
+ function T(){return (typeof openId!=='undefined'&&openId)?T_(openId):null}
+ function needT(){var t=T();if(!t){toast('Open a mail first');return null}return t}
+ function viaCm(sel){var t=needT();if(!t)return;try{cmOpen(t,-999,-999,null);var m=document.querySelector('.cmenu:not(.fmenu)');var b=m&&m.querySelector(sel);if(b&&!b.disabled){b.click()}else{toast('Not available for this mail')}var m2=document.querySelector('.cmenu:not(.fmenu)');if(m2&&m2===m)cmClose()}catch(e){logErr(e)}}
+ function clickSel(sel,msg){var b=document.querySelector(sel);if(b)b.click();else toast(msg||'Open a mail first')}
+ var MENUS={
+  rznew:[['New mail',function(){clickSel('[data-compose]','')}],['New internal mail',function(){var b=[].filter.call(document.querySelectorAll('button'),function(x){return /new internal mail/i.test(x.textContent)})[0];if(b)b.click()}],['New folder',function(){var b=[].filter.call(document.querySelectorAll('.folders button,.folders .fi'),function(x){return /new folder/i.test(x.textContent)})[0];if(b)b.click()}],['New rule',function(){rulesDlg()}]],
+  rzdel:[['Ignore conversation',function(){viaCm('[data-cm="ignore"]')}],['Move to Junk',function(){viaCm('[data-cm="to:junk"]')}],['Block sender',function(){viaCm('[data-cmx="block"]')}],['Clean up: archive done mail',function(){setLV('aarch',30);toast('Done mail older than 30 days now leaves your Inbox view')}]],
+  rzmore:[['Forward as attachment',function(){viaCm('[data-cm="fwdatt"]')}],['Quick print',function(){viaCm('[data-cmx="print"]')}],['Copy for OneNote',function(){viaCm('[data-one]')}]],
+  rzrules:[['Always move mail from this sender…',function(){var t=needT();if(t)rulesDlg({from:String(t.email||'').toLowerCase(),subject:''})}],['Create rule…',function(){viaCm('[data-cmx="rule"]')}],['Manage team rules',function(){rulesDlg()}],['My rules / Run rules now',function(){var b=document.querySelector('#rzHelp [data-a="rules"]');if(b)b.click()}]],
+  rztags:[['Mark read / unread',function(){viaCm('[data-cm="unread"]')}],['Categorize…',function(){viaCm('[data-cmx="cat"]')}],['Follow up: Today',function(){viaCm('[data-cmx="fu:today"]')}],['Follow up: Tomorrow',function(){viaCm('[data-cmx="fu:tom"]')}],['Follow up: This week',function(){viaCm('[data-cmx="fu:week"]')}],['Follow up: Custom…',function(){viaCm('[data-cmx="fu:custom"]')}],['Flag / clear flag',function(){viaCm('[data-cm="flag"]')}]],
+  rzfilt:[['All mail',function(){setLV('vf','all')}],['Unread',function(){setLV('vf','unread')}],['Has attachments',function(){setLV('vf','att')}],['Categorized',function(){setLV('vf','cat')}],['Flagged',function(){setLV('vf','flag')}],['Important',function(){setLV('vf','imp')}],['Sent to me or Cc',function(){setLV('vf','tome')}],['More filters…',function(){clickSel('[data-vmbtn]','')}]],
+  rztr:[['Translate this mail',function(){var t=needT();if(!t)return;var m=t.msgs[t.msgs.length-1]||{};var sel=String(window.getSelection()||'').trim()||String(m.body||'');window.open('https://translate.google.com/?sl=auto&tl=en&op=translate&text='+encodeURIComponent(sel.slice(0,4500)),'_blank','noopener')}]],
+  rzteam:[['Assign to me',function(){viaCm('[data-cm="mine"]')}],['Done',function(){document.dispatchEvent(new KeyboardEvent('keydown',{key:'d',bubbles:true}))}],['Snooze…',function(){clickSel('[data-xsnz]')}],['Needs owner list',function(){var b=[].filter.call(document.querySelectorAll('.folders .fi'),function(x){return /needs owner/i.test(x.textContent)})[0];if(b)b.click()}],['My work list',function(){var b=[].filter.call(document.querySelectorAll('.folders .fi'),function(x){return /my work/i.test(x.textContent)})[0];if(b)b.click()}]]
+ };
+ function dd(btn,key){var old=document.querySelector('.cmenu.rzdm');if(old){old.remove();if(old.dataset.k===key)return}var m=document.createElement('div');m.className='cmenu rzdm';m.dataset.k=key;m.setAttribute('role','menu');
+  m.innerHTML=MENUS[key].map(function(x,i){return '<button type="button" role="menuitem" data-dm="'+i+'">'+esc(x[0])+'</button>'}).join('');document.body.appendChild(m);var r=btn.getBoundingClientRect();m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=(r.bottom+2)+'px';
+  m.addEventListener('click',function(e){var b=e.target.closest('[data-dm]');if(!b)return;m.remove();try{MENUS[key][+b.dataset.dm][1]()}catch(er){logErr(er)}});var f=m.querySelector('button');if(f)f.focus()}
+ document.addEventListener('click',function(e){var m=document.querySelector('.cmenu.rzdm');if(m&&!e.target.closest('.cmenu.rzdm')&&!e.target.closest('[data-rzdd]'))m.remove()},true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var m=document.querySelector('.cmenu.rzdm');if(m)m.remove()}});
+ /* ---------- ribbon: extra buttons (grouped by the existing grouping code) ---------- */
+ var EXTRA=[['rznew','Items','New items: mail, internal mail, folder, rule',1],['rzdel','Junk','Ignore, Junk, Block sender, Clean up',1],['rzmore','More','More respond actions',1],['rzqs','Quick Steps','Quick steps for this mail',0],['rzrules','Rules','Rules',1],['rztags','Tags','Read, Categorize, Follow up',1],['rzppl','People','Search people and mail (Ctrl+E)',0],['rzab','Address Book','Contacts',0],['rzfilt','Filter','Filter email: unread, attachments, flagged, important...',1],['rzread','Read Aloud','Read this mail out loud',0],['rztr','Translate','Translate this mail',1],['rzteam','Team','Assign to me, Done, Snooze, Needs owner, My work',1],['rzcol','⌃','Collapse or expand the ribbon (Ctrl+F1)',0]];
+ function addBtns(){var b=document.getElementById('rzCmd');if(!b||b.querySelector('[data-c="rznew"]'))return;
+  EXTRA.forEach(function(x){var e=document.createElement('button');e.type='button';e.dataset.c=x[0];if(x[0]!=='rzcol')e.classList.add('rzsm');e.textContent=x[1];e.title=x[2];e.setAttribute('aria-label',x[2]);if(x[3]){e.classList.add('rzdd');e.setAttribute('data-rzdd','');e.setAttribute('aria-haspopup','menu')}b.appendChild(e)})}
+ document.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('#rzCmd button[data-c^="rz"],#rzTabs button[data-c="rzcol"]');if(!x)return;var k=x.dataset.c;
+  if(MENUS[k]){e.preventDefault();e.stopImmediatePropagation();dd(x,k);return}
+  if(k==='rzqs'){e.preventDefault();e.stopImmediatePropagation();clickSel('[data-olqs]');return}
+  if(k==='rzppl'){e.preventDefault();e.stopImmediatePropagation();var q=document.getElementById('q');if(q)q.focus();return}
+  if(k==='rzab'){e.preventDefault();e.stopImmediatePropagation();app='contacts';render();return}
+  if(k==='rzread'){e.preventDefault();e.stopImmediatePropagation();clickSel('[data-olaloud]');return}
+  if(k==='rzcol'){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();var on=!document.body.classList.contains('rz-ribbon-min');document.body.classList.toggle('rz-ribbon-min',on);x.textContent=on?'⌄':'⌃';try{localStorage.setItem('rzRibMin',on?'1':'')}catch(er){logErr(er)}return}},true);
+ try{if(localStorage.getItem('rzRibMin'))document.body.classList.add('rz-ribbon-min')}catch(e){logErr(e)}
+ document.addEventListener('keydown',function(e){if(e.ctrlKey&&e.key==='F1'){e.preventDefault();var c=document.querySelector('#rzCmd [data-c="rzcol"]');if(c)c.click()}});
+ /* ---------- Folder tab ---------- */
+ function folderTab(){var t=document.getElementById('rzTabs');if(!t)return;var cc=document.querySelector('#rzCmd [data-c="rzcol"]');if(cc&&cc.parentNode&&!cc.closest('#rzTabs')){cc.style.marginLeft='auto';cc.classList.remove('rzsm');cc.style.border='0';cc.style.background='none';cc.style.cursor='pointer';cc.style.fontSize='14px';var og=cc.closest('.rzg');t.appendChild(cc);if(og&&!og.querySelector('button'))og.remove()}if(!t.querySelector('[data-t="folder"]')){var hb=t.querySelector('[data-t="home"]');var nb=document.createElement('button');nb.type='button';nb.setAttribute('role','tab');nb.dataset.t='folder';nb.textContent='Folder';if(hb&&hb.nextSibling)t.insertBefore(nb,hb.nextSibling);else t.appendChild(nb)}
+  var f=document.getElementById('rzFold');if(!f){f=document.createElement('div');f.id='rzFold';f.setAttribute('role','toolbar');f.setAttribute('aria-label','Folder');
+   f.innerHTML='<button data-fo="new">New folder</button><button data-fo="ren">Rename folder</button><button data-fo="read">Mark all as read</button><button data-fo="clean">Clean up (auto-archive)</button><button data-fo="rules">Run rules now</button><button data-fo="rec">Recover deleted items</button><button data-fo="az">Sort folders A to Z</button><button data-fo="prop">Properties</button>';
+   t.parentNode.insertBefore(f,t.nextSibling)}
+  var sel=t.querySelector('[data-t="folder"]').getAttribute('aria-selected')==='true';f.style.display=sel&&app==='mail'?'flex':'none'}
+ function curFolderBtn(){return document.querySelector('.folders .fi[aria-current="true"],.folders .fi[aria-current="page"]')}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#rzFold [data-fo]');if(!b)return;e.preventDefault();var a=b.dataset.fo,fb=curFolderBtn();
+  try{if(a==='rules'){var h=document.querySelector('#rzHelp [data-a="rules"]');if(h)h.click();return}
+   if(a==='clean'){setLV('aarch',30);toast('Done mail older than 30 days leaves your Inbox view');return}
+   if(a==='prop'){var n=(view&&view.folder)||'';var all=(typeof listRows==='function'?listRows():[]);toast((fb?fb.textContent.trim().split(/\s/)[0]:n)+': '+all.length+' mails, '+all.filter(function(t){return t.unread}).length+' unread');return}
+   if(!fb){toast('Pick a folder first');return}
+   var ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200});fb.dispatchEvent(ev);
+   setTimeout(function(){var m=document.querySelector('.cmenu.fmenu');if(!m){return}var map={new:'[data-fm="new"]',ren:'[data-fm="ren"]',read:'[data-fm="read"]',az:'[data-fm="az"]',rec:'[data-rec]'};var x=m.querySelector(map[a]);
+    if(x&&!x.disabled)x.click();else{m.remove();toast(a==='ren'?'Only your own folders can be renamed':a==='rec'?'Pick the Deleted folder first':'Not available for this folder')}},30)}catch(er){logErr(er)}},true);
+ /* ---------- status bar ---------- */
+ function stbar(){var sb=document.getElementById('statusbar');if(!sb)return;
+  var L=document.getElementById('stL');if(L){var n=document.querySelectorAll('.list .m input[data-msel]:checked').length,sp=L.querySelector('.rzsel');if(n){if(!sp){sp=document.createElement('span');sp.className='rzsel';L.appendChild(sp)}sp.textContent=' · '+n+' selected'}else if(sp)sp.remove()}
+  var sv=document.getElementById('rz-save'),txt=sv?String(sv.textContent||'').trim():'',sy=sb.querySelector('.rzsync');
+  if(txt){if(!sy){sy=document.createElement('button');sy.type='button';sy.className='rzsync';sy.title='Show details';var g=sb.querySelector('.stgrow');sb.insertBefore(sy,g?g.nextSibling:sb.firstChild)}
+   var m=txt.match(/(\d[\d,]*)\s*of\s*(\d[\d,]*)/),pct=m?Math.round(100*(+m[1].replace(/,/g,''))/Math.max(1,+m[2].replace(/,/g,''))):0;
+   sy.innerHTML='<span>'+esc(txt.replace(/^Saving mail on this PC:\s*/i,'Saving mail on this PC: '))+'</span><span class="bar"><i style="width:'+pct+'%"></i></span>';sy.dataset.full=txt}else if(sy)sy.remove();
+  var pane=sb.querySelector('.rzpane');var dot=document.getElementById('stD');if(pane&&dot&&pane.previousElementSibling!==dot)dot.after(pane);
+  if(!sb.querySelector('.rzz')){var z=document.createElement('span');z.className='rzz';z.setAttribute('role','group');z.setAttribute('aria-label','Zoom');z.innerHTML='<button type="button" data-zz="-1" title="Text smaller" aria-label="Text smaller">−</button><input type="range" min="70" max="160" step="10" aria-label="Zoom"><button type="button" data-zz="1" title="Text bigger" aria-label="Text bigger">+</button><span></span>';sb.appendChild(z);
+   z.querySelector('input').addEventListener('input',function(e){try{setZoom(+e.target.value/100)}catch(er){logErr(er)}})}
+  var zz=Math.round(((S.ui&&S.ui.zoom)||1)*100),zi=sb.querySelector('.rzz input');if(zi&&document.activeElement!==zi)zi.value=zz;sb.querySelector('.rzz span').textContent=zz+'%'}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#statusbar [data-zz]');if(b){e.preventDefault();var z=(S.ui&&S.ui.zoom)||1;setZoom(z+(+b.dataset.zz)*0.1);return}
+  var s2=e.target.closest&&e.target.closest('#statusbar .rzsync');if(s2){e.preventDefault();alert('Sync details\n\n'+(s2.dataset.full||'')+'\n\nLast check for new mail: '+(S.lastSync?new Date(S.lastSync).toLocaleTimeString('en-IN'):'not yet')+(window.RZ_SLOW?'\nProblem: '+window.RZ_SLOW:''))}},true);
+ function stack(){[].forEach.call(document.querySelectorAll('#rzCmd .rzgb'),function(g){var bs=g.querySelectorAll('button'),sm=g.querySelectorAll('button.rzsm');g.classList.toggle('rzstack',sm.length>=2&&sm.length===bs.length)})}
+ setInterval(function(){try{addBtns();folderTab();stbar();stack()}catch(e){logErr(e)}},800);
+})();
+</script>
