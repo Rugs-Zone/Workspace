@@ -4023,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-25';
+const APP_BUILD='2026-12-09-26';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -4101,7 +4101,7 @@ const _lrV=listRows;listRows=function(){let r=_lrV();const v=LV();
  if(v.vf!=='all')r=r.filter(t=>v.vf==='unread'?mrUnread(t)/*__mr35u2*/:v.vf==='att'?hasAtt(t):v.vf==='flag'?!!t.flag:v.vf==='men'?mentionsMe(t):v.vf==='tome'?toMe(t):v.vf==='imp'?(typeof critOf==='function'&&critOf(t).length>0):v.vf==='cat'?!!(t.cats&&t.cats.filter(c=>c!=='ignored').length):true);
  if(!v.conv)r=explode(r);
  const sent=view.type==='box'&&view.folder==='sent',dk=t=>t._one?t.last:(sent?lastOut(t):t.last),sg=v.dir==='asc'?1:-1;
- const key=v.sort==='to'?t=>String((t.to||[])[0]||'').toLowerCase():v.sort==='cat'?t=>String((t.cats&&t.cats[0]&&typeof catOf==='function'&&(catOf(t.cats[0])||{}).name)||'~').toLowerCase():v.sort==='from'?t=>String(t.from||'').toLowerCase():v.sort==='subject'?t=>cleanSub(t.sub).toLowerCase().replace(/^((re|fw|fwd)\s*:\s*)+/i,''):v.sort==='size'?sizeOf:dk;
+ const key=v.sort==='imp'?t=>(typeof critOf==='function'?critOf(t).length:0)*1e13+(t.last||0):v.sort==='to'?t=>String((t.to||[])[0]||'').toLowerCase():v.sort==='cat'?t=>String((t.cats&&t.cats[0]&&typeof catOf==='function'&&(catOf(t.cats[0])||{}).name)||'~').toLowerCase():v.sort==='from'?t=>String(t.from||'').toLowerCase():v.sort==='subject'?t=>cleanSub(t.sub).toLowerCase().replace(/^((re|fw|fwd)\s*:\s*)+/i,''):v.sort==='size'?sizeOf:dk;
  /* __nopinsort 26 Nov 2026: back to 25 Nov - this sort does NOT lift pinned mail to the
     top. It did for a few hours this morning, which pushed a pinned Tuesday conversation
     above today's mail in the Inbox and in Sent. The pin itself is untouched and the row
@@ -4119,7 +4119,7 @@ const _openOne=open;open=function(id){if(id!==openId&&!window.__openOneMail){con
 const VM_GROUPS=()=>[
  /* __srchmatchmenu 30 Nov 2026: a search is newest-first now (see __srchdate). The old
     order - where the words hit decides, date only inside one group - is this choice. */
- ['sort','Sort by',[['date','Date'],['from','From'],['to','To'],['subject','Subject'],['size','Size'],['cat','Category'],['match','Best match']]],
+ ['sort','Sort by',[['date','Date'],['from','From'],['to','To'],['subject','Subject'],['size','Size'],['cat','Category'],['imp','Importance'],['match','Best match']]],
  ['dir','Order',LV().sort==='date'||LV().sort==='size'||LV().sort==='match'?[['desc',LV().sort==='size'?'Largest first':'Newest first'],['asc',LV().sort==='size'?'Smallest first':'Oldest first']]:[['asc','A to Z'],['desc','Z to A']]],
  ['vf','Show',[['all','All'],['unread','Unread'],['att','Has attachments'],['flag','Flagged'],['imp','Important'],['cat','Categorized'],['men','@Mentions me'],['tome','Sent to me or Cc']]],
  ['pane','Reading pane',[['right','Right'],['bottom','Bottom'],['off','Off']],'wide'],
@@ -12114,5 +12114,41 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
  }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
  /* after a reply is sent: move the conversation where "Save sent item to" said */
  try{var _sr=sendReply;sendReply=function(t){var r=_sr.apply(this,arguments);try{var f=SAVETO;SAVETO=null;if(f&&t){setTimeout(function(){try{t.folder=f;hist(t,'n','Moved to '+(f==='archive'?'Archive':f)+' after sending by '+who(ME).name);save();render();toast('Moved to '+(f==='archive'?'Archive':f))}catch(e){logErr(e)}},2500)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+})();
+</script>
+<style id="olk-b7">/* __olkb7 9 Dec 2026 - VIEW spec 2026-12-09: design tokens, Outlook type sizes, ribbon group labels, status-bar pane buttons */
+:root{--accent-blue:#0F6CBD;--accent-blue-light:#CCE4F7;--chrome:#F3F3F3;--text:#242424;--muted-olk:#616161;--danger:#C50F1F;--font-ui:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--row-sep:#E1E1E1}
+body.olk-look,body.olk-look button,body.olk-look input,body.olk-look select{font-family:var(--font-ui)}
+body.olk-look .m{border-bottom:1px solid var(--row-sep)}
+body.olk-look .m .who{font-size:14px}
+body.olk-look .m .sub{font-size:12.5px;font-weight:600}
+body.olk-look .m .pre,body.olk-look .m .time{font-size:12px}
+body.olk-look .m.unread,body.olk-look .m.open{border-left-width:3px!important}
+body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
+#rzCmd .rzg{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:0 6px;border-right:1px solid #e1e1e1}
+#rzCmd .rzg:last-child{border-right:0}#rzCmd .rzg .rzgb{display:flex;gap:4px}
+#rzCmd .rzg .rzgl{font-size:12px;color:var(--muted-olk);line-height:1.1}
+#rzCmd .sp{display:none}
+.rzpane{display:inline-flex;gap:2px;margin-left:10px}.rzpane button{min-height:24px;min-width:28px;padding:0 6px;border:1px solid #c8c8c8;border-radius:4px;background:#fff;font-size:12px;cursor:pointer}.rzpane button[aria-pressed=true]{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
+</style>
+<script>/* __olkb7 */
+(function(){
+ /* chips: on a read mail, "Done" and "Auto" carry no news - hide them (they stay on unread mail and in the reading pane) */
+ try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{if(t&&!t.unread)h=h.replace(/<span class="tag[^"]*"[^>]*>\s*(?:✓\s*)?(?:Done|Auto)\s*<\/span>/g,'')}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
+ /* ribbon: group the command bar buttons with a label under each group, like Outlook */
+ var NAMES={new:'New',del:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',flag:'Tags',unr:'Tags',snz:'Tags'};
+ function groupBar(){var b=document.getElementById('rzCmd');if(!b||b.dataset.grouped)return;var kids=[].slice.call(b.children),grp=[],out=[];
+  kids.forEach(function(k){if(k.classList.contains('sp')){if(grp.length)out.push(grp);grp=[]}else grp.push(k)});if(grp.length)out.push(grp);
+  out.forEach(function(g){var first=g.find(function(x){return x.dataset&&x.dataset.c});var nm=first?(NAMES[first.dataset.c]||'Move'):'More';
+   var w=document.createElement('div');w.className='rzg';w.setAttribute('role','group');w.setAttribute('aria-label',nm);var bb=document.createElement('div');bb.className='rzgb';
+   g[0].parentNode.insertBefore(w,g[0]);g.forEach(function(x){bb.appendChild(x)});w.appendChild(bb);var l=document.createElement('span');l.className='rzgl';l.textContent=nm;w.appendChild(l)});
+  b.dataset.grouped='1'}
+ /* status bar: Reading pane Right / Bottom / Off */
+ function paneBtns(){var st=document.getElementById('stT');if(!st)return;var host=st.parentNode;var w=host.querySelector('.rzpane'),p=(LV().pane||'right');
+  if(!w){w=document.createElement('span');w.className='rzpane';w.setAttribute('role','group');w.setAttribute('aria-label','Reading pane');
+   w.innerHTML='<button type="button" data-rzp="right" title="Reading pane on the right">◨</button><button type="button" data-rzp="bottom" title="Reading pane at the bottom">⬓</button><button type="button" data-rzp="off" title="Reading pane off">□</button>';host.appendChild(w)}
+  [].forEach.call(w.querySelectorAll('[data-rzp]'),function(x){x.setAttribute('aria-pressed',String(x.dataset.rzp===p))})}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rzp]');if(!b)return;e.preventDefault();try{setLV('pane',b.dataset.rzp)}catch(er){logErr(er)}},true);
+ setInterval(function(){try{groupBar();paneBtns()}catch(e){logErr(e)}},800);
 })();
 </script>
