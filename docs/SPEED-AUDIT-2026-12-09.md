@@ -36,3 +36,10 @@ Cause: every redraw of the mail list (search, background check for new mail) tak
 What changed: (1) R54 - unchanged list rows are kept, hover buttons are added only when needed (list HTML 571 KB -> 174 KB); (2) Focused/Other no longer reads browser storage and scans mail text for every mail on every redraw (cached per mail). A test proves the kept-row list is identical to a full rebuild in 18 situations (open, chips, Focused/Other, search, Sent, new mail, unread, flag, done, delete, scroll for more).
 
 Left: the remaining time is spread over many small checks (who may see a mail, folder counts, the reading pane). Next step if still needed: remember "who may see this mail" between redraws.
+
+## Jatin's laptop (9 Dec)
+i3-6006U (2 cores / 4 threads, 2.0 GHz, 2015), 12 GB RAM, Intel graphics with 128 MB, 1.36 TB disk (very likely a spinning hard disk).
+- RAM is fine. The app already runs in "slow PC" mode on this CPU (4 threads or fewer).
+- My tests used a CPU 6x slower than a modern one, which is slower than this i3, so Jatin should see clicks of about 0.3-0.5 s.
+- The hard disk is the weak part: the desktop app saving a year of mail on the PC ("Saving mail on this PC ... 60 h") keeps it busy. Desktop 1.8.0 pauses that saving while the person is using the app and carries on after 1 minute idle.
+- Best hardware fix: a 256-512 GB SSD (about Rs 2,000-3,000) - usually the biggest speed-up for a laptop like this.
