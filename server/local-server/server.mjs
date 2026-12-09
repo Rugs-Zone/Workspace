@@ -702,6 +702,71 @@ async function sameAccessJob(j) {
   } finally { c.release(); }
 }
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => sameAccessJob(SAME_ACCESS).catch((e) => log("one-time job", SAME_ACCESS.id, "error:", e.message)), 13000);
+
+/* ---- 9 Dec 2026: one-time job - remove Ashok (Team Pulse, merchandiser5@) for good, everything to Jatin Munjal ----
+   Asked for by Priyanshu, choices confirmed: delete for good; ALL Ashok's conversations (open and done) become Jatin's;
+   Ashok's sent mail stays named Ashok but shows in Jatin's Sent (rm_settings.user_handover, read by the app);
+   new mail for Ashok's address / aliases / buyers goes to Jatin. Runs once, in one transaction, keeps an exact
+   copy of Ashok's user row and the list of conversations it moved (rm_settings.undo_...), refuses if it cannot
+   tell exactly who Ashok and Jatin are. */
+const ASHOK_JOB = { id: "remove-ashok-to-jatin-2026-12-09", fromLogin: "merchandiser5@rugscreation.com",
+  toLogins: ["jatinmunjal@rugscreation.com", "jatinmunjyal@rugscreation.com"] };
+async function removeAshokJob(j) {
+  const mark = "job_" + j.id, undo = "undo_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  const c = await pool.connect();
+  try {
+    await c.query("set lock_timeout = '10s'"); await c.query("set statement_timeout = '180s'"); await c.query("begin");
+    const A = (await c.query("select * from public.rm_users where lower(login) = $1", [j.fromLogin])).rows;
+    const J = (await c.query("select * from public.rm_users where lower(login) = any($1::text[]) and active", [j.toLogins])).rows;
+    if (A.length !== 1 || J.length !== 1 || A[0].id === J[0].id) {
+      await c.query("rollback");
+      const why = "NOT run - found " + A.length + " user(s) with login " + j.fromLogin + " and " + J.length + " active Jatin login(s); nothing was changed";
+      await put(pool, mark, { at: new Date().toISOString(), ran: false, summary: why });
+      return log("one-time job", j.id, "-", why);
+    }
+    const a = A[0], jt = J[0], now = new Date().toISOString();
+    const owned = (await c.query("select mailbox, gmail_thread_id, status from public.rm_threads where owner_id = $1", [a.id])).rows;
+    await put(c, undo, { at: now, user_row: a, jatin_perm_before: jt.perm || {}, threads: owned.map((r) => [r.mailbox, r.gmail_thread_id]) });
+    /* 1. every conversation Ashok owned, open and done, becomes Jatin's */
+    const moved = (await c.query("update public.rm_threads set owner_id = $2, updated_at = now() where owner_id = $1 returning 1", [a.id, jt.id])).rowCount;
+    /* 2. mail to Ashok's own address, aliases and domains now goes to Jatin */
+    const words = (v) => String(v || "").toLowerCase().split(/[^a-z0-9@._+-]+/).filter(Boolean);
+    const ap = a.perm || {}, jp = { ...(jt.perm || {}) };
+    const al = [...new Set([...words(jp.aliases), ...words(ap.aliases), String(a.login || "").toLowerCase()].filter(Boolean))];
+    const dm = [...new Set([...words(jp.domains), ...words(ap.domains)])];
+    jp.aliases = al.join(", "); if (dm.length) jp.domains = dm.join(", ");
+    await c.query("update public.rm_users set perm = $2 where id = $1", [jt.id, jp]);
+    /* 3. the app shows Ashok's sent mail in Jatin's Sent (sender stays Ashok) */
+    const ho = ((await c.query("select value from public.rm_settings where key = 'user_handover'")).rows[0] || {}).value || {};
+    ho[a.id] = { to: jt.id, name: a.name || "" }; await put(c, "user_handover", ho);
+    /* 4. keep his name for old history and his personal rules, as Admin -> Users -> Delete does */
+    const gone = ((await c.query("select value from public.rm_settings where key = 'deleted_users'")).rows[0] || {}).value || {};
+    gone[a.id] = { name: a.name, login: a.login, at: now, by: "one-time job " + j.id, handed_to: jt.name };
+    await put(c, "deleted_users", gone);
+    if (a.prefs && Object.keys(a.prefs).length) {
+      const kp = ((await c.query("select value from public.rm_settings where key = 'deleted_user_prefs'")).rows[0] || {}).value || {};
+      kp[a.id] = { name: a.name, login: a.login, at: now, prefs: a.prefs }; await put(c, "deleted_user_prefs", kp);
+    }
+    await c.query("update public.rm_scheduled set status = 'cancelled', error = 'The user was deleted' where user_id = $1 and status = 'waiting'", [a.id]);
+    for (const q of ["delete from public.rm_presence where user_id = $1", "delete from public.rm_sessions where user_id = $1"])
+      await c.query(q, [a.id]);
+    await c.query("delete from public.rm_login_attempts where login = $1", [String(a.login || "").toLowerCase()]);
+    if ((await c.query("select to_regclass('public.rm_reads') r")).rows[0].r) await c.query("delete from public.rm_reads where user_id = $1", [a.id]);
+    await c.query("insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text, at) values (null, null, $1, 'admin', $2, now())",
+      [jt.id, "Ashok (" + a.login + ") removed for good; " + moved + " conversations, his address and aliases moved to " + jt.name + ". Undo data: rm_settings." + undo]);
+    await c.query("delete from public.rm_users where id = $1", [a.id]);
+    const summary = "Ashok removed; " + moved + " conversations (" + owned.filter((r) => r.status === "done").length + " done) now Jatin's; Jatin's aliases: " + jp.aliases;
+    await put(c, mark, { at: now, ran: true, summary, undo_key: undo });
+    await c.query("commit");
+    log("one-time job", j.id, "- done:", summary);
+  } catch (e) {
+    try { await c.query("rollback"); } catch {}
+    await put(pool, mark, { at: new Date().toISOString(), ran: false, summary: "FAILED, nothing was changed: " + e.message }).catch(() => {});
+    log("one-time job", j.id, "FAILED, nothing was changed:", e.message);
+  } finally { c.release(); }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => removeAshokJob(ASHOK_JOB).catch((e) => log("one-time job", ASHOK_JOB.id, "error:", e.message)), 15000);
 /* __jatinjob:end */
 
 /* ---- 25 Nov 2026: one-time job - a conversation's time, count and preview come from its own
