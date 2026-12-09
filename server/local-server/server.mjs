@@ -1771,12 +1771,26 @@ async function selfUpdate() {
   const want = (await r.text()).trim();
   if (!want || want === myVer()) return;
   log("update available:", myVer() || "(none)", "->", want, "- downloading");
+  /* 9 Dec 2026 (audit P0-2): if UPDATE_PUBKEY is set in .env, only a release signed with the matching private key is installed */
+  let man = null;
+  if (process.env.UPDATE_PUBKEY) {
+    try {
+      const mr = await fetch(UPD_BASE + "manifest.json", { cache: "no-store" }), sr = await fetch(UPD_BASE + "manifest.sig", { cache: "no-store" });
+      if (!mr.ok || !sr.ok) return log("update refused - the release is not signed (manifest answered", mr.status + "/" + sr.status + ") - nothing was changed");
+      const mb = Buffer.from(await mr.arrayBuffer()), sg = Buffer.from((await sr.text()).trim(), "base64");
+      const pub = crypto.createPublicKey({ key: Buffer.from(process.env.UPDATE_PUBKEY, "base64"), format: "der", type: "spki" });
+      if (!crypto.verify(null, mb, pub, sg)) return log("update refused - the signature is NOT valid - nothing was changed");
+      man = JSON.parse(mb.toString("utf8"));
+      if (man.version !== want) return log("update refused - the signed version", man.version, "is not", want, "- nothing was changed");
+    } catch (e) { return log("update refused - signature check failed:", e.message, "- nothing was changed"); }
+  } else log("warning: UPDATE_PUBKEY is not set - updates are NOT signature-checked");
   const got = [];
   for (const f of UPD_FILES) {
     const x = await fetch(UPD_BASE + f, { cache: "no-store" });
     if (!x.ok) return log("update stopped -", f, "answered", x.status, "- nothing was changed");
     const txt = await x.text();
     if (txt.length < 2000 || /^\s*</.test(txt)) return log("update stopped -", f, "does not look like code - nothing was changed");
+    if (man && crypto.createHash("sha256").update(txt).digest("hex") !== (man.files || {})[f]) return log("update refused -", f, "does not match the signed list - nothing was changed");
     got.push([f, txt]);
   }
   /* 9 Dec 2026 (audit P0-3): every new file must pass `node --check` in a temp folder before anything is swapped in */

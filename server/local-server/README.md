@@ -25,3 +25,14 @@ Switches, all set in the server's own `.env`:
 **No secrets are here.** Everything sensitive — the database address, the
 Gmail key, the Gemini key — is read from `.env` on the server and is never
 part of these files. That was checked before publishing them.
+
+## Signed updates (9 Dec 2026, audit P0-2)
+
+If `UPDATE_PUBKEY` is set in the server's `.env`, the server installs an update only when `manifest.json` + `manifest.sig` (made with your private key) match every file. Without it the server still updates but logs a warning.
+
+One-time set-up, on the PC that has the Workspace folder:
+1. `node server/sign-release.mjs keygen` — makes the private key in your user folder (back it up, never put it in Workspace) and prints the `UPDATE_PUBKEY=...` line.
+2. `node server/sign-release.mjs sign`, then let the usual push go out.
+3. Put the `UPDATE_PUBKEY=...` line in the server's `.env` and restart the server.
+
+Before every later server release: change `version.txt`, run `node server/sign-release.mjs sign`, then push. If you forget, the server refuses the update and keeps running the old one (safe).

@@ -162,3 +162,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 9 Dec 2026 (server 2026-12-09-a): audit P0-3 part 1: server update now runs node --check on every new file before swapping it in. Rollback guard + signed updates (P0-2) still open. Not tested on Windows.
 - 2026-12-09-4: audit P1-18: password kept in memory only when a forced password change needs it, cleared on sign-out.
 - 9 Dec 2026 (desktop source 1.7.3, NOT built or published): damaged saved-mail file kept as .corrupt; PST export removes the store from Outlook when done. Source zip in Downloads\Rugs Email App.
+- 9 Dec 2026 (server 2026-12-09-b): audit P0-2: signed updates ready (server/sign-release.mjs, UPDATE_PUBKEY in server .env); off until Priyanshu sets the key. Tested keygen/sign/verify locally, not on Windows.
