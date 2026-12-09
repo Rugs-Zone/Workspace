@@ -652,8 +652,8 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){let r;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN})})}catch(e){throw new Error('No internet connection — try again')}
- const j=await r.json().catch(()=>({error:'Server error '+r.status}));
+async function api(action,p={}){let r;const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}clearTimeout(_at);
+ const j=await r.json().catch(()=>({error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
  if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}return j}
 const MIN=6e4,H=36e5,D=864e5,NOW=Date.now();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1899,7 +1899,7 @@ function attHTML(m){const f=(m.files||[]).filter(x=>x.name);
 const metaOf=t=>{const o={dept_id:t.dept,owner_id:t.owner||null,status:t.status,promise:t.promise||null,due_at:t.due?new Date(t.due).toISOString():null,flagged:!!t.flag,folder:t.folder,prev_folder:t.prev||null,unread:!!t.unread,pinned:!!t.pinned,snooze_until:t.snooze?new Date(t.snooze).toISOString():null,remind_at:t.remind?new Date(t.remind).toISOString():null,cats:t.cats||[]};if(t.ai===false){o.topic=t.label||null;o.topic_ai=false}return o};
 
 /* load threads: full = everything, otherwise only what changed since the last call */
-async function loadList(full){const r=await api('list',full?{}:{since:lastList});lastList=r.now;if(r.history_days)HIST_DAYS=r.history_days;S.boxes=r.mailboxes||[];
+async function loadList(full){const r=await api('list',full?(window.__rzFirstOk?{}:{limit:300}):{since:lastList});lastList=r.now;if(r.history_days)HIST_DAYS=r.history_days;S.boxes=r.mailboxes||[];
  const by={},ac={};r.messages.forEach(m=>{const k=m.mailbox+'|'+m.gmail_thread_id;(by[k]=by[k]||[]).push(m)});r.activity.forEach(a=>{const k=a.mailbox+'|'+a.gmail_thread_id;(ac[k]=ac[k]||[]).push(a)});
  const bd=boxDept();let newMail=0,changed=0;
  if(full)S.threads=S.threads.filter(t=>t._local);
@@ -2313,7 +2313,7 @@ async function enterApp(b){preShow();UI_READY=false;applyBoot(b);const me=who(b.
  $('#login').hidden=true;$('#login').innerHTML='';document.body.classList.remove('signedout');S.threads=[];window.__liveReady=true;S.loadingMail=true;clearTimeout(_iT);_iOwner='';lastList=0;metaSaved=Object.fromEntries(Object.entries(metaSaved).filter(([x])=>x.slice(0,2)==='__'));const _had=await idbRead();if(!_had){S.threads=[];metaSaved=Object.fromEntries(Object.entries(metaSaved).filter(([x])=>x.slice(0,2)==='__'));lastList=0;readCache()}render();
  // first load: all mail already synced shows straight away; retried if the network or server is slow
  preStage('Loading the newest conversations…');
- for(let i=0;i<4;i++){try{const _r=await loadList(!_had||!lastList);if(_had&&_r.n>=1000)await loadList(true);_iOwner=ME;idbSaveSoon();ensureLabels();S.lastSync=Date.now();break}catch(e){if(i===3){PRE.failed=true;toast('Could not load mail: '+e.message+' — trying again in 30 seconds')}else await new Promise(r=>setTimeout(r,1500*(i+1)))}}
+ for(let i=0;i<4;i++){try{const _r=await loadList(!_had||!lastList);if(_had&&_r.n>=1000)await loadList(true);_iOwner=ME;idbSaveSoon();ensureLabels();S.lastSync=Date.now();if(window.rzSlowBar)rzSlowBar(null);if(!window.__rzFirstOk){window.__rzFirstOk=true;if(window.rzFullLater)rzFullLater()}break}catch(e){if(window.rzSlowBar)rzSlowBar(e.message,i);if(i===3){PRE.failed=true;toast('Could not load mail: '+e.message+' — trying again in 30 seconds')}else await new Promise(r=>setTimeout(r,1500*(i+1)))}}
  S.loadingMail=false;uiRestore();
  clearInterval(pollT);pollT=setInterval(poll,window.SLOW_PC?30000:15000);
  if(!S.threads.length)syncNow();else poll().catch(e=>logErr(e));
@@ -3799,6 +3799,7 @@ function stbarPaint(){const el=stbarMount();if(!el)return;
  let msg='',pct=-1,dot='ok';
  const nC=DLS.n?DLS.n.toLocaleString('en-IN')+' conversation'+(DLS.n===1?'':'s'):'';
  if(!navigator.onLine){msg='No internet \u2014 Rugs Email will catch up when it is back';dot='off'}
+ else if(window.RZ_SLOW){msg='Connected, mail not received yet \u2014 '+window.RZ_SLOW;dot='off'}
  else if(S.loadingMail){msg='Getting your mail ready\u2026';dot='work';pct=2}
  else if(DLS.busy){dot='work';const span=(DLS.phase==='all'?HIST_DAYS:RECENT_DAYS)*D;
   pct=DLS.oldest?Math.max(2,Math.min(99,Math.round(100*(Date.now()-DLS.oldest)/span))):2;
@@ -4022,7 +4023,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-18';
+const APP_BUILD='2026-12-09-19';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 5 minutes with no mouse/keys, or a hidden tab */
@@ -11786,5 +11787,24 @@ function rzHandedIds(){var o=[];try{for(var k in RZ_HO){var v=RZ_HO[k];var to=(v
  var _r=render;render=function(){strip(false);return _r.apply(this,arguments)};
  var tries=0,iv=setInterval(function(){if(window.__liveReady&&typeof ME!=='undefined'&&ME){clearInterval(iv);fetchH()}else if(++tries>120)clearInterval(iv)},500);
  var lastMe='';setInterval(function(){try{if(window.__liveReady&&ME&&ME!==lastMe){lastMe=ME;fetchH()}}catch(e){logErr(e)}},3000);
+})();
+</script>
+<script>/* __slowload 9 Dec 2026 (tester P0): the server took >100 s on the first mail list (Cloudflare 524) and the app said
+   "Loading..." / "Connected" with no error. Now: newest 300 first (the rest in the background), 45 s limit per try,
+   a bar that says the server is slow with the real error and a Retry button. Nothing is written anywhere. */
+(function(){
+ var bar=null;
+ window.rzSlowBar=function(msg,i){try{
+  window.RZ_SLOW=msg||'';
+  if(!msg){if(bar){bar.remove();bar=null}return}
+  if(!bar){bar=document.createElement('div');bar.setAttribute('role','alert');
+   bar.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:10080;background:#7f1d1d;color:#fff;padding:10px 12px 10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw';
+   bar.innerHTML='<span id="rzSlowT"></span><button type="button" class="btn" style="min-height:40px;background:#fff;color:#7f1d1d;font-weight:700">Retry</button>';
+   bar.querySelector('button').onclick=function(){try{location.reload()}catch(e){logErr(e)}};
+   document.body.appendChild(bar)}
+  bar.querySelector('#rzSlowT').textContent='Server is slow - mail not received yet ('+msg+'). '+((i||0)<3?'Trying again\u2026':'Press Retry.');
+ }catch(e){logErr(e)}};
+ window.rzFullLater=function(){setTimeout(function(){try{if(!window.__liveReady)return;
+  loadList(true).then(function(){try{render()}catch(e){logErr(e)}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}},15000)};
 })();
 </script>
