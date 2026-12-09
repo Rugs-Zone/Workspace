@@ -100,6 +100,9 @@ function guardCors(rq, rs) {
 http.createServer(async (rq, rs) => {
   guardCors(rq, rs);
   if (rq.method === "GET" && rq.url.startsWith("/health")) {
+    /* 9 Dec 2026 (audit P2-12): without HEALTH_KEY (set in .env) a caller only learns that the server is up */
+    const hk = process.env.HEALTH_KEY, given = new URL(rq.url, "http://x").searchParams.get("key");
+    if (!hk || given !== hk) { rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ server: "ok", version: ver() })); }
     const out = { server: "ok", version: ver(), functions: Object.keys(H), timers: process.env.DISABLE_TIMERS === "1" ? "off" : "ON", workspace_link: process.env.SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not set (only needed for Create task)" };
     try { const r = await pool.query("select (select count(*) from rm_messages) m, (select count(*) from rm_threads) t, (select count(*) from rm_users) u, (select count(*) from rm_mailboxes) b, (select count(*) from pg_proc where proname = 'rm_list') rm_list_fn"); out.db = r.rows[0]; } catch (e) { out.db = "ERROR: " + e.message; }
     try { const j = JSON.parse(process.env.RUGS_SA_JSON || "{}"); out.gmail_key = j.client_email ? "loaded (" + j.client_email + ")" : "MISSING"; } catch { out.gmail_key = "INVALID JSON"; }
@@ -178,7 +181,7 @@ http.createServer(async (rq, rs) => {
       rs.writeHead(res.status, hh);
       rs.end(gz || out);
     }
-  } catch (e) { log("CRASHED", pj.action || rq.url, "->", String(e.message || e)); rs.writeHead(500, { "content-type": "application/json" }); rs.end(JSON.stringify({ error: String(e.message || e) })); }
+  } catch (e) { const id = crypto.randomBytes(3).toString("hex"); log("CRASHED [" + id + "]", pj.action || rq.url, "->", String(e.message || e)); rs.writeHead(500, { "content-type": "application/json" }); rs.end(JSON.stringify({ error: "The mail server had a problem (ref " + id + "). Try again; if it keeps happening, tell the admin this ref." })); }   /* 9 Dec 2026 (audit P2-13): no database details to callers */
 }).listen(PORT, () => console.log(new Date().toISOString(), "rugs-mail local API on port", PORT));
 
 /* ---- timers that replace the pg_cron jobs ---- */

@@ -3986,7 +3986,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-5';
+const APP_BUILD='2026-12-09-6';
 (function(){
  let pending=false,bar=null;
  const busy=()=>{const L=document.getElementById('layer');const qr=document.getElementById('qr');
@@ -11590,3 +11590,6 @@ cfView=function(file){var x=ofxExt(file.name),media=/^(video|audio)\//.test(file
 })();
 </script>
 <script>document.addEventListener('click',function(e){var b=e.target.closest('[data-fprev]');if(b)previewAtt(b.dataset.pbox,b.dataset.gid,b.dataset.fprev)});</script>
+<style>/* 9 Dec 2026 (audit P2-10): Windows High Contrast - focus, the selected row and unread mail stay visible */
+@media (forced-colors: active){:focus-visible{outline:2px solid Highlight!important;outline-offset:2px}.list .m.open{outline:2px solid Highlight!important;forced-color-adjust:none;background:Highlight!important;color:HighlightText!important}.list .m.unread{border-left:4px solid CanvasText!important;font-weight:800!important}button,.btn{border:1px solid ButtonText!important}}
+</style>
