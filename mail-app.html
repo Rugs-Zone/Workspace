@@ -1060,7 +1060,7 @@ function _renderRead(){const el=$('#read');if(!el)return;const t=S.threads.find(
  el.innerHTML=`<div class="rtop"><div class="rtitle"><button class="back" data-back aria-label="Back to list">←</button><h1>${priv?ico('lock')+' Private security email':esc(cleanSub(t.sub))}</h1><button class="btn maxb" data-maxread title="${document.body.classList.contains('maxread')?'Restore panes':'Maximise reading pane'}">${document.body.classList.contains('maxread')?'⤡ Restore':'⤢ Maximise'}</button></div>
  ${ro?`<div class="ro">${ico('eye')} View only — ${esc(d.name)} is shared with you to read. Reply, assign and delete are turned off.</div>`:''}
  ${priv?'':`<div class="track"><span class="ddot" style="background:${d.color}"></span><b>${esc(d.name)}</b><span class="sp"></span><span class="k">Owner</span>${(can('assign')||memberCanPick(t))&&!ro?ownerSelect(t):`<b>${esc(who(t.owner)?.name||('Not assigned — '+decTxt(t.dept)+' will choose'))}</b>`}<span class="sp"></span><span class="k">Topic</span><select class="lsel" data-lab="${t.id}" style="--lc:${t.label?LB(t.label).c:'var(--muted)'}" aria-label="Topic"><option value="">No topic</option>${LABELS.map(l=>`<option value="${l.id}" ${t.label===l.id?'selected':''}>${t.label===l.id&&t.ai?'✦ ':''}${l.name}</option>`).join('')}</select><span class="sp"></span><span class="tag ${TAG[s][1]}">${TAG[s][0]}</span>${viaTags(t)}</div>
- <div class="acts">${ro?'':`<button class="btn pri" data-reply="${t.id}">${ico('reply')} Reply</button><button class="btn" data-reply="${t.id}" data-all>Reply all</button>`}<button class="btn" data-fwd="${t.id}">Forward</button><button class="btn" data-fwdatt="${t.id}" title="Send the original mail as a file (.eml) the other side can open">Forward as attachment</button>${can('transfer')&&!ro?`<button class="btn vio" data-xfer="${t.id}">${ico('fwd')} Transfer</button>`:''}${ro||!hasRecv(t)?'':s==='done'?`<button class="btn" data-reopen="${t.id}">Reopen</button>`:`<button class="btn ok" data-done="${t.id}">${ico('check')} Done</button>`}${ro?'':`<button class="btn" data-take="${t.id}">Take over</button>`}${!can('delete')||ro?'':t.folder==='deleted'?`<button class="btn" data-restore="${t.id}">↺ Restore</button>`:`<button class="btn" data-qdel="${t.id}" title="Original stays in the company mailbox">${ico('trash')} Delete</button>`}</div>
+ <div class="acts">${ro?'':`<button class="btn pri" data-reply="${t.id}">${ico('reply')} Reply</button><button class="btn" data-reply="${t.id}" data-all>Reply all</button>`}<button class="btn" data-fwd="${t.id}">Forward</button><button class="btn" data-fwdatt="${t.id}" title="Send the original mail as a file (.eml) the other side can open">Forward as attachment</button>${can('transfer')&&!ro?`<button class="btn vio" data-xfer="${t.id}">${ico('fwd')} Transfer</button>`:''}${ro||!hasRecv(t)?'':s==='done'?`<button class="btn" data-reopen="${t.id}">Reopen</button>`:`<button class="btn ok" data-done="${t.id}">${ico('check')} Done</button>`}${ro?'':`<button class="btn" data-take="${t.id}">Take over</button>`}${!can('delete')||ro?'':t.folder==='deleted'?`<button class="btn" data-restore="${t.id}">↺ Restore</button><button class="btn" data-pdel="${t.id}" title="Removes it from your Deleted folder only - everybody else still sees it">🗑 Delete for me</button>`:`<button class="btn" data-qdel="${t.id}" title="Original stays in the company mailbox">${ico('trash')} Delete</button>`}</div>
  ${t.msgs.length>1?`<div class="convbar"><span>Conversation · ${t.msgs.length} mails · newest first</span><button class="btn pri" data-mall="open" title="__showall: open every mail in this conversation">Show all ${t.msgs.length} mails</button><button class="btn" data-mall="close">Collapse all</button></div>`:''}`}</div>
  <div class="rbody">
  ${(()=>{const L=LD[t.id]||{};if(t._local||t.full)return '';
@@ -4070,7 +4070,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-13';
+const APP_BUILD='2026-12-10-14';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4639,6 +4639,24 @@ const _rrE=renderRead;renderRead=function(){const r=_rrE.apply(this,arguments);t
                 already moved the Gmail copy to Gmail Trash and Google clears
                 that after 30 days, so this empties our view, not the mailbox.
    Both ask first and give 10 seconds of Undo. */
+/* __pdel 10 Dec 2026 (Priyanshu): emptying Deleted, or "Delete for me" on a deleted conversation, is PERSONAL -
+   it leaves only MY Deleted folder; everybody else still sees it there. Kept in my own settings (prefs.hidDel:
+   conversation id -> minute of its last mail), so it is the same on every PC I sign in on. A new mail brings the
+   conversation back (rule R13j moves it to the Inbox) and the entry is dropped. Recover deleted items undoes it. */
+const PHID=()=>(S.prefs&&S.prefs.hidDel&&typeof S.prefs.hidDel==='object')?S.prefs.hidDel:{};
+let _phT=0;function phSave(H){const ks=Object.keys(H);if(ks.length>3000){ks.sort((a,b)=>H[a]-H[b]).slice(0,ks.length-3000).forEach(k=>delete H[k])}
+ S.prefs={...(S.prefs||{}),hidDel:H};clearTimeout(_phT);_phT=setTimeout(()=>{api('savePrefs',{prefs:{hidDel:PHID()}}).catch(e=>{logErr(e);toast('Could not save: '+e.message)})},800)}
+function phMark(t){t.folder='purged';t._phid=1;metaSaved[t.id]=JSON.stringify(metaOf(t))}
+function phApply(){const H={...PHID()};let ch=0;(S.threads||[]).forEach(t=>{const h=H[t.id];if(h==null)return;
+  if(t.folder==='deleted'){if((t.last||0)/6e4<=h+1)phMark(t);else{delete H[t.id];ch=1}}
+  else if(t.folder!=='purged'){delete H[t.id];ch=1}});if(ch)phSave(H)}
+function phHide(list){const H={...PHID()};list.forEach(t=>{H[t.id]=Math.ceil((t.last||Date.now())/6e4);phMark(t)});phSave(H)}
+function phUnhide(ids){const H={...PHID()};ids.forEach(id=>{delete H[id];const t=T_(id);if(t&&t._phid){t.folder='deleted';t._phid=0;metaSaved[t.id]=JSON.stringify(metaOf(t))}});phSave(H)}
+window.rzPhUnhide=phUnhide;
+{const _llP=loadList;loadList=async function(full){const r=await _llP(full);try{phApply()}catch(e){logErr(e)}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pdel]');if(!b)return;e.preventDefault();e.stopPropagation();
+ const t=T_(b.dataset.pdel);if(!t||t.folder!=='deleted')return;phHide([t]);if(openId===t.id)openId=null;render();
+ undoToast('Deleted for you only - others still see it in Deleted',()=>{phUnhide([t.id]);render()})},true);
 function emptyFolder(boxId,f){
  const list=S.threads.filter(t=>t.dept===boxId&&t.folder===f);
  if(!list.length){toast(f==='junk'?'Junk is already empty':'Deleted is already empty');return}
@@ -4648,12 +4666,14 @@ function emptyFolder(boxId,f){
   ? '<p style="margin:0 0 8px">Move <b>'+n+' conversation'+(n>1?'s':'')+'</b> out of '+name+' into Deleted?</p>'
     +'<p class="lead" style="margin:0">That is the same as pressing Delete on each one. The originals stay in the company mailbox.</p>'
   : '<p style="margin:0 0 8px">Empty <b>'+name+'</b> — '+n+' conversation'+(n>1?'s':'')+'?</p>'
-    +'<p class="lead" style="margin:0">They leave Rugs Email and stop counting as work. The mail itself is already in Gmail Trash, which Google clears after 30 days, so nothing is destroyed here.</p>';
+    +'<p class="lead" style="margin:0">They leave <b>your</b> Deleted folder only. Everybody else still sees them in theirs, and a new mail in a conversation brings it back to the Inbox.</p>';
  const L=dlg('\u{1f5d1} Empty '+name,what,
   '<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Empty '+name+'</button>');
  L.querySelector('[data-c]').onclick=()=>{L.innerHTML=''};
  L.querySelector('[data-ok]').onclick=()=>{
   L.innerHTML='';
+  if(f==='deleted'){phHide(list);if(openId&&list.some(t=>t.id===openId))openId=null;render();
+   undoToast('Deleted emptied for you · '+n+' conversation'+(n>1?'s':''),()=>{phUnhide(list.map(t=>t.id));render()});return}
   const back=list.map(t=>({t,folder:t.folder,prev:t.prev,status:t.status,unread:t.unread}));
   list.forEach(t=>{
    t.prev=t.folder;
@@ -4667,11 +4687,11 @@ function emptyFolder(boxId,f){
    save();render()})}}
 /* the button on the Junk and Deleted rows, added after the pane is drawn */
 function emptyBtns(){
- if(!can('delete'))return;
+ const canDel=can('delete');
  document.querySelectorAll('#folders .fi[data-f="junk"],#folders .fi[data-f="deleted"]').forEach(row=>{
   if(row.dataset.emptyOn)return;
   const boxId=row.dataset.box,f=row.dataset.f;
-  if(!boxId)return;
+  if(!boxId||(f==='junk'&&!canDel))return;
   const n=S.threads.filter(t=>t.dept===boxId&&t.folder===f).length;
   row.dataset.emptyOn='1';
   if(!n)return;
@@ -12096,7 +12116,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
   var w=document.createElement('div');w.className='rzab';w.innerHTML='<div class="box"><header><b>♻ Recover deleted items</b></header><ul>'+L.map(function(t){return '<li><label><input type="checkbox" value="'+esc(t.id)+'"> <span><b>'+esc(cleanSub(t.sub))+'</b><br><small>'+esc(t.from||'')+' · '+esc(new Date(t.last).toLocaleDateString('en-IN'))+'</small></span></label></li>'}).join('')+'</ul><footer><button class="btn" data-rc="x">Close</button><button class="btn pri" data-rc="ok">Recover to Inbox</button></footer></div>';
   document.body.appendChild(w);w.addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(e.target===w||b&&b.dataset.rc==='x'){w.remove();return}if(!b)return;
    var ids=[].map.call(w.querySelectorAll('input:checked'),function(i){return i.value});if(!ids.length){toast('Tick at least one');return}
-   ids.forEach(function(id){var t=T_(id);if(t){t.folder='inbox';try{hist(t,'n','Recovered from deleted by '+who(ME).name)}catch(x){logErr(x)}}});save();render();w.remove();toast(ids.length+' recovered to Inbox')})}
+   ids.forEach(function(id){var t=T_(id);if(t&&t._phid&&window.rzPhUnhide){rzPhUnhide([id])}else if(t){t.folder='inbox';try{hist(t,'n','Recovered from deleted by '+who(ME).name)}catch(x){logErr(x)}}});save();render();w.remove();toast(ids.length+' recovered to Inbox')})}
  document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('.fi[data-f="deleted"]');if(!b)return;setTimeout(function(){var m=document.querySelector('.cmenu.fmenu');if(m&&!m.querySelector('[data-rec]')){m.insertAdjacentHTML('beforeend','<hr><button type="button" role="menuitem" data-rec>♻ Recover deleted items</button>')}},0)},true);
  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-rec]')){e.preventDefault();var m=document.querySelector('.cmenu.fmenu');if(m)m.remove();recover()}},true);
  /* Send to OneNote (simple): copy the mail as text so it can be pasted into OneNote */
