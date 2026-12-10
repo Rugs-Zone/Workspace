@@ -4045,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-5';
+const APP_BUILD='2026-12-10-6';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12688,4 +12688,23 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  var st=document.createElement('style');st.textContent='.rzdl{display:flex;align-items:center;gap:8px;margin:12px 8px 8px;padding:8px 10px;border:1px solid var(--line,#d0d0d0);border-radius:8px;font-size:13px;font-weight:600;color:var(--brandfg,#0f6cbd);text-decoration:none}.rzdl:hover{background:var(--hover,#f3f3f3)}';
  document.head.appendChild(st);add();
 }catch(e){logErr(e,'deskdl')}})();
+</script>
+<script>/* __deskold 10 Dec 2026 (Priyanshu): a desktop app older than DESK_LATEST shows a yellow bar until it is updated.
+   1.8.2 and newer install a downloaded update by themselves after 2 minutes with nobody at the PC; older ones when quit from the tray.
+   "Download setup" gets the newest installer from GitHub as a fallback. Bump DESK_LATEST with every published desktop release. */
+(function(){try{
+ var DESK_LATEST='1.8.6',URL_DL='https://github.com/Rugs-Zone/rugs-email-app/releases/latest/download/Rugs-Email-Setup.exe';
+ var m=(navigator.userAgent||'').match(/rugs[ -]?email\/([\d.]+)/i);if(!m)return;var v=m[1];
+ function cmp(a,b){a=a.split('.').map(Number);b=b.split('.').map(Number);for(var i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)-(b[i]||0)}return 0}
+ if(cmp(v,DESK_LATEST)>=0)return;
+ var auto=cmp(v,'1.8.2')>=0;
+ function show(){if(document.getElementById('rzOld')||!document.body)return;var d=document.createElement('div');d.id='rzOld';d.setAttribute('role','status');
+  d.innerHTML='<b>New Rugs Email '+DESK_LATEST+' is ready</b> (this PC has '+v+'). '
+   +(auto?'Leave the PC for 2 minutes and it updates by itself - your mail is kept.':'Right-click the Rugs Email icon near the clock, choose <b>Quit</b>, then open Rugs Email again.')
+   +' <a href="'+URL_DL+'" download>Download setup</a><button type="button" aria-label="Hide for now">✕</button>';
+  d.querySelector('button').onclick=function(){d.remove();setTimeout(show,3600000)};
+  document.body.appendChild(d)}
+ var st=document.createElement('style');st.textContent='#rzOld{position:fixed;left:50%;transform:translateX(-50%);bottom:34px;z-index:10050;max-width:min(760px,94vw);background:#fff4ce;color:#3b2f00;border:1px solid #e3c35a;border-radius:8px;padding:8px 12px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#rzOld a{color:#0f6cbd;font-weight:600}#rzOld button{margin-left:auto;background:none;border:0;cursor:pointer;font-size:14px;min-width:28px;min-height:28px}';
+ document.head.appendChild(st);setTimeout(show,5000);
+}catch(e){logErr(e,'deskold')}})();
 </script>
