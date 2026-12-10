@@ -4074,7 +4074,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-16';
+const APP_BUILD='2026-12-10-17';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12570,6 +12570,44 @@ var st=document.createElement('style');st.textContent='.stnet{display:inline-fle
  +'.stnet.green{color:#1a7f37}.stnet.yellow{color:#9a6700}.stnet.red{color:#c62828}'
  +'.stnet.yellow:before{background:#e3a008}';
 document.head.appendChild(st);
+}catch(e){logErr(e)}})();
+</script>
+<script>/* __boost 10 Dec 2026 (Priyanshu): a SPEED BOOSTER, like a phone's game booster, for the slow PCs.
+   "⚡ Boost" sits in the status bar at the bottom. One press: light mode on (no animations, fewer mails drawn at once,
+   less background work), and Rugs Email starts again fresh, which gives back all the memory it built up over the day
+   (you stay signed in). It will not restart while you are writing a mail. After the restart it shows how much memory it freed.
+   If the PC freezes for 3 s or more, a one-time hint (at most once an hour) points to the button. */
+(function(){try{
+ function heap(){try{return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0}catch(e){return 0}}
+ function writing(){var ed=document.querySelector('#layer #cb');if(!ed)return false;var c=ed.cloneNode(true);c.querySelectorAll('[data-sig],[data-trail],blockquote').forEach(function(x){x.remove()});return !!(c.innerText||'').trim()}
+ function go(){if(writing()){toast('Send or save the mail you are writing first, then press Boost');return}
+  try{localStorage.setItem('rugs-lite','1');localStorage.setItem('rugs-boost',JSON.stringify({at:Date.now(),mb:heap()}))}catch(e){logErr(e)}
+  toast('⚡ Boosting… Rugs Email restarts in a moment');setTimeout(function(){try{location.reload()}catch(e){logErr(e)}},600)}
+ function open(){if(document.querySelector('#layer #cb')){toast(writing()?'Send or save the mail you are writing first, then press Boost':'Close the mail window first, then press Boost');return}var mb=heap(),lite=!!window.LITE;
+  var L=dlg('⚡ Speed booster','<p style="margin:0 0 8px">Makes Rugs Email lighter and faster on this PC:</p>'
+   +'<ul style="margin:0 0 8px 18px;padding:0;line-height:1.6"><li><b>Light mode on</b>: no animations, fewer mails drawn at once, less work in the background</li>'
+   +'<li><b>Fresh start</b>: Rugs Email restarts and gives back the memory it collected during the day (you stay signed in)</li></ul>'
+   +(mb?'<p class="lead" style="margin:0">Memory used now: <b>'+mb+' MB</b></p>':'')
+   +(lite?'<p class="lead" style="margin:6px 0 0">Light mode is already on.</p>':''),
+   (lite?'<button class="btn" data-boff>Turn light mode off</button>':'')+'<button class="btn" data-c>Cancel</button><button class="btn pri" data-boost>⚡ Boost now</button>');
+  L.querySelector('[data-c]').onclick=function(){L.innerHTML=''};
+  L.querySelector('[data-boost]').onclick=function(){L.innerHTML='';go()};
+  var off=L.querySelector('[data-boff]');if(off)off.onclick=function(){L.innerHTML='';try{localStorage.setItem('rugs-lite','0')}catch(e){logErr(e)}toast('Light mode off - Rugs Email restarts');setTimeout(function(){location.reload()},600)}}
+ window.rzBoost=open;
+ function paint(){try{var el=document.getElementById('statusbar');if(!el||el.querySelector('#stBoost'))return;
+  var b=document.createElement('button');b.type='button';b.id='stBoost';b.className='stboost';b.textContent='⚡ Boost';b.title='Speed booster - makes Rugs Email faster on this PC';
+  var n=el.querySelector('#stN');el.insertBefore(b,n||el.firstChild)}catch(e){logErr(e)}}
+ try{var _sp=stbarPaint;stbarPaint=function(){var r=_sp.apply(this,arguments);paint();return r}}catch(e){logErr(e)}
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#stBoost');if(!b)return;e.preventDefault();open()});
+ /* after a boost: say what it did */
+ setTimeout(function(){try{var j=JSON.parse(localStorage.getItem('rugs-boost')||'null');if(!j||Date.now()-j.at>120000)return;localStorage.removeItem('rugs-boost');
+  var now=heap();toast('⚡ Boosted - light mode on'+(j.mb&&now&&now<j.mb?', memory '+j.mb+' MB → '+now+' MB':''))}catch(e){logErr(e)}},8000);
+ /* a freeze of 3 s+: point to the button, at most once an hour */
+ try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.duration<3000||document.hidden)return;var last=0;try{last=+localStorage.getItem('rugs-boost-hint')||0}catch(x){last=0}
+  if(Date.now()-last<3600000||!window.__liveReady)return;try{localStorage.setItem('rugs-boost-hint',String(Date.now()))}catch(x){logErr(x)}
+  toast('Rugs Email is slow on this PC - press ⚡ Boost at the bottom to speed it up')})}).observe({type:'longtask',buffered:false})}catch(e){logErr(e)}
+ var st=document.createElement('style');st.textContent='.stboost{border:1px solid #e3a008;background:#fff8e1;color:#7a4b00;border-radius:12px;font-size:12px;font-weight:700;padding:1px 9px;margin:0 6px;cursor:pointer;line-height:18px}.stboost:hover{background:#ffecb3}';
+ document.head.appendChild(st);
 }catch(e){logErr(e)}})();
 </script>
 <script>/* __suggest 10 Dec 2026 (Priyanshu): while writing a mail, show up to 3 word suggestions (finish the word, or the next word)
