@@ -27,7 +27,7 @@ await page.evaluate(() => {
     return Promise.resolve({ ok: true }); };
 });
 const rep = await page.evaluate(() => window.rzHealth());
-ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-7", JSON.stringify(rep).slice(0, 300));
+ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-8", JSON.stringify(rep).slice(0, 300));
 ok("report has no mail text", !/SECRET/.test(JSON.stringify(rep)), "mail text leaked");
 ok("report is small", JSON.stringify(rep).length < 3000, JSON.stringify(rep).length);
 await page.evaluate(() => { window.TOKEN = "t"; });
@@ -43,5 +43,7 @@ ok("details say what was slow and why", /open \(list\) 4\.9 s \(PC busy before 3
 const rep2 = await page.evaluate(() => { document.querySelector("#folders .fi, button")?.click(); return window.rzHealth(); });
 ok("report carries slow clicks, heavy code and server times", Array.isArray(rep2.slowClicks) && Array.isArray(rep2.jsTop) && Array.isArray(rep2.apiT), JSON.stringify(rep2).slice(0, 200));
 await page.click('[data-pchrow="1|def"]'); await page.waitForTimeout(200);
+const rt = await page.evaluate(() => window.rzPcReport());
+ok("Copy full report has every PC with slow clicks, code and server times", /## Jatin \[abc\]/.test(rt) && /slow clicks: open \(list\) click 4900ms \(wait 3000/.test(rt) && /heavy code: renderList 4x 5200ms/.test(rt) && /server calls: open 3x avg 2100 worst 6000 failed 1/.test(rt) && /## Priyanshu \[def\]/.test(rt), rt.slice(0, 600));
 ok("bad data does not break the page", errs.length === 0, errs.join(" | ").slice(0, 300));
 console.log(out.join("\n")); await browser.close(); process.exit(out.some(x => x.startsWith("FAIL")) ? 1 : 0);

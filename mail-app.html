@@ -4045,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-7';
+const APP_BUILD='2026-12-10-8';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12629,12 +12629,12 @@ function pchWhy(r,top){var d=r.data||{},w=[],lvl=0;function add(t,l){w.push(t);i
  if(d.errN>=5)add(d.errN+' errors in 15 min',2);else if(d.errN)add(d.errN+' error'+(d.errN>1?'s':''),1);
  if(d.desk&&/^\d/.test(d.desk)&&top&&pchVer(d.desk,top)<0)add('Old desktop app '+d.desk+' (newest '+top+')',2);
  if(r.build&&PCH.v&&PCH.v.build&&r.build!==PCH.v.build)add('Old page '+r.build+' - needs a refresh',1);
- var nt=(d.rtt?' (delay '+d.rtt+' ms'+(d.down?', '+d.down+' Mbps':'')+')':'');if(d.net==='red'||d.rtt>=800||(d.down&&d.down<0.5))add('Weak internet'+nt,2);else if(d.net==='yellow'||d.rtt>=400)add('Slow internet'+nt,1);
+ var nt=(d.rtt?' (delay '+d.rtt+' ms'+(d.down?', '+d.down+' Mbps':'')+')':'');if(d.net==='red'||d.rtt>=800||(d.down&&d.down<0.4))add('Weak internet'+nt,2);else if(d.rtt>=400||(d.down&&d.down<0.8))add('Slow internet'+nt,1);
  if(d.os&&/7|8/.test(d.os)&&!/10/.test(d.os))add(d.os+' is too old for the desktop app',2);
  return {lvl:lvl,why:w}}
 function pchHTML(){
  if(!PCH.v&&!PCH.busy&&!PCH.err)pchLoad();
- var h='<section class="box"><h3>PC health <span>how Rugs Email runs on every PC</span> <button class="btn" data-pchre style="margin-left:8px">Refresh</button></h3>'
+ var h='<section class="box"><h3>PC health <span>how Rugs Email runs on every PC</span> <button class="btn" data-pchre style="margin-left:8px">Refresh</button> <button class="btn" data-pchcopy>\u{1F4CB} Copy full report</button></h3>'
   +'<p class="lead">Each PC sends a small report every 15 minutes: click delay, freezes, memory, errors, internet and the PC itself. No mail text is sent. Reports are kept 14 days.</p>';
  if(PCH.err)h+='<p class="lead" style="color:var(--bad)">'+esc(PCH.err)+'</p>';
  if(!PCH.v)return h+'<p class="lead">Loading...</p></section>';
@@ -12667,6 +12667,22 @@ function pchHTML(){
      +((Array.isArray(d.errs)&&d.errs.length)?'<br><small><b>Last errors:</b> '+d.errs.map(esc).join(' | ')+'</small>':'')+'</td></tr>':'');
   }).join('')+'</tbody></table></div>';
  return h+'<p class="lead"><small>Click a line for details. Green = fine, yellow = a bit slow, red = needs help.</small></p></section>'}
+function pchText(){var v=PCH.v||{},rows=v.rows||[],top='';rows.forEach(function(r){var d=r.data||{};if(d.desk&&/^\d/.test(d.desk)&&pchVer(d.desk,top)>0)top=d.desk});
+ var W={};(v.week||[]).forEach(function(x){W[x.user_id+'|'+x.pc]=x});
+ return 'Rugs Email PC health - '+new Date().toLocaleString('en-IN')+'\n\n'+rows.map(function(r){var d=r.data||{},w=W[r.user_id+'|'+r.pc]||{},nm=r.name||r.user_id,L=[];
+  L.push('## '+nm+' ['+r.pc+'] - '+(d.cores||'?')+' cores, '+(d.ramGB||'?')+' GB, '+(d.os||'')+', '+(d.desk?'Desktop '+d.desk:'Browser '+(d.chrome||''))+', page '+(d.build||'')+', report '+new Date(r.at).toLocaleString('en-IN'));
+  L.push('clicks '+(d.clicks||0)+' p50 '+(d.p50||0)+' ms p95 '+(d.p95||0)+' ms worst '+(d.worst||0)+' ms; 7d p95 '+(w.p95||0)+' ms, '+(w.slow||0)+' over 1 s, '+(w.errs||0)+' errors in '+(w.n||0)+' reports');
+  L.push('freezes '+(d.lt||0)+' = '+(d.ltMs||0)+' ms (worst '+(d.ltMax||0)+'); memory '+(d.mem||0)+' MB; mails '+(d.threads||0)+'; start '+(d.first||0)+' ms; net rtt '+(d.rtt||0)+' down '+(d.down||0)+' light '+(d.net||'')+'; slow-PC '+(d.slow?'on':'off')+'; open '+(d.up||0)+' min'+(d.hidden?' (hidden)':''));
+  if(Array.isArray(d.slowClicks)&&d.slowClicks.length)L.push('slow clicks: '+d.slowClicks.map(function(c){c=c||{};return (c.what||'?')+' '+c.k+' '+c.ms+'ms (wait '+c.wait+', run '+c.run+', draw '+c.draw+')'}).join(' | '));
+  if(Array.isArray(d.jsTop)&&d.jsTop.length)L.push('heavy code: '+d.jsTop.map(function(x){return x[0]+' '+x[1]+'x '+x[2]+'ms'}).join(' | '));
+  if(Array.isArray(d.apiT)&&d.apiT.length)L.push('server calls: '+d.apiT.map(function(x){return x[0]+' '+x[1]+'x avg '+x[2]+' worst '+x[3]+(x[4]?' failed '+x[4]:'')}).join(' | '));
+  if(Array.isArray(d.errs)&&d.errs.length)L.push('errors: '+d.errs.join(' | '));
+  var why=pchWhy(r,top).why;if(why.length)L.push('why: '+why.join('; '));
+  return L.join('\n')}).join('\n\n')}
+window.rzPcReport=pchText;
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('[data-pchcopy]');if(!c)return;var t=pchText();
+ var done=function(){toast('Full report copied - paste it to Claude')};
+ try{navigator.clipboard.writeText(t).then(done,function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()})}catch(er){logErr(er,'pch copy')}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pchre],[data-pchrow]');if(!b)return;
  if(b.hasAttribute('data-pchre')){PCH.v=null;pchLoad();render();return}
  var k=b.getAttribute('data-pchrow');PCH.open=PCH.open===k?'':k;render()});
