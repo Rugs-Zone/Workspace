@@ -4074,7 +4074,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-17';
+const APP_BUILD='2026-12-10-18';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4132,7 +4132,7 @@ const LV_DEF={sort:'date',dir:'desc',vf:'all',pane:'right',conv:true,lines:1};
 /* __backtoyesterday 26 Nov 2026: one row per conversation, as it was on 25 Nov. Turning
    this to false gives every mail its own row again (explode()); everything that supports
    that is still in place and tested, so it is a one-word change either way. */
-const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='conv')?true:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='mail')?false:!(typeof RON==='function'&&RON('R17'))});   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
+const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='conv')?true:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='mail')?false:false});   /* __permail 10 Dec 2026 (Priyanshu): ONE ROW PER MAIL is the default for everyone - a buyer's mail keeps its own row and time after we reply. A person can still pick Conversations under View -> Show as. */   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
 function setLV(k,v){const x={...LV(),[k]:v};S.prefs={...S.prefs,lv:x};api('savePrefs',{prefs:{lv:x}}).catch(e=>toast('Not saved: '+e.message));applyLV();render()}
 function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look');b.classList.remove('fp-min','fp-off');if(v.fpane==='min'||v.fpane==='off')b.classList.add('fp-'+v.fpane)}
 const myAddrs=()=>{const me=who(ME);if(!me)return[];return[String(me.login||'').toLowerCase(),...String(me.perm?.aliases||'').toLowerCase().split(/[\s,;]+/)].filter(x=>x.includes('@'))};
