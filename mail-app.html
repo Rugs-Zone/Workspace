@@ -877,7 +877,7 @@ function renderFolders(){
  +(shared.length?G('shared',who(ME).role==='Admin'?'All department mailboxes':'Shared with me',shared.map(d=>{const n=cnt(t=>t.dept===d.id&&t.folder==='inbox'&&t.unread);return`<button class="fi" data-box="${d.id}" data-f="inbox" aria-current="${cur('box',{dept:d.id,folder:'inbox'})}"><span class="ddot" style="background:${d.color}"></span><span class="lbl">${esc(d.name)}${canSee(d.id)==='view'?' · view':''}</span>${n?`<span class="c">${n}</span>`:''}</button>`}).join('')):'');
  $('#folders').innerHTML=h}
 const inScope=t=>!!canSee(t.dept);
-function title(){const q=$('#q').value.trim();if(q)return`Results for “${q}”`;if(view.type==='crit')return view.id==='*'?'⚠ Critical issues — every team':'⚠ '+(alertGroups().find(g=>g.id===view.id)?.name||'Critical');if(view.type==='fav')return{mine:'My work',handled:'Handled by me',mylate:'My late promises',mytoday:'Due today — mine',needs:'Needs owner',assign:'To assign — pending since you started',late:'Late promises',today:'Due today',flag:'Flagged'}[view.id];if(view.type==='person')return who(view.id).name+(view.id===ME?' (you)':'');if(view.type==='folder')return view.folder;const f={inbox:'Inbox',sent:'Sent',drafts:'Drafts',archive:'Archive',junk:'Junk',deleted:'Deleted'}[view.folder];return view.dept===who(ME).dept?f:dept(view.dept).name+' · '+f}
+function title(){const q=$('#q').value.trim();if(q)return`Results for “${q}”`;if(view.type==='crit')return view.id==='*'?'⚠ Critical issues — every team':'⚠ '+(alertGroups().find(g=>g.id===view.id)?.name||'Critical');if(view.type==='fav')return{mine:'My work',handled:'Handled by me',mylate:'My late promises',mytoday:'Due today — mine',needs:'Needs owner',assign:'To assign',late:'Late promises',today:'Due today',flag:'Flagged'}[view.id];if(view.type==='person')return who(view.id).name+(view.id===ME?' (you)':'');if(view.type==='folder')return view.folder;const f={inbox:'Inbox',sent:'Sent',drafts:'Drafts',archive:'Archive',junk:'Junk',deleted:'Deleted'}[view.folder];return view.dept===who(ME).dept?f:dept(view.dept).name+' · '+f}
 function mobilePicker(){const my=who(ME).dept;const opts=[['fav:mine','★ My work'],['fav:needs','★ Needs owner'],['fav:late','★ Late'],['fav:flag','★ Flagged'],...['inbox','sent','drafts','archive','junk','deleted'].map(f=>[`box:${my}:${f}`,dept(my).name+' · '+f[0].toUpperCase()+f.slice(1)]),...DEPTS.filter(d=>d.id!==my&&canSee(d.id)).map(d=>[`box:${d.id}:inbox`,d.name+' · Inbox'])];
  const cur=view.type==='fav'?'fav:'+view.id:view.type==='box'?`box:${view.dept}:${view.folder}`:'';
  return `<select class="mpick" id="mpick" aria-label="Folder">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
@@ -3442,7 +3442,7 @@ function promiseHint(t){if(!t||t.status==='done'||t.promise||isPrivate(t))return
 /* (6) follow-up nudge: we wrote last and the buyer has not answered for 3+ days */
 function noReplyDays(t){if(st(t)==='done'||t.folder!=='inbox'||isPrivate(t))return 0;const l=t.msgs[t.msgs.length-1];if(!l||!(l.ours||l.by))return 0;const d=Math.floor((Date.now()-l.at)/D);return d>=3&&d<=45?d:0}
 const _ivN=inView;inView=function(t){if(view.type==='fav'&&view.id==='nudge')return t.owner===ME&&noReplyDays(t)>0;return _ivN(t)};
-const _tiN=title;title=function(){if(view.type==='fav'&&view.id==='nudge')return 'Awaiting buyer reply';if(view.type==='fav'&&view.id==='assign')return 'To assign — pending since you started';return _tiN()};
+const _tiN=title;title=function(){if($('#q')&&$('#q').value.trim())return _tiN();/* __srchtitle 10 Dec 2026 */if(view.type==='fav'&&view.id==='nudge')return 'Awaiting buyer reply';if(view.type==='fav'&&view.id==='assign')return 'To assign';return _tiN()};
 const _rfN=renderFolders;renderFolders=function(){_rfN();if(app!=='mail')return;const fl=document.querySelector('#folders [data-fav="flag"]');if(!fl||document.querySelector('#folders [data-fav="nudge"]'))return;
  const n=cnt(t=>t.owner===ME&&noReplyDays(t)>0);fl.insertAdjacentHTML('afterend',`<button class="fi" data-fav="nudge" aria-current="${view.type==='fav'&&view.id==='nudge'}" title="You wrote last and the buyer has not replied for 3+ days"><span class="ic">⏳</span><span class="lbl">Awaiting reply</span>${n?`<span class="c">${n}</span>`:''}</button>`)};
 const _rowN=rowHTML;rowHTML=function(t){let h=_rowN(t);const d=noReplyDays(t);return d?h.replace('<div class="tags">',`<div class="tags"><span class="tag t-prom" title="You wrote last — follow up with the buyer">⏳ No reply ${d}d</span>`):h};
@@ -3503,8 +3503,8 @@ compose=function(o){_compT(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q('
 const SEL=new Set();
 const _rowS=rowHTML;rowHTML=function(t){const h=_rowS(t);return h.replace(/<div draggable="true" class="m /,`<div draggable="true" class="m ${SEL.has(t.id)?'msel-on ':''}`).replace(/(<div draggable="true" class="m [^>]*>)/,`$1<label class="msel" title="Select"><input type="checkbox" data-msel="${t.id}" ${SEL.has(t.id)?'checked':''} aria-label="Select this mail"></label>`)};
 document.addEventListener('click',e=>{const c=e.target.closest('.msel');if(!c)return;e.stopPropagation()},true);
-document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.checked?SEL.add(c.dataset.msel):SEL.delete(c.dataset.msel);renderListKeep();return}
- if(c.id==='mselAll'){const ids=listRows().map(t=>t.id);if(c.checked)ids.forEach(i=>SEL.add(i));else SEL.clear();renderListKeep();return}
+document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.checked?SEL.add(c.dataset.msel):SEL.delete(c.dataset.msel);bkPaint();return}
+ if(c.id==='mselAll'){const rows=listRows();if(c.checked)rows.forEach(t=>SEL.add(t.id));else SEL.clear();bkPaint(rows);return}
  if(c.id==='bkAsg'&&c.value){const pid=c.value;let n=0;[...SEL].map(T_).filter(Boolean).forEach(t=>{if(canSee(t.dept)==='full'&&who(pid)?.dept===t.dept){t.owner=pid;if(t.status==='new')t.status='open';hist(t,'a',`Assigned to ${who(pid).name} by ${who(ME).name}`);n++}});save();SEL.clear();toast(`${n} mail${n===1?'':'s'} assigned to ${who(pid).name.split(' ')[0]}`);render();return}
  if(c.id==='bkMove'&&c.value){bulkMove(c.value);return}});
 function bulkMove(to){if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const ts=[...SEL].map(T_).filter(t=>t&&canSee(t.dept)==='full'&&t.folder!==to);const back=ts.map(t=>[t,t.folder,t.prev]);
@@ -3540,15 +3540,19 @@ function askBulkDone(ts,go){
 }
 try{window.rzAskBulkDone=askBulkDone}catch(e){logErr(e)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;const k=b.dataset.bk,ts=[...SEL].map(T_).filter(t=>t&&canSee(t.dept)==='full');
- if(k==='clear'){SEL.clear();renderListKeep();return}
+ if(k==='clear'){SEL.clear();bkPaint();return}
  if(k==='read'||k==='unread')ts.forEach(t=>t.unread=k==='unread');
  if(k==='done'){askBulkDone(ts,l=>{l.forEach(t=>done(t));SEL.clear();toast(l.length+' mail'+(l.length===1?'':'s')+' marked done');render()});return}   /* 24 Nov 2026: ask first, warn about unanswered mail */
  if(k==='flag')ts.forEach(t=>t.flag=true);
  if(k==='delete'){bulkMove('deleted');return}
  save();SEL.clear();toast(`${ts.length} mail${ts.length===1?'':'s'} updated`);render()});
 const _rlS=renderList;renderList=function(){_rlS();[...SEL].forEach(id=>{if(!T_(id))SEL.delete(id)});const h=document.querySelector('.list .lhead');if(!h)return;
- const rows=listRows(),all=rows.length&&rows.every(t=>SEL.has(t.id));
- h.insertAdjacentHTML('beforeend',`<div class="bkbar ${SEL.size?'on':''}"><label class="bkall"><input type="checkbox" id="mselAll" ${all?'checked':''} aria-label="Select all"> ${SEL.size?`<b>${SEL.size} selected</b>`:'Select all'}</label>${SEL.size?`<button class="btn" data-bk="read">Read</button><button class="btn" data-bk="unread">Unread</button>${can('assign')?`<select id="bkAsg" aria-label="Assign selected"><option value="">Assign to…</option>${PEOPLE.filter(p=>p.active!==false&&p.role!=='Admin'&&canSee(p.dept)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`:''}<button class="btn" data-bk="done">✓ Done</button><button class="btn" data-bk="flag">⚑ Flag</button><select id="bkMove" aria-label="Move selected"><option value="">Move to…</option>${FOLDERS_ALL().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}<option value="inbox">Inbox</option></select>${can('delete')?`<button class="btn" data-bk="delete">🗑 Delete</button>`:''}<button class="btn" data-bk="clear">✕</button>`:''}</div>`)};
+ h.insertAdjacentHTML('beforeend',bkHTML())};
+/* __selfast 10 Dec 2026 (Priyanshu): ticking a mail or Select all redrew the whole list first, so the Read / Unread / Flag / Move / Delete
+   bar came seconds later on a big inbox. Now only the bar and the tick boxes on screen are updated. */
+function bkHTML(rows){rows=rows||listRows();const all=rows.length&&rows.every(t=>SEL.has(t.id));return `<div class="bkbar ${SEL.size?'on':''}"><label class="bkall"><input type="checkbox" id="mselAll" ${all?'checked':''} aria-label="Select all"> ${SEL.size?`<b>${SEL.size} selected</b>`:'Select all'}</label>${SEL.size?`<button class="btn" data-bk="read">Read</button><button class="btn" data-bk="unread">Unread</button>${can('assign')?`<select id="bkAsg" aria-label="Assign selected"><option value="">Assign to…</option>${PEOPLE.filter(p=>p.active!==false&&p.role!=='Admin'&&canSee(p.dept)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`:''}<button class="btn" data-bk="done">✓ Done</button><button class="btn" data-bk="flag">⚑ Flag</button><select id="bkMove" aria-label="Move selected"><option value="">Move to…</option>${FOLDERS_ALL().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}<option value="inbox">Inbox</option></select>${can('delete')?`<button class="btn" data-bk="delete">🗑 Delete</button>`:''}<button class="btn" data-bk="clear">✕</button>`:''}</div>`}
+function bkPaint(rows){try{const b=document.querySelector('.list .lhead .bkbar');if(!b){renderListKeep();return}b.outerHTML=bkHTML(rows);const LL=document.querySelector('.list');if(LL)LL.classList.toggle('hassel',SEL.size>0);
+ document.querySelectorAll('.list [data-msel]').forEach(c=>{const on=SEL.has(c.dataset.msel);c.checked=on;const r=c.closest('.m');if(r)r.classList.toggle('msel-on',on)})}catch(e){logErr(e);renderListKeep()}}
 /* (B) keyboard shortcuts — like Outlook / Gmail */
 const KEYS=[['j / ↓','Next mail'],['k / ↑','Previous mail'],['Enter','Open mail'],['r','Reply'],['Shift + R','Reply all'],['f','Forward'],['e','Archive'],['Delete / #','Delete (with undo)'],['d','Mark done'],['s','Flag / unflag'],['u','Mark unread'],['x','Select / unselect'],['p','Print'],['/','Search'],['n','New mail'],['Esc','Close'],['?','This list']];
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;if($('#layer').innerHTML&&e.key!=='?')return;
@@ -4070,7 +4074,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-15';
+const APP_BUILD='2026-12-10-16';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4354,7 +4358,7 @@ function olkCompose(o){const L=$('#layer'),dl=L&&L.querySelector('.dlg');if(!dl|
  bar.innerHTML='<button type="button" class="btn pri olk-send">'+ico('send')+' Send</button><button type="button" class="btn olk-disc" title="Close without sending">'+ico('trash')+' Discard</button>'+(att?'<button type="button" class="btn olk-att">'+ico('clip')+' Attach</button>':'')+'<span class="olk-sp"></span><button type="button" class="btn olk-pop" title="Open in a bigger window">⤢ Pop out</button>';
  dl.querySelector('header').insertAdjacentElement('afterend',bar);
  bar.querySelector('.olk-send').onclick=()=>{if(send)send.click()};
- bar.querySelector('.olk-disc').onclick=()=>{const ed=L.querySelector('#cb'),txt=(ed&&ed.innerText||'').trim(),typed=txt.length>0&&!(o&&o.t&&txt.length<3);
+ bar.querySelector('.olk-disc').onclick=()=>{const ed=L.querySelector('#cb'),txt=(()=>{/* __discsig 10 Dec 2026: the signature and the quoted mail are not "what you wrote" */if(!ed)return '';const c=ed.cloneNode(true);c.querySelectorAll('[data-sig],[data-trail],blockquote,.sigprev').forEach(x=>x.remove());return (c.innerText||c.textContent||'').trim()})(),typed=txt.length>0&&!(o&&o.t&&txt.length<3);
   if(typed&&!confirm('Discard this message? What you wrote will be lost.'))return;L.innerHTML='';L.classList.remove('olk','olk-dock')};
  if(att)bar.querySelector('.olk-att').onclick=()=>att.click();
  const pop=bar.querySelector('.olk-pop');
@@ -4387,6 +4391,8 @@ new MutationObserver(()=>{const L=$('#layer');if(L&&!L.querySelector('.dlg.olk-c
  '.dlg.olk-cmp .ai{margin-top:10px}.dlg.olk-cmp .rte{margin-top:10px;border-radius:4px}',
  /* docked in the reading pane (desktop) */
  '#layer.olk.olk-dock .scrim{background:transparent;backdrop-filter:none;pointer-events:none;display:block;padding:0}',
+ /* __edtall 10 Dec 2026: on a 1366x768 screen the typing area was 2 lines; it now gets at least a third of the screen and the window scrolls */
+ '#layer.olk .dlg.olk-cmp .rte .editor{min-height:max(170px,34vh)}',
  '#layer.olk.olk-dock .dlg.olk-cmp{pointer-events:auto;position:fixed;border-radius:0;box-shadow:-1px 0 0 var(--line);max-height:none;max-width:none}',
  '#layer.olk.olk-dock .dlg.olk-cmp{box-sizing:border-box;min-width:0;overflow:hidden}.dlg.olk-cmp .body>*{min-width:0;max-width:100%}.dlg.olk-cmp .rtb{flex-wrap:wrap}',
  '#layer.olk .dlg.olk-cmp.full{width:min(1100px,100%);height:calc(100% - 24px)}',
@@ -9556,6 +9562,7 @@ function mrMatch(t, r) {
   try {
     const c = (r && r.c) || {};
     if (!c.from && !c.dom && !c.sub && !c.to && !c.att) return false;   /* a rule with no condition catches nothing */
+    { const bx = c.box || ((r.a && r.a.move) ? ((who(ME) || {}).dept || '*') : '*'); if (bx !== '*' && t.dept !== bx) return false; }
     const m = mrMsg(t); if (!m) return false;
     const from = mrTxt(m.email);
     if (c.from && from.indexOf(mrTxt(c.from)) < 0) return false;
@@ -9677,6 +9684,7 @@ function mrSum(r) {
   if (c.sub) w.push('subject has "' + c.sub + '"');
   if (c.to) w.push('sent to ' + c.to);
   if (c.att) w.push('has an attachment');
+  if (c.box && c.box !== '*') { const dd = DEPTS.find(x => x.id === c.box); w.push('in ' + (dd ? dd.name : c.box)); }
   const d = [];
   if (a.move) d.push('move to ' + a.move);
   if (a.topic) { let nm = a.topic; try { nm = LB(a.topic).name; } catch(e){logErr(e)} d.push('topic ' + nm); }
@@ -9744,6 +9752,9 @@ function mrEdit(idx) {
   <div class="fld"><label for="mrd">From domain</label><input type="text" id="mrd" value="${esc(c.dom || '')}" placeholder="turner-bianca.com"></div>
   <div class="fld"><label for="mrs">Subject contains</label><input type="text" id="mrs" value="${esc(c.sub || '')}" placeholder="IO 4815"></div>
   <div class="fld"><label for="mrt">Sent to (your address or alias)</label><input type="text" id="mrt" value="${esc(c.to || '')}" placeholder="merchandiser4@rugscreation.com"></div>
+  <div class="fld"><label for="mrbx">In mailbox</label><select id="mrbx">${(() => { /* __mrbox 10 Dec 2026 (Priyanshu): a rule can be for ONE mailbox */
+    const cur = c.box || (idx >= 0 ? '' : ((typeof view !== 'undefined' && view && view.dept) || (who(ME) || {}).dept || ''));
+    return '<option value="*"' + (cur === '*' || !cur ? ' selected' : '') + '>All my mailboxes</option>' + DEPTS.filter(d => { try { return !!canSee(d.id); } catch (e) { return true; } }).map(d => '<option value="' + esc(d.id) + '"' + (cur === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join(''); })()}</select></div>
   <label class="mrck"><input type="checkbox" id="mra" ${c.att ? 'checked' : ''}> Has an attachment</label>
   <h4 style="margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)">Then, for me only</h4>
   <div class="fld"><label for="mrmv">Move to my folder</label><select id="mrmv"><option value="">— leave it where it is —</option>${folders.map(f => `<option value="${esc(f)}" ${a.move === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
@@ -9760,7 +9771,7 @@ function mrEdit(idx) {
     const nf = q('#mrnf').value.trim();
     const n = {
       id: r.id || mrId(), by: r.by || ME, name: q('#mrn').value.trim(), on: r.on !== false, stop: !!q('#mrst').checked,
-      c: { from: q('#mrf').value.trim(), dom: q('#mrd').value.trim().replace(/^@/, ''), sub: q('#mrs').value.trim(), to: q('#mrt').value.trim(), att: !!q('#mra').checked },
+      c: { from: q('#mrf').value.trim(), dom: q('#mrd').value.trim().replace(/^@/, ''), sub: q('#mrs').value.trim(), to: q('#mrt').value.trim(), att: !!q('#mra').checked, box: q('#mrbx') ? q('#mrbx').value : '*' },
       a: { move: nf || q('#mrmv').value, topic: q('#mrtp').value, flag: !!q('#mrfl').checked, read: !!q('#mrrd').checked }
     };
     if (!n.c.from && !n.c.dom && !n.c.sub && !n.c.to && !n.c.att) { toast('Give the rule at least one condition'); return; }
@@ -12618,6 +12629,7 @@ document.head.appendChild(st);
   ed.addEventListener('blur',function(){setTimeout(hide,150)});ed.addEventListener('mousedown',hide)};
  document.addEventListener('change',function(e){if(e.target&&e.target.id==='cSug'){try{localStorage.setItem('rugs-sugg',e.target.checked?'1':'0')}catch(x){window.logErr&&logErr(x)}if(!e.target.checked)hide()}});
  window.addEventListener('scroll',hide,true);
+ document.addEventListener('pointerdown',function(e){if(bar&&!bar.hidden&&!bar.contains(e.target))hide()},true);
  window.rzSuggestTest={build:function(){built=0;build();return{w:Object.keys(W).length,nx:Object.keys(NX).length}}};
 })();
 </script>
