@@ -4056,7 +4056,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-10';
+const APP_BUILD='2026-12-10-11';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4073,11 +4073,14 @@ const APP_BUILD='2026-12-10-10';
   bar.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10070;background:var(--ink,#111);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);font-size:13.5px;max-width:calc(100% - 32px)';
   bar.innerHTML='<span>A new version of Rugs Email is ready. It will refresh by itself when you stop working for 2 minutes.</span><button type="button" class="btn pri">Refresh now</button>';
   bar.querySelector('button').onclick=go;document.body.appendChild(bar)};
- const check=()=>{if(pending){if(!busy()&&(document.hidden||Date.now()-LASTACT>120000))go();return}
+ /* 10 Dec 2026: 502 'server is slow' after a push - every PC reloaded within the same minute and asked for its whole mail list at once.
+    Each page now waits its own random 0-3 minutes before an automatic reload (Refresh now still works at once). */
+ const JIT=Math.floor(Math.random()*180000);let pendAt=0;
+ const check=()=>{if(pending){if(Date.now()-pendAt<JIT)return;if(!busy()&&(document.hidden||Date.now()-LASTACT>120000))go();return}
   let u;try{u=new URL('mail-version.txt',document.baseURI).href}catch(e){return}
   fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=String(v||'').trim();
    if(!v||v===APP_BUILD||!/^[\w.-]{1,40}$/.test(v)||tried(v))return;
-   want=v;pending=true;offer()}).catch(e=>logErr(e))};
+   want=v;pending=true;pendAt=Date.now();offer()}).catch(e=>logErr(e))};
  setInterval(check,60000);setInterval(()=>{if(pending)check()},15000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  setTimeout(check,20000)})();
@@ -4320,8 +4323,12 @@ const _pdP=profileDlg;profileDlg=function(){const r=_pdP.apply(this,arguments);t
 const OLK_PHONE=()=>matchMedia('(max-width:760px)').matches;
 function olkPlace(){const L=$('#layer');if(!L||!L.classList.contains('olk-dock'))return;const dl=L.querySelector('.dlg.olk-cmp');if(!dl){L.classList.remove('olk','olk-dock');return}
  const rd=document.querySelector('#main .read');const r=rd&&rd.offsetParent?rd.getBoundingClientRect():null;
- if(!r||r.width<380||app!=='mail'){L.classList.remove('olk-dock');dl.classList.add('full');dl.style.cssText='';return}
- const P=(k,v)=>dl.style.setProperty(k,v,'important');P('top',Math.round(r.top)+'px');P('left',Math.round(r.left)+'px');P('width',Math.round(r.width)+'px');P('height',Math.round(r.height)+'px')}
+ /* 10 Dec 2026 (Viney, small screen): the reading pane can run past the right or bottom edge of the window, and the Reply window
+    followed it off-screen. It is now kept inside the visible window; if too little is left, it opens full-size instead. */
+ const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
+ const x0=r?Math.max(0,r.left):0,x1=r?Math.min(vw,r.right):0,y0=r?Math.max(0,r.top):0,y1=r?Math.min(vh,r.bottom):0;
+ if(!r||x1-x0<380||y1-y0<300||app!=='mail'){L.classList.remove('olk-dock');dl.classList.add('full');dl.style.cssText='';return}
+ const P=(k,v)=>dl.style.setProperty(k,v,'important');P('top',Math.round(y0)+'px');P('left',Math.round(x0)+'px');P('width',Math.round(x1-x0)+'px');P('height',Math.round(y1-y0)+'px')}
 function olkCompose(o){const L=$('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||!L.querySelector('#cb')||dl.classList.contains('olk-cmp'))return;
  L.classList.add('olk');dl.classList.add('olk-cmp');
  const kind=o&&o.fwd?'Forward':o&&o.t?(o.all?'Reply all':'Reply'):'New message';
