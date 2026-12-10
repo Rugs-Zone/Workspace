@@ -4045,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-8';
+const APP_BUILD='2026-12-10-9';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12571,13 +12571,17 @@ document.head.appendChild(st);
    server every 15 minutes (no mail text, no addresses). Admin -> PC health shows every PC and says why one is slow.
    Reports are kept 14 days (server table rm_pc_health). */
 (function(){try{
- var W={ev:[],sc:[],lf:{},api:{},lt:0,ltMs:0,ltMax:0,err0:0,errs:[],memMax:0,t0:Date.now()},FIRST=0;
+ var W={ev:[],sc:[],lf:{},api:{},fr:[],dom:0,lt:0,ltMs:0,ltMax:0,err0:0,errs:[],memMax:0,t0:Date.now()},FIRST=0;
  /* 10 Dec 2026: WHAT was slow - the clicked thing, and how the time split: waiting for the PC to be free / our code / drawing */
  function what(el){try{if(!el||!el.closest)return '?';var b=el.closest('[data-open],[data-cm],[data-fm],[data-atab],[data-box],[data-userf],[data-fav],[data-compose],[data-reply],[data-fwd],[data-tab],[data-filt],button,a,input,textarea,[contenteditable]');
   if(!b)return el.tagName.toLowerCase();var at=[].slice.call(b.attributes).map(function(x){return x.name}).filter(function(n){return /^data-/.test(n)})[0];
   return (at?at.replace('data-',''):b.tagName.toLowerCase())+(b.id?'#'+b.id:'')+(b.closest('.list')?' (list)':b.closest('#read')?' (mail)':b.closest('#folders')?' (folders)':b.closest('.dlg')?' (window)':'')}catch(e){return '?'}}
  /* which part of our code made the screen stop (Chrome's long-animation-frame report) */
- try{new PerformanceObserver(function(l){l.getEntries().forEach(function(f){(f.scripts||[]).forEach(function(sc){if(sc.duration<100)return;var k=String(sc.sourceFunctionName||sc.invoker||'?').slice(0,60);var o=W.lf[k]||(W.lf[k]={n:0,ms:0});o.n++;o.ms+=Math.round(sc.duration)})})}).observe({type:'long-animation-frame',buffered:true})}catch(e){logErr(e,'pch loaf')}
+ try{new PerformanceObserver(function(l){l.getEntries().forEach(function(f){var scr=0;(f.scripts||[]).forEach(function(sc){scr+=sc.duration;if(sc.duration<100)return;var k=String(sc.sourceFunctionName||sc.invoker||'?').slice(0,50)+(sc.sourceCharPosition>0?' @'+sc.sourceCharPosition:'');var o=W.lf[k]||(W.lf[k]={n:0,ms:0});o.n++;o.ms+=Math.round(sc.duration)});
+  /* 10 Dec 2026: the worst frames, split into our code / page layout / drawing, so a freeze with no code in it (Gulab, 10 s) is explained */
+  if(f.duration>=700){var lay=f.styleAndLayoutStart?Math.max(0,f.startTime+f.duration-f.styleAndLayoutStart):0,ren=f.renderStart?Math.max(0,(f.styleAndLayoutStart||f.startTime+f.duration)-f.renderStart):0;
+   W.fr.push({ms:Math.round(f.duration),code:Math.round(scr),layout:Math.round(lay),draw:Math.round(ren),hid:document.hidden?1:0,at:new Date().toTimeString().slice(0,5),what:(f.scripts&&f.scripts[0]?String(f.scripts[0].invoker||'').slice(0,40):'')});
+   W.fr.sort(function(x,y){return y.ms-x.ms});if(W.fr.length>5)W.fr.length=5}})}).observe({type:'long-animation-frame',buffered:true})}catch(e){logErr(e,'pch loaf')}
  /* how long each server call takes on this PC (internet + server) */
  try{var _apiH=api;api=function(a){var t0=performance.now();var r=_apiH.apply(this,arguments);try{var rec=function(ok){var o=W.api[a]||(W.api[a]={n:0,ms:0,max:0,fail:0});var ms=Math.round(performance.now()-t0);o.n++;o.ms+=ms;if(ms>o.max)o.max=ms;if(!ok)o.fail++};
    if(r&&r.then)r.then(function(){rec(true)},function(){rec(false)})}catch(e){logErr(e,'pch api')}return r}}catch(e){logErr(e,'pch api')}
@@ -12592,22 +12596,22 @@ document.head.appendChild(st);
   if((m=u.match(/Windows NT ([\d.]+)/)))o.os='Windows '+({'10.0':'10/11','6.3':'8.1','6.2':'8','6.1':'7'}[m[1]]||m[1]);else if(/Android/.test(u))o.os='Android';else if(/Mac OS/.test(u))o.os='Mac';else o.os='other';
   if((m=u.match(/rugs[ -]?email\/([\d.]+)/i)))o.desk=m[1];else if(/Electron\//.test(u)||window.RZ_DESK_LIVE)o.desk='desktop';if((m=u.match(/Chrome\/(\d+)/)))o.chrome=+m[1];if((m=u.match(/Edg\/(\d+)/)))o.edge=+m[1];return o}
  function collect(){var c=navigator.connection||{},nav=null;try{nav=performance.getEntriesByType('navigation')[0]}catch(e){logErr(e,'pch nav')}
-  var er=(window.ERRLOG||[]),newE=er.filter(function(x){return x.at>W.t0});
+  var er=(window.ERRLOG||[]),newE=er.filter(function(x){return x.at>W.t0&&!/ResizeObserver loop/.test(String(x.m))});
   var d={build:typeof APP_BUILD!=='undefined'?APP_BUILD:'',cores:navigator.hardwareConcurrency||0,ramGB:navigator.deviceMemory||0,slow:!!window.SLOW_PC,
    scr:screen.width+'x'+screen.height,zoom:Math.round((window.devicePixelRatio||1)*100),up:Math.round((Date.now()-performance.timeOrigin)/60000),
    load:nav?Math.round(nav.loadEventEnd||nav.domContentLoadedEventEnd||0):0,first:FIRST,
    clicks:W.ev.length,p50:pct(W.ev,.5),p95:pct(W.ev,.95),worst:W.ev.length?Math.max.apply(null,W.ev):0,slowN:W.ev.filter(function(x){return x>=1000}).length,
    lt:W.lt,ltMs:Math.round(W.ltMs),ltMax:Math.round(W.ltMax),mem:heap(),memMax:Math.max(W.memMax,heap()),
-   errN:newE.length,errs:newE.slice(-5).map(function(x){return (x.w?x.w+': ':'')+String(x.m).slice(0,140)}),
+   errN:newE.length,frames:W.fr.slice(0,5),dom:document.getElementsByTagName('*').length,ram:(function(){try{return performance.memory?Math.round(performance.memory.jsHeapSizeLimit/1048576):0}catch(e){return 0}})(),errs:newE.slice(-5).map(function(x){return (x.w?x.w+': ':'')+String(x.m).slice(0,140)}),
    net:(document.querySelector('.stnet')||{}).className?String(document.querySelector('.stnet').className).replace('stnet','').trim():'',
    rtt:c.rtt||0,down:c.downlink||0,slowClicks:W.sc.slice(0,8),
    jsTop:Object.keys(W.lf).map(function(k){return [k,W.lf[k].n,W.lf[k].ms]}).sort(function(x,y){return y[2]-x[2]}).slice(0,5),
-   apiT:Object.keys(W.api).filter(function(k){return k!=='pcHealth'}).map(function(k){var o=W.api[k];return [k,o.n,Math.round(o.ms/o.n),o.max,o.fail]}).sort(function(x,y){return y[3]-x[3]}).slice(0,6),threads:(window.S&&S.threads||[]).length,hidden:document.hidden};
+   apiT:Object.keys(W.api).filter(function(k){return k!=='pcHealth'}).map(function(k){var o=W.api[k];return [k,o.n,Math.round(o.ms/o.n),o.max,o.fail]}).sort(function(x,y){return y[3]-x[3]}).slice(0,6),threads:(typeof S!=='undefined'&&S.threads||[]).length,hidden:document.hidden};
   var o=ua();for(var k in o)d[k]=o[k];return d}
  function send(){try{if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN||!window.__liveReady)return;
-  var d=collect();api('pcHealth',{pc:pcId(),data:d}).then(function(){W.ev=[];W.sc=[];W.lf={};W.api={};W.lt=0;W.ltMs=0;W.ltMax=0;W.memMax=0;W.t0=Date.now()}).catch(function(e){logErr(e,'pch send')})}catch(e){logErr(e,'pch')}}
+  var d=collect();api('pcHealth',{pc:pcId(),data:d}).then(function(){W.ev=[];W.sc=[];W.lf={};W.api={};W.fr=[];W.lt=0;W.ltMs=0;W.ltMax=0;W.memMax=0;W.t0=Date.now()}).catch(function(e){logErr(e,'pch send')})}catch(e){logErr(e,'pch')}}
  /* the first time the mail list has mail: how long the start took */
- var _fr=0;try{var iv0=window.setInterval(function(){_fr++;if(window.__liveReady&&window.S&&S.threads&&S.threads.length){FIRST=Math.round(Date.now()-performance.timeOrigin);clearInterval(iv0)}else if(_fr>120)clearInterval(iv0)},1000)}catch(e){logErr(e)}
+ var _fr=0;try{var iv0=window.setInterval(function(){_fr++;if(window.__liveReady&&typeof S!=='undefined'&&S.threads&&S.threads.length){FIRST=Math.round(Date.now()-performance.timeOrigin);clearInterval(iv0)}else if(_fr>120)clearInterval(iv0)},1000)}catch(e){logErr(e)}
  setTimeout(send,120000);
  window.setInterval(function(){try{W.memMax=Math.max(W.memMax,heap());if(Date.now()-W.t0>=(Date.now()<1796970600000?300000:900000))send()}catch(e){logErr(e)}},60000);
  window.rzHealth=collect;
@@ -12676,6 +12680,8 @@ function pchText(){var v=PCH.v||{},rows=v.rows||[],top='';rows.forEach(function(
   if(Array.isArray(d.slowClicks)&&d.slowClicks.length)L.push('slow clicks: '+d.slowClicks.map(function(c){c=c||{};return (c.what||'?')+' '+c.k+' '+c.ms+'ms (wait '+c.wait+', run '+c.run+', draw '+c.draw+')'}).join(' | '));
   if(Array.isArray(d.jsTop)&&d.jsTop.length)L.push('heavy code: '+d.jsTop.map(function(x){return x[0]+' '+x[1]+'x '+x[2]+'ms'}).join(' | '));
   if(Array.isArray(d.apiT)&&d.apiT.length)L.push('server calls: '+d.apiT.map(function(x){return x[0]+' '+x[1]+'x avg '+x[2]+' worst '+x[3]+(x[4]?' failed '+x[4]:'')}).join(' | '));
+  if(Array.isArray(d.frames)&&d.frames.length)L.push('worst freezes: '+d.frames.map(function(f){f=f||{};return f.ms+'ms at '+f.at+' (code '+f.code+', layout '+f.layout+', draw '+f.draw+', other '+Math.max(0,(f.ms||0)-(f.code||0)-(f.layout||0)-(f.draw||0))+(f.hid?', window hidden':'')+(f.what?', '+f.what:'')+')'}).join(' | '));
+  L.push('page size '+(d.dom||0)+' elements');
   if(Array.isArray(d.errs)&&d.errs.length)L.push('errors: '+d.errs.join(' | '));
   var why=pchWhy(r,top).why;if(why.length)L.push('why: '+why.join('; '));
   return L.join('\n')}).join('\n\n')}
