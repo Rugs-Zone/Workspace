@@ -11,7 +11,7 @@ const ROOT = path.resolve(here, "..");
 const PW = process.env.PW_DIR || ["/opt/npm-tools/node_modules/playwright", path.join(ROOT, "node_modules/playwright"), "playwright"].find(p => { try { require.resolve(p); return true; } catch { return false; } });
 const { chromium } = require(PW);
 const CHROME = process.env.CHROME || ["/usr/bin/google-chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(p => fs.existsSync(p));
-const BOOT = fs.readFileSync(path.join(here, "gate", "desk-boot-1.8.5.js"), "utf8");
+const BOOT = fs.readFileSync(path.join(here, "gate", "desk-boot-1.8.6.js"), "utf8");
 const out = []; const ok = (n, cond, why) => out.push({ n, ok: !!cond, why: cond ? "" : why });
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
@@ -35,7 +35,7 @@ try {
   await page.evaluate(BOOT); await page.waitForTimeout(1500);
   await page.waitForTimeout(1500);
   ok("live desktop part loaded (desk/live.js)", await page.evaluate(() => !!window.RZ_DESK_LIVE), "RZ_DESK_LIVE not set");
-  ok("desktop version told to the page", await page.evaluate(() => window.RZ_DESK === "1.8.5"), "RZ_DESK missing");
+  ok("desktop version told to the page", await page.evaluate(() => window.RZ_DESK === "1.8.6"), "RZ_DESK missing");
   ok("mail list still drawn", await page.evaluate(() => document.querySelectorAll(".list .m[data-open]").length >= 10), "list not drawn");
   ok("no page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 } catch (e) { ok("ran", false, String(e.message || e)); }
