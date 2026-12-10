@@ -1816,6 +1816,75 @@ async function ignoreArchiveJob(j) {
 }
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => ignoreArchiveJob(IGN_ARCH).catch((e) => log("one-time job", IGN_ARCH.id, "error:", e.message)), 79000);
 /* __ignorearchive:end */
+/* ---- 10 Dec 2026: R13j  __newmailinbox:start --------------------------------------------
+   Priyanshu: a conversation that was DELETED or ARCHIVED comes back to the Inbox when a new
+   mail arrives in it (like Outlook / Gmail). Until now only an "ignored" conversation did (R13i).
+   Same trigger (rm_ignore, BEFORE UPDATE on rm_threads), same test of "new mail somebody sent
+   TO us" (an incoming mail, or a colleague writing from another @rugscreation.com address);
+   our own reply does NOT bring it back. Only a NEWER mail counts (last_msg_at moves forward).
+   The job only replaces the function - no conversation is moved now. The old function's
+   source is saved first (rm_settings undo_inbox-on-new-mail-2026-12-10) so it can be put back. */
+const NEWMAIL_INBOX = { id: "inbox-on-new-mail-2026-12-10" };
+const NEWMAIL_FN = `create or replace function public.rm_ignore_trg() returns trigger
+language plpgsql as $fn$
+declare last_in boolean; was_ign boolean; was_fold text;
+begin
+  was_ign := coalesce(new.cats, '[]'::jsonb) ? 'ignored';
+  was_fold := coalesce(new.folder, 'inbox');
+  if (was_ign or was_fold in ('archive', 'deleted'))
+     and new.last_msg_at is distinct from old.last_msg_at
+     and new.last_msg_at > coalesce(old.last_msg_at, '-infinity') then
+    select (m.direction = 'in'
+            or (m.sent_by is null
+                and lower(coalesce(m.from_email,'')) <> lower(new.mailbox)
+                and lower(coalesce(m.from_email,'')) like '%@rugscreation.com'))
+      into last_in
+      from public.rm_messages m
+     where m.mailbox = new.mailbox and m.gmail_thread_id = new.gmail_thread_id
+     order by m.sent_at desc, m.gmail_id desc
+     limit 1;
+    if coalesce(last_in, true) then
+      new.cats := coalesce(new.cats, '[]'::jsonb) - 'ignored';
+      if was_fold <> 'inbox' then
+        new.prev_folder := was_fold;
+        new.folder := 'inbox';
+      end if;
+      if new.status = 'done' then
+        new.status := case when new.owner_id is null then 'new' else 'open' end;
+        new.done_at := null;
+      end if;
+      insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text, at)
+        values (new.mailbox, new.gmail_thread_id, null, 'reopen',
+                case when was_fold = 'deleted' then 'New mail - back in Inbox from Deleted'
+                     when was_fold = 'archive' then 'New mail - back in Inbox from Archive'
+                     else 'New mail - back in Inbox' end, now());
+    end if;
+  end if;
+  return new;
+end $fn$;`;
+async function newMailInboxJob(j) {
+  const mark = "job_" + j.id, undo = "undo_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  const c = await pool.connect();
+  try {
+    await c.query("set lock_timeout = '5s'");
+    await c.query("begin");
+    const was = (await c.query("select pg_get_functiondef(p.oid) def from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'rm_ignore_trg'")).rows[0];
+    const trg = (await c.query("select 1 from pg_trigger where tgname = 'rm_ignore' and tgrelid = 'public.rm_threads'::regclass")).rowCount;
+    await put(c, undo, { at: new Date().toISOString(), note: "to put it back: run the SQL in old_function", old_function: was ? was.def : null });
+    await c.query(NEWMAIL_FN);
+    if (!trg) await c.query("create trigger rm_ignore before update on public.rm_threads for each row execute function public.rm_ignore_trg()");
+    await put(c, mark, { at: new Date().toISOString(), trigger_created: !trg, summary: "a new mail now brings a Deleted or Archived conversation back to the Inbox (rule R13j)", undo_key: undo });
+    await c.query("commit");
+    log("one-time job", j.id, "- done: Deleted / Archive conversations come back to the Inbox on new mail");
+  } catch (e) {
+    try { await c.query("rollback"); } catch (x) { log("rollback", x.message); }
+    log("one-time job", j.id, "FAILED, nothing was changed:", e.message);
+  } finally { c.release(); }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => newMailInboxJob(NEWMAIL_INBOX).catch((e) => log("one-time job", NEWMAIL_INBOX.id, "error:", e.message)), 95000);
+/* __newmailinbox:end */
+
 
 /* ---- 28 Nov 2026: Ashish Deshwal's Sent folder   __ashsent:start -------------------
    Reported: "his Sent folder does not show the mail he sent". Measured on this database before
