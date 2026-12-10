@@ -1069,10 +1069,10 @@ async function historySync(box, t0, budget = DEADLINE_MS) {
     if (unread !== !!t.unread) patch.unread = unread;
     let folder2 = t.folder || "inbox", prev = t.prev_folder, note = "";
     for (const e of ev.get(tid) || []) {
-      if (e === "TRASH+" && folder2 !== "deleted") {
-        prev = folder2;
-        folder2 = "deleted";
-        note = "moved to Trash in Gmail";
+      /* R13k (10 Dec 2026, Priyanshu): a mail deleted in GMAIL is NOT deleted in Rugs Email - it stays
+         where it is until somebody deletes it in Rugs Email. (Restoring from Gmail Trash still works.) */
+      if (e === "TRASH+") {
+        continue;
       } else if (e === "TRASH-" && folder2 === "deleted") {
         folder2 = prev && prev !== "deleted" ? prev : "inbox";
         note = "restored from Trash in Gmail";
