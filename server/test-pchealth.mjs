@@ -21,13 +21,13 @@ await page.evaluate(() => {
   window.__log = [];
   window.api = api = function (a, b) { window.__log.push([a, b]);
     if (a === "pcHealthList") return Promise.resolve({ ok: true, rows: [
-      { user_id: "7", pc: "abc", at: new Date().toISOString(), name: "Jatin", data: { build: "2026-12-09-38", cores: 4, ramGB: 2, p95: 1800, worst: 4200, clicks: 30, lt: 12, ltMs: 9000, ltMax: 2100, mem: 120, errN: 1, errs: ["pch: boom"], desk: "1.8.4", os: "Windows 10/11" } },
+      { user_id: "7", pc: "abc", at: new Date().toISOString(), name: "Jatin", data: { build: "2026-12-09-38", cores: 4, ramGB: 2, p95: 1800, worst: 4200, clicks: 30, lt: 12, ltMs: 9000, ltMax: 2100, mem: 120, errN: 1, errs: ["pch: boom"], slowClicks: [{ what: "open (list)", k: "click", ms: 4900, wait: 3000, run: 1200, draw: 700 }], jsTop: [["renderList", 4, 5200]], apiT: [["open", 3, 2100, 6000, 1]], desk: "1.8.4", os: "Windows 10/11" } },
       { user_id: "1", pc: "def", at: new Date().toISOString(), name: "Priyanshu", data: { build: APP_BUILD, cores: 8, ramGB: 8, p95: 200, worst: 300, clicks: 50, desk: "1.8.6", os: "Windows 10/11", errs: "not a list" } }],
       week: [{ user_id: "7", pc: "abc", n: 20, p95: 1500, slow: 14, errs: 3 }] });
     return Promise.resolve({ ok: true }); };
 });
 const rep = await page.evaluate(() => window.rzHealth());
-ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-3", JSON.stringify(rep).slice(0, 300));
+ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-4", JSON.stringify(rep).slice(0, 300));
 ok("report has no mail text", !/SECRET/.test(JSON.stringify(rep)), "mail text leaked");
 ok("report is small", JSON.stringify(rep).length < 3000, JSON.stringify(rep).length);
 await page.evaluate(() => { window.TOKEN = "t"; });
@@ -37,7 +37,11 @@ ok("Admin has a PC health tab", await page.evaluate(() => !!document.querySelect
 ok("PC health lists both PCs", /Jatin/.test(txt) && /Priyanshu/.test(txt) && /PCs reporting/.test(txt), txt.slice(0, 300));
 ok("says why Jatin's PC is slow", /Only 2 GB RAM/.test(txt) && /Clicks slow/.test(txt) && /Old desktop app 1\.8\.4/.test(txt) && /froze/.test(txt), txt.slice(0, 800));
 await page.click('[data-pchrow="7|abc"]'); await page.waitForTimeout(200);
-ok("details show the last errors", /pch: boom/.test(await page.evaluate(() => document.body.innerText)), "no details");
+const det = await page.evaluate(() => document.body.innerText);
+ok("details show the last errors", /pch: boom/.test(det), "no details");
+ok("details say what was slow and why", /open \(list\) 4\.9 s \(PC busy before 3\.0 s/.test(det) && /renderList 4x 5\.2 s/.test(det) && /open 3x avg 2\.1 s, worst 6\.0 s, 1 failed/.test(det), det.slice(det.indexOf("Slow clicks"), det.indexOf("Slow clicks") + 300));
+const rep2 = await page.evaluate(() => { document.querySelector("#folders .fi, button")?.click(); return window.rzHealth(); });
+ok("report carries slow clicks, heavy code and server times", Array.isArray(rep2.slowClicks) && Array.isArray(rep2.jsTop) && Array.isArray(rep2.apiT), JSON.stringify(rep2).slice(0, 200));
 await page.click('[data-pchrow="1|def"]'); await page.waitForTimeout(200);
 ok("bad data does not break the page", errs.length === 0, errs.join(" | ").slice(0, 300));
 console.log(out.join("\n")); await browser.close(); process.exit(out.some(x => x.startsWith("FAIL")) ? 1 : 0);
