@@ -4074,7 +4074,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-19';
+const APP_BUILD='2026-12-10-20';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12960,5 +12960,33 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  var _sm=saveMyFolders;saveMyFolders=function(list){try{var old=Array.isArray(S.prefs&&S.prefs.folders)?S.prefs.folders:[];if(Array.isArray(list)&&list.length===old.length){var gone=old.filter(function(x){return list.indexOf(x)<0}),nw=list.filter(function(x){return old.indexOf(x)<0});
    if(gone.length===1&&nw.length===1){var map=Object.assign({},PF()),ch=0;Object.keys(map).forEach(function(k){if(map[k]===gone[0]){map[k]=nw[0];ch=1}});if(ch)pfPut(map)}}}catch(x){logErr(x,'pfold')}return _sm.apply(this,arguments)};
 }catch(e){logErr(e,'pfold')}})();
-/* __pfold:end */</script>
+/* __pfold:end */
+/* __onerowsel 10 Dec 2026 (Priyanshu): with one row per mail, clicking ONE mail coloured every row of its
+   conversation blue (rowHTML marks .open on openId===t.id). Now only the clicked mail's row is highlighted.
+   Opened another way (arrow keys, search, notification): only the first row of that conversation. */
+(function(){try{
+ var CLK=null,CUR=null;
+ function rowOf(e){var r=e.target&&e.target.closest&&e.target.closest('.list .m[data-open]');return r}
+ function remember(r){CLK={id:r.getAttribute('data-open'),mi:r.getAttribute('data-mi')}}
+ document.addEventListener('click',function(e){try{var r=rowOf(e);if(r&&!(e.target.closest&&e.target.closest('.qa')))remember(r)}catch(x){logErr(x)}},true);
+ document.addEventListener('keydown',function(e){try{if(e.key!=='Enter'&&e.key!==' ')return;var r=rowOf(e);if(r)remember(r)}catch(x){logErr(x)}},true);
+ function fix(){try{
+  if(!CUR||typeof openId==='undefined'||openId==null||String(openId)!==CUR.id)return;
+  var all=document.querySelectorAll('.list .m[data-open]'),mine=[],i,keep=null;
+  for(i=0;i<all.length;i++)if(all[i].getAttribute('data-open')===CUR.id)mine.push(all[i]);
+  if(!mine.length)return;
+  if(CUR.mi!=null)for(i=0;i<mine.length;i++){if(mine[i].getAttribute('data-mi')===CUR.mi){keep=mine[i];break}}
+  if(!keep){for(i=0;i<mine.length;i++)if(mine[i].classList.contains('open')){keep=mine[i];break}}
+  if(!keep)return;
+  for(i=0;i<mine.length;i++){if(mine[i]===keep){if(!keep.classList.contains('open'))keep.classList.add('open')}else if(mine[i].classList.contains('open'))mine[i].classList.remove('open')}
+ }catch(e){logErr(e,'onerowsel')}}
+ window.__oneRowFix=fix;
+ var _op=open;open=function(id){
+  var c=CLK;CLK=null;
+  CUR={id:String(id),mi:(c&&String(c.id)===String(id)&&c.mi!=null)?String(c.mi):null};
+  var r=_op.apply(this,arguments);fix();setTimeout(fix,0);return r};
+ var _rl=renderList;renderList=function(){var r=_rl.apply(this,arguments);fix();return r};
+ var _rd=render;render=function(){var r=_rd.apply(this,arguments);fix();return r};
+}catch(e){logErr(e,'onerowsel')}})();
+/* __onerowsel:end */</script>
 
