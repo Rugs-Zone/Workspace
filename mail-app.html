@@ -4070,7 +4070,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-14';
+const APP_BUILD='2026-12-10-15';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -9589,7 +9589,9 @@ function mrRun(t) {
     if (!r || r.on === false) continue;
     if (!mrMatch(t, r)) continue;
     const a = r.a || {};
-    if (a.move && !out.fold && mine.indexOf(a.move) >= 0) out.fold = a.move;
+    /* __mrinbox 10 Dec 2026 (Priyanshu, mis@ mail lost): a personal rule only moves mail out of MY Inbox. A conversation a team rule
+       already put in a real folder (e.g. Anand) was hidden from both that folder and the Inbox. */
+    if (a.move && !out.fold && raw === 'inbox' && mine.indexOf(a.move) >= 0) out.fold = a.move;
     if (a.topic && !out.label) out.label = a.topic;
     if (a.flag) out.flag = true;
     if (a.read) out.read = true;
