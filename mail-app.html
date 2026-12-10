@@ -28,6 +28,16 @@ var iss=window.rzSendCheck({text:c.innerText||c.textContent,files:nf||hasInline,
 if(iss.length&&!window.confirm(iss.join('\n')+'\n\nPress OK to send anyway, or Cancel to go back and fix it.')){e.stopImmediatePropagation();e.preventDefault()}}catch(x){logErr(x)}},true);
 (function(){function mk(){if(!document.body||document.querySelector('.rzskip'))return;var st=document.createElement('style');st.textContent='.rzskip{position:absolute;left:8px;top:-60px;z-index:99999;background:#fff;color:#111;padding:8px 14px;border-radius:8px;border:2px solid var(--brand,#0f6cbd);font:600 14px/1.2 system-ui,sans-serif}.rzskip:focus{top:8px}';document.head.appendChild(st);var a=document.createElement('a');a.className='rzskip';a.href='#read';a.textContent='Skip to the mail';a.addEventListener('click',function(e){var r=document.getElementById('read');if(r){e.preventDefault();r.setAttribute('tabindex','-1');r.focus()}});document.body.insertBefore(a,document.body.firstChild)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mk);else mk();setTimeout(mk,1500)})();
 window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromString(String(h),'text/html');d.querySelectorAll('script,iframe,frame,frameset,form,object,embed,noscript,base,applet,meta[http-equiv],link').forEach(function(n){n.remove()});d.querySelectorAll('*').forEach(function(n){Array.prototype.slice.call(n.attributes).forEach(function(a){var k=a.name.toLowerCase(),v=String(a.value||'');if(k.indexOf('on')===0||k==='srcdoc'||k==='formaction')n.removeAttribute(a.name);else if((k==='href'||k==='src'||k==='xlink:href'||k==='action'||k==='data')&&/^[\s\u0000-\u001f]*(javascript|vbscript|data:text\/html)/i.test(v))n.removeAttribute(a.name)})});return d.body?d.body.innerHTML:''}catch(e){logErr(e);return ''}};window.addEventListener('beforeunload',function(ev){try{if(document.getElementById('cb')&&window._cdirty){ev.preventDefault();ev.returnValue=''}}catch(_){}});</script><script>/* 19 Nov 2026: slow-PC mode (server/patch-slow-pc.js) */(function(){var o=null;try{o=localStorage.getItem("rugs-slowpc")}catch(e){logErr(e)}var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;window.SLOW_PC=o==="1"?true:o==="0"?false:(hc<=4||dm<=4);if(window.SLOW_PC){document.documentElement.classList.add("slowpc");var st=document.createElement("style");st.textContent=".slowpc *,.slowpc *::before,.slowpc *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important}";document.head.appendChild(st)}})();</script>
+<script>/* __slowpc3 10 Dec 2026 (Priyanshu: office PCs are i3 2 GHz with 2-4 GB RAM). Slow-PC mode (window.SLOW_PC, set just above)
+   now also: (1) the small screen-keeping loops that ran every 0.6-0.9 s run every 1.5 s and rest while the window is hidden
+   or minimised; (2) no moving ticker text. Nothing changes on a fast PC. */
+(function(){try{if(!window.SLOW_PC)return;
+ var si=window.setInterval;
+ window.setInterval=function(fn,ms){var a=[].slice.call(arguments,2);
+  if(typeof fn==='function'&&ms>=600&&ms<1000){return si.call(window,function(){if(document.hidden)return;return fn.apply(this,a)},1500)}
+  return si.apply(window,arguments)};
+ var st=document.createElement('style');st.textContent='.slowpc #rzTick span{animation:none!important;padding-left:0!important}';document.head.appendChild(st);
+}catch(e){if(window.console)console.log('slowpc3',e)}})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -4035,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-09-38';
+const APP_BUILD='2026-12-10-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6841,8 +6851,8 @@ renderFolders = function () {
 
 /* Budgets, in bytes. A data: URL and a base64 string are plain ASCII, so a string's
    length is its size. Sized for the office PCs (4 GB, several tabs open all day). */
-const MEM_RAWC   = 15*1024*1024;   /* opened mail, with its pasted pictures */
-const MEM_ATTB   = 10*1024*1024;   /* attachment bytes fetched this session */
+const MEM_RAWC   = ((navigator.deviceMemory||8)<=2?8:15)*1024*1024;   /* 10 Dec 2026: half on a 2 GB PC */   /* opened mail, with its pasted pictures */
+const MEM_ATTB   = ((navigator.deviceMemory||8)<=2?5:10)*1024*1024;   /* attachment bytes fetched this session */
 const MEM_THUMB  =  4*1024*1024;   /* attachment thumbnails */
 const MEM_EVERY  = 5000;           /* sweep at most this often (ms) */
 const ATT_SZ={};                   /* ATTB key -> bytes, filled when the file arrives */
@@ -11054,13 +11064,26 @@ function hide(t,m,undo){
  return api('hideMsg',{mailbox:t.box,threadId:gidOf(t),gmailId:m.gid,undo:!!undo}).then(function(r){S.settings=S.settings||{};if(r&&r.hidden)S.settings.hidden_msgs=r.hidden;return r})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="delmsg"]');if(!b)return;
  e.preventDefault();var p=PEND;PEND=null;try{cmClose()}catch(x){logErr(x)}if(!p)return;var t=p.t,m=p.m;
- if(!confirm('Delete only this mail from the conversation?\n\n"'+String(m.from||'')+'" \u2013 '+new Date(m.at).toLocaleString('en-IN')+'\n\nThe rest of the conversation stays. Gmail keeps the mail.'))return;
+ if(!p.quick&&!confirm('Delete only this mail from the conversation?\n\n"'+String(m.from||'')+'" \u2013 '+new Date(m.at).toLocaleString('en-IN')+'\n\nThe rest of the conversation stays. Gmail keeps the mail.'))return;
  hide(t,m,false).then(function(){var i=t.msgs.indexOf(m);if(i>=0)t.msgs.splice(i,1);t._hid=(t._hid||0)+1;try{save()}catch(x){logErr(x)}render();
   var bar=document.createElement('div');bar.className='undobar';bar.setAttribute('role','status');
   bar.innerHTML='<span>Mail deleted from this conversation</span><button type="button" class="btn">Undo</button>';document.body.appendChild(bar);
   var tm=setTimeout(function(){bar.remove()},10000);
   bar.querySelector('button').onclick=function(){clearTimeout(tm);bar.remove();hide(t,m,true).then(function(){t.msgs.push(m);t.msgs.sort(function(a,b){return a.at-b.at});t._hid=Math.max(0,(t._hid||1)-1);try{save()}catch(x){logErr(x)}render();toast('Mail brought back')}).catch(function(er){toast('Could not bring it back: '+er.message)})}})
  .catch(function(er){toast('Not deleted: '+er.message)})},true);
+/* __rcdel 10 Dec 2026 (Priyanshu): right-click a mail in the list -> "Delete" takes only THAT one mail (the newest one when the row
+   is a whole conversation), no question - the Undo bar is there for 10 s. The whole conversation is a separate item below it. */
+document.addEventListener('contextmenu',function(e){try{var r=e.target.closest&&e.target.closest('.list .m[data-open]');if(!r)return;
+ var t=T_(r.dataset.open);PEND=null;if(!t||!t.msgs||t.msgs.length<2)return;
+ if(canSee(t.dept)!=='full'||(typeof can==='function'&&!can('delete')))return;
+ var mi=(r.dataset.mi!=null&&r.dataset.mi!=='')?+r.dataset.mi:-1,m=mi>=0?t.msgs[mi]:null;
+ if(!m||!m.gid){m=null;for(var i=t.msgs.length-1;i>=0;i--){if(t.msgs[i].gid){m=t.msgs[i];break}}}
+ if(!m)return;PEND={t:t,m:m,quick:true};
+ setTimeout(function(){var mn=document.querySelector('.cmenu');if(!mn||mn.classList.contains('fmenu')||mn.querySelector('[data-cm="delmsg"]'))return;var wd=mn.querySelector('[data-cm="del"]');if(!wd)return;
+  var bt=document.createElement('button');bt.type='button';bt.setAttribute('role','menuitem');bt.dataset.cm='delmsg';
+  bt.textContent='\u{1F5D1} Delete';bt.title='Deletes only this one mail ('+String(m.from||'')+', '+new Date(m.at).toLocaleString('en-IN')+'). The rest of the conversation stays. Gmail keeps it.';
+  wd.textContent='\u{1F5D1} Delete whole conversation ('+t.msgs.length+' mails)';wd.parentNode.insertBefore(bt,wd);
+  var H=mn.offsetHeight,top=parseFloat(mn.style.top)||0;if(top+H>innerHeight-4)mn.style.top=Math.max(4,innerHeight-H-4)+'px'},0)}catch(er){logErr(er)}});
 })();
 /* __hidemsg:end */</script>
 <script>/* __pair2:start  30 Nov 2026 - TWO MAILS AT ONCE. Ctrl+click a mail (or press "Open beside" and click one) and it opens
@@ -12478,4 +12501,65 @@ var st=document.createElement('style');st.textContent='.stnet{display:inline-fle
  +'.stnet.yellow:before{background:#e3a008}';
 document.head.appendChild(st);
 }catch(e){logErr(e)}})();
+</script>
+<script>/* __ftree 10 Dec 2026 (Priyanshu): own folders sit INSIDE the Inbox (Outlook style) and can have subfolders.
+   A subfolder is stored as "Parent/Child" in the person's own folder list, so moving, counts, drag and drop work as before.
+   Right-click a folder: New subfolder. Rename / Delete / Move up-down take the subfolders with them. */
+(function(){
+ var SEP='/';
+ function own(){return Array.isArray(S.prefs&&S.prefs.folders)?S.prefs.folders.slice():[]}
+ function parentOf(f){var i=f.lastIndexOf(SEP);return i>0?f.slice(0,i):''}
+ function leaf(f){var i=f.lastIndexOf(SEP);return i>0?f.slice(i+1):f}
+ function under(f,p){return f===p||f.indexOf(p+SEP)===0}
+ function badName(v){return !v||['inbox','sent','drafts','archive','junk','deleted'].indexOf(v.toLowerCase())>=0}
+ /* tree order: each folder, then its subfolders; a subfolder whose parent is gone shows at the top level */
+ function treeOrder(list){var set={},out=[];list.forEach(function(f){set[f]=1});
+  function kids(p){return list.filter(function(f){return p?parentOf(f)===p:!set[parentOf(f)]})}
+  function walk(p,d){kids(p).forEach(function(f){if(out.some(function(x){return x.f===f}))return;out.push({f:f,d:d});walk(f,d+1)})}
+  walk('',0);list.forEach(function(f){if(!out.some(function(x){return x.f===f}))out.push({f:f,d:0})});return out}
+ function arrange(){var F=document.getElementById('folders');if(!F)return;
+  var rows=[].slice.call(F.querySelectorAll('.fiw')).filter(function(w){return w.querySelector('.fi[data-userf]')});if(!rows.length)return;
+  var g=rows[0].parentNode,ib=g&&g.querySelector('.fi[data-f="inbox"][data-box]');if(!ib)return;
+  var by={};rows.forEach(function(w){by[w.querySelector('.fi[data-userf]').dataset.userf]=w});
+  var anchor=ib;
+  treeOrder(Object.keys(by)).forEach(function(x){var w=by[x.f];if(!w)return;
+   w.style.paddingLeft=(18+16*x.d)+'px';w.classList.add('ftree');
+   var l=w.querySelector('.lbl');if(l&&l.textContent!==leaf(x.f)){l.textContent=leaf(x.f);l.title=x.f.split(SEP).join(' › ')}
+   if(anchor.nextSibling!==w)g.insertBefore(w,anchor.nextSibling);anchor=w})}
+ try{var _rfT=renderFolders;renderFolders=function(){var r=_rfT.apply(this,arguments);try{arrange()}catch(e){logErr(e)}return r};window.renderFolders=renderFolders}catch(e){logErr(e)}
+ /* delete: the folder and all its subfolders; their mail goes back to the Inbox */
+ try{var _df=deleteFolder;deleteFolder=function(f){var l=own();if(!l.some(function(x){return x!==f&&under(x,f)}))return _df.apply(this,arguments);
+  var gone=l.filter(function(x){return under(x,f)}),ts=S.threads.filter(function(t){return t.folder&&gone.indexOf(t.folder)>=0&&canSee(t.dept)==='full'});
+  rcAsk('Delete the folder "'+leaf(f)+'" and its '+(gone.length-1)+' subfolder'+(gone.length===2?'':'s')+'? '+(ts.length?ts.length+' email'+(ts.length===1?'':'s')+' go back to the Inbox.':'They are empty.'),function(){
+   ts.forEach(function(t){var was=t.folder;t.prev='';t.folder='inbox';try{hist(t,'n','Folder “'+was+'” deleted by '+who(ME).name+' — moved back to Inbox')}catch(e){logErr(e)}});
+   saveMyFolders(l.filter(function(x){return gone.indexOf(x)<0}));try{save()}catch(e){logErr(e)}
+   if(view.type==='folder'&&gone.indexOf(view.folder)>=0){view={type:'box',dept:who(ME).dept,folder:'inbox'};openId=null}
+   render();toast('Folder deleted')})}}catch(e){logErr(e)}
+ function newSub(p){ask('New subfolder in "'+leaf(p)+'"','Folder name',function(v){v=String(v||'').trim().split(SEP).join('-');if(!v)return;var f=p+SEP+v,l=own();
+  if(badName(v)||l.indexOf(f)>=0){toast('That folder name is already in use');return}
+  var i=l.indexOf(p);l.splice(i<0?l.length:i+1,0,f);saveMyFolders(l);render();toast('Folder "'+v+'" made inside "'+leaf(p)+'" - drag mail onto it')})}
+ function renameT(f){ask('Rename folder','New name for "'+leaf(f)+'"',function(v){v=String(v||'').trim().split(SEP).join('-');if(!v||v===leaf(f))return;
+  var p=parentOf(f),nf=p?p+SEP+v:v,l=own();if(badName(v)||l.indexOf(nf)>=0){toast('That folder name is already in use');return}
+  var map=function(x){return under(x,f)?nf+x.slice(f.length):x};saveMyFolders(l.map(map));var n=0;
+  (S.threads||[]).forEach(function(t){if(t.folder&&under(t.folder,f)){t.folder=map(t.folder);n++}});
+  if(view.type==='folder'&&view.folder&&under(view.folder,f))view.folder=map(view.folder);
+  try{save()}catch(e){logErr(e)}render();toast('Renamed - '+n+' mail'+(n===1?'':'s')+' moved with it')})}
+ function moveT(f,d){var l=own(),sib=l.filter(function(x){return parentOf(x)===parentOf(f)}),i=sib.indexOf(f),j=i+d;if(i<0||j<0||j>=sib.length)return;
+  var a=l.indexOf(f),b=l.indexOf(sib[j]);l[a]=sib[j];l[b]=f;saveMyFolders(l);render()}
+ /* the folder right-click menu (built by __olkb2): add New subfolder, and take over Rename / Delete / Move for the tree */
+ document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('.fi[data-userf]');if(!b)return;var f=b.dataset.userf;
+  setTimeout(function(){var m=document.querySelector('.cmenu.fmenu');if(!m||m.querySelector('[data-fmx]'))return;
+   var nw=m.querySelector('[data-fm="new"]');if(nw){var s=document.createElement('button');s.type='button';s.setAttribute('role','menuitem');s.dataset.fmx='sub';s.textContent='\u{1F4C1} New subfolder';nw.parentNode.insertBefore(s,nw.nextSibling)}
+   var sib=own().filter(function(x){return parentOf(x)===parentOf(f)}),i=sib.indexOf(f);
+   [['ren','ren'],['del','del'],['up','up'],['down','down']].forEach(function(a){var x=m.querySelector('[data-fm="'+a[0]+'"]');if(!x)return;x.removeAttribute('data-fm');x.dataset.fmx=a[1];
+    if(a[1]==='up')x.disabled=i<=0;if(a[1]==='down')x.disabled=i<0||i>=sib.length-1});
+   m.dataset.fmf=f;var H=m.offsetHeight,top=parseFloat(m.style.top)||0;if(top+H>innerHeight-4)m.style.top=Math.max(4,innerHeight-H-4)+'px'},0)},true);
+ document.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('[data-fmx]');if(!x)return;e.preventDefault();e.stopPropagation();
+  var m=x.closest('.cmenu'),f=m&&m.dataset.fmf;if(m)m.remove();if(!f)return;var a=x.dataset.fmx;
+  try{if(a==='sub')newSub(f);else if(a==='ren')renameT(f);else if(a==='del')deleteFolder(f);else if(a==='up')moveT(f,-1);else if(a==='down')moveT(f,1)}catch(er){logErr(er)}},true);
+ /* Move to... list in the mail right-click menu: show "Parent > Child" */
+ document.addEventListener('contextmenu',function(e){if(!(e.target.closest&&e.target.closest('.list .m[data-open]')))return;
+  setTimeout(function(){document.querySelectorAll('.cmenu .cmlist [data-cm^="to:"]').forEach(function(b){var f=b.dataset.cm.slice(3);if(f.indexOf(SEP)>0)b.textContent=f.split(SEP).join(' › ')})},0)});
+ try{arrange()}catch(e){logErr(e)}
+})();
 </script>
