@@ -210,3 +210,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 10 Dec 2026 (app 2026-12-10-6): desktop app older than DESK_LATEST (1.8.6, bump with each release) shows a yellow bar: leave PC 2 min (1.8.2+) or Quit from tray (older), plus Download setup link.
 - 10 Dec 2026 (app 2026-12-10-7): browser button renamed 'Download Rugs Email 1.8.6 setup' (bump with DESK_LATEST).
 - 10 Dec 2026: Counter Room module (COUNTERROOM_HTML_B64) replaced with the Workspace-fixed version - Gaurav Kumar replaces Ankush, faster on iOS/Android, Rugs Zone design + theme, custom return date. Only that blob changed (1.89 MB -> 129 KB); other modules kept.
+- 10 Dec 2026: Counter Room v3 home - Rugs Zone home style (theme-colour hero, dark Needs-attention card, 6 tappable tiles open the filtered Register, Overdue/Out/Recent boxes, Quick actions), Register filters Overdue/Due today/Logged today. Only COUNTERROOM_HTML_B64 changed.
