@@ -4070,7 +4070,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-12';
+const APP_BUILD='2026-12-10-13';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4343,7 +4343,8 @@ function olkPlace(){const L=$('#layer');if(!L||!L.classList.contains('olk-dock')
  const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
  const x0=r?Math.max(0,r.left):0,x1=r?Math.min(vw,r.right):0,y0=r?Math.max(0,r.top):0,y1=r?Math.min(vh,r.bottom):0;
  if(!r||x1-x0<380||y1-y0<300||app!=='mail'){L.classList.remove('olk-dock');dl.classList.add('full');dl.style.cssText='';return}
- const P=(k,v)=>dl.style.setProperty(k,v,'important');P('top',Math.round(y0)+'px');P('left',Math.round(x0)+'px');P('width',Math.round(x1-x0)+'px');P('height',Math.round(y1-y0)+'px')}
+ /* __olkzoom 10 Dec 2026 (Viney): with the A+ text size (page zoom 110%+) every px we set is zoomed again, so the window slid off the right edge; divide by the zoom */
+ const Z=parseFloat(document.documentElement.style.zoom)||1;const P=(k,v)=>dl.style.setProperty(k,v,'important');P('top',Math.round(y0/Z)+'px');P('left',Math.round(x0/Z)+'px');P('width',Math.floor((x1-x0)/Z)+'px');P('height',Math.floor((y1-y0)/Z)+'px')}
 function olkCompose(o){const L=$('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||!L.querySelector('#cb')||dl.classList.contains('olk-cmp'))return;
  L.classList.add('olk');dl.classList.add('olk-cmp');
  const kind=o&&o.fwd?'Forward':o&&o.t?(o.all?'Reply all':'Reply'):'New message';
@@ -12576,7 +12577,7 @@ document.head.appendChild(st);
    bar.addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(b&&cur)take(+b.dataset.i)});document.body.appendChild(bar)}
   bar.innerHTML=items.map(function(it,i){return '<button type="button" data-i="'+i+'" role="option" title="'+(i?'Click to use':'Tab or click to use')+'" style="border:0;background:'+(i?'transparent':'var(--hover,#eef3ff)')+';color:inherit;padding:3px 8px;border-radius:6px;cursor:pointer;font:inherit;'+(it.punct?'font-weight:700;min-width:26px':'')+'">'+it.t.replace(/[<&"]/g,'')+'</button>'}).join('')+'<span style="color:var(--muted,#888);font-size:11px;align-self:center;padding:0 4px">Tab</span>';
   bar.hidden=false;
-  try{var r=getSelection().getRangeAt(0).getClientRects()[0]||ci.n.parentNode.getBoundingClientRect();var x=Math.min(r.left,innerWidth-bar.offsetWidth-8),y=r.bottom+6;if(y+bar.offsetHeight>innerHeight-4)y=r.top-bar.offsetHeight-6;bar.style.left=Math.max(4,x)+'px';bar.style.top=Math.max(4,y)+'px'}catch(e){hide()}}
+  try{var r=getSelection().getRangeAt(0).getClientRects()[0]||ci.n.parentNode.getBoundingClientRect();var x=Math.min(r.left,innerWidth-bar.offsetWidth-8),y=r.bottom+6;if(y+bar.offsetHeight>innerHeight-4)y=r.top-bar.offsetHeight-6;var Z=parseFloat(document.documentElement.style.zoom)||1;bar.style.left=Math.max(4,x)/Z+'px';bar.style.top=Math.max(4,y)/Z+'px'}catch(e){hide()}}
  function take(i){var it=cur&&cur.items[i],ed=cur&&cur.ed;if(!it)return;var ci=caretInfo(ed);if(!ci)return hide();var s=getSelection();
   if(it.punct){var t=ci.before,k=t.length;while(k>0&&t[k-1]===' ')k--;var r=document.createRange();r.setStart(ci.n,k);r.setEnd(ci.n,ci.o);s.removeAllRanges();s.addRange(r);document.execCommand('insertText',false,it.t+' ')}
   else{if(it.rep){var r2=document.createRange();r2.setStart(ci.n,ci.o-it.rep);r2.setEnd(ci.n,ci.o);s.removeAllRanges();s.addRange(r2)}document.execCommand('insertText',false,it.t+(it.sp?' ':''))}
