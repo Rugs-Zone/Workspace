@@ -1884,6 +1884,71 @@ async function newMailInboxJob(j) {
 }
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => newMailInboxJob(NEWMAIL_INBOX).catch((e) => log("one-time job", NEWMAIL_INBOX.id, "error:", e.message)), 95000);
 /* __newmailinbox:end */
+/* ---- 10 Dec 2026: __pfoldmig:start ----------------------------------------------------------
+   Priyanshu: from web 2026-12-10-19 a person's own folder is PERSONAL and per mail (prefs.pfold).
+   Conversations somebody moved BY HAND into a folder before that still sat in that folder for the
+   whole team (missing from everybody's Inbox). This one-time job puts each such conversation back
+   in the Inbox for everyone, and keeps its mails in the mover's own folder (only for the mover).
+   Only a hand move counts: the newest folder note on the conversation must be "Moved to <folder>
+   by ..." / "Moved to <folder> after sending by ..." / "Swept to <folder> by ..." written by a
+   user, and the conversation must still be in that folder. Conversations a team rule filed, or
+   anything unclear, are left alone. Undo data: rm_settings undo_personal-folders-2026-12-10. */
+const PFOLD_MIG = { id: "personal-folders-2026-12-10" };
+const PF_SYS = ["inbox", "archive", "deleted", "junk", "sent", "drafts", "purged", "outbox", "spam", "trash"];
+async function pfoldMigJob(j) {
+  const mark = "job_" + j.id, undo = "undo_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  const c = await pool.connect();
+  try {
+    await c.query("set lock_timeout = '5s'");
+    await c.query("begin");
+    const ts = (await c.query("select mailbox, gmail_thread_id, folder, prev_folder from public.rm_threads where folder is not null and folder <> all($1::text[]) for update", [PF_SYS])).rows;
+    const moved = [], users = new Map();
+    for (const t of ts) {
+      const a = (await c.query(`select user_id, text from public.rm_activity
+          where mailbox = $1 and gmail_thread_id = $2 and user_id is not null
+            and (text like 'Moved to %' or text like 'Swept to %' or text like 'Folder %' or text like 'Move undone%'
+                 or text like 'Restored%' or text like 'Deleted%' or text like 'Archived%' or text like 'Delete undone%')
+          order by at desc limit 1`, [t.mailbox, t.gmail_thread_id])).rows[0];
+      if (!a) continue;
+      const f = String(t.folder), tx = String(a.text || "");
+      const hand = ["Moved to " + f + " by ", "Moved to " + f + " after sending by ", "Swept to " + f + " by "].some((p) => tx.startsWith(p));
+      if (!hand) continue;
+      const gids = (await c.query("select gmail_id from public.rm_messages where mailbox = $1 and gmail_thread_id = $2", [t.mailbox, t.gmail_thread_id])).rows.map((r) => r.gmail_id).filter(Boolean);
+      const uid = String(a.user_id);
+      if (!users.has(uid)) users.set(uid, { folders: new Set(), gids: {} });
+      const U = users.get(uid); U.folders.add(f); gids.forEach((g) => { U.gids[g] = f; });
+      moved.push({ mailbox: t.mailbox, thread: t.gmail_thread_id, folder: f, prev_folder: t.prev_folder, user_id: uid, mails: gids.length });
+    }
+    const before = [];
+    for (const [uid, U] of users) {
+      const r = (await c.query("select id, name, prefs from public.rm_users where id::text = $1 for update", [uid])).rows[0];
+      if (!r) { moved.forEach((m) => { if (m.user_id === uid) m.skip = true; }); continue; }
+      const prefs = r.prefs && typeof r.prefs === "object" ? r.prefs : {};
+      before.push({ id: r.id, folders: prefs.folders === undefined ? null : prefs.folders, pfold: prefs.pfold === undefined ? null : prefs.pfold });
+      const folders = Array.isArray(prefs.folders) ? prefs.folders.slice() : [];
+      U.folders.forEach((f) => { if (!folders.includes(f)) folders.push(f); });
+      const pfold = Object.assign({}, prefs.pfold && typeof prefs.pfold === "object" ? prefs.pfold : {}, U.gids);
+      await c.query("update public.rm_users set prefs = $2::jsonb where id = $1", [r.id, JSON.stringify(Object.assign({}, prefs, { folders, pfold }))]);
+      moved.forEach((m) => { if (m.user_id === uid) m.name = r.name; });
+    }
+    const done = moved.filter((m) => !m.skip);
+    for (const m of done) {
+      await c.query("update public.rm_threads set prev_folder = folder, folder = 'inbox' where mailbox = $1 and gmail_thread_id = $2 and folder = $3", [m.mailbox, m.thread, m.folder]);
+      await c.query("insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text, at) values ($1, $2, null, 'note', $3, now())",
+        [m.mailbox, m.thread, "Back in everyone's Inbox - folder \"" + m.folder + "\" is now only " + (m.name || "the mover") + "'s own folder"]);
+    }
+    await put(c, undo, { at: new Date().toISOString(), note: "to put it back: set rm_threads.folder = folder for each row of threads, and rm_users.prefs folders/pfold from users", threads: done, users: before });
+    await put(c, mark, { at: new Date().toISOString(), summary: done.length + " hand-moved conversation(s) back in everyone's Inbox; kept in the mover's own folder", people: users.size, undo_key: undo });
+    await c.query("commit");
+    log("one-time job", j.id, "- done:", done.length, "conversation(s) back in the Inbox for everyone");
+  } catch (e) {
+    try { await c.query("rollback"); } catch (x) { log("rollback", x.message); }
+    log("one-time job", j.id, "FAILED, nothing was changed:", e.message);
+  } finally { c.release(); }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => pfoldMigJob(PFOLD_MIG).catch((e) => log("one-time job", PFOLD_MIG.id, "error:", e.message)), 110000);
+/* __pfoldmig:end */
 
 
 /* ---- 28 Nov 2026: Ashish Deshwal's Sent folder   __ashsent:start -------------------

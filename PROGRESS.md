@@ -226,3 +226,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 10 Dec 2026 (app 2026-12-10-18): ONE ROW PER MAIL is now the default for everyone (__permail; R17 no longer decides). A buyer mail keeps its own row/time after we reply (Shubham: 12:47 am mail looked gone after his 5:59 pm reply). View -> Show as -> Conversations still works per person.
 
 - 10 Dec 2026 web 2026-12-10-19: moving a mail to MY folder moves only that mail and only for me (__pfold, prefs.pfold); View > Show as (Conversations) removed, one row per mail always.
+
+- 10 Dec 2026 server 2026-12-10-d: one-time job personal-folders-2026-12-10 puts hand-moved folder conversations back in everyone's Inbox and keeps them in the mover's own folder (prefs.pfold). Undo: rm_settings undo_personal-folders-2026-12-10.
