@@ -36,12 +36,12 @@ window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromStri
     4 cores or fewer, or when this PC's own health check measures slow clicks / long freezes (it then stays on for this PC).
     Fewer rows drawn, no background fetching, mail check every 60 s, smaller memory, no animations or shadows.
     localStorage 'rugs-lite' = '1' on / '0' off (the PC health check never turns a '0' back on). */
- var lo=null;try{lo=localStorage.getItem('rugs-lite')}catch(e){}
+ var lo=null;try{lo=localStorage.getItem('rugs-lite')}catch(e){lo=null}
  var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;
  window.LITE=lo==='1'?true:lo==='0'?false:(dm<=4&&hc<=4);
  if(window.LITE){window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');
   var ls=document.createElement('style');ls.textContent='.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}.lite .cmenu,.lite .dlg{border:1px solid #c8c8c8}';document.head.appendChild(ls)}
-}catch(e){}})();
+}catch(e){window.LITE=false}})();
 (function(){try{if(!window.SLOW_PC)return;
  var si=window.setInterval;
  window.setInterval=function(fn,ms){var a=[].slice.call(arguments,2);
