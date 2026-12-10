@@ -31,6 +31,17 @@ window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromStri
 <script>/* __slowpc3 10 Dec 2026 (Priyanshu: office PCs are i3 2 GHz with 2-4 GB RAM). Slow-PC mode (window.SLOW_PC, set just above)
    now also: (1) the small screen-keeping loops that ran every 0.6-0.9 s run every 1.5 s and rest while the window is hidden
    or minimised; (2) no moving ticker text. Nothing changes on a fast PC. */
+(function(){try{
+ /* __lite 10 Dec 2026 (Priyanshu: Jatin, Gulab): LITE MODE - for PCs that struggle. On by itself when the PC has 4 GB or less with
+    4 cores or fewer, or when this PC's own health check measures slow clicks / long freezes (it then stays on for this PC).
+    Fewer rows drawn, no background fetching, mail check every 60 s, smaller memory, no animations or shadows.
+    localStorage 'rugs-lite' = '1' on / '0' off (the PC health check never turns a '0' back on). */
+ var lo=null;try{lo=localStorage.getItem('rugs-lite')}catch(e){}
+ var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;
+ window.LITE=lo==='1'?true:lo==='0'?false:(dm<=4&&hc<=4);
+ if(window.LITE){window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');
+  var ls=document.createElement('style');ls.textContent='.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}.lite .cmenu,.lite .dlg{border:1px solid #c8c8c8}';document.head.appendChild(ls)}
+}catch(e){}})();
 (function(){try{if(!window.SLOW_PC)return;
  var si=window.setInterval;
  window.setInterval=function(fn,ms){var a=[].slice.call(arguments,2);
@@ -2220,7 +2231,7 @@ function sessionEnd(msg){TOKEN='';window.__rzAuthOk=false;try{localStorage.remov
    once and stops starting new fetches. Anything that fails -> "Couldn't load everything, opening
    anyway" and the app opens; a conversation whose full mail failed is left exactly as before, so
    opening it later fetches it normally. Fetched gently (PRELOAD_PAR at a time): the server is small. */
-const PRELOAD_MAX_MS=30000,PRELOAD_N=window.SLOW_PC?6:10,PRELOAD_PAR=2,PRELOAD_PICS=window.SLOW_PC?20:60;
+const PRELOAD_MAX_MS=30000,PRELOAD_N=window.LITE?3:window.SLOW_PC?6:10,PRELOAD_PAR=2,PRELOAD_PICS=window.LITE?6:window.SLOW_PC?20:60;
 const PRE={el:null,timer:0,stop:false,failed:false,n:0,m:0,pn:0,pm:0,pdone:false};
 function preShow(){
  if(PRE.el)return;
@@ -2337,7 +2348,7 @@ async function enterApp(b){preShow();UI_READY=false;applyBoot(b);const me=who(b.
  preStage('Loading the newest conversations…');
  for(let i=0;i<4;i++){try{const _r=await loadList(!_had||!lastList);if(_had&&_r.n>=1000)await loadList(true);_iOwner=ME;idbSaveSoon();ensureLabels();S.lastSync=Date.now();if(window.rzSlowBar)rzSlowBar(null);if(!window.__rzFirstOk){window.__rzFirstOk=true;if(window.rzFullLater)rzFullLater()}break}catch(e){if(window.rzSlowBar)rzSlowBar(e.message,i);if(i===3){PRE.failed=true;toast('Could not load mail: '+e.message+' — trying again in 30 seconds')}else await new Promise(r=>setTimeout(r,1500*(i+1)))}}
  S.loadingMail=false;uiRestore();
- clearInterval(pollT);pollT=setInterval(poll,window.SLOW_PC?30000:15000);
+ clearInterval(pollT);pollT=setInterval(poll,window.LITE?60000:window.SLOW_PC?30000:15000);
  if(!S.threads.length)syncNow();else poll().catch(e=>logErr(e));
  if(PRE.failed)preFinish();else preRun()}
 
@@ -4045,7 +4056,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-9';
+const APP_BUILD='2026-12-10-10';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4074,7 +4085,7 @@ async function idbRead(){try{const c=await mdbGet('u:'+ME);if(!c||c.v!==MDB_V||!
  const bd=boxDept(),lim=Date.now()-HIST_DAYS*D-D;
  S.threads=c.t.filter(x=>bd[String(x.box).toLowerCase()]&&x.last>=lim).map(x=>({...x,_hn:(x.hist||[]).length}));
  S.threads.forEach(x=>{metaSaved[x.id]=JSON.stringify(metaOf(x))});if(!S.threads.length)return false;lastList=c.now;return true}catch(e){return false}}
-function idbSaveSoon(){clearTimeout(_iT);_iT=setTimeout(()=>{const ric=window.requestIdleCallback;if(window.SLOW_PC&&ric)ric(()=>idbSave(),{timeout:5000});else idbSave()},window.SLOW_PC?20000:4000)}
+function idbSaveSoon(){clearTimeout(_iT);_iT=setTimeout(()=>{const ric=window.requestIdleCallback;if(window.SLOW_PC&&ric)ric(()=>idbSave(),{timeout:5000});else idbSave()},window.LITE?60000:window.SLOW_PC?20000:4000)}
 async function idbSave(){if(!ME||ME!==_iOwner||!lastList||_iBusy)return;_iBusy=true;const me=ME,now=lastList;
  try{const lim=Date.now()-HIST_DAYS*D;
   const keep=S.threads.filter(x=>!x._local&&!x._cache&&x.last>=lim).map(x=>({...x,full:false,msgs:x.msgs.map(m=>({...m,raw:'',full:false,body:String(m.body||'').slice(0,4000)}))}));
@@ -4789,7 +4800,7 @@ const _rfW=renderFolders;renderFolders=function(){_rfW();if(app!=='mail')return;
 (function(){const st=document.createElement('style');st.textContent='.fi.wsnf .ic{font-size:13px;filter:grayscale(.2)}';document.head.appendChild(st)})();
 
 /* ================= Nov 2026: speed — draw the mail list in pages of 150 rows ================= */
-const LIST_PAGE=window.SLOW_PC?60:150;let _capKey='',_cap=LIST_PAGE;
+const LIST_PAGE=window.LITE?40:window.SLOW_PC?60:150;let _capKey='',_cap=LIST_PAGE;
 /* __caprows 26 Nov 2026: the drawing window counts CONVERSATIONS, not rows. It always meant
    to - a row used to BE a conversation - but with one row per mail the same 150-row window
    reached about four times less far down the Inbox, so mail people expected to see fell
@@ -4797,7 +4808,7 @@ const LIST_PAGE=window.SLOW_PC?60:150;let _capKey='',_cap=LIST_PAGE;
    The ceiling GROWS with the window (cap x CAP_ROW_PER), so one enormous mailbox cannot
    stall a slow PC while 'scroll for more' always keeps making progress - a fixed ceiling
    stopped the pager dead as soon as it was reached. */
-const CAP_ROW_PER=window.SLOW_PC?6:12;
+const CAP_ROW_PER=window.LITE?4:window.SLOW_PC?6:12;
 /* __convcount 26 Nov 2026: with one row per mail, counting rows made the Inbox look as if
    it were hiding most of itself ("Items: 46,264"). These numbers always meant
    conversations - a row simply used to be one. */
@@ -6851,8 +6862,8 @@ renderFolders = function () {
 
 /* Budgets, in bytes. A data: URL and a base64 string are plain ASCII, so a string's
    length is its size. Sized for the office PCs (4 GB, several tabs open all day). */
-const MEM_RAWC   = ((navigator.deviceMemory||8)<=2?8:15)*1024*1024;   /* 10 Dec 2026: half on a 2 GB PC */   /* opened mail, with its pasted pictures */
-const MEM_ATTB   = ((navigator.deviceMemory||8)<=2?5:10)*1024*1024;   /* attachment bytes fetched this session */
+const MEM_RAWC   = ((navigator.deviceMemory||8)<=2||window.LITE?8:15)*1024*1024;   /* 10 Dec 2026: half on a 2 GB PC */   /* opened mail, with its pasted pictures */
+const MEM_ATTB   = ((navigator.deviceMemory||8)<=2||window.LITE?5:10)*1024*1024;   /* attachment bytes fetched this session */
 const MEM_THUMB  =  4*1024*1024;   /* attachment thumbnails */
 const MEM_EVERY  = 5000;           /* sweep at most this often (ms) */
 const ATT_SZ={};                   /* ATTB key -> bytes, filled when the file arrives */
@@ -12168,7 +12179,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
    else if(a==='upd'){Promise.resolve(typeof poll==='function'?poll():null).then(function(){render();toast('Folder updated')}).catch(function(er){toast('Could not update: '+er.message)})}
    else if(a==='send'){var n=0;(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m,i){if(m.failed){var bt=document.querySelector('[data-retry="'+t.id+':'+i+'"]');if(bt){bt.click();n++}}})});toast(n?'Sending '+n+' mail'+(n>1?'s':'')+' again':'Open a "Not sent" mail and press Try again')}
    else if(a==='off'){var on=!document.body.classList.contains('rz-offline');document.body.classList.toggle('rz-offline',on);
-    if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}
+    if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.LITE?60000:window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}
    srWin()}catch(er){logErr(er);toast('Could not do that: '+er.message)}},true);
  document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('[data-sync], .sndrcv, [title*="Send / Receive"], [aria-label*="Send / Receive"]');if(!b)return;e.preventDefault();srWin()},true);
  /* ---------- Compose extras: Translate, Dictate, Confidential, Theme, Save sent item to ---------- */
@@ -12347,7 +12358,7 @@ body.rz-ribbon-min #rzCmd{display:none!important}
    2) the original is fetched BEFORE the click: when the pointer moves over a row, and quietly for the newest 15 rows every 20 s,
       so in normal use the designed mail is already here when it is opened (well under 1 second). */
 (function(){
-var BUSY=0,Q=[],SEEN={},MAX=window.SLOW_PC?1:2;
+var BUSY=0,Q=[],SEEN={},MAX=window.LITE?1:window.SLOW_PC?1:2;
 function T(id){try{return S.threads.find(function(t){return t.id==id})}catch(e){return null}}
 function want(t){return t&&!t._local&&!t.full&&!SEEN[t.id]&&typeof liveOpen==='function'}
 function pump(){while(BUSY<MAX&&Q.length){var t=Q.shift();if(!want(t))continue;SEEN[t.id]=1;BUSY++;
@@ -12359,7 +12370,7 @@ document.addEventListener('pointerover',function(e){try{var r=e.target&&e.target
 var WEAK=(navigator.hardwareConcurrency||8)<=2,LASTIN=0;['pointerdown','keydown','wheel'].forEach(function(n){addEventListener(n,function(){LASTIN=Date.now()},{capture:true,passive:true})});
 /* 10 Dec 2026: on a 2-core PC (Viney: 5 s clicks, 13 s freezes) the background fetch of 15 mails fought the person for the CPU:
    there it fetches only the newest 5, and only after 10 s with no clicks or typing */
-function sweep(){try{if(document.hidden||!window.__liveReady)return;if(WEAK&&Date.now()-LASTIN<10000)return;var rows=document.querySelectorAll('.list .m[data-open]');
+function sweep(){try{if(document.hidden||!window.__liveReady||window.LITE)return;if(WEAK&&Date.now()-LASTIN<10000)return;var rows=document.querySelectorAll('.list .m[data-open]');
  for(var i=0;i<rows.length&&i<(WEAK?5:15);i++)warm(T(rows[i].getAttribute('data-open')))}catch(e){logErr(e)}}
 setTimeout(sweep,6000);setInterval(sweep,20000);
 })();
@@ -12602,7 +12613,7 @@ document.head.appendChild(st);
    load:nav?Math.round(nav.loadEventEnd||nav.domContentLoadedEventEnd||0):0,first:FIRST,
    clicks:W.ev.length,p50:pct(W.ev,.5),p95:pct(W.ev,.95),worst:W.ev.length?Math.max.apply(null,W.ev):0,slowN:W.ev.filter(function(x){return x>=1000}).length,
    lt:W.lt,ltMs:Math.round(W.ltMs),ltMax:Math.round(W.ltMax),mem:heap(),memMax:Math.max(W.memMax,heap()),
-   errN:newE.length,frames:W.fr.slice(0,5),dom:document.getElementsByTagName('*').length,ram:(function(){try{return performance.memory?Math.round(performance.memory.jsHeapSizeLimit/1048576):0}catch(e){return 0}})(),errs:newE.slice(-5).map(function(x){return (x.w?x.w+': ':'')+String(x.m).slice(0,140)}),
+   errN:newE.length,lite:!!window.LITE,liteWhy:W.liteWhy||'',frames:W.fr.slice(0,5),dom:document.getElementsByTagName('*').length,ram:(function(){try{return performance.memory?Math.round(performance.memory.jsHeapSizeLimit/1048576):0}catch(e){return 0}})(),errs:newE.slice(-5).map(function(x){return (x.w?x.w+': ':'')+String(x.m).slice(0,140)}),
    net:(document.querySelector('.stnet')||{}).className?String(document.querySelector('.stnet').className).replace('stnet','').trim():'',
    rtt:c.rtt||0,down:c.downlink||0,slowClicks:W.sc.slice(0,8),
    jsTop:Object.keys(W.lf).map(function(k){return [k,W.lf[k].n,W.lf[k].ms]}).sort(function(x,y){return y[2]-x[2]}).slice(0,5),
@@ -12613,7 +12624,10 @@ document.head.appendChild(st);
  /* the first time the mail list has mail: how long the start took */
  var _fr=0;try{var iv0=window.setInterval(function(){_fr++;if(window.__liveReady&&typeof S!=='undefined'&&S.threads&&S.threads.length){FIRST=Math.round(Date.now()-performance.timeOrigin);clearInterval(iv0)}else if(_fr>120)clearInterval(iv0)},1000)}catch(e){logErr(e)}
  setTimeout(send,120000);
- window.setInterval(function(){try{W.memMax=Math.max(W.memMax,heap());if(Date.now()-W.t0>=(Date.now()<1796970600000?300000:900000))send()}catch(e){logErr(e)}},60000);
+ window.setInterval(function(){try{W.memMax=Math.max(W.memMax,heap());
+  /* __lite auto: this PC is struggling -> Lite mode from now on (fully after the next reload) */
+  try{if(!window.LITE&&localStorage.getItem('rugs-lite')!=='0'){var bad=W.ltMs>=8000||W.ltMax>=3000||(W.ev.length>=3&&pct(W.ev,.95)>=1500);
+   if(bad){localStorage.setItem('rugs-lite','1');window.LITE=true;window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');W.liteWhy='freezes '+Math.round(W.ltMs)+' ms, worst '+Math.round(W.ltMax)+' ms, clicks p95 '+pct(W.ev,.95)+' ms'}}}catch(e){logErr(e,'lite')}if(Date.now()-W.t0>=(Date.now()<1796970600000?300000:900000))send()}catch(e){logErr(e)}},60000);
  window.rzHealth=collect;
 }catch(e){logErr(e,'pchealth')}})();
 </script>
@@ -12627,6 +12641,7 @@ function pchWhy(r,top){var d=r.data||{},w=[],lvl=0;function add(t,l){w.push(t);i
  if(age>24)add('Not seen for '+Math.round(age/24)+' day'+(age>=48?'s':''),1);
  if(d.p95>=1500)add('Clicks slow: most take up to '+(d.p95/1000).toFixed(1)+' s',2);else if(d.p95>=700)add('Clicks a bit slow ('+(d.p95/1000).toFixed(1)+' s)',1);
  if(d.ltMs>=8000)add('Screen froze '+Math.round(d.ltMs/1000)+' s in 15 min (worst '+(d.ltMax/1000).toFixed(1)+' s)',2);else if(d.ltMax>=1500)add('One freeze of '+(d.ltMax/1000).toFixed(1)+' s',1);
+ if(d.lite)w.push('Lite mode on');
  if(d.ramGB&&d.ramGB<=2)add('Only '+d.ramGB+' GB RAM - close other programs, best: add RAM',2);else if(d.ramGB&&d.ramGB<=4)add(d.ramGB+' GB RAM - keep one Rugs Email window only',1);
  if(d.cores&&d.cores<=2)add('Weak processor ('+d.cores+' cores)',2);
  if(d.mem>=200)add('Memory '+d.mem+' MB, near the 250 MB limit',1);
@@ -12676,7 +12691,7 @@ function pchText(){var v=PCH.v||{},rows=v.rows||[],top='';rows.forEach(function(
  return 'Rugs Email PC health - '+new Date().toLocaleString('en-IN')+'\n\n'+rows.map(function(r){var d=r.data||{},w=W[r.user_id+'|'+r.pc]||{},nm=r.name||r.user_id,L=[];
   L.push('## '+nm+' ['+r.pc+'] - '+(d.cores||'?')+' cores, '+(d.ramGB||'?')+' GB, '+(d.os||'')+', '+(d.desk?'Desktop '+d.desk:'Browser '+(d.chrome||''))+', page '+(d.build||'')+', report '+new Date(r.at).toLocaleString('en-IN'));
   L.push('clicks '+(d.clicks||0)+' p50 '+(d.p50||0)+' ms p95 '+(d.p95||0)+' ms worst '+(d.worst||0)+' ms; 7d p95 '+(w.p95||0)+' ms, '+(w.slow||0)+' over 1 s, '+(w.errs||0)+' errors in '+(w.n||0)+' reports');
-  L.push('freezes '+(d.lt||0)+' = '+(d.ltMs||0)+' ms (worst '+(d.ltMax||0)+'); memory '+(d.mem||0)+' MB; mails '+(d.threads||0)+'; start '+(d.first||0)+' ms; net rtt '+(d.rtt||0)+' down '+(d.down||0)+' light '+(d.net||'')+'; slow-PC '+(d.slow?'on':'off')+'; open '+(d.up||0)+' min'+(d.hidden?' (hidden)':''));
+  L.push('freezes '+(d.lt||0)+' = '+(d.ltMs||0)+' ms (worst '+(d.ltMax||0)+'); memory '+(d.mem||0)+' MB; mails '+(d.threads||0)+'; start '+(d.first||0)+' ms; net rtt '+(d.rtt||0)+' down '+(d.down||0)+' light '+(d.net||'')+'; slow-PC '+(d.slow?'on':'off')+'; lite '+(d.lite?'on':'off')+'; open '+(d.up||0)+' min'+(d.hidden?' (hidden)':''));
   if(Array.isArray(d.slowClicks)&&d.slowClicks.length)L.push('slow clicks: '+d.slowClicks.map(function(c){c=c||{};return (c.what||'?')+' '+c.k+' '+c.ms+'ms (wait '+c.wait+', run '+c.run+', draw '+c.draw+')'}).join(' | '));
   if(Array.isArray(d.jsTop)&&d.jsTop.length)L.push('heavy code: '+d.jsTop.map(function(x){return x[0]+' '+x[1]+'x '+x[2]+'ms'}).join(' | '));
   if(Array.isArray(d.apiT)&&d.apiT.length)L.push('server calls: '+d.apiT.map(function(x){return x[0]+' '+x[1]+'x avg '+x[2]+' worst '+x[3]+(x[4]?' failed '+x[4]:'')}).join(' | '));

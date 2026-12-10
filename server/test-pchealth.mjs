@@ -27,7 +27,7 @@ await page.evaluate(() => {
     return Promise.resolve({ ok: true }); };
 });
 const rep = await page.evaluate(() => window.rzHealth());
-ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-9", JSON.stringify(rep).slice(0, 300));
+ok("report has PC and speed numbers", typeof rep.cores === "number" && "p95" in rep && "ltMs" in rep && "mem" in rep && rep.build === "2026-12-10-10", JSON.stringify(rep).slice(0, 300));
 ok("report has no mail text", !/SECRET/.test(JSON.stringify(rep)), "mail text leaked");
 ok("report is small", JSON.stringify(rep).length < 3000, JSON.stringify(rep).length);
 await page.evaluate(() => { window.TOKEN = "t"; });
