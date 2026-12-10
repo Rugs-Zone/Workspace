@@ -4074,7 +4074,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-18';
+const APP_BUILD='2026-12-10-19';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4132,7 +4132,7 @@ const LV_DEF={sort:'date',dir:'desc',vf:'all',pane:'right',conv:true,lines:1};
 /* __backtoyesterday 26 Nov 2026: one row per conversation, as it was on 25 Nov. Turning
    this to false gives every mail its own row again (explode()); everything that supports
    that is still in place and tested, so it is a one-word change either way. */
-const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='conv')?true:((S.prefs&&S.prefs.lv&&S.prefs.lv.cmode)==='mail')?false:false});   /* __permail 10 Dec 2026 (Priyanshu): ONE ROW PER MAIL is the default for everyone - a buyer's mail keeps its own row and time after we reply. A person can still pick Conversations under View -> Show as. */   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
+const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:false});   /* __mailonly 10 Dec 2026 (Priyanshu): one row per mail is the ONLY way - the Conversations choice is gone */   /* __permail 10 Dec 2026 (Priyanshu): ONE ROW PER MAIL is the default for everyone - a buyer's mail keeps its own row and time after we reply. A person can still pick Conversations under View -> Show as. */   /* __rulesR17: rule R17 on Admin -> Mail rules. OFF = one row per conversation (the shipped behaviour) */
 function setLV(k,v){const x={...LV(),[k]:v};S.prefs={...S.prefs,lv:x};api('savePrefs',{prefs:{lv:x}}).catch(e=>toast('Not saved: '+e.message));applyLV();render()}
 function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look');b.classList.remove('fp-min','fp-off');if(v.fpane==='min'||v.fpane==='off')b.classList.add('fp-'+v.fpane)}
 const myAddrs=()=>{const me=who(ME);if(!me)return[];return[String(me.login||'').toLowerCase(),...String(me.perm?.aliases||'').toLowerCase().split(/[\s,;]+/)].filter(x=>x.includes('@'))};
@@ -4182,7 +4182,6 @@ const VM_GROUPS=()=>[
  ['pane','Reading pane',[['right','Right'],['bottom','Bottom'],['off','Off']],'wide'],
  ['lines','Preview',[[0,'No preview'],[1,'1 line'],[2,'2 lines'],[3,'3 lines']]],
  ['dens','Spacing',[['normal','Normal'],['compact','Compact'],['tight','Tighter spacing']]],
- ['cmode','Show as',[['','Team setting'],['conv','Conversations'],['mail','One row per mail']]],
  ['cols','Extra columns',[['','None'],['to','To'],['size','Size'],['both','To and Size']]],
  ['aarch','Auto-archive (my view)',[[0,'Off'],[30,'Done mail older than 30 days'],[90,'Done mail older than 90 days']]],
  ['fpane','Folder pane',[['normal','Normal'],['min','Minimized'],['off','Off']]],
@@ -10935,7 +10934,8 @@ try{window.toCcOf=toCcOf}catch(e){logErr(e)}
    g(function(){return (FS36===null?'?':FS36.length)+'/'+FS36err+'/'+FS36at},''),
    g(function(){return JSON.stringify(LV())},''),
    g(function(){return typeof R30A_SHOW!=='undefined'?R30A_SHOW:''},''),
-   g(function(){return ME},'')
+   g(function(){return ME},''),
+   g(function(){return window.__pfv||0},0)   /* __pfold: my own folder moves */
   ])}
  var _rl=renderList;
  renderList=function(){
@@ -12900,3 +12900,65 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  document.head.appendChild(st);setTimeout(show,5000);
 }catch(e){logErr(e,'deskold')}})();
 </script>
+<script>/* __pfold:start 10 Dec 2026 (Priyanshu): MY folders are MINE and per MAIL.
+   Moving a mail into one of my own folders (drag, right-click Move to, or the select bar) now
+   moves ONLY that one mail, and ONLY for me: the mail leaves MY Inbox and shows in MY folder.
+   Nobody else's Inbox changes (Shubham's moves never touch Ashish's view), and a new reply in
+   the conversation still comes to the Inbox as its own row. Kept in my prefs (pfold: mail -> folder);
+   the shared conversation folder is not written. Archive / Delete / Junk / Inbox work as before. */
+(function(){try{
+ var SYS=['inbox','archive','deleted','junk','sent','drafts','purged','outbox','spam','trash'];
+ function own(f){return !!f&&SYS.indexOf(String(f))<0}
+ function PF(){var p=S.prefs&&S.prefs.pfold;return (p&&typeof p==='object')?p:{}}
+ function key(t,m){return (m&&m.gid)||((t&&t.id)+'@'+(m&&m.at))}
+ var _sv=0;function pfPut(map){var ks=Object.keys(map);if(ks.length>6000)ks.slice(0,ks.length-6000).forEach(function(k){delete map[k]});
+  S.prefs=Object.assign({},S.prefs,{pfold:map});window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);_sv=setTimeout(function(){api('savePrefs',{prefs:{pfold:PF()}}).catch(function(e){toast('Folder move not saved: '+e.message)})},400)}
+ function live(f){try{return myFolders().indexOf(f)>=0}catch(e){logErr(e,'pfold');return false}}
+ function mailsOf(t,mi){var ms=t.msgs||[];if(mi!=null&&mi!==''&&ms[+mi])return [ms[+mi]];return ms.slice()}
+ function pfMove(t,mi,to){var map=Object.assign({},PF()),ms=mailsOf(t,mi),was=ms.map(function(m){var k=key(t,m);return [k,map[k]]});
+  ms.forEach(function(m){var k=key(t,m);if(to==='inbox')delete map[k];else map[k]=to});pfPut(map);
+  if(openId===t.id&&to!=='inbox')openId=null;render();return was}
+ function pfUndo(was){var map=Object.assign({},PF());was.forEach(function(w){if(w[1])map[w[0]]=w[1];else delete map[w[0]]});pfPut(map);render()}
+ function hasPF(t,mi){var map=PF();return mailsOf(t,mi).some(function(m){return !!map[key(t,m)]})}
+ window.rzPfold={move:pfMove,map:PF};
+ /* 1 - the list: my folder shows my mails; everywhere else (Inbox, All, person ...) they are hidden for me */
+ var _lr=listRows;listRows=function(){var r=_lr.apply(this,arguments);try{var map=PF();if(!Object.keys(map).length)return r;
+  var q=($('#q')&&$('#q').value||'').trim();
+  if(view.type==='folder'){var F=view.folder;if(!own(F))return r;var have={};r.forEach(function(x){have[x.id+'|'+(x._one?x._mi:'')]=1;if(!x._one)have[x.id+'|*']=1});var add=[];
+   (S.threads||[]).forEach(function(t){if(!t||!t.msgs||['deleted','purged','junk'].indexOf(t.folder)>=0||have[t.id+'|*'])return;try{if(!canSee(t.dept))return}catch(e){return}
+    t.msgs.forEach(function(m,i){if(map[key(t,m)]!==F||have[t.id+'|'+i])return;var p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=(typeof rzPreOf==='function'?rzPreOf(m):String(m.body||'').slice(0,200));p.unread=false;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=i;p._pf=1;add.push(p)})});
+   if(add.length){r=r.concat(add);r.sort(function(a,b){return (b.last||0)-(a.last||0)})}return r}
+  if(q||(view.type==='box'&&view.folder!=='inbox'))return r;
+  return r.filter(function(x){if(x._one){var m=x.msgs&&x.msgs[x._mi],f=m&&map[key(x,m)];return !(f&&live(f))}
+   var ms=x.msgs||[];return !(ms.length&&ms.every(function(m){var f=map[key(x,m)];return f&&live(f)}))})}catch(e){logErr(e,'pfold');return r}};
+ /* 2 - drag a mail onto one of my folders (or back onto the Inbox) */
+ var dMi=null;document.addEventListener('dragstart',function(e){var r=e.target.closest&&e.target.closest('.m[data-open]');dMi=r&&r.dataset.mi!=null?r.dataset.mi:null},true);
+ window.addEventListener('drop',function(e){try{if(!dragId)return;var f=dropTarget(e);if(!f)return;var t=T_(dragId);if(!t)return;var to=f.dataset.userf||'';
+  if(!to&&f.dataset.f==='inbox'&&f.dataset.box===t.dept&&hasPF(t,dMi)){pfMove(t,dMi,'inbox');if(t.folder!=='inbox')return;}
+  else if(!own(to))return;
+  else{var was=pfMove(t,dMi,to);undoToast('Moved to '+to+' (only for you)',function(){pfUndo(was)})}
+  e.preventDefault();e.stopImmediatePropagation();dragId=null;f.classList.remove('droptgt');document.querySelectorAll('.m.dragging,.droptgt').forEach(function(x){x.classList.remove('dragging','droptgt')})}catch(x){logErr(x,'pfold')}},true);
+ /* 3 - right-click -> Move to */
+ window.addEventListener('click',function(e){try{var b=e.target.closest&&e.target.closest('.cmenu [data-cm]');if(!b||b.disabled)return;var a=b.dataset.cm||'';if(a.indexOf('to:')!==0)return;var to=a.slice(3),t=_cmT;if(!t)return;
+  var mi=_cmBack&&_cmBack.dataset?_cmBack.dataset.mi:null;
+  if(to==='inbox'&&hasPF(t,mi)){pfMove(t,mi,'inbox');if(t.folder!=='inbox')return;}
+  else if(!own(to))return;
+  else{var was=pfMove(t,mi,to);undoToast('Moved to '+to+' (only for you)',function(){pfUndo(was)})}
+  e.preventDefault();e.stopImmediatePropagation();cmClose()}catch(x){logErr(x,'pfold')}},true);
+ /* 4 - the select bar: remember WHICH mail of a conversation was ticked */
+ var SMI={};window.addEventListener('change',function(e){try{var c=e.target;if(!c)return;if(SEL.size===0)SMI={};
+  if(c.dataset&&c.dataset.msel){var r=c.closest('[data-mi]'),id=c.dataset.msel;if(!SMI[id])SMI[id]={};if(r){if(c.checked)SMI[id][r.dataset.mi]=1;else delete SMI[id][r.dataset.mi]}else SMI[id]['*']=1}
+  else if(c.id==='mselAll'){SMI={};if(c.checked)listRows().forEach(function(x){if(!SMI[x.id])SMI[x.id]={};SMI[x.id][x._one?x._mi:'*']=1})}}catch(x){logErr(x,'pfold')}},true);
+ var _bm=bulkMove;bulkMove=function(to){try{if(own(to)||to==='inbox'){var ids=[].concat(Array.from(SEL)),was=[],n=0,shared=[];
+   ids.forEach(function(id){var t=T_(id);if(!t)return;var s=SMI[id]||{'*':1},mis=s['*']||!Object.keys(s).length?[null]:Object.keys(s);
+    mis.forEach(function(mi){if(to==='inbox'&&!hasPF(t,mi))return;was=was.concat(pfMove(t,mi,to));n+=mi==null?(t.msgs||[]).length:1});
+    if(to==='inbox'&&t.folder!=='inbox')shared.push(id)});
+   if(to==='inbox'&&shared.length){SEL.clear();shared.forEach(function(id){SEL.add(id)});SMI={};return _bm.apply(this,arguments)}
+   SEL.clear();SMI={};render();if(own(to))undoToast(n+' mail'+(n===1?'':'s')+' moved to '+to+' (only for you)',function(){pfUndo(was)});else toast('Back in your Inbox');return}}catch(x){logErr(x,'pfold')}
+  return _bm.apply(this,arguments)};
+ /* 5 - a renamed folder keeps its mails */
+ var _sm=saveMyFolders;saveMyFolders=function(list){try{var old=Array.isArray(S.prefs&&S.prefs.folders)?S.prefs.folders:[];if(Array.isArray(list)&&list.length===old.length){var gone=old.filter(function(x){return list.indexOf(x)<0}),nw=list.filter(function(x){return old.indexOf(x)<0});
+   if(gone.length===1&&nw.length===1){var map=Object.assign({},PF()),ch=0;Object.keys(map).forEach(function(k){if(map[k]===gone[0]){map[k]=nw[0];ch=1}});if(ch)pfPut(map)}}}catch(x){logErr(x,'pfold')}return _sm.apply(this,arguments)};
+}catch(e){logErr(e,'pfold')}})();
+/* __pfold:end */</script>
+
