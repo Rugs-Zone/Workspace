@@ -208,3 +208,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 10 Dec 2026 (app 2026-12-10-4): PC health reports every 5 min until 11 Dec 12:00 IST, now with slow clicks (what + PC busy / our code / drawing), heavy code (long-animation-frame) and server call times; 2-core PCs prefetch only 5 mails and only after 10 s idle.
 - 10 Dec 2026 (app 2026-12-10-5): browser version on Windows shows 'Get the desktop app' at the bottom of the folder pane (GitHub releases/latest/download/Rugs-Email-Setup.exe, now 1.8.6); hidden inside the desktop app.
 - 10 Dec 2026 (app 2026-12-10-6): desktop app older than DESK_LATEST (1.8.6, bump with each release) shows a yellow bar: leave PC 2 min (1.8.2+) or Quit from tray (older), plus Download setup link.
+- 10 Dec 2026 (app 2026-12-10-7): browser button renamed 'Download Rugs Email 1.8.6 setup' (bump with DESK_LATEST).
