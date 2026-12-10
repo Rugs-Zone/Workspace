@@ -4045,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-4';
+const APP_BUILD='2026-12-10-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12670,4 +12670,22 @@ function pchHTML(){
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pchre],[data-pchrow]');if(!b)return;
  if(b.hasAttribute('data-pchre')){PCH.v=null;pchLoad();render();return}
  var k=b.getAttribute('data-pchrow');PCH.open=PCH.open===k?'':k;render()});
+</script>
+<script>/* __deskdl 10 Dec 2026 (Priyanshu): the browser version shows "Get the desktop app" at the bottom of the folder pane, on Windows PCs
+   only and never inside the desktop app. It always downloads the newest published installer from GitHub (releases/latest). */
+(function(){try{
+ var URL_DL='https://github.com/Rugs-Zone/rugs-email-app/releases/latest/download/Rugs-Email-Setup.exe';
+ var u=navigator.userAgent||'';
+ function inDesk(){return /Electron\/|rugs[ -]?email\//i.test(u)||!!window.RZ_DESK_LIVE||!!window.rzDesktop}
+ if(!/Windows NT/.test(u))return;
+ function add(){try{if(inDesk())return;var F=document.getElementById('folders');if(!F||F.querySelector('.rzdl'))return;
+  var a=document.createElement('a');a.className='rzdl';a.href=URL_DL;a.rel='noopener';a.setAttribute('download','');
+  a.title='Download and run Rugs-Email-Setup.exe. It installs in a few seconds, keeps your sign-in and updates itself.';
+  a.innerHTML='<span aria-hidden="true">⬇</span> Get the desktop app';
+  a.addEventListener('click',function(){try{toast('Downloading the Rugs Email desktop app - open Rugs-Email-Setup.exe when it finishes')}catch(e){logErr(e)}});
+  F.appendChild(a)}catch(e){logErr(e,'deskdl')}}
+ var _rfD=renderFolders;renderFolders=function(){var r=_rfD.apply(this,arguments);add();return r};window.renderFolders=renderFolders;
+ var st=document.createElement('style');st.textContent='.rzdl{display:flex;align-items:center;gap:8px;margin:12px 8px 8px;padding:8px 10px;border:1px solid var(--line,#d0d0d0);border-radius:8px;font-size:13px;font-weight:600;color:var(--brandfg,#0f6cbd);text-decoration:none}.rzdl:hover{background:var(--hover,#f3f3f3)}';
+ document.head.appendChild(st);add();
+}catch(e){logErr(e,'deskdl')}})();
 </script>
