@@ -1224,11 +1224,11 @@ function pageAdmin(){if(who(ME).role!=='Admin'){const ad=PEOPLE.filter(p=>p.role
  const who_=ad.length?ad.join(' and '):'the admin';
  return `<div class="page"><h2>Admin</h2><p class="lead">Only ${ad.length>1?'the admins':'the admin'} (${esc(who_)}) can open this. Ask ${ad.length>1?'one of them':'them'} if you need something changed.</p></div>`}
  const waitN=(REPS||[]).filter(r=>!r.done_at).length;
- const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server'],['tester','🧪 Live tester'],['buyers','🧠 Buyer memory']];   /* 24 Nov 2026 */
+ const tabs=[['overview','Overview'],['depts','Departments'],['users','Users & passwords'],['access','Visibility & sharing'],['switch','🔁 Switch ID'],['probs','🛠 Problems'+(waitN?' ('+waitN+')':'')],['srv','🖥 Server'],['tester','🧪 Live tester'],['buyers','🧠 Buyer memory'],['pch','🩺 PC health']];   /* 24 Nov 2026 */
  if(adminTab==='probs')repsLoad();
  let body='';
  if(adminTab==='probs'){body=repsHTML()}
- if(adminTab==='srv'){body=srvHTML()}if(adminTab==='tester'){body=typeof testerHTML==='function'?testerHTML():''}if(adminTab==='buyers'){body=typeof bmHTML==='function'?bmHTML():''}
+ if(adminTab==='srv'){body=srvHTML()}if(adminTab==='tester'){body=typeof testerHTML==='function'?testerHTML():''}if(adminTab==='buyers'){body=typeof bmHTML==='function'?bmHTML():''}if(adminTab==='pch'){body=typeof pchHTML==='function'?pchHTML():''}
  if(adminTab==='overview'){const act=PEOPLE.filter(p=>p.active);
   body=`<div class="tiles"><div class="tile"><b>${DEPTS.length}</b><span>Departments</span></div><div class="tile"><b>${DEPTS.length}</b><span>Shared mailboxes</span></div><div class="tile good"><b>${act.length}</b><span>Active users</span></div><div class="tile"><b>${PEOPLE.length-act.length}</b><span>Deactivated</span></div><div class="tile cool"><b>${PEOPLE.filter(p=>Object.keys(p.access||{}).some(k=>p.access[k])).length}</b><span>People with shared access</span></div></div>
   ${boxStatusHTML()}<div class="dgr"><section class="box"><h3>Departments and their mailbox</h3>${DEPTS.map(d=>`<div class="prow"><span class="nm"><span class="ddot" style="background:${d.color}"></span>${esc(d.name)}</span><span class="vv">${esc(mailOf(d))} · ${PEOPLE.filter(p=>p.dept===d.id&&p.active).length} people</span></div>`).join('')}<button class="btn" data-atab="depts" style="width:fit-content">Manage departments →</button></section>
@@ -4045,7 +4045,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-1';
+const APP_BUILD='2026-12-10-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -8020,7 +8020,7 @@ const _paRules = pageAdmin;
 pageAdmin = function () {
   if (adminTab === 'rules' && who(ME) && who(ME).role === 'Admin') {
     const waitN = (typeof REPS !== 'undefined' ? (REPS || []) : []).filter(r => !r.done_at).length;
-    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server'], ['tester', '🧪 Live tester'], ['buyers', '🧠 Buyer memory']];
+    const tabs = [['overview', 'Overview'], ['depts', 'Departments'], ['users', 'Users & passwords'], ['access', 'Visibility & sharing'], ['rules', '📜 Mail rules'], ['switch', '🔁 Switch ID'], ['probs', '🛠 Problems' + (waitN ? ' (' + waitN + ')' : '')], ['srv', '🖥 Server'], ['tester', '🧪 Live tester'], ['buyers', '🧠 Buyer memory'], ['pch', '🩺 PC health']];
     return '<div class="page"><h2>Admin</h2><div class="seg" role="tablist">' +
       tabs.map(([k, l]) => '<button class="chip" role="tab" data-atab="' + k + '" aria-pressed="' + (adminTab === k) + '">' + l + '</button>').join('') +
       '</div>' + rulesHTML(true) + '</div>';
@@ -12562,4 +12562,95 @@ document.head.appendChild(st);
   setTimeout(function(){document.querySelectorAll('.cmenu .cmlist [data-cm^="to:"]').forEach(function(b){var f=b.dataset.cm.slice(3);if(f.indexOf(SEP)>0)b.textContent=f.split(SEP).join(' › ')})},0)});
  try{arrange()}catch(e){logErr(e)}
 })();
+</script>
+<script>/* __pchealth 10 Dec 2026 (Priyanshu): PC health monitor. Every Rugs Email (browser and desktop app) measures how it runs on
+   that PC - click and key delay, freezes, memory, errors, net, PC specs, app versions - and sends ONE small report to the office
+   server every 15 minutes (no mail text, no addresses). Admin -> PC health shows every PC and says why one is slow.
+   Reports are kept 14 days (server table rm_pc_health). */
+(function(){try{
+ var W={ev:[],lt:0,ltMs:0,ltMax:0,err0:0,errs:[],memMax:0,t0:Date.now()},FIRST=0;
+ function pcId(){try{var k=localStorage.getItem('rz-pc-id');if(!k){k=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('rz-pc-id',k)}return k}catch(e){return 'nostore'}}
+ /* click / key delay: the browser's own Event Timing (from the press until the screen shows the answer) */
+ try{new PerformanceObserver(function(l){l.getEntries().forEach(function(x){if(x.interactionId&&/^(click|pointerup|keydown|keyup|mouseup)$/.test(x.name)){W.ev.push(Math.round(x.duration));if(W.ev.length>400)W.ev.shift()}})}).observe({type:'event',durationThreshold:40,buffered:true})}catch(e){logErr(e,'pch ev')}
+ /* freezes: any piece of work over 50 ms that stops the screen */
+ try{new PerformanceObserver(function(l){l.getEntries().forEach(function(x){W.lt++;W.ltMs+=x.duration;if(x.duration>W.ltMax)W.ltMax=x.duration})}).observe({type:'longtask',buffered:true})}catch(e){logErr(e,'pch lt')}
+ function pct(a,p){if(!a.length)return 0;var s=a.slice().sort(function(x,y){return x-y});return s[Math.min(s.length-1,Math.floor(s.length*p))]}
+ function heap(){try{return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0}catch(e){return 0}}
+ function ua(){var u=navigator.userAgent||'',m;var o={};
+  if((m=u.match(/Windows NT ([\d.]+)/)))o.os='Windows '+({'10.0':'10/11','6.3':'8.1','6.2':'8','6.1':'7'}[m[1]]||m[1]);else if(/Android/.test(u))o.os='Android';else if(/Mac OS/.test(u))o.os='Mac';else o.os='other';
+  if((m=u.match(/rugs-email\/([\d.]+)/i)))o.desk=m[1];if((m=u.match(/Chrome\/(\d+)/)))o.chrome=+m[1];if((m=u.match(/Edg\/(\d+)/)))o.edge=+m[1];return o}
+ function collect(){var c=navigator.connection||{},nav=null;try{nav=performance.getEntriesByType('navigation')[0]}catch(e){logErr(e,'pch nav')}
+  var er=(window.ERRLOG||[]),newE=er.filter(function(x){return x.at>W.t0});
+  var d={build:typeof APP_BUILD!=='undefined'?APP_BUILD:'',cores:navigator.hardwareConcurrency||0,ramGB:navigator.deviceMemory||0,slow:!!window.SLOW_PC,
+   scr:screen.width+'x'+screen.height,zoom:Math.round((window.devicePixelRatio||1)*100),up:Math.round((Date.now()-performance.timeOrigin)/60000),
+   load:nav?Math.round(nav.loadEventEnd||nav.domContentLoadedEventEnd||0):0,first:FIRST,
+   clicks:W.ev.length,p50:pct(W.ev,.5),p95:pct(W.ev,.95),worst:W.ev.length?Math.max.apply(null,W.ev):0,slowN:W.ev.filter(function(x){return x>=1000}).length,
+   lt:W.lt,ltMs:Math.round(W.ltMs),ltMax:Math.round(W.ltMax),mem:heap(),memMax:Math.max(W.memMax,heap()),
+   errN:newE.length,errs:newE.slice(-5).map(function(x){return (x.w?x.w+': ':'')+String(x.m).slice(0,140)}),
+   net:(document.querySelector('.stnet')||{}).className?String(document.querySelector('.stnet').className).replace('stnet','').trim():'',
+   rtt:c.rtt||0,down:c.downlink||0,threads:(window.S&&S.threads||[]).length,hidden:document.hidden};
+  var o=ua();for(var k in o)d[k]=o[k];return d}
+ function send(){try{if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN||!window.__liveReady)return;
+  var d=collect();api('pcHealth',{pc:pcId(),data:d}).then(function(){W.ev=[];W.lt=0;W.ltMs=0;W.ltMax=0;W.memMax=0;W.t0=Date.now()}).catch(function(e){logErr(e,'pch send')})}catch(e){logErr(e,'pch')}}
+ /* the first time the mail list has mail: how long the start took */
+ var _fr=0;try{var iv0=window.setInterval(function(){_fr++;if(window.__liveReady&&window.S&&S.threads&&S.threads.length){FIRST=Math.round(Date.now()-performance.timeOrigin);clearInterval(iv0)}else if(_fr>120)clearInterval(iv0)},1000)}catch(e){logErr(e)}
+ setTimeout(send,120000);
+ window.setInterval(function(){try{W.memMax=Math.max(W.memMax,heap());if(Date.now()-W.t0>=900000)send()}catch(e){logErr(e)}},60000);
+ window.rzHealth=collect;
+}catch(e){logErr(e,'pchealth')}})();
+</script>
+<script>/* __pchpage 10 Dec 2026: Admin -> PC health. One line per person and PC from the 15-minute health reports, with a plain
+   reason when a PC is slow (weak PC, little RAM, slow clicks, freezes, memory, errors, old app, weak net, not seen). */
+var PCH={v:null,busy:false,err:'',open:''};
+function pchLoad(){if(PCH.busy)return;PCH.busy=true;api('pcHealthList',{}).then(function(r){PCH.v=r||{};PCH.err=''}).catch(function(e){PCH.err=(e&&e.message)||'could not load'}).then(function(){PCH.busy=false;if(typeof adminTab!=='undefined'&&adminTab==='pch')render()})}
+function pchVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(var i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)-(b[i]||0)}return 0}
+function pchWhy(r,top){var d=r.data||{},w=[],lvl=0;function add(t,l){w.push(t);if(l>lvl)lvl=l}
+ var age=(Date.now()-new Date(r.at).getTime())/3600000;
+ if(age>24)add('Not seen for '+Math.round(age/24)+' day'+(age>=48?'s':''),1);
+ if(d.p95>=1500)add('Clicks slow: most take up to '+(d.p95/1000).toFixed(1)+' s',2);else if(d.p95>=700)add('Clicks a bit slow ('+(d.p95/1000).toFixed(1)+' s)',1);
+ if(d.ltMs>=8000)add('Screen froze '+Math.round(d.ltMs/1000)+' s in 15 min (worst '+(d.ltMax/1000).toFixed(1)+' s)',2);else if(d.ltMax>=1500)add('One freeze of '+(d.ltMax/1000).toFixed(1)+' s',1);
+ if(d.ramGB&&d.ramGB<=2)add('Only '+d.ramGB+' GB RAM - close other programs, best: add RAM',2);else if(d.ramGB&&d.ramGB<=4)add(d.ramGB+' GB RAM - keep one Rugs Email window only',1);
+ if(d.cores&&d.cores<=2)add('Weak processor ('+d.cores+' cores)',2);
+ if(d.mem>=200)add('Memory '+d.mem+' MB, near the 250 MB limit',1);
+ if(d.errN>=5)add(d.errN+' errors in 15 min',2);else if(d.errN)add(d.errN+' error'+(d.errN>1?'s':''),1);
+ if(d.desk&&top&&pchVer(d.desk,top)<0)add('Old desktop app '+d.desk+' (newest '+top+')',2);
+ if(r.build&&PCH.v&&PCH.v.build&&r.build!==PCH.v.build)add('Old page '+r.build+' - needs a refresh',1);
+ if(d.net==='red'||d.rtt>=800||(d.down&&d.down<0.5))add('Weak internet',2);else if(d.net==='yellow'||d.rtt>=400)add('Slow internet',1);
+ if(d.os&&/7|8/.test(d.os)&&!/10/.test(d.os))add(d.os+' is too old for the desktop app',2);
+ return {lvl:lvl,why:w}}
+function pchHTML(){
+ if(!PCH.v&&!PCH.busy&&!PCH.err)pchLoad();
+ var h='<section class="box"><h3>PC health <span>how Rugs Email runs on every PC</span> <button class="btn" data-pchre style="margin-left:8px">Refresh</button></h3>'
+  +'<p class="lead">Each PC sends a small report every 15 minutes: click delay, freezes, memory, errors, internet and the PC itself. No mail text is sent. Reports are kept 14 days.</p>';
+ if(PCH.err)h+='<p class="lead" style="color:var(--bad)">'+esc(PCH.err)+'</p>';
+ if(!PCH.v)return h+'<p class="lead">Loading...</p></section>';
+ var rows=PCH.v.rows||[],wk=PCH.v.week||[],top='';rows.forEach(function(r){var d=r.data||{};if(d.desk&&pchVer(d.desk,top)>0)top=d.desk;r.build=d.build});
+ PCH.v.build=typeof APP_BUILD!=='undefined'?APP_BUILD:'';
+ var W={};wk.forEach(function(x){W[x.user_id+'|'+x.pc]=x});
+ var all=rows.map(function(r){var v=pchWhy(r,top);return {r:r,v:v}}).sort(function(a,b){return b.v.lvl-a.v.lvl||new Date(b.r.at)-new Date(a.r.at)});
+ var red=all.filter(function(x){return x.v.lvl===2}).length,yel=all.filter(function(x){return x.v.lvl===1}).length;
+ var cnt={};all.forEach(function(x){x.v.why.forEach(function(t){var k=t.replace(/[\d.]+ ?(s|GB|MB|day|days|min|errors?|cores)?/g,'#').replace(/\(.*\)/,'').trim();cnt[k]=(cnt[k]||0)+1})});
+ var topW=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,4);
+ h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">'
+  +'<div class="tile"><b>'+all.length+'</b><span>PCs reporting</span></div><div class="tile"><b style="color:#c62828">'+red+'</b><span>need help</span></div>'
+  +'<div class="tile"><b style="color:#9a6700">'+yel+'</b><span>a bit slow</span></div><div class="tile"><b style="color:#1a7f37">'+(all.length-red-yel)+'</b><span>fine</span></div></div>';
+ if(topW.length)h+='<p class="lead"><b>Most common reasons:</b> '+topW.map(function(k){return esc(k.replace(/#/g,'').replace(/\s+/g,' ').replace(/[:-]\s*$/,''))+' ('+cnt[k]+' PC'+(cnt[k]>1?'s':'')+')'}).join(', ')+'</p>';
+ if(!all.length)h+='<p class="lead">No reports yet. PCs send the first one about 2 minutes after Rugs Email opens with the new version.</p>';
+ h+='<div style="overflow:auto;max-height:62vh"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Person</th><th align="left">PC</th><th align="left">App</th><th align="left">Clicks (most / worst)</th><th align="left">Freezes</th><th align="left">Memory</th><th align="left">Last report</th><th align="left">Why slow / status</th></tr></thead><tbody>'
+  +all.map(function(x){var r=x.r,d=r.data||{},k=r.user_id+'|'+r.pc,w=W[k]||{},col=['#1a7f37','#9a6700','#c62828'][x.v.lvl];
+   var nm=r.name||((PEOPLE||[]).find(function(p){return p.id==r.user_id})||{}).name||r.user_id;
+   return '<tr style="border-top:1px solid var(--line,#ddd);cursor:pointer" data-pchrow="'+esc(k)+'"><td style="padding:6px 8px"><span style="color:'+col+'">●</span> <b>'+esc(nm)+'</b></td>'
+    +'<td>'+esc((d.cores||'?')+' cores, '+(d.ramGB?d.ramGB+' GB':'? GB')+(d.os?', '+d.os:''))+'</td>'
+    +'<td>'+esc(d.desk?'Desktop '+d.desk:'Browser'+(d.chrome?' '+d.chrome:''))+'<br><small>'+esc(d.build||'')+'</small></td>'
+    +'<td>'+(d.clicks?(d.p95/1000).toFixed(1)+' s / '+(d.worst/1000).toFixed(1)+' s':'-')+(w.n?'<br><small>7 days: '+(w.p95/1000).toFixed(1)+' s, '+w.slow+' over 1 s</small>':'')+'</td>'
+    +'<td>'+(d.lt?Math.round(d.ltMs/1000)+' s':'-')+'</td><td>'+(d.mem?d.mem+' MB':'-')+'</td>'
+    +'<td>'+esc(new Date(r.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</td>'
+    +'<td>'+(x.v.why.length?x.v.why.map(esc).join('<br>'):'<span style="color:#1a7f37">Fine</span>')+'</td></tr>'
+    +(PCH.open===k?'<tr><td colspan="8" style="padding:6px 8px;background:var(--hover,#f5f5f5)"><small>Start: '+(d.first?(d.first/1000).toFixed(1)+' s to first mail':'-')+' · page load '+(d.load?(d.load/1000).toFixed(1)+' s':'-')+' · open '+(d.up||0)+' min · screen '+esc(d.scr||'')+' at '+(d.zoom||100)+'% · internet '+esc(d.net||'-')+(d.rtt?' ('+d.rtt+' ms)':'')+' · mails in memory '+(d.threads||0)+' · slow-PC mode '+(d.slow?'on':'off')+(w.n?' · 7 days: '+w.n+' reports, '+(w.errs||0)+' errors':'')+'</small>'
+     +((Array.isArray(d.errs)&&d.errs.length)?'<br><small><b>Last errors:</b> '+d.errs.map(esc).join(' | ')+'</small>':'')+'</td></tr>':'');
+  }).join('')+'</tbody></table></div>';
+ return h+'<p class="lead"><small>Click a line for details. Green = fine, yellow = a bit slow, red = needs help.</small></p></section>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pchre],[data-pchrow]');if(!b)return;
+ if(b.hasAttribute('data-pchre')){PCH.v=null;pchLoad();render();return}
+ var k=b.getAttribute('data-pchrow');PCH.open=PCH.open===k?'':k;render()});
 </script>

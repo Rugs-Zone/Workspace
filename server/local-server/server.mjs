@@ -174,6 +174,33 @@ http.createServer(async (rq, rs) => {
       const r = await pool.query(`select mailbox, tid, (extract(epoch from at) * 1000)::bigint at, u from public.rm_reads where user_id = $1 and (tid = '*' or at > to_timestamp($2 / 1000.0))`, [me.id, since]);
       rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, now: Date.now(), rows: r.rows.map((x) => ({ m: x.mailbox, t: x.tid, at: Number(x.at), u: x.u })) }));
     }
+    /* 10 Dec 2026: PC health. Every app sends one small report per 15 minutes (speed, errors, memory, PC specs - no mail text).
+       pcHealth saves it, pcHealthList gives the admin the newest report per person and PC plus 7-day numbers. Kept 14 days. */
+    if (pj.action === "pcHealth" || pj.action === "pcHealthList") {
+      const hh = { ...SRV_CORS, "content-type": "application/json" };
+      await healthTable();
+      if (pj.action === "pcHealthList") {
+        const me = await adminOf(pj.token);
+        if (!me) { rs.writeHead(403, hh); return rs.end(JSON.stringify({ error: "Only the Rugs Email admin can see PC health" })); }
+        const r = await pool.query(`select distinct on (h.user_id, h.pc) h.user_id, h.pc, h.at, h.data, u.name from public.rm_pc_health h
+            left join public.rm_users u on u.id::text = h.user_id where h.at > now() - interval '14 days' order by h.user_id, h.pc, h.at desc`);
+        const w = await pool.query(`select user_id, pc, count(*)::int n,
+            coalesce(round(avg(nullif(case when data->>'p95' ~ '^[0-9]{1,7}$' then (data->>'p95')::int end, 0))), 0)::int p95,
+            coalesce(sum(case when data->>'slowN' ~ '^[0-9]{1,5}$' then (data->>'slowN')::int end), 0)::int slow,
+            coalesce(sum(case when data->>'errN' ~ '^[0-9]{1,5}$' then (data->>'errN')::int end), 0)::int errs
+            from public.rm_pc_health where at > now() - interval '7 days' group by 1, 2`);
+        rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, rows: r.rows, week: w.rows }));
+      }
+      const me = await sessionUser(pj.token);
+      if (!me) { rs.writeHead(401, hh); return rs.end(JSON.stringify({ error: "Please sign in again" })); }
+      if (me.switched_by) { rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, skipped: "switch id" })); }
+      const pc = String(pj.pc || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || "pc";
+      const data = pj.data && typeof pj.data === "object" && !Array.isArray(pj.data) ? pj.data : {};
+      const txt = JSON.stringify(data);
+      if (txt.length > 6000) { rs.writeHead(413, hh); return rs.end(JSON.stringify({ error: "report too big" })); }
+      await pool.query("insert into public.rm_pc_health (user_id, pc, at, data) values ($1, $2, now(), $3::jsonb)", [String(me.id), pc, txt]);
+      rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true }));
+    }
     if (pj.action === "serverStatus") {
       const r2 = await serverStatus(pj);
       if (r2.status >= 400) log("REFUSED serverStatus ->", r2.status, String(r2.body.error || ""));
@@ -1940,6 +1967,15 @@ if (process.env.ONETIME_OFF !== "1") setTimeout(() => ashishSentJob(ASH).catch((
    Nothing in here can change anything - it only reports. */
 const SRV_CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const ver = () => { try { return myVer() || "(none)"; } catch { return "?"; } };
+let healthReady = 0;
+async function healthTable() {
+  if (Date.now() - healthReady < 86400000) return;
+  await pool.query(`create table if not exists public.rm_pc_health (id bigserial primary key, user_id text not null, pc text not null,
+    at timestamptz not null default now(), data jsonb not null default '{}'::jsonb)`);
+  await pool.query("create index if not exists rm_pc_health_user_pc_at on public.rm_pc_health (user_id, pc, at desc)");
+  await pool.query("delete from public.rm_pc_health where at < now() - interval '14 days'");
+  healthReady = Date.now();
+}
 async function sessionUser(token) {
   if (!token) return null;
   const h = crypto.createHash("sha256").update(String(token)).digest("hex");
