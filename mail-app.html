@@ -1684,7 +1684,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
  let range=null;const keep=()=>{const sl=getSelection();if(sl.rangeCount&&ed.contains(sl.anchorNode))range=sl.getRangeAt(0).cloneRange()};
  const back=()=>{ed.focus();if(range){const sl=getSelection();sl.removeAllRanges();sl.addRange(range)}};
  ['keyup','mouseup','input'].forEach(ev=>ed.addEventListener(ev,keep));
- window._cdirty=0;ed.addEventListener('input',()=>{window._cdirty=1});
+ window._cdirty=0;ed.addEventListener('input',()=>{window._cdirty=1});try{window.rzSuggest&&rzSuggest(ed)}catch(e){logErr(e)}
  const BLOCK=/^(insertUnorderedList|insertOrderedList|formatBlock|indent|outdent|justify)/;
  const caretEnd=()=>{const sl=getSelection();let n=sl.anchorNode;while(n&&n!==ed&&!(n.nodeType===1&&/^(LI|DIV|P|BLOCKQUOTE|H\d)$/.test(n.tagName)))n=n.parentNode;if(n&&n!==ed){const r=document.createRange();r.selectNodeContents(n);r.collapse(false);sl.removeAllRanges();sl.addRange(r)}};
  const run=(c,v=null)=>{back();document.execCommand(c,false,v);if(BLOCK.test(c))caretEnd();keep()};
@@ -1932,10 +1932,20 @@ function attHTML(m){const f=(m.files||[]).filter(x=>x.name);
 const metaOf=t=>{const o={dept_id:t.dept,owner_id:t.owner||null,status:t.status,promise:t.promise||null,due_at:t.due?new Date(t.due).toISOString():null,flagged:!!t.flag,folder:t.folder,prev_folder:t.prev||null,unread:!!t.unread,pinned:!!t.pinned,snooze_until:t.snooze?new Date(t.snooze).toISOString():null,remind_at:t.remind?new Date(t.remind).toISOString():null,cats:t.cats||[]};if(t.ai===false){o.topic=t.label||null;o.topic_ai=false}return o};
 
 /* load threads: full = everything, otherwise only what changed since the last call */
-async function loadList(full){const r=await api('list',full?(window.__rzFirstOk?{}:{limit:300}):{since:lastList});lastList=r.now;if(r.history_days)HIST_DAYS=r.history_days;S.boxes=r.mailboxes||[];
+/* __chunkfull 10 Dec 2026: a full list load (15 s after start, thousands of mails) froze weak PCs for up to 9 s in one go. Now it is built in small steps (40 ms each, the screen stays clickable) and swapped in at the end; other list loads wait for it. */
+let _fullP=null;
+async function loadList(full){if(_fullP){try{await _fullP}catch(e){logErr(e)}}if(full){let ok,no;_fullP=new Promise((y,n)=>{ok=y;no=n});try{const x=await loadList2(true);ok(x);return x}catch(e){no(e);throw e}finally{_fullP=null}}return loadList2(false)}
+async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk?{}:{limit:300}):{since:lastList});lastList=r.now;if(r.history_days)HIST_DAYS=r.history_days;S.boxes=r.mailboxes||[];
  const by={},ac={};r.messages.forEach(m=>{const k=m.mailbox+'|'+m.gmail_thread_id;(by[k]=by[k]||[]).push(m)});r.activity.forEach(a=>{const k=a.mailbox+'|'+a.gmail_thread_id;(ac[k]=ac[k]||[]).push(a)});
  const bd=boxDept();let newMail=0,changed=0;
- if(full)S.threads=S.threads.filter(t=>t._local);
+ if(full){const prev=new Map(S.threads.map(t=>[t.id,t])),out=S.threads.filter(t=>t._local),seen=new Map(),ms={},rows=r.threads||[];let k0=performance.now();
+  for(let i=0;i<rows.length;i++){if(performance.now()-k0>40){await new Promise(z=>setTimeout(z,0));k0=performance.now()}
+   const row=rows[i],home=bd[String(row.mailbox).toLowerCase()];if(!home)continue;const id=home+':'+row.gmail_thread_id,k=row.mailbox+'|'+row.gmail_thread_id;
+   const t=mapRow(row,by[k]||[],ac[k]||[],null,home);if(!t.msgs.length)continue;
+   if(seen.has(id))out[seen.get(id)]=t;else{seen.set(id,out.length);out.push(t)}ms[id]=JSON.stringify(metaOf(t));changed++}
+  /* a change I made while this was being built is kept (it is still saving) */
+  for(let i=0;i<out.length;i++){const t=out[i],o=prev.get(t.id);if(o&&o!==t&&!o._local&&!o._cache&&((o.hist.length>(o._hn||0))||(metaSaved[t.id]&&metaSaved[t.id]!==JSON.stringify(metaOf(o))))){out[i]=o;delete ms[t.id]}}
+  Object.assign(metaSaved,ms);S.threads=out;return{newMail,changed,n:rows.length}}
  r.threads.forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;
   const ex=S.threads.findIndex(t=>t.id===id),old=ex>=0?S.threads[ex]:null;
   if(old&&(metaSaved[id]!==JSON.stringify(metaOf(old))||(old.hist.length>(old._hn||0))))return;   // my change is still saving
@@ -2594,6 +2604,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
   <div class="copts"><button type="button" class="btn" id="bccTog">+ Bcc</button>
   <label class="copt"><input type="checkbox" id="cImp"> ❗ High importance</label>
   <label class="copt"><input type="checkbox" id="cRr"> 📨 Ask for read receipt</label>
+  <label class="copt" title="Show word suggestions and tidy punctuation while you type"><input type="checkbox" id="cSug" ${(()=>{try{return localStorage.getItem('rugs-sugg')==='0'?'':'checked'}catch(e){return 'checked'}})()}> ✨ Word suggestions</label>
   <select id="cTpl" aria-label="Insert a template"><option value="">📄 Insert template…</option>${(S.templates||[]).map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select>
   ${who(ME)?.role==='Admin'?'<button type="button" class="btn" id="cTplSave" title="Save what you wrote as a template for the team">💾 Save as template</button>':''}</div>`);
  adrSuggest(q('#cbcc'));
@@ -2607,9 +2618,10 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
  const sigText=v=>v==='me'?sigOf(ME):v&&v[0]==='x'?(extraSigs()[+v.slice(1)]?.text||''):'';
  const showSig=()=>{const v=sel.value,pv=q('#sigPrev');pv.hidden=!v;if(v)pv.innerHTML=`<small>Signature</small>${sigView(sigText(v))}`};sel.onchange=showSig;showSig();
  /* autosave draft every 5 seconds */
- draftId(o);const snap=()=>{if(DRAFT_GONE.has(o.did))return;const sb=q('#cs')?.value.trim()||'',b=ed.innerText.trim();if(!sb&&!b)return;const d={to:q('#ct').value,sub:sb,body:b,html:cleanHTML(ed.innerHTML),at:Date.now(),auto:true};
+ draftId(o);let _dirty=false;/* __snapdirty 10 Dec 2026: save the draft only when something was typed or changed (it was re-saved every 5 s, 0.3 s each on slow PCs) */{const md=()=>{_dirty=true};try{new MutationObserver(md).observe(ed,{childList:true,subtree:true,characterData:true})}catch(e){logErr(e)}ed.addEventListener('input',md);['#cs','#ct','#ccc','#cbcc'].forEach(x=>{const el=q(x);if(el){el.addEventListener('input',md);el.addEventListener('change',md)}})}
+ const snap=()=>{if(DRAFT_GONE.has(o.did))return;if(!_dirty)return;_dirty=false;const sb=q('#cs')?.value.trim()||'',b=ed.innerText.trim();if(!sb&&!b)return;const d={to:q('#ct').value,sub:sb,body:b,html:cleanHTML(ed.innerHTML),at:Date.now(),auto:true};
   d.id=o.did;{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}const n=q('#asv');if(n)n.textContent='Draft saved '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
- const iv=setInterval(()=>{if(!document.body.contains(ed)){clearInterval(iv);return}snap()},5000);
+ const iv=setInterval(()=>{if(!document.body.contains(ed)){clearInterval(iv);return}snap()},window.LITE?8000:5000);
  /* footer: Send later + autosave note */
  const send=q('[data-send]'),foot=send.parentNode;
  foot.insertAdjacentHTML('afterbegin','<span id="asv" class="asv"></span>');
@@ -3350,7 +3362,8 @@ const in60=t=>true;
 let _ac=null;
 function playDing(){if(S.ui&&S.ui.mute)return;try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume();const t0=_ac.currentTime;
  [880,1320].forEach((f,i)=>{const o=_ac.createOscillator(),g=_ac.createGain(),s=t0+i*.16;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.3);o.connect(g);g.connect(_ac.destination);o.start(s);o.stop(s+.32)})}catch(e){logErr(e)}}
-document.addEventListener('pointerdown',()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){logErr(e)}},{once:true});
+/* __acidle 10 Dec 2026: the sound engine used to start inside the first click and froze that click for up to 5 s on some PCs; now it starts a moment later, when the PC is free */
+document.addEventListener('pointerdown',()=>{const go=()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){logErr(e)}};setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:5000});else go()},3000)},{once:true});
 /* (11) undo bar — 10 seconds */
 function undoToast(msg,undo){document.querySelectorAll('.undobar').forEach(x=>x.remove());const b=document.createElement('div');b.className='undobar';b.setAttribute('role','status');let n=10;
  b.innerHTML=`<span>${esc(msg)}</span><span class="sec">10s</span><button type="button">↶ Undo</button>`;document.body.appendChild(b);const sec=b.querySelector('.sec');
@@ -3377,9 +3390,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-moreacts]'
 const cacheKey=()=>'rm-cache-'+ME;
 function readCache(){try{const c=JSON.parse(localStorage.getItem(cacheKey())||'null');if(!c||!Array.isArray(c.t)||!c.t.length)return;
  S.threads=c.t.map(t=>({...t,_cache:true,full:false,msgs:t.msgs||[],hist:t.hist||[],cats:t.cats||[]}));S.threads.forEach(t=>{t._hn=t.hist.length;metaSaved[t.id]=JSON.stringify(metaOf(t))})}catch(e){logErr(e)}}
-let _cT;function writeCacheSoon(){clearTimeout(_cT);_cT=setTimeout(()=>{try{const lim=Date.now()-60*D;
+/* __cachecalm 10 Dec 2026: the start-up copy of the inbox was rebuilt after every check for mail (0.1 s+ each); now at most every 3 min (10 in light mode), when the PC is free */
+let _cT,_cW=0;function writeCacheSoon(){clearTimeout(_cT);const gap=window.LITE?600000:180000,wait=Math.max(1500,_cW+gap-Date.now());_cT=setTimeout(()=>{const go=()=>{_cW=Date.now();try{const lim=Date.now()-60*D;
  const keep=S.threads.filter(t=>!t._local&&!t._cache&&t.folder==='inbox'&&t.last>=lim).sort((a,b)=>b.last-a.last).slice(0,600).map(t=>({...t,full:false,hist:t.hist.slice(-8),msgs:t.msgs.map(m=>({gid:m.gid,from:m.from,email:m.email,at:m.at,by:m.by,ours:m.ours,fname:m.fname,body:String(m.body||'').slice(0,240),full:false,atts:[],files:null}))}));
- localStorage.setItem(cacheKey(),JSON.stringify({at:Date.now(),t:keep}))}catch(e){try{localStorage.removeItem(cacheKey())}catch(x){logErr(x)}}},1500)}
+ localStorage.setItem(cacheKey(),JSON.stringify({at:Date.now(),t:keep}))}catch(e){try{localStorage.removeItem(cacheKey())}catch(x){logErr(x)}}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:10000});else go()},wait)}
 const _llN=loadList;loadList=async function(full){const r=await _llN(full);writeCacheSoon();return r};
 /* (4) daily report on Home */
 function dayReport(uid){const p=who(uid);if(!p)return'';const s0=sod(Date.now()),admin=p.role==='Admin',scope=admin?DEPTS.map(d=>d.id):[p.dept],inS=t=>scope.includes(t.dept)&&!critOnly(t);
@@ -4056,7 +4070,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-11';
+const APP_BUILD='2026-12-10-12';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4124,7 +4138,8 @@ function mentionsMe(t){const first=(who(ME)?.name||'').split(' ')[0].toLowerCase
  return notesOf(t).some(h=>String(h.txt||'').toLowerCase().includes(k)&&!String(h.txt).startsWith('📝 '+who(ME).name+':'))||t.msgs.some(m=>!m.ours&&!m.by&&String(m.body||'').toLowerCase().includes(k))}
 function toMe(t){const mine=myAddrs();if(!mine.length)return false;return (t.to||[]).some(a=>mine.includes(String(a).toLowerCase()))||t.msgs.some(m=>{const x=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase();return mine.some(a=>x.includes(a))})}
 // conversations off: one row per mail (the row still opens its conversation)
-const RZPRE=new WeakMap();function rzPreOf(m){const b=String(m.body||'');let c=RZPRE.get(m);if(!c||c.b!==b){let q=b.slice(0,4000).replace(/\s+/g,' ');if(q.length<201&&b.length>4000)q=b.replace(/\s+/g,' ');c={b,p:q.slice(0,200)};RZPRE.set(m,c)}return c.p}
+/* __precache 10 Dec 2026: the preview line is kept by mail id too, so a full reload of the list does not work out 7,500 previews again; and only the start of the mail is looked at */
+const RZPRE=new WeakMap(),RZPRE2=new Map();function rzPreOf(m){const b=String(m.body||'');let c=RZPRE.get(m);if(!c&&m.gid){c=RZPRE2.get(m.gid);if(c&&c.b===b)RZPRE.set(m,c)}if(!c||c.b!==b){let q=b.slice(0,700).replace(/\s+/g,' ');if(q.length<201&&b.length>700)q=b.slice(0,4000).replace(/\s+/g,' ');if(q.length<201&&b.length>4000)q=b.replace(/\s+/g,' ');c={b,p:q.slice(0,200)};RZPRE.set(m,c);if(m.gid){if(RZPRE2.size>20000)RZPRE2.clear();RZPRE2.set(m.gid,c)}}return c.p}
 function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=view.type==='all'||(view.type==='box'&&view.folder==='inbox');const out=[];
  /* __fastexplode 9 Dec 2026: work out "can see all" once, not once per mail */const _pv=(()=>{try{const p=who(ME);return !p||p.role==='Admin'||['Manager','Lead','CRM'].includes(p.role)}catch(e){return true}})();
  rows.forEach(t=>{
@@ -12522,6 +12537,66 @@ var st=document.createElement('style');st.textContent='.stnet{display:inline-fle
  +'.stnet.yellow:before{background:#e3a008}';
 document.head.appendChild(st);
 }catch(e){logErr(e)}})();
+</script>
+<script>/* __suggest 10 Dec 2026 (Priyanshu): while writing a mail, show up to 3 word suggestions (finish the word, or the next word)
+   learned from the team's own sent mails plus common trade words, and tidy punctuation as you type:
+   "i" -> "I", a capital letter at the start of a sentence, no space before , . ? and a "?" / "." chip to end the sentence.
+   Tab or a click takes a suggestion, Esc hides it. "Word suggestions" tick box under the mail turns it off/on (saved on this PC). */
+(function(){
+ var SEED='please kindly confirm confirmation regards thanks thank attached attachment find following shipment shipping dispatch dispatched delivery quantity quantities sample samples approval approved order orders invoice payment pending update details design designs colour color size sizes price prices quotation quote production status schedule reference required request requested regarding information urgent today tomorrow week latest revised revision buyer merchandiser factory container booking vessel inspection quality packing carton cartons label labels swatch swatches yarn fabric rugs carpet collection meeting discuss available availability possible soon possible earliest received receive sending send share shared below above mentioned feedback comments changes change complete completed progress material materials target date dates final finalize finalised finalized proceed advise advice appreciate apologies inconvenience assistance support';
+ var W=null,NX=null,built=0;
+ function on(){try{return localStorage.getItem('rugs-sugg')!=='0'}catch(e){return true}}
+ function addText(txt){var ws=String(txt||'').toLowerCase().match(/[a-z][a-z']+/g)||[];var prev='';
+  for(var i=0;i<ws.length;i++){var w=ws[i];if(w.length>=4)W[w]=(W[w]||0)+1;
+   if(prev){var m=NX[prev]||(NX[prev]={});m[w]=(m[w]||0)+1}prev=w}}
+ function clean(b){b=String(b||'').slice(0,1500);var k=b.search(/\n(>|on .{4,80} wrote:|-----+ ?original|from: )/i);if(k>0)b=b.slice(0,k);return b}
+ function build(){if(built)return;built=1;W={};NX={};SEED.split(' ').forEach(function(w){W[w]=3});
+  addText('please find attached. kindly confirm the same. thanks and regards. please let me know. please share the details. looking forward to your reply. thank you for your mail. we will update you. as discussed. please confirm the shipment date. please send the samples.');
+  var n=0;try{var me=(typeof ME!=='undefined')?ME:null,th=(typeof S!=='undefined'&&S&&S.threads)||[];for(var i=0;i<th.length&&n<500;i++){var ms=th[i].msgs||[];for(var j=ms.length-1;j>=0&&n<500;j--){var m=ms[j];if(m&&m.ours&&(!m.by||m.by===me)){addText(clean(m.body));n++}}}}catch(e){window.logErr&&logErr(e)}}
+ function top(o,f,k){var a=[];for(var w in o)if(f(w))a.push([w,o[w]]);a.sort(function(x,y){return y[1]-x[1]});return a.slice(0,k).map(function(x){return x[0]})}
+ var bar=null,cur=null;
+ function hide(){if(bar)bar.hidden=true;cur=null}
+ function caretInfo(ed){var s=getSelection();if(!s||!s.rangeCount||!s.isCollapsed)return null;var n=s.anchorNode;if(!n||!ed.contains(n)||n.nodeType!==3)return null;
+  if(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('[data-sig],[data-trail],blockquote'))return null;
+  return{n:n,o:s.anchorOffset,before:n.data.slice(0,s.anchorOffset).replace(/\u00a0/g,' ')}}
+ function sentenceSoFar(ci){var b=ci.before;var k=Math.max(b.lastIndexOf('. '),b.lastIndexOf('? '),b.lastIndexOf('! '));return k>=0?b.slice(k+2):b}
+ var QW=/^(what|when|where|why|how|who|which|can|could|would|will|shall|should|is|are|do|does|did|may|have|has)\b/i;
+ function show(ed){if(!on())return hide();build();var ci=caretInfo(ed);if(!ci)return hide();
+  var m=ci.before.match(/([A-Za-z][A-Za-z']*)$/),items=[],mode='';
+  if(m&&m[1].length>=2){var p=m[1].toLowerCase(),up=m[1][0]!==m[1][0].toLowerCase();
+   items=top(W,function(w){return w.length>p.length&&w.indexOf(p)===0},3).map(function(w){return{t:up?w[0].toUpperCase()+w.slice(1):w,rep:m[1].length,sp:true}});mode='w'}
+  else{var pm=ci.before.match(/([A-Za-z][A-Za-z']*) $/);if(pm&&NX[pm[1].toLowerCase()]){items=top(NX[pm[1].toLowerCase()],function(w){return w.length>1},3).map(function(w){return{t:w,rep:0,sp:true}});mode='n'}}
+  var sen=sentenceSoFar(ci).trim(),wc=sen?sen.split(/\s+/).length:0;
+  if(wc>=5&&!/[.?!,:;]$/.test(sen)&&/[A-Za-z0-9)]\s?$/.test(ci.before)){items.push({t:QW.test(sen)?'?':'.',punct:true})}
+  if(!items.length)return hide();
+  cur={ed:ed,items:items};
+  if(!bar){bar=document.createElement('div');bar.id='rzSug';bar.setAttribute('role','listbox');bar.setAttribute('aria-label','Word suggestions');
+   bar.style.cssText='position:fixed;z-index:10090;display:flex;gap:4px;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:8px;padding:3px;box-shadow:0 3px 10px rgba(0,0,0,.15);font:13px Calibri,Arial,sans-serif';
+   bar.addEventListener('mousedown',function(e){e.preventDefault()});
+   bar.addEventListener('click',function(e){var b=e.target.closest('button[data-i]');if(b&&cur)take(+b.dataset.i)});document.body.appendChild(bar)}
+  bar.innerHTML=items.map(function(it,i){return '<button type="button" data-i="'+i+'" role="option" title="'+(i?'Click to use':'Tab or click to use')+'" style="border:0;background:'+(i?'transparent':'var(--hover,#eef3ff)')+';color:inherit;padding:3px 8px;border-radius:6px;cursor:pointer;font:inherit;'+(it.punct?'font-weight:700;min-width:26px':'')+'">'+it.t.replace(/[<&"]/g,'')+'</button>'}).join('')+'<span style="color:var(--muted,#888);font-size:11px;align-self:center;padding:0 4px">Tab</span>';
+  bar.hidden=false;
+  try{var r=getSelection().getRangeAt(0).getClientRects()[0]||ci.n.parentNode.getBoundingClientRect();var x=Math.min(r.left,innerWidth-bar.offsetWidth-8),y=r.bottom+6;if(y+bar.offsetHeight>innerHeight-4)y=r.top-bar.offsetHeight-6;bar.style.left=Math.max(4,x)+'px';bar.style.top=Math.max(4,y)+'px'}catch(e){hide()}}
+ function take(i){var it=cur&&cur.items[i],ed=cur&&cur.ed;if(!it)return;var ci=caretInfo(ed);if(!ci)return hide();var s=getSelection();
+  if(it.punct){var t=ci.before,k=t.length;while(k>0&&t[k-1]===' ')k--;var r=document.createRange();r.setStart(ci.n,k);r.setEnd(ci.n,ci.o);s.removeAllRanges();s.addRange(r);document.execCommand('insertText',false,it.t+' ')}
+  else{if(it.rep){var r2=document.createRange();r2.setStart(ci.n,ci.o-it.rep);r2.setEnd(ci.n,ci.o);s.removeAllRanges();s.addRange(r2)}document.execCommand('insertText',false,it.t+(it.sp?' ':''))}
+  hide();ed.focus()}
+ function tidy(ed,ev){var ci=caretInfo(ed);if(!ci)return;var b=ci.before,s=getSelection(),fix=null,from=0;
+  if(ev.data===' '||ev.data==='\u00a0'){var m=b.match(/(^|[\s(])([A-Za-z][A-Za-z']*) $/);if(!m)return;var w=m[2],st=b.length-w.length-1,pre=b.slice(0,st).replace(/\s+$/,''),nw=w;
+   if(w==='i'||/^i'(m|ll|ve|d)$/.test(w))nw='I'+w.slice(1);
+   else if((pre===''&&ci.n===firstText(ed))||/[.?!]$/.test(pre))nw=w[0].toUpperCase()+w.slice(1);
+   if(nw!==w){fix=nw+' ';from=st}}
+  else if(ev.data&&/^[,.?!;:]$/.test(ev.data)&&/ [,.?!;:]$/.test(b)&&/\S [,.?!;:]$/.test(b)){fix=ev.data;from=b.length-2}
+  if(fix==null)return;var r=document.createRange();r.setStart(ci.n,from);r.setEnd(ci.n,ci.o);s.removeAllRanges();s.addRange(r);document.execCommand('insertText',false,fix)}
+ function firstText(ed){var w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.data.trim()?1:3}});return w.nextNode()}
+ window.rzSuggest=function(ed){if(!ed||ed.__rzSug)return;ed.__rzSug=1;var tm=0,busy=0;
+  ed.addEventListener('input',function(ev){if(busy||!on())return;if(ev.inputType==='insertText'){busy=1;try{tidy(ed,ev)}catch(e){window.logErr&&logErr(e)}busy=0}clearTimeout(tm);tm=setTimeout(function(){try{show(ed)}catch(e){window.logErr&&logErr(e);hide()}},window.LITE?220:120)});
+  ed.addEventListener('keydown',function(e){if(!bar||bar.hidden||!cur)return;if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();take(0)}else if(e.key==='Escape'){e.stopPropagation();hide()}});
+  ed.addEventListener('blur',function(){setTimeout(hide,150)});ed.addEventListener('mousedown',hide)};
+ document.addEventListener('change',function(e){if(e.target&&e.target.id==='cSug'){try{localStorage.setItem('rugs-sugg',e.target.checked?'1':'0')}catch(x){window.logErr&&logErr(x)}if(!e.target.checked)hide()}});
+ window.addEventListener('scroll',hide,true);
+ window.rzSuggestTest={build:function(){built=0;build();return{w:Object.keys(W).length,nx:Object.keys(NX).length}}};
+})();
 </script>
 <script>/* __ftree 10 Dec 2026 (Priyanshu): own folders sit INSIDE the Inbox (Outlook style) and can have subfolders.
    A subfolder is stored as "Parent/Child" in the person's own folder list, so moving, counts, drag and drop work as before.
