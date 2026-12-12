@@ -233,3 +233,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 12 Dec 2026 server 2026-12-12-a: one-time job teampulse-resync-2026-12-12 checks Team Pulse Gmail vs database since 1 PM IST, re-syncs missing mail, report in Admin > Server jobs.
 - 12 Dec 2026 web 2026-12-12-2: version bump only, so every open page (Ashish's too) reloads by itself after the Team Pulse re-sync.
 - 12 Dec 2026 server 2026-12-12-b: report-only job teampulse-count-2026-12-12 counts today's Team Pulse incoming mail per owner (Shubham, Ashish, ...), before/after 1 PM; Admin > Server jobs.
+- 12 Dec 2026 web 2026-12-12-3: second version bump so open pages reload again after the Team Pulse re-sync finished.
