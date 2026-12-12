@@ -2199,6 +2199,42 @@ async function tpResyncJob(j) {
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpResyncJob(TPRESYNC).catch((e) => log("one-time job", TPRESYNC.id, "error:", e.message)), 45000);
 /* __tpresync:end */
 
+/* ---- 12 Dec 2026: Team Pulse mail count for today   __tpcount:start ------------------
+   Report only, nothing is changed. Asked by the user: how many mails came in today for
+   Shubham and for Ashish in Team Pulse. Counts incoming mail (direction 'in') in teampulse@
+   since 00:00 IST 12 Dec, per conversation owner, also split before / after 1 PM IST.
+   Runs 25 minutes after start so the 1 PM re-sync above has finished. Admin -> Server -> jobs. */
+const TPCOUNT = { id: "teampulse-count-2026-12-12", box: "teampulse@rugscreation.com",
+  day: "2026-12-11T18:30:00Z", one: "2026-12-12T07:30:00Z" };
+async function tpCountJob(j) {
+  const mark = "report_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  try {
+    const rows = (await pool.query(
+      `select coalesce(u.name, 'nobody (not given out)') owner,
+              count(*)::int mails,
+              count(*) filter (where m.sent_at < $3)::int before_1pm,
+              count(*) filter (where m.sent_at >= $3)::int after_1pm,
+              count(distinct m.gmail_thread_id)::int conversations,
+              max(m.sent_at) newest
+         from public.rm_messages m
+         left join public.rm_threads t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id
+         left join public.rm_users u on u.id = t.owner_id
+        where m.mailbox = $1 and m.sent_at >= $2 and m.direction = 'in'
+        group by 1 order by mails desc limit 30`, [j.box, j.day, j.one])).rows;
+    const out_ = (await pool.query(
+      "select count(*)::int n from public.rm_messages where mailbox = $1 and sent_at >= $2 and direction = 'out'", [j.box, j.day])).rows[0].n;
+    const total = rows.reduce((a, r) => a + r.mails, 0);
+    const ist = (d) => d ? new Date(new Date(d).getTime() + 19800000).toISOString().slice(11, 16) : "-";
+    const summary = "Team Pulse today: " + total + " mails in, " + out_ + " sent. " +
+      rows.map((r) => r.owner + " " + r.mails + " (" + r.before_1pm + " before 1 PM, " + r.after_1pm + " after, last " + ist(r.newest) + ")").join("; ");
+    await put(pool, mark, { at: new Date().toISOString(), summary: summary, per_owner: rows, sent: out_, total_in: total });
+    log("tp count -", summary);
+  } catch (e) { log("tp count FAILED:", e.message); }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpCountJob(TPCOUNT).catch((e) => log("one-time job", TPCOUNT.id, "error:", e.message)), 25 * 60000);
+/* __tpcount:end */
+
 /* ---- 25 Nov 2026: what the Server page reads   __srvview:start ----------------------
    Read-only, and only for somebody signed in to Rugs Email as role Admin: it is checked with
    the session token the app already holds, hashed the same way rugs-mail hashes it (sha256).
