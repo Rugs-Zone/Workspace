@@ -201,6 +201,12 @@ http.createServer(async (rq, rs) => {
       await pool.query("insert into public.rm_pc_health (user_id, pc, at, data) values ($1, $2, now(), $3::jsonb)", [String(me.id), pc, txt]);
       rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true }));
     }
+    /* __selffix: Admin "Fix it yourself" buttons, and the small question every open app asks */
+    if (pj.action === "adminFix" || pj.action === "pageFlags") {
+      const r2 = await (pj.action === "adminFix" ? adminFix(pj) : pageFlags(pj));
+      if (r2.status >= 400 && pj.action === "adminFix") log("REFUSED adminFix ->", r2.status, String(r2.body.error || ""));
+      rs.writeHead(r2.status, { ...SRV_CORS, "content-type": "application/json" }); return rs.end(JSON.stringify(r2.body));
+    }
     if (pj.action === "serverStatus") {
       const r2 = await serverStatus(pj);
       if (r2.status >= 400) log("REFUSED serverStatus ->", r2.status, String(r2.body.error || ""));
@@ -2376,6 +2382,92 @@ async function serverStatus(p) {
   return { status: 200, body: out };
 }
 /* __srvview:end */
+
+/* ---- 12 Dec 2026: Admin -> Server -> "Fix it yourself"   __selffix:start --------------------
+   Small, safe repairs the admin can press without waiting for Claude. Only a signed-in Admin on
+   their OWN ID (not a Switch ID session). Every press is written to the log. Nothing here deletes
+   mail, changes a rule or touches Gmail - it only starts work the server already does on its own,
+   or ends sign-ins.  pageFlags is what every open app asks (every 2 min) to learn about a press. */
+let fixRun = {};
+async function setGet(key) { const r = (await pool.query("select value from public.rm_settings where key = $1", [key])).rows[0]; return r && r.value && typeof r.value === "object" ? r.value : {}; }
+async function setPut(key, v) { await pool.query("insert into public.rm_settings (key, value, updated_at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [key, JSON.stringify(v)]); }
+async function pageFlags(p) {
+  const me = await sessionUser(p.token);
+  if (!me) return { status: 401, body: { error: "Please sign in again" } };
+  const pf = await setGet("page_flags");
+  return { status: 200, body: { ok: true, now: Date.now(), reload_at: Number(pf.reload_at) || 0, signout_at: Number((pf.signout || {})[me.id]) || 0 } };
+}
+function bgRun(kind, fn) {
+  if (fixRun[kind] && Date.now() - fixRun[kind] < 300000) return false;
+  fixRun[kind] = Date.now();
+  Promise.resolve().then(fn).catch((e) => log("admin fix", kind, "error:", e.message)).finally(() => { delete fixRun[kind]; });
+  return true;
+}
+function backupInfo() {
+  const out = { last: [], files: [] };
+  try { out.last = fs.readFileSync(path.join(here, "backup-log.txt"), "utf8").split(/\r?\n/).filter((x) => x.trim()).slice(-6).map((x) => cut(scrub(x))); } catch {}
+  for (const d of ["E:\\rugsmail-backups", "D:\\rugsmail-backups"]) {
+    try { out.files = fs.readdirSync(d).filter((f) => /^rugsmail-.*\.dump$/.test(f)).sort().slice(-3).map((f) => { const s = fs.statSync(path.join(d, f)); return { name: f, mb: Math.round(s.size / 104857.6) / 10, at: s.mtime.toISOString() }; }); out.dir = d; break; } catch {}
+  }
+  out.copy_dir = process.env.BACKUP_COPY_DIR ? "set" : "not set";
+  return out;
+}
+async function adminFix(p) {
+  const me = await sessionUser(p.token);
+  if (!me || me.role !== "Admin") return { status: 403, body: { error: "Only the Rugs Email admin can do this" } };
+  if (me.switched_by) return { status: 403, body: { error: "Go back to your own ID first" } };
+  const kind = String(p.kind || ""), done = (msg, extra) => { log("admin fix:", kind, "by", me.name, "-", msg); return { status: 200, body: { ok: true, msg, ...(extra || {}) } }; };
+  const busy = () => ({ status: 409, body: { error: "That is already running - wait a few minutes" } });
+  const userOf = async () => {
+    const r = (await pool.query("select id, name, login from public.rm_users where id = $1", [String(p.user || "")])).rows[0];
+    if (!r) throw Object.assign(new Error("Pick a person first"), { code: 400 });
+    return r;
+  };
+  try {
+    if (kind === "gapNow") return bgRun("gap", () => cronCall("gapCheck")) ? done("missing-mail check started - the table below updates in 1-3 minutes") : busy();
+    if (kind === "syncNow") return bgRun("sync", () => cronCall("cron")) ? done("fetching new mail for every mailbox now") : busy();
+    if (kind === "reloadAll") {
+      const pf = await setGet("page_flags"); pf.reload_at = Date.now(); pf.reload_by = me.name; await setPut("page_flags", pf);
+      return done("every open Rugs Email refreshes within 2-5 minutes (not while someone is writing a mail)");
+    }
+    if (kind === "signOut" || kind === "signOutNow") {
+      const u = await userOf();
+      if (u.id === me.id) return { status: 400, body: { error: "You cannot sign yourself out from here - use Sign out in your own menu" } };
+      const pf = await setGet("page_flags"); const so = pf.signout && typeof pf.signout === "object" ? pf.signout : {};
+      for (const k of Object.keys(so)) if (Date.now() - Number(so[k]) > 3 * 86400000) delete so[k];
+      so[u.id] = Date.now(); pf.signout = so; await setPut("page_flags", pf);
+      /* only the sign-ins that exist NOW are ended - a new sign-in made after the press is kept */
+      const had = (await pool.query("select token_hash from public.rm_sessions where user_id = $1", [u.id])).rows.map((x) => x.token_hash);
+      const kill = async () => { const r = await pool.query("delete from public.rm_sessions where user_id = $1 and token_hash = any($2::text[])", [u.id, had]); log("admin fix: sessions ended for", u.name, "-", r.rowCount); };
+      if (kind === "signOutNow") { await kill(); return done(u.name + " is signed out everywhere now"); }
+      setTimeout(() => kill().catch((e) => log("admin fix: sign-out error", e.message)), 600000);
+      return done(u.name + " will be signed out within 2 minutes (up to 10 if they are writing a mail) and the mail saved on their PC is cleared; they sign in again with their password");
+    }
+    if (kind === "unlock") {
+      const u = await userOf();
+      const r = await pool.query("delete from public.rm_login_attempts where login = lower($1)", [String(u.login || "")]);
+      return done(r.rowCount ? u.name + " can sign in again (the 15-minute lock is lifted)" : u.name + " was not locked");
+    }
+    if (kind === "backupInfo") return { status: 200, body: { ok: true, backup: backupInfo() } };
+    if (kind === "backupNow") {
+      const bf = path.join(here, "backup.mjs");
+      if (!fs.existsSync(bf)) return { status: 400, body: { error: "backup.mjs is not on the server" } };
+      const ok = bgRun("backup", async () => {
+        const { spawn } = await import("node:child_process");
+        await new Promise((res) => { const c = spawn(process.execPath, [bf], { cwd: here, stdio: "ignore", windowsHide: true }); c.on("exit", (code) => { log("admin fix: backup finished, code", code); res(); }); c.on("error", (e) => { log("admin fix: backup could not start", e.message); res(); }); });
+      });
+      return ok ? done("backup started - it takes 1-5 minutes; press Backup status after that") : busy();
+    }
+    if (kind === "restart") {
+      if (process.uptime() < 120) return { status: 409, body: { error: "The server started less than 2 minutes ago - wait a moment" } };
+      if (inFlight > 0) return { status: 409, body: { error: "A file is being uploaded right now - try again in a minute" } };
+      setTimeout(() => process.exit(0), 1500);
+      return done("the mail server restarts now and is back in about 15 seconds");
+    }
+    return { status: 400, body: { error: "Unknown fix" } };
+  } catch (e) { return { status: e.code === 400 ? 400 : 500, body: { error: e.code === 400 ? e.message : "That did not work: " + String(e.message || e).slice(0, 160) } }; }
+}
+/* __selffix:end */
 
 /* ---- 23 Nov 2026: the server keeps itself up to date (no more copying by hand) ---- */
 const UPD_BASE = (process.env.UPDATE_BASE || "https://raw.githubusercontent.com/Rugs-Zone/Workspace/main/server/local-server/").replace(/[/]+$/, "") + "/";

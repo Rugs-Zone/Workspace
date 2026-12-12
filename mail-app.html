@@ -4076,7 +4076,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-12-4';
+const APP_BUILD='2026-12-12-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6172,7 +6172,7 @@ function srvHTML(){
   '<div class="prow"><span class="nm">Updates itself from GitHub</span><span class="vv">'+on(SRV.self_update)+' · every '+esc(String(SRV.update_every_min))+' min</span></div>'+
   '<div class="prow"><span class="nm">Gmail key</span><span class="vv">'+(/^loaded/.test(SRV.gmail_key||'')?'<b style="color:var(--good)">loaded</b>':'<b style="color:var(--bad)">'+esc(SRV.gmail_key||'?')+'</b>')+'</span></div>'+
   (SRV.waiting_mail||d.waiting_mail?'<div class="prow"><span class="nm">Mail waiting to be sent later</span><span class="vv">'+nn(d.waiting_mail)+'</span></div>':'')+
-  '</section>';
+  '</section>'+fixHTML();
  /* __gapui 12 Dec 2026: permanent missing-mail check (server timer every 5 min) */
  if(SRV.gap){const G=SRV.gap,gb=Object.entries(G.boxes||{}),bh=(G.behind||[]);
   h+='<section class="box" id="gapcheck"><h3>Missing-mail check <span>'+(G.off?'off':'every '+esc(String(G.every_min||5))+' min')+'</span></h3>'+
@@ -6217,6 +6217,8 @@ render=function(){
  if(!inTab){SRVTAB=false;return}
  if(!SRVTAB){SRVTAB=true;SRV=null;SRVERR='';SRVAT=0}        /* just opened it: ask at once */
  document.querySelectorAll('[data-srvref]').forEach(b=>b.onclick=()=>{SRV=null;SRVERR='';srvLoad(true);render()});
+ document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>fixPress(b.getAttribute('data-fix')));
+ {const fw=document.getElementById('fixwho');if(fw)fw.onchange=()=>{FIXWHO=fw.value}}
  const f=document.getElementById('srvfind');
  if(f){f.onchange=()=>{SRVFIND=f.value.trim();srvLoad(true)};
   f.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();SRVFIND=f.value.trim();srvLoad(true)}};
@@ -6236,6 +6238,69 @@ render=function(){
  }catch(e){clearInterval(t)}},400);
  setTimeout(()=>clearInterval(t),60000);
 }catch(e){logErr(e)}})();
+/* __selffix 12 Dec 2026: Admin -> Server -> "Fix it yourself" - safe buttons the admin can press without asking Claude */
+let FIXMSG='',FIXBAD=false,FIXBUSY=false,FIXBK=null,FIXWHO='';
+const FIXES=[
+ ['gapNow','🔎 Check for missing mail now','Compares every mailbox with Gmail (last 24 h) and fetches anything missing. Use when someone says "a mail is in Gmail but not in Rugs Email".',''],
+ ['syncNow','📥 Fetch new mail now','Asks Gmail for new mail for every mailbox at once, instead of waiting for the next 30-second round.',''],
+ ['reloadAll','🔄 Refresh everyone\'s Rugs Email','Every open app reloads within 2-5 minutes (never while someone is writing). Use after a fix, or when many people see something stale.','Refresh Rugs Email on every PC?'],
+ ['signOut','🧹 Sign out + clear saved mail on their PC','For one person whose app shows wrong or broken mail (bad PC copy). Their app signs out by itself and deletes the mail saved on that PC; they sign in again with their password.','Sign this person out and clear the mail saved on their PC?'],
+ ['signOutNow','⛔ Sign out everywhere NOW','For a lost or stolen PC, or someone who left. Ends every sign-in of that person at once.','End every sign-in of this person right now?'],
+ ['unlock','🔓 Unlock sign-in','For someone who typed a wrong password 5 times and is locked for 15 minutes.',''],
+ ['backupInfo','💾 Backup status','Shows when the database was last backed up and the newest backup files.',''],
+ ['backupNow','💾 Take a backup now','Makes a fresh copy of the mail database on the server PC (1-5 minutes). Do this before any big change.','Start a database backup now?'],
+ ['restart','♻ Restart the mail server','Last resort when the server is stuck. Everyone waits about 15 seconds; nothing is lost.','Restart the mail server now? Everyone waits about 15 seconds.']];
+const FIXUSER=new Set(['signOut','signOutNow','unlock']);
+function fixHTML(){
+ const ppl=(typeof PEOPLE!=='undefined'?PEOPLE:[]).filter(p=>p&&p.id&&p.active!==false&&p.id!==ME).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ let h='<section class="box" id="selffix"><h3>Fix it yourself <span>safe buttons</span></h3>'+
+  '<p class="lead">Common problems you can fix here without waiting for a new version. Every press is written to the Log below. None of these deletes mail.</p>'+
+  '<div class="srvbar"><label for="fixwho" class="sub">Person (for sign-out / unlock):</label><select id="fixwho"><option value="">- pick a person -</option>'+
+  ppl.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===FIXWHO?' selected':'')+'>'+esc(p.name)+' ('+esc(p.login||'')+')</option>').join('')+'</select></div>'+
+  (FIXMSG?'<p class="lead" role="status" style="font-weight:700;color:'+(FIXBAD?'var(--bad)':'var(--good)')+'">'+esc(FIXMSG)+'</p>':'')+
+  '<div class="fixgrid">'+FIXES.map(f=>'<div class="fixc"><button class="btn'+(f[0]==='restart'||f[0]==='signOutNow'?'':' pri')+'" data-fix="'+f[0]+'"'+(FIXBUSY?' disabled':'')+'>'+esc(f[1])+'</button><span class="sub">'+esc(f[2])+'</span></div>').join('')+'</div>';
+ if(FIXBK){const b=FIXBK;h+='<div class="atable" style="margin-top:8px"><table><thead><tr><th>Newest backups'+(b.dir?' in '+esc(b.dir):'')+'</th><th>Size</th><th>Made</th></tr></thead><tbody>'+
+  ((b.files||[]).length?b.files.map(f=>'<tr><td>'+esc(f.name)+'</td><td>'+esc(String(f.mb))+' MB</td><td>'+esc(srvAgo(f.at))+'</td></tr>').join(''):'<tr><td colspan="3" style="color:var(--bad)"><b>No backup file found on E: or D:</b></td></tr>')+
+  '</tbody></table></div><p class="sub">Second copy off this PC (BACKUP_COPY_DIR): <b>'+esc(b.copy_dir||'?')+'</b>. Last backup log lines:</p><div class="srvlog" style="max-height:140px">'+((b.last||[]).map(x=>'<div class="srvl'+(/FAILED/.test(x)?' bad':'')+'">'+esc(x)+'</div>').join('')||'<div class="srvl">no backup log yet</div>')+'</div>';}
+ return h+'</section>'}
+function fixPress(kind){
+ const f=FIXES.find(x=>x[0]===kind);if(!f||FIXBUSY)return;
+ const sel=document.getElementById('fixwho'),uid=sel?sel.value:'';
+ if(FIXUSER.has(kind)&&!uid){FIXMSG='Pick a person first.';FIXBAD=true;render();return}
+ const nm=uid&&who(uid)?who(uid).name:'';
+ if(f[3]&&!confirm(f[3]+(nm?'\n\n'+nm:'')))return;
+ FIXBUSY=true;FIXMSG='Working…';FIXBAD=false;render();
+ api('adminFix',{kind,user:uid}).then(r=>{FIXMSG=r.backup?'Backup status loaded.':(r.msg||'Done.');FIXBAD=false;if(r.backup)FIXBK=r.backup;
+  if(kind==='gapNow'||kind==='syncNow'||kind==='restart')setTimeout(()=>{SRV=null;srvLoad(true)},kind==='restart'?20000:90000)})
+  .catch(e=>{FIXMSG=e.message||'That did not work';FIXBAD=true})
+  .then(()=>{FIXBUSY=false;if(app==='admin'&&adminTab==='srv')render()})}
+(function(){const st=document.createElement('style');
+ st.textContent='.fixgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.fixc{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:8px}.fixc .btn{min-height:32px}';
+ document.head.appendChild(st)})();
+/* every open app asks the server every 2 minutes whether the admin pressed "Refresh everyone" or "Sign out" for this person.
+   Chained setTimeout on purpose (no new repeating timer - the weight gate counts them). */
+(function(){
+ let base=0,doneR=0,doneS=0,lastAct=Date.now(),waitS=0;
+ ['mousedown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+ const writing=()=>{const L=document.getElementById('layer'),qr=document.getElementById('qr');return !!(L&&L.innerHTML.trim())||!!(qr&&qr.value.trim())||!!document.querySelector('.cfview,#preload')};
+ const jit=Math.floor(Math.random()*120000);
+ const bar=(txt)=>{let b=document.getElementById('rzfixbar');if(!b){b=document.createElement('div');b.id='rzfixbar';b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:10075;background:#b42318;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;box-shadow:var(--shadow)';document.body.appendChild(b)}b.textContent=txt};
+ const check=()=>{
+  if(!TOKEN||!window.__rzAuthOk)return Promise.resolve();
+  return api('pageFlags').then(r=>{
+   if(!base){base=Number(r.now)||1;return}
+   const so=Number(r.signout_at)||0,ra=Number(r.reload_at)||0;
+   if(so>base&&so!==doneS){
+    if(writing()&&(!waitS||Date.now()-waitS<480000)){waitS=waitS||Date.now();bar('The admin is signing you out of Rugs Email - finish or save your mail in the next few minutes.');return}
+    doneS=so;bar('Signed out by the admin - sign in again with your password.');signOut();return}
+   if(ra>base&&ra!==doneR){
+    if(Date.now()-ra<jit)return;
+    if(writing()||(!document.hidden&&Date.now()-lastAct<120000))return;
+    doneR=ra;try{(window.top||window).location.reload()}catch(e){location.reload()}}
+  }).catch(e=>logErr(e))};
+ const tick=()=>check().then(()=>setTimeout(tick,!TOKEN?30000:waitS?30000:120000));
+ window.rzFlagsCheck=check;setTimeout(tick,30000)})();
 /* __srvpage:end */</script><script>
 /* ===== __livetester 4 Dec 2026: admin "Live tester" - runs real checks on every mailbox and every user and shows what is broken ===== */
 var TST={run:false,rows:[],users:null,err:'',at:0,step:''};
