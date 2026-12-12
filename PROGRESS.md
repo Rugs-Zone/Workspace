@@ -231,3 +231,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 10 Dec 2026 (app 2026-12-10-20): clicking one mail highlights only that row, not every row of its conversation (__onerowsel). Tested headless: 3-row chat, click/redraw/other chat = 1 blue row.
 - 12 Dec 2026 (app 2026-12-12-1): URGENT 'Server error 200' on file download (Jatin) - an OK answer that could not be read (cut off, or damaged desktop PC copy) is now asked again for files/pictures, 2nd time skipping the desktop's saved copy; clear message if still bad (__att200).
 - 12 Dec 2026 server 2026-12-12-a: one-time job teampulse-resync-2026-12-12 checks Team Pulse Gmail vs database since 1 PM IST, re-syncs missing mail, report in Admin > Server jobs.
+- 12 Dec 2026 web 2026-12-12-2: version bump only, so every open page (Ashish's too) reloads by itself after the Team Pulse re-sync.
