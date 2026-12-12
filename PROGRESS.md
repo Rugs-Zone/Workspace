@@ -229,3 +229,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 
 - 10 Dec 2026 server 2026-12-10-d: one-time job personal-folders-2026-12-10 puts hand-moved folder conversations back in everyone's Inbox and keeps them in the mover's own folder (prefs.pfold). Undo: rm_settings undo_personal-folders-2026-12-10.
 - 10 Dec 2026 (app 2026-12-10-20): clicking one mail highlights only that row, not every row of its conversation (__onerowsel). Tested headless: 3-row chat, click/redraw/other chat = 1 blue row.
+- 12 Dec 2026 (app 2026-12-12-1): URGENT 'Server error 200' on file download (Jatin) - an OK answer that could not be read (cut off, or damaged desktop PC copy) is now asked again for files/pictures, 2nd time skipping the desktop's saved copy; clear message if still bad (__att200).

@@ -685,7 +685,9 @@ let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
 async function api(action,p={}){let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}clearTimeout(_at);
- const j=await r.json().catch(()=>({error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
+ const j=await r.json().catch(e=>(r.ok?{__bad:1}:{error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
+ /* __att200 12 Dec 2026: 'Server error 200' on file download (Jatin) - the answer said OK but could not be read: cut off on the way, or a damaged copy the desktop app saved on the PC (it answers files from its own copy first). Files and pictures are asked again, the 2nd time with a new key so the PC copy is skipped and the office server answers. */
+ if(j&&j.__bad){if((action==='attachment'||action==='img'||action==='inlineImg')&&!(p.fresh>1)){logErr(new Error('att200 retry '+action),'att200');return api(action,{...p,fresh:p.fresh?Date.now():1})}throw new Error(action==='attachment'?'The file did not arrive in full - please try again':'The server answer was cut off - please try again')}
  if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}if((action==='boot'||action==='login')&&!window.__rzAuthOk){window.__rzAuthOk=true;(window.__rzAuthWait||[]).splice(0).forEach(ok=>ok())}return j}
 const MIN=6e4,H=36e5,D=864e5,NOW=Date.now();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -4074,7 +4076,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-10-20';
+const APP_BUILD='2026-12-12-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
