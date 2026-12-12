@@ -2095,6 +2095,110 @@ async function ashishSentJob(j) {
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => ashishSentJob(ASH).catch((e) => log("one-time job", ASH.id, "error:", e.message)), 95000);
 /* __ashsent:end */
 
+/* ---- 12 Dec 2026: Team Pulse mail since 1 PM IST   __tpresync:start -------------------
+   Reported by the user (Priyanshu) for Ashish: mail in teampulse@ shows in Gmail in the browser
+   but not in Rugs Email since about 1 PM IST today. This job, once:
+   1. lists every Gmail message in teampulse@ since 1 PM IST (same filter the sync uses),
+   2. counts how many are not in the database, and for those that ARE stored, where their
+      conversation sits (folder / Done / ignored) so a display problem can be told apart,
+   3. if any are missing, winds the sync cursor back to 12:50 IST so the server's own sync
+      reads that window again (the sync skips what is already stored, nothing is duplicated),
+   4. checks again every 2 minutes for up to 20 minutes and writes the final numbers.
+   Nothing else is changed. Report: Admin -> Server -> jobs, key report_<id>. Undo: undo_<id>. */
+const TPRESYNC = {
+  id: "teampulse-resync-2026-12-12",
+  box: "teampulse@rugscreation.com",
+  since: Date.parse("2026-12-12T07:30:00Z"),   /* 1:00 PM IST */
+  tries: 10, gap_ms: 120000, max_rewind: 3000
+};
+async function tpList(tok, afterS) {
+  const out = [];
+  let page = "";
+  for (let i = 0; i < 20; i++) {
+    const u = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=500&q=" +
+      encodeURIComponent("after:" + afterS + " -in:chats -in:spam -in:trash") + (page ? "&pageToken=" + page : "");
+    const r = await fetch(u, { headers: { authorization: "Bearer " + tok } });
+    if (!r.ok) throw new Error("Gmail list " + r.status);
+    const j = await r.json();
+    (j.messages || []).forEach((m) => out.push({ id: m.id, tid: m.threadId }));
+    page = j.nextPageToken || "";
+    if (!page) break;
+  }
+  return out;
+}
+async function tpCount(j, list) {
+  const ids = list.map((x) => x.id);
+  const have = ids.length ? (await pool.query(
+    "select gmail_id from public.rm_messages where mailbox = $1 and gmail_id = any($2::text[])", [j.box, ids])).rows.map((r) => r.gmail_id) : [];
+  const hs = new Set(have);
+  const miss = list.filter((x) => !hs.has(x.id));
+  return { gmail: ids.length, in_db: have.length, missing: miss.length, samples: miss.slice(0, 15).map((x) => x.id) };
+}
+async function tpResyncJob(j) {
+  const mark = "job_" + j.id, undo = "undo_" + j.id, rep = "report_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  await put(pool, mark, { at: new Date().toISOString(), summary: "started" });
+  const out = { at: new Date().toISOString(), mailbox: j.box, since: new Date(j.since).toISOString() };
+  try {
+    const afterS = Math.floor(j.since / 1000);
+    const tok = await reconToken(j.box);
+    const list = await tpList(tok, afterS);
+    out.before = await tpCount(j, list);
+    const mb = (await pool.query("select cursor_s, back_s, status, note, last_sync from public.rm_mailboxes where mailbox = $1", [j.box])).rows[0] || null;
+    out.mailbox_row = mb;
+    out.cursor_hours_behind = mb && mb.cursor_s ? Math.round((Date.now() / 1000 - Number(mb.cursor_s)) / 360) / 10 : null;
+    /* where the stored ones are, so "stored but hidden" shows up */
+    out.where = (await pool.query(
+      `select coalesce(t.folder,'inbox') folder, coalesce(t.status,'new') status,
+              (coalesce(t.cats,'[]'::jsonb) ? 'ignored') ignored, count(distinct m.gmail_thread_id)::int conversations, count(*)::int mails
+         from public.rm_messages m
+         left join public.rm_threads t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id
+        where m.mailbox = $1 and m.sent_at >= $2
+        group by 1, 2, 3 order by mails desc`, [j.box, new Date(j.since).toISOString()])).rows;
+    out.no_conversation_row = (await pool.query(
+      `select count(*)::int n from public.rm_messages m
+        where m.mailbox = $1 and m.sent_at >= $2
+          and not exists (select 1 from public.rm_threads t where t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id)`,
+      [j.box, new Date(j.since).toISOString()])).rows[0].n;
+    log("tp resync", "- Gmail", out.before.gmail, "| in the database", out.before.in_db, "| MISSING", out.before.missing,
+      "| sync cursor", out.cursor_hours_behind, "hour(s) behind | conversations with no row:", out.no_conversation_row);
+    if (out.before.missing && out.before.missing <= j.max_rewind) {
+      const to = afterS - 600;
+      const was = mb && mb.cursor_s ? Number(mb.cursor_s) : null;
+      await put(pool, undo, { at: new Date().toISOString(), mailbox: j.box, cursor_was: was, back_was: mb ? mb.back_s : null,
+        note: "the sync moves the cursor forward again by itself; only put it back by hand if it is stuck" });
+      if (was === null || was > to) {
+        await pool.query("update public.rm_mailboxes set cursor_s = $2, status = 'backfilling', note = $3 where mailbox = $1",
+          [j.box, String(to), "re-reading from 12:50 IST 12 Dec to pick up " + out.before.missing + " missing mail (" + j.id + ")"]);
+        out.cursor_set_to = new Date(to * 1000).toISOString();
+      } else out.cursor_set_to = "left alone, it was already behind 12:50 IST";
+      log("tp resync", "- sync wound back to 12:50 IST; checking every", j.gap_ms / 1000, "s");
+      let now = out.before;
+      for (let i = 0; i < j.tries && now.missing; i++) {
+        await new Promise((r) => setTimeout(r, j.gap_ms));
+        now = await tpCount(j, list);
+        log("tp resync", "- check", (i + 1) + " of " + j.tries + ": still missing", now.missing);
+      }
+      out.after = now;
+    } else if (out.before.missing) {
+      out.after = out.before; out.cursor_set_to = "left alone: more missing than this job was written for";
+    } else out.after = out.before;
+    out.summary = "Team Pulse since 1 PM IST: Gmail " + out.before.gmail + ", stored " + out.before.in_db + ", missing " +
+      out.before.missing + " -> after re-sync missing " + out.after.missing + "; cursor was " + out.cursor_hours_behind +
+      " h behind; stored mail by folder: " + out.where.map((w) => w.folder + "/" + w.status + (w.ignored ? "/ignored" : "") + " " + w.mails).join(", ");
+    await put(pool, rep, out);
+    await put(pool, mark, { at: new Date().toISOString(), summary: out.summary, report_key: rep, undo_key: undo });
+    log("tp resync", "- done:", out.summary);
+  } catch (e) {
+    out.error = String(e.message || e).slice(0, 300);
+    await put(pool, rep, out);
+    await put(pool, mark, { at: new Date().toISOString(), summary: "FAILED: " + out.error, report_key: rep });
+    log("tp resync FAILED:", out.error);
+  }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpResyncJob(TPRESYNC).catch((e) => log("one-time job", TPRESYNC.id, "error:", e.message)), 45000);
+/* __tpresync:end */
+
 /* ---- 25 Nov 2026: what the Server page reads   __srvview:start ----------------------
    Read-only, and only for somebody signed in to Rugs Email as role Admin: it is checked with
    the session token the app already holds, hashed the same way rugs-mail hashes it (sha256).
