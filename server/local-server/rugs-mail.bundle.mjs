@@ -1435,6 +1435,111 @@ async function threadFull(box, tid, ids) {
   }));
   return { messages: out };
 }
+/* __gapcheck:start 12 Dec 2026 - PERMANENT MISSING-MAIL CHECK (asked by Priyanshu).
+   Every 5 minutes the office server compares each mailbox with Gmail for the last 24 hours
+   (one light "list ids" call per mailbox, no mail bodies). A mail that is in Gmail but not in
+   the database on TWO checks in a row (so at least ~5 minutes old - the normal sync gets the
+   first chance) is fetched and saved here, the same way the sync saves it (saveMessage +
+   rebuildThread). rm_messages is unique on (mailbox, gmail_id), so nothing can be doubled.
+   rebuildThread sets updated_at, so every open page picks the mail up on its next poll.
+   A mail Gmail refuses 3 times is given up and counted. Result per mailbox goes to
+   rm_settings 'gap_check' and is shown in Admin -> Server -> "Missing-mail check". */
+var GAP_HOURS = 24, GAP_FIX_MAX = 40, GAP_TRIES = 3, GAP_STALE_MIN = 10;
+async function gapList(tok, afterS) {
+  const out = [];
+  let pt = "";
+  for (let i = 0; i < 10; i++) {
+    const j = await gmail(tok, `messages?maxResults=500&fields=messages(id,threadId),nextPageToken&q=${encodeURIComponent(`after:${afterS} -in:chats -in:spam -in:trash`)}${pt ? "&pageToken=" + pt : ""}`);
+    for (const m of j.messages || []) out.push({ id: m.id, tid: m.threadId });
+    pt = j.nextPageToken || "";
+    if (!pt) break;
+  }
+  return out;
+}
+async function gapCheck(t0) {
+  const { data: pv } = await sb.from("rm_settings").select("value").eq("key", "gap_check").maybeSingle();
+  const prev = pv?.value && typeof pv.value === "object" ? pv.value : {};
+  const pb = prev.boxes || {};
+  const day = new Date(Date.now() + 19800000).toISOString().slice(0, 10);   /* IST day, for "fixed today" */
+  const { data: stt } = await sb.from("rm_mailboxes").select("mailbox,last_sync,status");
+  const st = new Map((stt || []).map((x) => [x.mailbox, x]));
+  const res = { at: (/* @__PURE__ */ new Date()).toISOString(), hours: GAP_HOURS, every_min: 5, boxes: {} };
+  let locked = false, lockAt = 0;
+  try {
+    for (const d of await depts()) {
+      const box = d.mailbox;
+      if (!box) continue;
+      const was = pb[box] || {};
+      const rec = { checked_at: (/* @__PURE__ */ new Date()).toISOString(), gmail: 0, stored: 0, missing: 0, fixed: 0, failed: 0, gave_up: 0,
+        fixed_today: was.day === day ? Number(was.fixed_today) || 0 : 0, day, last_fixed_at: was.last_fixed_at || null,
+        fixed_total: Number(was.fixed_total) || 0, pending: [], tries: {} };
+      try {
+        if (Date.now() - t0 > 150e3) { res.boxes[box] = { ...was, skipped: "out of time this round" }; continue; }
+        const tok = await gToken(box, READ);
+        const list = await gapList(tok, Math.floor(Date.now() / 1e3) - GAP_HOURS * 3600);
+        const have = /* @__PURE__ */ new Set();
+        const ids = list.map((x) => x.id);
+        for (let i = 0; i < ids.length; i += 300) {
+          const { data } = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", ids.slice(i, i + 300));
+          (data || []).forEach((x) => have.add(x.gmail_id));
+        }
+        const miss = list.filter((x) => !have.has(x.id));
+        rec.gmail = ids.length; rec.stored = have.size; rec.missing = miss.length;
+        const seen = new Set(Array.isArray(was.pending) ? was.pending : []);
+        const tries = was.tries && typeof was.tries === "object" ? was.tries : {};
+        const ready = miss.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).slice(0, GAP_FIX_MAX);
+        const done = /* @__PURE__ */ new Set();
+        if (ready.length && !locked) { locked = await takeLock(); lockAt = Date.now(); }
+        if (ready.length && !locked) rec.note = "the normal sync was busy - fixing on the next check";
+        if (ready.length && locked) {
+          for (let i = 0; i < ready.length && Date.now() - t0 < 150e3 && Date.now() - lockAt < 45e3; i += 4) {
+            const touched = /* @__PURE__ */ new Map();
+            await Promise.all(ready.slice(i, i + 4).map(async (x) => {
+              try {
+                const m = await gmail(tok, `messages/${x.id}?format=full`);
+                const r = await saveMessage(box, m);
+                done.add(x.id);
+                touched.set(m.threadId, touched.get(m.threadId) || r.direction === "in" || (!r.sent_by && String(r.from_email || "").toLowerCase() !== String(box).toLowerCase() && isOwn(String(r.from_email || "").toLowerCase())));
+              } catch (e) {
+                tries[x.id] = (Number(tries[x.id]) || 0) + 1;
+                rec.failed++;
+                console.log("gap check: could not fetch", box, x.id, String(e.message).slice(0, 120));
+              }
+            }));
+            for (const [tid, newIn] of touched) { try { await rebuildThread(box, tid, newIn); } catch (e) { console.log("gap check: rebuild failed", box, tid, String(e.message).slice(0, 120)); } }
+          }
+        }
+        rec.fixed = done.size;
+        if (rec.fixed) { rec.fixed_today += rec.fixed; rec.fixed_total += rec.fixed; rec.last_fixed_at = rec.checked_at; console.log("gap check:", box, "fetched", rec.fixed, "missing mail(s) from Gmail"); }
+        const left = miss.filter((x) => !done.has(x.id));
+        rec.pending = left.slice(0, 500).map((x) => x.id);
+        for (const id of rec.pending) if (tries[id]) rec.tries[id] = tries[id];
+        rec.left = left.length;
+        /* old = missing on two checks in a row and still not stored after this round */
+        rec.gave_up = left.filter((x) => (Number(tries[x.id]) || 0) >= GAP_TRIES).length;
+        rec.old_left = left.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).length;   /* a mail Gmail refuses 3x is counted, not a warning */
+        const s = st.get(box);
+        rec.sync_age_min = s && s.last_sync ? Math.round((Date.now() - Date.parse(s.last_sync)) / 60000) : null;
+        rec.sync_stale = rec.sync_age_min == null || rec.sync_age_min > GAP_STALE_MIN;
+        rec.behind = rec.old_left > 0 || rec.sync_stale;
+        rec.behind_since = rec.behind ? was.behind && was.behind_since ? was.behind_since : rec.checked_at : null;
+      } catch (e) {
+        rec.error = String(e.message || e).slice(0, 200);
+        rec.behind = !!was.behind;
+        rec.behind_since = was.behind_since || null;
+        rec.pending = Array.isArray(was.pending) ? was.pending : [];
+        rec.tries = was.tries || {};
+      }
+      res.boxes[box] = rec;
+    }
+  } finally {
+    if (locked) await freeLock();
+  }
+  res.behind = Object.entries(res.boxes).filter(([, r]) => r.behind).map(([b]) => b);
+  await sb.from("rm_settings").upsert({ key: "gap_check", value: res, updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "key" });
+  return Object.fromEntries(Object.entries(res.boxes).map(([b, r]) => [b, { gmail: r.gmail, missing: r.missing, fixed: r.fixed, behind: r.behind, error: r.error }]));
+}
+/* __gapcheck:end */
 async function cronRun(t0) {
   const out = [];
   const { data: stt } = await sb.from("rm_mailboxes").select("mailbox,last_sync");
@@ -1558,6 +1663,11 @@ async function handle(a, p, t0) {
     const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
     if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
     return threadFull(String(p.mailbox || ""), String(p.threadId || ""));
+  }
+  if (a === "gapCheck") {   /* __gapcheck action: the server's own 5-minute timer only */
+    const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
+    if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
+    return await gapCheck(t0);
   }
   if (a === "cron") {
     const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();

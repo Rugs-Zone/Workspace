@@ -282,6 +282,14 @@ const every = (ms, fn) => setInterval(() => fn().catch((e) => log("timer error",
 if (process.env.DISABLE_TIMERS === "1") log("timers DISABLED (test mode)");
 else {
   every(30000, async () => { if (busy) return; busy = true; try { await cronCall("cron"); } finally { busy = false; } });   // rugs-mail-1min (every 30 s)
+  /* __gapcheck 12 Dec 2026: every 5 min compare each mailbox with Gmail (last 24 h) and fetch any mail the sync missed.
+     Result in rm_settings 'gap_check' -> Admin -> Server -> "Missing-mail check". GAPCHECK_OFF=1 in .env switches it off. */
+  if (process.env.GAPCHECK_OFF !== "1") {
+    let gapBusy = false;
+    const gapRun = async () => { if (gapBusy) return; gapBusy = true; try { await cronCall("gapCheck"); } finally { gapBusy = false; } };
+    setTimeout(() => gapRun().catch((e) => log("gap check error", e.message)), 180000);
+    every(300000, gapRun);
+  }
   every(60000, sql("rm-alias-assign", "select public.rm_alias_assign(); select public.rm_domain_assign(); select public.rm_name_assign(2,false); select public.rm_trail_assign(2,false); select public.rm_buddy_assign();"));
   /* 5 Dec 2026: Sahil wrote "Dear Jatin" with Shubham only on Cc; the alias rule saw Shubham's address in To/Cc and handed him the mail
      before the name rule could read the greeting. The greeting wins: a mail still owned by an ALIAS-RULE auto-assign (nobody
@@ -2313,6 +2321,16 @@ async function serverStatus(p) {
     out.db = { ok: true, ...r.rows[0] };
   } catch (e) { out.db = { ok: false, error: e.message }; }
   try { out.boxes = (await pool.query("select mailbox, status, note, last_sync from public.rm_mailboxes order by mailbox")).rows; } catch {}
+  /* __gapcheck: the missing-mail check's last result (without its internal id lists) */
+  try {
+    const g = (await pool.query("select value, updated_at from public.rm_settings where key = 'gap_check'")).rows[0];
+    if (g && g.value) {
+      const bx = {};
+      for (const [b, r] of Object.entries(g.value.boxes || {})) { const { pending, tries, ...keep } = r || {}; bx[b] = keep; }
+      out.gap = { at: g.updated_at, hours: g.value.hours, every_min: g.value.every_min, behind: g.value.behind || [], boxes: bx,
+        off: process.env.GAPCHECK_OFF === "1" || process.env.DISABLE_TIMERS === "1" };
+    } else out.gap = { at: null, off: process.env.GAPCHECK_OFF === "1" || process.env.DISABLE_TIMERS === "1", boxes: {} };
+  } catch {}
   try {
     out.jobs = (await pool.query("select key, value, updated_at from public.rm_settings where key like 'job=_%' escape '=' or key like 'report=_%' escape '=' order by updated_at desc")).rows
       .map((r) => ({ id: String(r.key).replace(/^(job|report)_/, ""), kind: String(r.key).split("_")[0],

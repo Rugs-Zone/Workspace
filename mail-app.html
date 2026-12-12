@@ -4076,7 +4076,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-12-3';
+const APP_BUILD='2026-12-12-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6173,6 +6173,14 @@ function srvHTML(){
   '<div class="prow"><span class="nm">Gmail key</span><span class="vv">'+(/^loaded/.test(SRV.gmail_key||'')?'<b style="color:var(--good)">loaded</b>':'<b style="color:var(--bad)">'+esc(SRV.gmail_key||'?')+'</b>')+'</span></div>'+
   (SRV.waiting_mail||d.waiting_mail?'<div class="prow"><span class="nm">Mail waiting to be sent later</span><span class="vv">'+nn(d.waiting_mail)+'</span></div>':'')+
   '</section>';
+ /* __gapui 12 Dec 2026: permanent missing-mail check (server timer every 5 min) */
+ if(SRV.gap){const G=SRV.gap,gb=Object.entries(G.boxes||{}),bh=(G.behind||[]);
+  h+='<section class="box" id="gapcheck"><h3>Missing-mail check <span>'+(G.off?'off':'every '+esc(String(G.every_min||5))+' min')+'</span></h3>'+
+  (bh.length?'<p class="lead" style="color:var(--bad);font-weight:700">⚠ Mailbox behind: '+esc(bh.join(', '))+' - mail in Gmail is still not in Rugs Email after two checks, or the sync has not run for 10+ minutes.</p>'
+   :(G.at?'<p class="lead" style="color:var(--good)">✓ All mailboxes match Gmail (last '+esc(String(G.hours||24))+' hours). Last check '+esc(srvAgo(G.at))+'.</p>':'<p class="lead">No check has run yet - the first one starts 3 minutes after the server starts.</p>'))+
+  (gb.length?'<div class="atable"><table><thead><tr><th>Mailbox</th><th>State</th><th>In Gmail</th><th>In Rugs Email</th><th>Missing now</th><th>Fetched today</th><th>Last fetched</th></tr></thead><tbody>'+
+   gb.map(([b,r])=>'<tr><td><b>'+esc(b)+'</b></td><td>'+(r.error?'<span style="color:var(--bad)">error: '+esc(r.error)+'</span>':r.behind?'<b style="color:var(--bad)">behind'+(r.sync_stale?' (sync stopped '+esc(String(r.sync_age_min==null?'?':r.sync_age_min))+' min)':'')+'</b>':'<span style="color:var(--good)">OK</span>')+(r.note?'<div class="sub">'+esc(r.note)+'</div>':'')+'</td><td>'+esc(String(r.gmail??'-'))+'</td><td>'+esc(String(r.stored??'-'))+'</td><td>'+esc(String(r.missing??'-'))+(r.gave_up?' <span class="sub">('+esc(String(r.gave_up))+' Gmail refused)</span>':'')+'</td><td>'+esc(String(r.fixed_today||0))+'</td><td>'+esc(r.last_fixed_at?srvAgo(r.last_fixed_at):'-')+'</td></tr>').join('')+
+   '</tbody></table></div><p class="sub">"Missing now" can be 1-2 for a mail that arrived in the last minutes; it is fetched by itself on the next check if the normal sync has not got it.</p>':'')+'</section>';}
  if((SRV.boxes||[]).length)h+='<section class="box"><h3>Mailboxes <span>'+SRV.boxes.length+'</span></h3><div class="atable"><table><thead><tr><th>Mailbox</th><th>State</th><th>Last check</th><th>What it last did</th></tr></thead><tbody>'+
   SRV.boxes.map(b=>'<tr><td><b>'+esc(b.mailbox)+'</b></td><td>'+(b.status==='live'?'<span style="color:var(--good)">live</span>':'<span style="color:var(--warn,#b86e00)">'+esc(b.status||'?')+'</span>')+'</td><td>'+esc(srvAgo(b.last_sync))+'</td><td class="sub">'+esc(b.note||'')+'</td></tr>').join('')+
   '</tbody></table></div></section>';
