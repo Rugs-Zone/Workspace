@@ -4076,7 +4076,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-12-5';
+const APP_BUILD='2026-12-13-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6239,7 +6239,7 @@ render=function(){
  setTimeout(()=>clearInterval(t),60000);
 }catch(e){logErr(e)}})();
 /* __selffix 12 Dec 2026: Admin -> Server -> "Fix it yourself" - safe buttons the admin can press without asking Claude */
-let FIXMSG='',FIXBAD=false,FIXBUSY=false,FIXBK=null,FIXWHO='';
+let FIXMSG='',FIXBAD=false,FIXBUSY=false,FIXBK=null,FIXWHO='',FIXSW=null;/* __sec13web */
 const FIXES=[
  ['gapNow','🔎 Check for missing mail now','Compares every mailbox with Gmail (last 24 h) and fetches anything missing. Use when someone says "a mail is in Gmail but not in Rugs Email".',''],
  ['syncNow','📥 Fetch new mail now','Asks Gmail for new mail for every mailbox at once, instead of waiting for the next 30-second round.',''],
@@ -6247,6 +6247,7 @@ const FIXES=[
  ['signOut','🧹 Sign out + clear saved mail on their PC','For one person whose app shows wrong or broken mail (bad PC copy). Their app signs out by itself and deletes the mail saved on that PC; they sign in again with their password.','Sign this person out and clear the mail saved on their PC?'],
  ['signOutNow','⛔ Sign out everywhere NOW','For a lost or stolen PC, or someone who left. Ends every sign-in of that person at once.','End every sign-in of this person right now?'],
  ['unlock','🔓 Unlock sign-in','For someone who typed a wrong password 5 times and is locked for 15 minutes.',''],
+ ['switchLog','👤 Who used Switch ID','Lists who opened whose ID, and every mail sent that way, in the last 30 days.',''],
  ['backupInfo','💾 Backup status','Shows when the database was last backed up and the newest backup files.',''],
  ['backupNow','💾 Take a backup now','Makes a fresh copy of the mail database on the server PC (1-5 minutes). Do this before any big change.','Start a database backup now?'],
  ['restart','♻ Restart the mail server','Last resort when the server is stuck. Everyone waits about 15 seconds; nothing is lost.','Restart the mail server now? Everyone waits about 15 seconds.']];
@@ -6262,6 +6263,8 @@ function fixHTML(){
  if(FIXBK){const b=FIXBK;h+='<div class="atable" style="margin-top:8px"><table><thead><tr><th>Newest backups'+(b.dir?' in '+esc(b.dir):'')+'</th><th>Size</th><th>Made</th></tr></thead><tbody>'+
   ((b.files||[]).length?b.files.map(f=>'<tr><td>'+esc(f.name)+'</td><td>'+esc(String(f.mb))+' MB</td><td>'+esc(srvAgo(f.at))+'</td></tr>').join(''):'<tr><td colspan="3" style="color:var(--bad)"><b>No backup file found on E: or D:</b></td></tr>')+
   '</tbody></table></div><p class="sub">Second copy off this PC (BACKUP_COPY_DIR): <b>'+esc(b.copy_dir||'?')+'</b>. Last backup log lines:</p><div class="srvlog" style="max-height:140px">'+((b.last||[]).map(x=>'<div class="srvl'+(/FAILED/.test(x)?' bad':'')+'">'+esc(x)+'</div>').join('')||'<div class="srvl">no backup log yet</div>')+'</div>';}
+ if(FIXSW){h+='<div class="atable" style="margin-top:8px"><table><thead><tr><th>When</th><th>Switch ID</th></tr></thead><tbody>'+
+  (FIXSW.length?FIXSW.map(x=>'<tr><td>'+esc(srvAgo(x.at))+'</td><td>'+esc(x.text)+'</td></tr>').join(''):'<tr><td colspan="2">Nobody used Switch ID in the last 30 days</td></tr>')+'</tbody></table></div>';}
  return h+'</section>'}
 function fixPress(kind){
  const f=FIXES.find(x=>x[0]===kind);if(!f||FIXBUSY)return;
@@ -6270,7 +6273,7 @@ function fixPress(kind){
  const nm=uid&&who(uid)?who(uid).name:'';
  if(f[3]&&!confirm(f[3]+(nm?'\n\n'+nm:'')))return;
  FIXBUSY=true;FIXMSG='Working…';FIXBAD=false;render();
- api('adminFix',{kind,user:uid}).then(r=>{FIXMSG=r.backup?'Backup status loaded.':(r.msg||'Done.');FIXBAD=false;if(r.backup)FIXBK=r.backup;
+ api('adminFix',{kind,user:uid}).then(r=>{FIXMSG=r.backup?'Backup status loaded.':(r.msg||'Done.');FIXBAD=false;if(r.backup)FIXBK=r.backup;if(r.switchLog)FIXSW=r.switchLog;
   if(kind==='gapNow'||kind==='syncNow'||kind==='restart')setTimeout(()=>{SRV=null;srvLoad(true)},kind==='restart'?20000:90000)})
   .catch(e=>{FIXMSG=e.message||'That did not work';FIXBAD=true})
   .then(()=>{FIXBUSY=false;if(app==='admin'&&adminTab==='srv')render()})}

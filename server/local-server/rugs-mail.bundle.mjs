@@ -539,7 +539,7 @@ async function me(token) {
   if (!s || new Date(s.expires_at) < /* @__PURE__ */ new Date()) throw new E("Your session ended. Please sign in again.", 401);
   const { data: u } = await sb.from("rm_users").select("*").eq("id", s.user_id).maybeSingle();
   if (!u || !u.active) throw new E("This user is deactivated. Ask the admin.", 403);
-  u._switched = !!s.switched_by;
+  u._switched = s.switched_by || false;   /* __sec13: the id of the person who switched in (truthy), not just true */
   return u;
 }
 async function depts() {
@@ -1613,20 +1613,19 @@ async function handle(a, p, t0) {
   if (a === "login") {
     const login = String(p.login || "").trim().toLowerCase().slice(0, 200);
     if (!login) throw new E("Enter your user ID", 400);
-    const { data: lk } = await sb.from("rm_login_attempts").select("locked_until").eq("login", login).maybeSingle();
+    /* __sec13 13 Dec 2026 (audit S7): the lock is kept per ID AND network address (server.mjs puts __ip in), so a stranger who
+       types wrong passwords for a manager's ID locks only himself out; the screen gives one answer whether or not the ID exists */
+    const lkey = p.__ip ? (login + "|" + String(p.__ip)).slice(0, 260) : login;
+    const { data: lk } = await sb.from("rm_login_attempts").select("locked_until").eq("login", lkey).maybeSingle();
     const lockedMin = (t) => Math.max(1, Math.ceil((new Date(t).getTime() - Date.now()) / 6e4));
     if (lk?.locked_until && new Date(lk.locked_until).getTime() > Date.now()) throw new E(`Too many wrong passwords. This ID is locked for ${lockedMin(lk.locked_until)} more minute(s). Try again later or ask the admin.`, 429);
     const id = (await sb.rpc("rm_check_password", { p_login: login, p_pw: String(p.password || "") })).data;
     if (!id) {
-      const { data: until } = await sb.rpc("rm_login_fail", { p_login: login });
+      const { data: until } = await sb.rpc("rm_login_fail", { p_login: lkey });
       if (until) throw new E("Too many wrong passwords. This ID is locked for 15 minutes. Try again later or ask the admin.", 429);
-      const { data: u3 } = await sb.from("rm_users").select("active,pass_hash").ilike("login", login).maybeSingle();
-      if (!u3) throw new E("No user with that ID. Ask the admin (marketing@" + DOMAIN + ").", 401);
-      if (!u3.active) throw new E("This user is deactivated. Ask the admin.", 403);
-      if (!u3.pass_hash) throw new E("No password set yet. Ask the admin to set your password.", 401);
-      throw new E("Wrong password. Try again or ask the admin to reset it.", 401);
+      throw new E("Wrong user ID or password. Try again, or ask the admin (marketing@" + DOMAIN + ") to check your ID or reset your password.", 401);
     }
-    await sb.from("rm_login_attempts").delete().eq("login", login);
+    await sb.from("rm_login_attempts").delete().eq("login", lkey);
     const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
     await sb.from("rm_sessions").insert({ token_hash: await tokHash(token), user_id: id });
     const { data: u2 } = await sb.from("rm_users").select("*").eq("id", id).single();
@@ -1805,6 +1804,14 @@ async function handle(a, p, t0) {
       return { ok: true, n: out.length, gmail: gm };
     }
     case "send":
+      if (u._switched) {
+        /* __sec13 (audit S6): a mail sent through Switch ID is written down: who sent it as whom */
+        try {
+          const { data: sw } = await sb.from("rm_users").select("name").eq("id", u._switched).maybeSingle();
+          await log(p.mailbox || null, p.threadId || null, u._switched, "admin", "Switch ID: " + (sw?.name || u._switched) + " sent a mail as " + u.name + " (to " + String(p.to || "").slice(0, 120) + ")");
+          console.log("switch-send", u._switched, "as", u.id);
+        } catch (e) { console.log("switch-send log failed", e.message); }
+      }
       return send(u, p);
     case "aiWrite": {
       const prompt = `Write a short, polite, professional business e-mail body (no subject line, no signature \u2014 it is added automatically) for ${u.name} (${u.role}, Rugs Creation, a rug manufacturer and exporter in India).
@@ -1815,6 +1822,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { text: await gemini(prompt, false) };
     }
     case "saveProfile": {
+      if (u._switched && (p.profile || "signature" in p)) throw new E("You are using someone else's ID - their signature and profile can only be changed by them (go back to your own ID)", 403);
       const upd = {};
       if (JSON.stringify([p.profile, p.signature]).length > 60000) throw new E("That is too large to save", 413);
       if (p.profile) upd.profile = p.profile;
@@ -1824,6 +1832,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { ok: true };
     }
     case "changePassword": {
+      if (u._switched) throw new E("Go back to your own ID first - a password can only be changed by its owner", 403);
       const np = String(p.newPassword || "");
       if (np.length < 8 || !/[A-Za-z]/.test(np) || !/\d/.test(np)) throw new E("Use at least 8 characters with letters and a number");
       if (np === String(p.oldPassword || "")) throw new E("The new password must be different from the old one");
@@ -1865,6 +1874,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { ok: true };
     }
     case "inlineImg": {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);   /* __sec13 (audit S12) */
       await needBox(u, p.mailbox, "view");
       const tok = await gToken(p.mailbox, READ);
       const m = await gmail(tok, `messages/${p.gmailId}?format=full`);
@@ -1881,6 +1891,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { data: `data:${pt.mime};base64,${toStdB64(data)}` };
     }
     case "attachment": {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);   /* __sec13 (audit S12) */
       await needBox(u, p.mailbox, "view");
       const tok = await gToken(p.mailbox, READ);
       /* 4 Dec 2026 (__attretry): many tiles asking at once make Gmail answer 429/5xx - wait and ask again */
@@ -1938,6 +1949,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { hits };
     }
     case "presence": {
+      await threadAccess(u, p.mailbox, p.threadId, "view");   /* __sec13 (audit S11) */
       const now = (/* @__PURE__ */ new Date()).toISOString();
       if (p.typing) await sb.from("rm_presence").upsert({ mailbox: p.mailbox, gmail_thread_id: p.threadId, user_id: u.id, at: now });
       else await sb.from("rm_presence").delete().eq("mailbox", p.mailbox).eq("gmail_thread_id", p.threadId).eq("user_id", u.id);
@@ -1992,6 +2004,10 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     case "saveSetting": {
       if (!SHARED_KEYS.includes(p.key)) throw new E("Unknown setting");
       if (ADMIN_KEYS.includes(p.key) && u.role !== "Admin") throw new E("Only the admin can change this", 403);
+      /* __sec13 (audit S10): critical-issue keywords = admin or manager; extra contacts = admin; never from a Switch ID session */
+      if (p.key === "alerts" && !["Admin", "Manager"].includes(u.role)) throw new E("Only the admin or a manager can change this", 403);
+      if (p.key === "contacts_extra" && u.role !== "Admin") throw new E("Only the admin can change this", 403);
+      if (u._switched) throw new E("Go back to your own ID first", 403);
       await sb.from("rm_settings").upsert({ key: p.key, value: p.value, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
       return { ok: true };
     }
@@ -2004,7 +2020,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (p.mode === "users") {
         const { data: us } = await sb.from("rm_users").select("id,name,login,role,dept_id,active,must_change,access").order("name");
         const { data: lk } = await sb.from("rm_login_attempts").select("login,locked_until");
-        const locked = new Map((lk || []).filter((x) => x.locked_until && new Date(x.locked_until).getTime() > Date.now()).map((x) => [x.login, x.locked_until]));
+        const locked = new Map((lk || []).filter((x) => x.locked_until && new Date(x.locked_until).getTime() > Date.now()).map((x) => [String(x.login).split("|")[0], x.locked_until]));
         const dIds = new Set(ds.map((d) => d.id));
         const rows = (us || []).map((x) => {
           const issues = [];
@@ -2098,7 +2114,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
         must(await sb.from("rm_users").update({ must_change: true }).eq("id", p.id), "asking them to choose their own password");
         must(await sb.from("rm_sessions").delete().eq("user_id", p.id).neq("token_hash", await tokHash(p.token)), "signing out their other devices");
         const { data: pu } = await sb.from("rm_users").select("login").eq("id", p.id).maybeSingle();
-        if (pu?.login) await sb.from("rm_login_attempts").delete().eq("login", String(pu.login).toLowerCase());
+        if (pu?.login) { await sb.from("rm_login_attempts").delete().eq("login", String(pu.login).toLowerCase()); await pool.query("delete from rm_login_attempts where login like $1 || '|%'", [String(pu.login).toLowerCase()]); }
         return { ok: true };
       }
       if (a === "status") {
@@ -2161,7 +2177,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       must(await sb.from("rm_scheduled").update({ status: "cancelled", error: "The user was deleted" }).eq("user_id", id).eq("status", "waiting"), "cancelling their scheduled mail");
       must(await sb.from("rm_presence").delete().eq("user_id", id), "clearing their presence");
       must(await sb.from("rm_sessions").delete().eq("user_id", id), "signing them out");
-      if (x.login) must(await sb.from("rm_login_attempts").delete().eq("login", String(x.login).toLowerCase()), "clearing their login lock");
+      if (x.login) { must(await sb.from("rm_login_attempts").delete().eq("login", String(x.login).toLowerCase()), "clearing their login lock"); await pool.query("delete from rm_login_attempts where login like $1 || '|%'", [String(x.login).toLowerCase()]); }
       const gone = await deletedUsers();
       gone[id] = { name: x.name, login: x.login, at: now, by: u.name };
       must(await sb.from("rm_settings").upsert({ key: "deleted_users", value: gone, updated_at: now }), "keeping their name for old history");

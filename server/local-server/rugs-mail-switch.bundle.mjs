@@ -407,6 +407,8 @@ Deno.serve(async (req) => {
     const { error } = await sb.from("rm_sessions").insert({ token_hash: await tokHash(nt), user_id: t.id, switched_by: me.id, expires_at: new Date(Date.now() + 8 * 36e5).toISOString() });
     if (error) throw error;
     console.log("switch", me.id, "->", t.id);
+    /* __sec13 13 Dec 2026 (audit S6): every switch is written down for Admin -> Server -> "Who used Switch ID" */
+    try { const { data: mn } = await sb.from("rm_users").select("name").eq("id", me.id).maybeSingle(); await sb.from("rm_activity").insert({ mailbox: null, gmail_thread_id: null, user_id: me.id, kind: "admin", text: "Switch ID: " + (mn?.name || me.id) + " opened " + t.name + "'s ID" }); } catch (e) { console.log("switch log failed", e.message); }
     return out({ ok: true, token: nt, name: t.name });
   } catch (e) {
     return out({ error: e.message || "Something went wrong" }, 500);

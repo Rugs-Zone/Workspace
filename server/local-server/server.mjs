@@ -236,6 +236,15 @@ http.createServer(async (rq, rs) => {
     /* 9 Dec 2026 (audit P1-1): the same mail is sent only once. The app gives every mail its own clientId and
        keeps it on Try again and in the desktop Outbox; a repeat of a mail that already went gets the first answer back. */
     let sendKey = null, res = null;
+    /* __sec13 13 Dec 2026 (audit S7): wrong passwords are counted per ID AND per network address. The bundle locks
+       "ID from THIS address" (login|ip), so somebody outside can no longer lock a manager out on purpose; one address
+       that keeps guessing (40 wrong in 15 min, any IDs) is refused for a while. The address is set here, never by the caller. */
+    let loginIp = "";
+    if (pj.action === "login") {
+      loginIp = clientIp(rq);
+      if (ipBlocked(loginIp)) { log("REFUSED login -> 429 too many wrong passwords from one address"); rs.writeHead(429, { ...SRV_CORS, "content-type": "application/json" }); return rs.end(JSON.stringify({ error: "Too many wrong passwords from this network. Wait 15 minutes, or ask the admin." })); }
+      pj.__ip = loginIp;
+    } else delete pj.__ip;
     if (pj.action === "send" && typeof pj.clientId === "string" && /^[A-Za-z0-9-]{8,64}$/.test(pj.clientId)) {
       try {
         const ins = await pool.query("insert into public.rm_send_ids (client_id, mailbox) values ($1, $2) on conflict do nothing returning client_id", [pj.clientId, String(pj.mailbox || "")]);
@@ -251,7 +260,8 @@ http.createServer(async (rq, rs) => {
         }
       } catch (e) { log("send-once check skipped:", e.message); }
     }
-    if (!res) res = await H[pick(rq.url, pj)](req);
+    if (!res) res = await H[pick(rq.url, pj)](pj.action === "login" ? new Request("http://localhost" + rq.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pj) }) : req);
+    if (loginIp && (res.status === 401 || res.status === 429)) ipFail(loginIp);
     const out = Buffer.from(await res.arrayBuffer());
     if (sendKey) {
       try { if (res.status < 400) { let j = null; try { j = JSON.parse(out.toString("utf8")); } catch {} if (j && !j.error) await pool.query("update public.rm_send_ids set result = $2 where client_id = $1", [sendKey, j]); else await pool.query("delete from public.rm_send_ids where client_id = $1", [sendKey]); }
@@ -766,6 +776,24 @@ async function searchIndex() {
     try { await c.query("drop index if exists public.rm_msg_body_trgm"); } catch {}
   } finally { c.release(); }
 }
+/* __sec13 13 Dec 2026 (audit R5): opening a conversation reads rm_messages by mailbox + conversation id. If no index starts
+   with those two columns, build one (concurrently, so nobody waits). If one already exists, nothing is done. */
+async function threadIndex() {
+  const have = await pool.query(`select 1 from pg_index i join pg_class t on t.oid = i.indrelid and t.relname = 'rm_messages'
+     join pg_attribute a1 on a1.attrelid = t.oid and a1.attnum = i.indkey[0] join pg_attribute a2 on a2.attrelid = t.oid and a2.attnum = i.indkey[1]
+     where i.indisvalid and a1.attname = 'mailbox' and a2.attname = 'gmail_thread_id' limit 1`);
+  if (have.rowCount) return log("thread index - already there, nothing to do");
+  const c = await pool.connect();
+  try {
+    await c.query("set lock_timeout = '30s'"); await c.query("set statement_timeout = 0");
+    await c.query("drop index if exists public.rm_messages_box_thread");   /* leftover of an interrupted try (it was not valid) */
+    const t0 = Date.now(); log("thread index - building it now (people keep working)");
+    await c.query("create index concurrently if not exists rm_messages_box_thread on public.rm_messages (mailbox, gmail_thread_id, sent_at)");
+    log("thread index - done in", Math.round((Date.now() - t0) / 1000), "s - opening a conversation reads the database faster");
+  } catch (e) { log("thread index - NOT built (nothing else changes):", e.message); try { await c.query("drop index if exists public.rm_messages_box_thread"); } catch {} }
+  finally { c.release(); }
+}
+if (process.env.THREADINDEX_OFF !== "1") setTimeout(() => threadIndex().catch((e) => log("thread index error:", e.message)), 150000);
 if (process.env.SEARCHINDEX_OFF === "1") log("the search index job is OFF (SEARCHINDEX_OFF=1)");
 else setTimeout(() => searchIndex().catch((e) => log("search index error:", e.message)), 60000);
 
@@ -922,7 +950,7 @@ async function removeAshokJob(j) {
     await c.query("update public.rm_scheduled set status = 'cancelled', error = 'The user was deleted' where user_id = $1 and status = 'waiting'", [a.id]);
     for (const q of ["delete from public.rm_presence where user_id = $1", "delete from public.rm_sessions where user_id = $1"])
       await c.query(q, [a.id]);
-    await c.query("delete from public.rm_login_attempts where login = $1", [String(a.login || "").toLowerCase()]);
+    await c.query("delete from public.rm_login_attempts where login = $1 or login like $1 || '|%'", [String(a.login || "").toLowerCase()]);
     if ((await c.query("select to_regclass('public.rm_reads') r")).rows[0].r) await c.query("delete from public.rm_reads where user_id = $1", [a.id]);
     await c.query("insert into public.rm_activity (mailbox, gmail_thread_id, user_id, kind, text, at) values (null, null, $1, 'admin', $2, now())",
       [jt.id, "Ashok (" + a.login + ") removed for good; " + moved + " conversations, his address and aliases moved to " + jt.name + ". Undo data: rm_settings." + undo]);
@@ -2445,8 +2473,14 @@ async function adminFix(p) {
     }
     if (kind === "unlock") {
       const u = await userOf();
-      const r = await pool.query("delete from public.rm_login_attempts where login = lower($1)", [String(u.login || "")]);
+      const r = await pool.query("delete from public.rm_login_attempts where login = lower($1) or login like lower($1) || '|%'", [String(u.login || "")]);
+      if (typeof IP_FAILS !== "undefined") IP_FAILS.clear();   /* the in-memory per-address count too */
       return done(r.rowCount ? u.name + " can sign in again (the 15-minute lock is lifted)" : u.name + " was not locked");
+    }
+    if (kind === "switchLog") {
+      /* __sec13 (audit S6): who switched into whom, and mail sent that way - last 30 days, newest first */
+      const r = await pool.query("select at, text from public.rm_activity where kind = 'admin' and text like 'Switch ID:%' and at > now() - interval '30 days' order by at desc limit 200");
+      return { status: 200, body: { ok: true, msg: r.rows.length ? r.rows.length + " Switch ID entries in the last 30 days" : "Nobody used Switch ID in the last 30 days", switchLog: r.rows } };
     }
     if (kind === "backupInfo") return { status: 200, body: { ok: true, backup: backupInfo() } };
     if (kind === "backupNow") {
@@ -2468,6 +2502,20 @@ async function adminFix(p) {
   } catch (e) { return { status: e.code === 400 ? 400 : 500, body: { error: e.code === 400 ? e.message : "That did not work: " + String(e.message || e).slice(0, 160) } }; }
 }
 /* __selffix:end */
+/* __sec13 helpers (audit S7) */
+const IP_FAILS = new Map(), IP_WIN = 15 * 60000, IP_MAX = 40;
+function clientIp(rq) {
+  const ra = String((rq.socket && rq.socket.remoteAddress) || "").replace(/^::ffff:/, "");
+  const cf = String(rq.headers["cf-connecting-ip"] || "").trim();
+  /* only the Cloudflare tunnel on this PC (loopback) may name the real address; a PC on the office network cannot fake it */
+  return (cf && (ra === "127.0.0.1" || ra === "::1") ? cf : ra).slice(0, 64) || "unknown";
+}
+function ipFail(ip) {
+  const now = Date.now(), a = (IP_FAILS.get(ip) || []).filter((t) => now - t < IP_WIN); a.push(now); IP_FAILS.set(ip, a);
+  if (IP_FAILS.size > 5000) for (const [k, v] of IP_FAILS) if (!v.length || now - v[v.length - 1] > IP_WIN) IP_FAILS.delete(k);
+  if (a.length === IP_MAX) log("security: one network address typed", IP_MAX, "wrong passwords in 15 min - sign-in from it paused");
+}
+function ipBlocked(ip) { const now = Date.now(); return (IP_FAILS.get(ip) || []).filter((t) => now - t < IP_WIN).length >= IP_MAX; }
 
 /* ---- 23 Nov 2026: the server keeps itself up to date (no more copying by hand) ---- */
 const UPD_BASE = (process.env.UPDATE_BASE || "https://raw.githubusercontent.com/Rugs-Zone/Workspace/main/server/local-server/").replace(/[/]+$/, "") + "/";
