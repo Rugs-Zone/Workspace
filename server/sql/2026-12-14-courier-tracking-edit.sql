@@ -1,0 +1,7 @@
+-- 14 Dec 2026: applied on Supabase as migration "courier_tracking_edit_by_filler".
+-- cd_invoices gets tracking_by / tracking_by_name (who filled the tracking no.; back-filled from cd_log) and tracking_hist (edit lines).
+-- cd_inv_track: a filled tracking no. can be changed or cleared only by the person who filled it, or Admin.
+-- New cd_inv_track_edit(p_uid,p_pin,p_id,p_no,p_courier,p_date): filler or Admin only; trims, refuses empty;
+--   writes tracking_hist + cd_log action 'track_edit' with "old → new" for number / courier / date.
+-- Full source: select pg_get_functiondef('public.cd_inv_track_edit'::regproc);
+-- Tested 14 Dec in rolled-back blocks: Preeti edits own (ok + history), empty refused, emp/tl refused (both functions), Admin ok.
