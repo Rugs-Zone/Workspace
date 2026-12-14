@@ -1,0 +1,8 @@
+-- 14 Dec 2026: applied on Supabase as migration "deleg_admin_reset_password".
+-- deleg_password_resets (log: admin, target, time; never the password), RLS on, no grants.
+-- rz_pbkdf2_sha256_hex(pass, salt, iter): PBKDF2-SHA256, checked equal to node crypto.pbkdf2Sync (100000 iterations).
+-- rz_admin_reset_password(p_token, p_doc_id, p_new): session token -> deleg_sessions (not revoked/expired, not a Switch ID
+--   session) -> deleg_doers.is_admin; stores "salt:100000:hash" exactly like deleg-api rcPwHash, so login rcPwVerify accepts it.
+-- Full source: select pg_get_functiondef('public.rz_admin_reset_password'::regproc);
+-- Tested 14 Dec (rolled back): non-admin refused, no session refused, <4 chars refused, admin ok + log line.
+-- No "must change at next login" exists in the Workspace login (deleg_doers has no such column), so none is set.

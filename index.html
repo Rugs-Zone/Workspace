@@ -13854,6 +13854,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
         '<td style="text-align:center">' + cb(d, "can_view_audit") + "</td>" +
         '<td style="text-align:center">' + wsRoleCellHtml(d) + "</td>" +
         '<td style="text-align:center;white-space:nowrap"><button class="btn secondary staff-controls-btn" data-doc="' + esc(d.doc_id) + '" style="padding:6px 10px;font-size:12px" ' + (d.is_deleted ? "disabled" : "") + '>Controls</button> ' +
+          (!d.is_deleted && state.doer && state.doer.is_admin ? '<button class="btn secondary staff-pwreset-btn" data-doc="' + esc(d.doc_id) + '" style="padding:6px 10px;font-size:12px" title="Set a new password for this person">Reset password</button> ' : "") + /*__rzPwReset*/
           (d.is_deleted
             ? '<button class="btn secondary staff-restore-btn" data-doc="' + esc(d.doc_id) + '" style="padding:6px 10px;font-size:12px">Restore</button>'
             : '<button class="btn secondary staff-delete-btn" data-doc="' + esc(d.doc_id) + '" style="padding:6px 10px;font-size:12px;color:#c0392b">Delete</button>') +
@@ -13904,6 +13905,33 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
       b.addEventListener("click", function () {
         var d = state.doers.find(function (x) { return x.doc_id === b.dataset.doc; });
         if (d) openStaffControls(d);
+      });
+    });
+    wrap.querySelectorAll(".staff-pwreset-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var d = state.doers.find(function (x) { return x.doc_id === b.dataset.doc; });
+        if (!d) return;
+        openModal(
+          "<h3>Reset password</h3>" +
+          '<div class="sub">For <b>' + esc(d.delegation_name || d.name) + "</b>" + (d.login_id ? " · Login ID: " + esc(d.login_id) : "") + "</div>" +
+          '<div class="field"><label for="rpNew">New password</label><input id="rpNew" type="password" autocomplete="new-password" /></div>' +
+          '<div class="field"><label for="rpNew2">Type it again</label><input id="rpNew2" type="password" autocomplete="new-password" /></div>' +
+          '<div class="sub">Tell the person their new password. They can change it any time in My Profile.</div>' +
+          '<div class="modal-err" id="rpErr" role="alert"></div>' +
+          '<div class="modal-actions"><button class="btn secondary" id="rpCancel">Cancel</button><button class="btn" id="rpSave">Reset password</button></div>'
+        );
+        document.getElementById("rpCancel").addEventListener("click", closeModal);
+        document.getElementById("rpSave").addEventListener("click", function () {
+          var err = document.getElementById("rpErr"), n1 = document.getElementById("rpNew").value.trim(), n2 = document.getElementById("rpNew2").value.trim();
+          if (n1.length < 4) { err.textContent = "New password must be at least 4 characters."; return; }
+          if (n1 !== n2) { err.textContent = "The two passwords don't match."; return; }
+          var btn = document.getElementById("rpSave"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+          fetch(SUPABASE_URL + "/rest/v1/rpc/rz_admin_reset_password", { method: "POST", headers: { "Content-Type": "application/json", "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY },
+            body: JSON.stringify({ p_token: (state.doer && state.doer.session_token) || "", p_doc_id: d.doc_id, p_new: n1 }) })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { if (!j || !j.ok) throw new Error((j && (j.error || j.message)) || "Not saved"); toast("Password reset for " + (d.delegation_name || d.name)); closeModal(); })
+            .catch(function (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "Reset password"; });
+        });
       });
     });
     // ---- Delete (soft) / Restore ----
