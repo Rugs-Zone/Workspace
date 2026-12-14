@@ -24,7 +24,7 @@ const T_=id=>S.threads.find(t=>t.id===id)||null;
 function render(){return 'drawn'}
 function open(id){openId=id;return id}
 const window={};
-const setInterval=()=>0;
+const setInterval=()=>0;const rzEvery=setInterval;
 ${srcMem1}
 ${srcMem2}
 export {RAWC,ATTB,ATHUMB,ATT_SZ,RHC,PRE_B64,S,memSweep,loadedBytes,stripLoaded,memTrimLoaded,

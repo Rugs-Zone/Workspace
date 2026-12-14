@@ -29,7 +29,14 @@ try {
       th.push({ id: "tp:" + k, box: "teampulse@rugscreation.com", dept: "tp", from: "Buyer " + k, email: "b" + k + "@buyer.com", to: ["teampulse@rugscreation.com"], sub: "PO " + (170000 + k) + " zipper and carton marks", pre: "hello", last: at, owner: k % 3 ? "jatin" : null, status: "open", folder: "inbox", unread: !(k % 3), hist: [], cats: [], flag: 0, pinned: 0, full: false, msgs }); }
     S.threads = th; view = { type: "box", dept: "tp", folder: "inbox" }; app = "mail"; render();
     window.rzDesktop = { version: 1, ask() {}, unread() {}, theme() {}, log() {} }; window.__rzBoot = null;
-    window.__apiLog = []; window.api = api = function (a) { window.__apiLog.push(a); if (a === "send" || a === "reply") return Promise.resolve({ ok: true, messageId: "gx" + Date.now(), threadId: "1" }); return Promise.resolve({ ok: true, value: null, threads: [], msgs: [], activity: [], n: 0 }); };
+    window.__apiLog = []; window.__apiCalls = []; window.__sentIds = []; window.__listFail = false;
+    /* fake office server: answers in the real shapes (list -> threads/messages/activity), and Gmail "has" every mail we send */
+    const OUT = (id, txt) => ({ gmail_id: id, direction: "out", sent_by: "jatin", mailbox: "teampulse@rugscreation.com", from_email: "teampulse@rugscreation.com", from_name: "Jatin", sent_at: new Date().toISOString(), body_text: txt, body_html: "<p>" + txt + "</p>", to_text: "kelly@turner-bianca.com", light: false });
+    window.api = api = function (a, p) { window.__apiLog.push(a); window.__apiCalls.push({ a, p });
+      if (a === "send" || a === "reply") { const id = "gx" + Date.now() + window.__sentIds.length; window.__sentIds.push(id); return Promise.resolve({ ok: true, messageId: id, threadId: "1" }); }
+      if (a === "list") return window.__listFail ? Promise.reject(new Error("Server error 502")) : Promise.resolve({ ok: true, now: new Date().toISOString(), threads: [], messages: [], activity: [], mailboxes: [] });
+      if (a === "thread" && p && Array.isArray(p.ids)) { const ms = p.ids.map(id => window.__sentIds.includes(id) ? OUT(id, "Hi Kelly, please find the PO details attached.") : id === "e1" ? Object.assign(OUT(id, "Words read back from Gmail for the empty mail."), { direction: "in", from_email: "buyer@buyer.com" }) : null).filter(Boolean); if (ms.length) return Promise.resolve({ ok: true, messages: ms }); }
+      return Promise.resolve({ ok: true, value: null, threads: [], messages: [], msgs: [], activity: [], n: 0 }); };
   });
   await page.evaluate(BOOT); await page.waitForTimeout(1500);
   ok("app draws the mail list", await page.evaluate(() => document.querySelectorAll(".list .m[data-open]").length >= 10), "fewer than 10 rows drawn");
@@ -51,6 +58,38 @@ try {
   await page.waitForTimeout(900);
   const st = await page.evaluate(() => ({ open: !!document.querySelector("#layer #cb"), warn: !!document.querySelector("#layer .olwarn"), sent: window.__apiLog.filter(a => a === "send").length }));
   ok("send = one click, no question", dialogs.length === 0 && !st.warn && st.sent === 1 && !st.open, "questions: " + dialogs.length + " pop-up(s)" + (st.warn ? " + yellow box" : "") + ", sent " + st.sent + "x");
+
+  // 3. regressions that came back after updates before (Sent, sending, "Click to read") - 14 Dec 2026
+  await page.waitForTimeout(1500);
+  const s1 = await page.evaluate(() => { const t = S.threads[0], m = t.msgs[t.msgs.length - 1];
+    return { pop: [...document.querySelectorAll("dialog.rzsent h2")].map(x => x.textContent).join("|"), failed: !!m.failed, err: m.failErr || "", gid: m.gid }; });
+  ok("Send: 'Mail has been sent' is confirmed", /Mail has been sent/.test(s1.pop), "the pop-up said: " + (s1.pop || "nothing"));
+  ok("Send: a sent mail is not marked Not sent", !s1.failed, "marked Not sent: " + s1.err);
+  await page.evaluate(() => document.querySelectorAll("dialog.rzsent").forEach(d => { try { d.close(); } catch (e) {} d.remove(); }));
+  const sentRows = () => page.evaluate(() => { view = { type: "box", dept: "tp", folder: "sent" }; render(); const n = document.querySelectorAll('.list .m[data-open="tp:1"]').length; view = { type: "box", dept: "tp", folder: "inbox" }; render(); return n; });
+  const sentBefore = await page.evaluate(() => S.threads[0].msgs.filter(m => m.ours || m.by).length);
+  const inSent = await sentRows();
+  ok("Sent: my sent mail shows in Sent, once", inSent === sentBefore, "Sent shows " + inSent + " row(s) of that conversation for " + sentBefore + " sent mail(s)");
+  /* a list reload that fails right after a good send (server busy after an update) must not turn the mail into Not sent */
+  await page.evaluate(() => { window.__listFail = true; compose({ t: S.threads[1] }); });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { const L = document.getElementById("layer"); L.querySelector("#ct").value = "kelly@turner-bianca.com"; const ed = L.querySelector("#cb"); if (ed) { if ("value" in ed) ed.value = "Second test reply."; else ed.innerHTML = "Second test reply."; }
+    const b = [...L.querySelectorAll("button")].find(b => b.offsetParent !== null && /^\s*Send\s*$/.test(b.textContent)) || L.querySelector("[data-send]"); b && b.click(); });
+  await page.waitForTimeout(2500);
+  const s2 = await page.evaluate(() => { window.__listFail = false; const t = S.threads.find(x => x.id === "tp:2"), m = t && t.msgs[t.msgs.length - 1]; return { sent: window.__apiLog.filter(a => a === "send").length, failed: !!(m && m.failed), err: (m && m.failErr) || "" }; });
+  ok("Send: a server hiccup after sending does not say Not sent", s2.sent === 2 && !s2.failed, "sent " + s2.sent + "x, marked Not sent: " + s2.err);
+  await page.evaluate(() => document.querySelectorAll("dialog.rzsent").forEach(d => { try { d.close(); } catch (e) {} d.remove(); }));
+  /* a mail stored with no words is read from Gmail by itself - no lasting "Click to read this mail" */
+  await page.evaluate(() => { const at = Date.now() - 60000; S.threads.unshift({ id: "tp:99", box: "teampulse@rugscreation.com", dept: "tp", from: "Buyer 99", email: "buyer@buyer.com", to: ["teampulse@rugscreation.com"], sub: "Empty body test", pre: "", last: at, owner: "jatin", status: "open", folder: "inbox", unread: true, hist: [], cats: [], flag: 0, pinned: 0, full: true,
+    msgs: [{ gid: "e1", from: "Buyer 99", email: "buyer@buyer.com", at, subject: "Empty body test", to: "teampulse@rugscreation.com", cc: "", body: "", atts: [], files: [], light: false, full: true, ours: false, by: "" }] }); render(); open("tp:99"); });
+  await page.waitForTimeout(6000);
+  const s3 = await page.evaluate(() => { const R = document.querySelector("#read") || document.body; let txt = R.innerText; R.querySelectorAll("iframe").forEach(f => { try { txt += " " + (f.contentDocument ? f.contentDocument.body.innerText : "") + " " + (f.srcdoc || ""); } catch (e) { txt += " " + (f.srcdoc || ""); } });
+    return { asked: window.__apiCalls.some(c => c.a === "thread" && c.p && Array.isArray(c.p.ids) && c.p.ids.includes("e1")), txt }; });
+  ok("Click to read: an empty stored mail is fetched from Gmail by itself", s3.asked, "the app never asked Gmail for the mail with no words");
+  ok("Click to read: its words show, not 'Click to read this mail'", /Words read back from Gmail/.test(s3.txt) && !/Click to read this mail/.test(s3.txt), "reading pane shows: " + s3.txt.replace(/\s+/g, " ").slice(-200));
+  /* one shared timer runs the app's loops (patch-beat) */
+  const bt = await page.evaluate(() => window.rzBeatInfo ? rzBeatInfo() : null);
+  ok("shared timer runs the app's loops", bt && bt.length >= 30 && bt.filter(j => j.runs > 0).length >= 10, bt ? bt.length + " jobs, " + bt.filter(j => j.runs > 0).length + " ran" : "rzEvery missing");
 
   // 3. no page errors while doing all of that
   ok("no page errors", errs.length === 0, errs.slice(0, 2).join(" | "));

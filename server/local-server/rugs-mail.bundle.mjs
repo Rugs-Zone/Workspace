@@ -1444,7 +1444,11 @@ async function threadFull(box, tid, ids) {
    rebuildThread sets updated_at, so every open page picks the mail up on its next poll.
    A mail Gmail refuses 3 times is given up and counted. Result per mailbox goes to
    rm_settings 'gap_check' and is shown in Admin -> Server -> "Missing-mail check". */
-var GAP_HOURS = 24, GAP_FIX_MAX = 40, GAP_TRIES = 3, GAP_STALE_MIN = 10;
+var GAP_HOURS = 24, GAP_MAX_HOURS = 168, GAP_FIX_MAX = 40, GAP_TRIES = 3, GAP_STALE_MIN = 10;
+/* 14 Dec 2026 (scorecard): after the server was off (weekend, power cut) the check looks back from its last good
+   check + 24 h, up to 7 days, so the mail of the off time is filled by itself. Normal rounds stay at 24 h. */
+function gapHours(was, now) { const ok = Date.parse((was && (was.ok_at || (!was.error && was.checked_at))) || "") || 0; if (!ok) return GAP_HOURS;
+  const off = (now - ok) / 3600e3; return off <= 1 ? GAP_HOURS : Math.min(GAP_MAX_HOURS, Math.ceil(off) + GAP_HOURS); }
 async function gapList(tok, afterS) {
   const out = [];
   let pt = "";
@@ -1476,7 +1480,8 @@ async function gapCheck(t0) {
       try {
         if (Date.now() - t0 > 150e3) { res.boxes[box] = { ...was, skipped: "out of time this round" }; continue; }
         const tok = await gToken(box, READ);
-        const list = await gapList(tok, Math.floor(Date.now() / 1e3) - GAP_HOURS * 3600);
+        const look = gapHours(was, Date.now()); rec.hours = look;
+        const list = await gapList(tok, Math.floor(Date.now() / 1e3) - look * 3600);
         const have = /* @__PURE__ */ new Set();
         const ids = list.map((x) => x.id);
         for (let i = 0; i < ids.length; i += 300) {
@@ -1523,12 +1528,14 @@ async function gapCheck(t0) {
         rec.sync_stale = rec.sync_age_min == null || rec.sync_age_min > GAP_STALE_MIN;
         rec.behind = rec.old_left > 0 || rec.sync_stale;
         rec.behind_since = rec.behind ? was.behind && was.behind_since ? was.behind_since : rec.checked_at : null;
+        rec.ok_at = rec.checked_at;
       } catch (e) {
         rec.error = String(e.message || e).slice(0, 200);
         rec.behind = !!was.behind;
         rec.behind_since = was.behind_since || null;
         rec.pending = Array.isArray(was.pending) ? was.pending : [];
         rec.tries = was.tries || {};
+        rec.ok_at = was.ok_at || null;
       }
       res.boxes[box] = rec;
     }

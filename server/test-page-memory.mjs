@@ -31,7 +31,7 @@ const T_=id=>THREADS[id]||null;
 function render(){return 'drawn'}
 const window={};
 let TICKS=0;
-const setInterval=()=>{TICKS++;return 0};
+const setInterval=()=>{TICKS++;return 0};const rzEvery=setInterval;
 ${srcMem}
 export {RAWC,ATTB,ATHUMB,ATT_SZ,memSweep,memTrim,memPinned,window,render,MEM_RAWC,MEM_ATTB,MEM_THUMB};
 export function openConv(id,gids){THREADS[id]={id,msgs:gids.map(g=>({gid:g}))};openId=id}

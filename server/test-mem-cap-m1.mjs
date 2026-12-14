@@ -47,7 +47,7 @@ function render(){return 'drawn'}
 function open(id){openId=id;return id}
 const document={querySelector:()=>globalThis.__composing?{}:null};
 const window={S:S,performance:undefined,render:render};
-const setInterval=()=>0;
+const setInterval=()=>0;const rzEvery=setInterval;
 ${srcMem1}
 ${srcMem2}
 window.S=S;
