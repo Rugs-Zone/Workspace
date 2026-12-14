@@ -11,7 +11,7 @@ const q = (table) => { const st={table, f:{}}; const o={
   upsert(row){ DB.settings[row.key]=JSON.parse(JSON.stringify(row.value)); return Promise.resolve({}) },
   then(res){ if(table==="rm_mailboxes") return res({data:DB.mailboxes}); if(table==="rm_messages") return res({data:st.in.filter(i=>DB.msgs.has(i)).map(g=>({gmail_id:g}))}); return res({data:[]}) } }; return o; };
 const sb = { from: q };
-const gmail = async (tok, path) => { if (path.startsWith("messages?")) return { messages: GM.map(id=>({id, threadId:"t"+id})) }; const id=path.split("/")[1].split("?")[0]; if (fail.has(id)) throw new Error("Gmail 404"); return { id, threadId:"t"+id }; };
+const gmail = async (tok, path) => { if (path.startsWith("messages?")) { globalThis.LASTQ = decodeURIComponent(path); } if (path.startsWith("messages?")) return { messages: GM.map(id=>({id, threadId:"t"+id})) }; const id=path.split("/")[1].split("?")[0]; if (fail.has(id)) throw new Error("Gmail 404"); return { id, threadId:"t"+id }; };
 const saveMessage = async (box, m) => { DB.msgs.add(m.id); saved.push(m.id); return { direction:"in", from_email:"buyer@x.com" }; };
 const rebuildThread = async (b,t)=>{ rebuilt.push(t) };
 const takeLock = async()=>lock, freeLock=async()=>{};
@@ -34,3 +34,13 @@ ok(s.behind && s.sync_stale, "sync stopped 20 min -> behind");
 DB.mailboxes[0].last_sync=new Date().toISOString(); GM=["a","b","c","e"]; lock=false; await f(Date.now()); await f(Date.now()); s=DB.settings.gap_check.boxes["x@r.com"];
 ok(!saved.includes("e") && /busy/.test(s.note||""), "lock busy -> waits, no fetch");
 lock=true; await f(Date.now()); ok(saved.includes("e"), "lock free -> e fetched");
+
+// 14 Dec 2026: look-back after the server was off
+const afterH = () => Math.round((Date.now()/1e3 - Number((globalThis.LASTQ.match(/after:(\d+)/)||[])[1])) / 3600);
+await f(Date.now()); ok(afterH() === 24, "normal round looks back 24 h (got " + afterH() + ")");
+DB.settings.gap_check.boxes["x@r.com"].ok_at = new Date(Date.now() - 50*3600e3).toISOString();
+await f(Date.now()); s=DB.settings.gap_check.boxes["x@r.com"];
+ok(afterH() === 74 && s.hours === 74, "server off 50 h -> looks back 74 h (got " + afterH() + ")");
+await f(Date.now()); ok(afterH() === 24, "next round back to 24 h");
+DB.settings.gap_check.boxes["x@r.com"].ok_at = new Date(Date.now() - 20*24*3600e3).toISOString();
+await f(Date.now()); ok(afterH() === 168, "off 20 days -> capped at 7 days (got " + afterH() + ")");

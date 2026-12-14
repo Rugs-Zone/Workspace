@@ -286,6 +286,12 @@ http.createServer(async (rq, rs) => {
 
 /* ---- timers that replace the pg_cron jobs ---- */
 const log = (...a) => console.log(new Date().toISOString(), ...a);
+/* 14 Dec 2026 (scorecard): one forgotten promise in an old job or timer must not stop mail for everyone.
+   A promise error is logged and the server carries on. A real crash is logged with its stack first, then the
+   server stops so run-service.bat starts it fresh (and 3 crashes in 5 min still roll a bad update back). */
+let __rejN = 0;
+process.on("unhandledRejection", (e) => { if (++__rejN <= 200) log("unhandled promise error (server keeps running):", String((e && e.stack) || e).slice(0, 600)); });
+process.on("uncaughtException", (e) => { try { log("CRASH:", String((e && e.stack) || e).slice(0, 1200)); } finally { process.exit(1); } });
 let busy = false;
 async function cronCall(action) {
   const k = (await pool.query("select value#>>'{}' as v from public.rm_settings where key='cron_key'")).rows[0]?.v;

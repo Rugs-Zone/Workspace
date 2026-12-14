@@ -11,7 +11,16 @@ function wrap(name,need,dflt){var orig=P[name];P[name]=function(loc,opt){if(type
 wrap('toLocaleDateString',function(o){return has(o,DF)},{year:'numeric',month:'numeric',day:'numeric'});
 wrap('toLocaleTimeString',function(o){return has(o,TF)},{hour:'numeric',minute:'numeric',second:'numeric'});
 wrap('toLocaleString',function(o){return has(o,DF)||has(o,TF)},{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
-}catch(e){console.warn('fastdate off',e)}})();</script><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
+}catch(e){console.warn('fastdate off',e)}})();</script><script>/* __beat:start 14 Dec 2026 - ONE repeating timer for the whole app. rzEvery(fn, ms) runs fn about every ms
+   (checked every 500 ms, every 1 s in Lite mode). Old PCs wake once per tick instead of once per loop. rzBeatInfo() in the console lists the jobs. */
+(function(){if(window.rzEvery)return;var J=[],N=0,BASE=500;
+var odd=0;function tick(){if(window.LITE&&(odd^=1))return;var n=Date.now();for(var i=0;i<J.length;i++){var j=J[i];if(n<j.due)continue;j.due=n+j.ms;var t0=performance.now();
+try{j.fn()}catch(e){try{(window.logErr||console.warn)(e,'beat')}catch(x){console.warn(x)}}j.runs++;j.t+=performance.now()-t0}}
+window.rzEvery=function(fn,ms){ms=Math.max(BASE,+ms||1000);var j={id:++N,fn:fn,ms:ms,due:Date.now()+ms,runs:0,t:0,at:(new Error().stack||'').split('\n')[2]||''};J.push(j);return j.id};
+window.rzStopEvery=function(id){for(var i=J.length;i--;)if(J[i].id===id)J.splice(i,1)};
+window.rzBeatInfo=function(){return J.map(function(j){return{id:j.id,every:j.ms,runs:j.runs,ms:Math.round(j.t),at:String(j.at).trim().slice(0,90)}})};
+setInterval(tick,BASE);})();
+/* __beat:end */</script><script>/* 4 Dec 2026: errors that used to be swallowed are kept in ERRLOG (last 100); type ERRLOG in the console to read them */window.ERRLOG=[];window.logErr=function(e,w){try{ERRLOG.push({at:Date.now(),w:w||'',m:String(e&&e.message||e)});if(ERRLOG.length>100)ERRLOG.shift()}catch(_){}};window._errAt=0;window.errNote=function(e){try{var m=String(e&&e.message||e||'');if(/ResizeObserver|^Script error|Non-Error/i.test(m)||Date.now()-window._errAt<300000||typeof toast!=='function')return;window._errAt=Date.now();toast('Something on this screen did not work. If it looks stuck, press Refresh.')}catch(_){}};window.addEventListener('error',function(ev){logErr(ev.error||ev.message,'window');errNote(ev.error||ev.message)});window.addEventListener('unhandledrejection',function(ev){logErr(ev.reason,'promise')});window.RZ_RULES_FROM=Date.parse('2026-12-04T15:00:00+05:30');
 window.rzSendCheck=function(a){var out=[];return out;/* 9 Dec 2026 night: send checks off - Send always sends */try{var t=String(a.text||'').replace(/\s+/g,' ');
 if(!a.files&&/\b(attach(ed|ment|ments|ing)?|enclosed|enclosing|pfa|please find)\b/i.test(t)&&!/\b(no|not|without) attach/i.test(t))out.push('You wrote about an attachment, but no file is attached.');
 if(a.newMail&&!String(a.subject||'').trim())out.push('The subject is empty.');
@@ -2590,7 +2599,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,replyTo:o.replyTo||'',files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
-   if(isNew){S.threads=S.threads.filter(x=>x!==t);await loadList(false);const nid=boxDept()[box.toLowerCase()]+':'+r.threadId;if(openId===localId)openId=nid}else await loadList(false);render()})
+   /*__sentsafe*/const nid=isNew?boxDept()[box.toLowerCase()]+':'+r.threadId:'';const swap=()=>{if(isNew){S.threads=S.threads.filter(x=>x!==t);if(openId===localId)openId=nid}};try{await loadList(false);swap()}catch(e){logErr(e,'list after send');setTimeout(()=>{loadList(false).then(()=>{swap();render()}).catch(er=>logErr(er,'list after send 2'))},8000)}render()})
   .catch(e=>{sbar.remove();m.sending=false;m.failed=true;m.failErr=String(e.message||'');m.hadFiles=(o.fileList||[]).length>0;
    const _big=(o.fileList||[]).length&&/546|resource|too large|payload|busy for a moment|Failed to fetch/i.test(String(e.message||''));
    toast(_big?'Not sent — the attachments are too big for one mail. Keep them under 15 MB in total, or send a Google Drive link.':'Not sent: '+e.message);if(isNew)t.hist.push({t:'n',txt:'Not sent: '+e.message,at:Date.now()});render()})};
@@ -2884,7 +2893,7 @@ const _rlX=renderList;
 renderList=function(){_rlX();const raw=$('#q')?.value.trim();const h=document.querySelector('.list .lhead');if(!h)return;
  if(raw)h.insertAdjacentHTML('beforeend',`<div class="shelp"><button class="btn" data-xgsearch title="Tips: from:ikea · subject:invoice · has:attachment · is:unread · after:2026-10-01 · cat:urgent">🔎 Also search inside attachments &amp; all of Gmail</button></div>`)};
 /* follow-up reminders + snooze wake-up */
-setInterval(()=>{if(!window.__liveReady)return;let ch=false;S._rem=S._rem||{};
+rzEvery(()=>{if(!window.__liveReady)return;let ch=false;S._rem=S._rem||{};
  S.threads.forEach(t=>{if(t.remind&&t.remind<=Date.now()&&t.status!=='done'&&(!t.owner||t.owner===ME)&&!S._rem[t.id+'|'+t.remind]){S._rem[t.id+'|'+t.remind]=1;S.notifs.unshift({t:`⏰ Follow up: ${cleanSub(t.sub)} — ${t.from}`,at:Date.now(),read:false});toast('⏰ Follow-up due: '+cleanSub(t.sub));ch=true}
   if(t.snooze&&t.snooze<=Date.now()&&!S._rem['s'+t.id+'|'+t.snooze]){S._rem['s'+t.id+'|'+t.snooze]=1;t.unread=true;ch=true}});
  if(ch){renderTop();renderFolders();if(app==='mail')renderListKeep()}},30000);
@@ -3312,7 +3321,7 @@ renderRead=function(){_rrY();const t=openId&&T_(openId),bar=document.querySelect
  const ns=notesOf(t);if(ns.length)bar.insertAdjacentHTML('afterend',`<div class="notes">${ns.slice(-5).map(h=>`<div class="note"><span>📝</span><div>${esc(h.txt.replace(/^📝 /,'')).replace(/@(\w+)/g,'<b>@$1</b>')}<small>${tShort(h.at)}</small></div></div>`).join('')}</div>`);
  PRES[t.id]=PRES[t.id]||[];if(PRES[t.id].length)bar.insertAdjacentHTML('afterend',presHTML(PRES[t.id]));
  if(presFor!==t.id){presFor=t.id;presence(t,false).then(n=>{PRES[t.id]=n;const b=document.querySelector('#read .xacts');if(n.length&&openId===t.id&&b&&!document.querySelector('#read .presw'))b.insertAdjacentHTML('afterend',presHTML(n))})}};
-const PRES={};setInterval(()=>{const t=openId&&T_(openId);if(t&&!document.hidden)presence(t,false).then(n=>{const was=(PRES[t.id]||[]).join();PRES[t.id]=n;if(n.join()!==was&&openId===t.id&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))renderRead()})},45000);
+const PRES={};rzEvery(()=>{const t=openId&&T_(openId);if(t&&!document.hidden)presence(t,false).then(n=>{const was=(PRES[t.id]||[]).join();PRES[t.id]=n;if(n.join()!==was&&openId===t.id&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))renderRead()})},45000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-xprev],[data-xnote],[data-xdrive]');if(!b)return;
  if(b.dataset.xprev){previewAtt(b.dataset.pbox,b.dataset.gid,b.dataset.xprev);return}
  if(b.dataset.xnote){const t=T_(b.dataset.xnote);if(t)noteDlg(t)}});
@@ -3867,7 +3876,7 @@ function stbarPaint(){const el=stbarMount();if(!el)return;
 const _rdST=render;render=function(){_rdST();try{stbarPaint()}catch(e){logErr(e)}};
 document.addEventListener('click',e=>{if(!e.target.closest('#stT'))return;e.preventDefault();
  if(typeof syncNow==='function')syncNow();try{stbarPaint()}catch(e){logErr(e)}});
-setInterval(()=>{try{if(DLS.busy||syncing||polling||S.loadingMail||(DLS.doneAt&&Date.now()-DLS.doneAt<9000))stbarPaint()}catch(e){logErr(e)}},1000);
+rzEvery(()=>{try{if(DLS.busy||syncing||polling||S.loadingMail||(DLS.doneAt&&Date.now()-DLS.doneAt<9000))stbarPaint()}catch(e){logErr(e)}},1000);
 addEventListener('online',()=>{try{stbarPaint()}catch(e){logErr(e)}});addEventListener('offline',()=>{try{stbarPaint()}catch(e){logErr(e)}});
 (function(){const st=document.createElement('style');st.textContent=[
  '.stbar{flex:none;display:flex;align-items:center;gap:10px;height:26px;padding:0 12px;background:var(--pane2);border-top:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}',
@@ -4076,7 +4085,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-13-1';
+const APP_BUILD='2026-12-14-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4101,7 +4110,7 @@ const APP_BUILD='2026-12-13-1';
   fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=String(v||'').trim();
    if(!v||v===APP_BUILD||!/^[\w.-]{1,40}$/.test(v)||tried(v))return;
    want=v;pending=true;pendAt=Date.now();offer()}).catch(e=>logErr(e))};
- setInterval(check,60000);setInterval(()=>{if(pending)check()},15000);
+ rzEvery(check,60000);rzEvery(()=>{if(pending)check()},15000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  setTimeout(check,20000)})();
 async function idbRead(){try{const c=await mdbGet('u:'+ME);if(!c||c.v!==MDB_V||!Array.isArray(c.t)||!c.t.length||!c.now||Date.now()-c.now>7*D)return false;
@@ -7041,7 +7050,7 @@ function memSweep(force){
 /* run it after a draw, and once a minute even if nobody is clicking */
 const _rdMem=render;
 render=function(){const r=_rdMem.apply(this,arguments);try{memSweep()}catch(e){logErr(e)}return r};
-try{setInterval(()=>{try{memSweep(true)}catch(e){logErr(e)}},60000)}catch(e){logErr(e)}
+try{rzEvery(()=>{try{memSweep(true)}catch(e){logErr(e)}},60000)}catch(e){logErr(e)}
 
 /* what the page is holding right now, for checking on a real screen:
    paste  rzMem()  into the browser console */
@@ -7262,7 +7271,7 @@ function maintPaint(){
 
 const _rdMaint=render;
 render=function(){const r=_rdMaint.apply(this,arguments);try{maintPaint()}catch(e){logErr(e)}return r};
-try{setInterval(maintPaint,1000)}catch(e){logErr(e)}
+try{rzEvery(maintPaint,1000)}catch(e){logErr(e)}
 try{maintPaint()}catch(e){logErr(e)}
 /* __maint:end */</script>
 <script>/* mail-rules.view.js - 26 Nov 2026
@@ -10181,7 +10190,7 @@ function emptyBox(){
    window.render=function(){var r=_rdCap.apply(this,arguments);try{memGuard()}catch(e){logErr(e)}return r};
   }
  }catch(e){logErr(e)}
- try{setInterval(function(){try{memGuard(true)}catch(e){logErr(e)}},20000)}catch(e){logErr(e)}
+ try{rzEvery(function(){try{memGuard(true)}catch(e){logErr(e)}},20000)}catch(e){logErr(e)}
 
  /* so the rule can be read off a real screen: rzMemCap() in the browser console,
     and the same numbers on Admin -> Mail rules, rule M1. */
@@ -10362,7 +10371,7 @@ function emptyBox(){
    };
   }
  }catch(e){logErr(e)}
- try{setInterval(function(){try{window.__memGuard(true)}catch(e){logErr(e)}},20000)}catch(e){logErr(e)}
+ try{rzEvery(function(){try{window.__memGuard(true)}catch(e){logErr(e)}},20000)}catch(e){logErr(e)}
 
  /* ---- what the console and the Mail rules page report ---- */
  const _cap=window.rzMemCap;
@@ -10712,7 +10721,7 @@ if(typeof stbarPaint==="function"){
  }catch(e){logErr(e)}
 
  /* ---- always FINISH: nothing may spin for ever ---- */
- try{setInterval(function(){try{
+ try{rzEvery(function(){try{
   var t=thr();if(!t||!t.msgs)return;var now=Date.now(),ch=false;
   t.msgs.forEach(function(m){
    if(!m||!m.loading||!m.gid)return;
@@ -11176,7 +11185,7 @@ function sweep(){try{
   ch=true})});
  if(ch){try{save()}catch(e){logErr(e)}try{render()}catch(e){logErr(e)}}
 }catch(e){logErr(e)}}
-setTimeout(sweep,4000);setInterval(sweep,20000);
+setTimeout(sweep,4000);rzEvery(sweep,20000);
 })();
 /* __stucksend:end */</script>
 
@@ -11189,7 +11198,7 @@ try{var _mr=mapRow;mapRow=function(){var t=_mr.apply(this,arguments);try{var h=H
  if(t&&t.msgs&&t.msgs.length>1){var keep=t.msgs.filter(function(m){return !(m.gid&&h[key(t,m)])});
   if(keep.length&&keep.length<t.msgs.length){t._hid=t.msgs.length-keep.length;t.msgs=keep}}}catch(e){logErr(e)}return t}}catch(e){logErr(e)}
 /* other people's deletes arrive every 3 minutes */
-setInterval(function(){try{if(!window.__liveReady||document.hidden)return;
+rzEvery(function(){try{if(!window.__liveReady||document.hidden)return;
  api('getSetting',{key:'hidden_msgs'}).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.hidden_msgs=r.value}}).catch(function(){})}catch(e){logErr(e)}},180000);
 /* the ... button on one mail: add the item */
 var PEND=null;
@@ -11345,7 +11354,7 @@ try{var _rhS=rowHTML;rowHTML=function(t){var h=_rhS.apply(this,arguments);
   h=h.replace('<div class="tags">','<div class="tags"><span class="tag t-asg sharedby" title="'+esc(p?p.name:'A manager')+' shared this conversation with you">↳ Shared by '+esc(p?p.name.split(' ')[0]:'a manager')+'</span>')}}catch(x){logErr(x)}
  return h}}catch(e){logErr(e)}
 /* other people's shares arrive every 3 minutes */
-setInterval(function(){try{if(!window.__liveReady||document.hidden)return;
+rzEvery(function(){try{if(!window.__liveReady||document.hidden)return;
  api('getSetting',{key:'shared_msgs'}).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.shared_msgs=r.value;SHV++;try{render()}catch(e){logErr(e)}}}).catch(function(){})}catch(e){logErr(e)}},180000);
 
 function team(t){return PEOPLE.filter(function(p){return p.dept===t.dept&&p.active!==false&&p.id!==ME&&p.role!=='Admin'})}
@@ -11450,7 +11459,7 @@ function open(){
 }
 function addBtn(){var tb=document.querySelector('header.top .tb'),bell=document.getElementById('bell');
  if(tb&&bell&&!document.getElementById('hdrFb')){var b=document.createElement('button');b.type='button';b.id='hdrFb';b.className='ib';b.title='Complaint or feedback';b.setAttribute('aria-label',b.title);b.textContent='\ud83d\udcac';b.onclick=open;tb.insertBefore(b,bell)}}
-setInterval(addBtn,1500);window.rzFeedback=open;
+rzEvery(addBtn,1500);window.rzFeedback=open;
 document.addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-rpshot]');if(!d)return;
  api('reportShot',{id:Number(d.dataset.rpshot)}).then(function(r){if(!r.shot){toast('No screenshot');return}var sc=dlgBox();sc.innerHTML='<div class="dlg" style="max-width:92vw;padding:12px"><img src="'+r.shot+'" style="max-width:100%;max-height:80vh"><div style="text-align:right;margin-top:8px"><button class="btn" id="fbx">Close</button></div></div>';sc.querySelector('#fbx').onclick=function(){sc.remove()}}).catch(function(e){toast(e.message)})});
 })();/* __fbshot:end */</script>
@@ -11508,7 +11517,7 @@ function panel(){
 window.rzInternalMail=function(){load(panel)};window.__imLoad=load;window.__imThreads=threads;window.__imName=nm;window.__imFmt=fmt;window.__imOpen=function(id){openThread(id)};
 function addBtn(){var n=document.querySelector('#folders .newmail');
  if(n&&!document.querySelector('#folders .imbtn')){var b=document.createElement('button');b.type='button';b.className='btn imbtn';b.style.cssText='width:100%;margin-top:6px;min-height:36px';b.innerHTML='\u2709 New internal mail<span class="imn"></span>';b.onclick=function(){window.rzInternalMail()};n.insertAdjacentElement('afterend',b);upBadge()}}
-setInterval(addBtn,1000);setTimeout(function(){if(typeof ME!=='undefined'&&ME)load()},6000);setInterval(function(){if(typeof ME!=='undefined'&&ME)load()},120000);
+rzEvery(addBtn,1000);setTimeout(function(){if(typeof ME!=='undefined'&&ME)load()},6000);rzEvery(function(){if(typeof ME!=='undefined'&&ME)load()},120000);
 })();/* __intmail:end */</script>
 <script>/* __intmail2:start */(function(){
 function inj(){try{
@@ -11549,7 +11558,7 @@ function show(force){
 }
 function check(){try{var t0=Date.parse(RN.at);if(Date.now()<t0||Date.now()>t0+172800000)return;if(localStorage.getItem(seenKey()))return;if(typeof ME==='undefined'||!ME)return;show(false)}catch(e){logErr(e)}}
 window.rzReleaseNotes=function(preview){show(!!preview)};
-setInterval(check,60000);setTimeout(check,8000);
+rzEvery(check,60000);setTimeout(check,8000);
 })();/* __relnotes:end */</script>
 <script>/* __pulsechips 7 Dec 2026: Team Pulse manager dashboard chips - only Ashish and Jatin */function pulseHide(p){try{var d=dept(p.dept);if(!d||!/pulse/i.test(d.name||''))return false;return /^(arun|ashok|team)\b/i.test(String(p.name||'').trim())}catch(e){return false}}</script>
 
@@ -11676,7 +11685,7 @@ function isCrit(t){try{return typeof critOf==='function'&&critOf(t).length>0}cat
   return _dn&&_dn.apply(this,arguments)};
  /* a mail given to me by somebody else (checked every 5 s, quiet on the first look and when I did it myself) */
  var mineSet=null,lastMe=null;
- setInterval(function(){try{
+ rzEvery(function(){try{
    if(typeof S==='undefined'||!S.threads||!window.__liveReady||typeof ME==='undefined')return;
    var now=new Set();S.threads.forEach(function(t){if(t.owner===ME)now.add(t.id)});
    if(mineSet===null||lastMe!==ME){mineSet=now;lastMe=ME;return}
@@ -11743,7 +11752,7 @@ try{window.sentByUs=sentByUs}catch(e){logErr(e)}
 })();
 /* __sentnottome:end */</script>
 <script>/* __emptybodyfetch:start 8 Dec 2026 - a mail stored with no words is read from Gmail when its conversation is open */
-setInterval(function(){try{
+rzEvery(function(){try{
  var t=openId&&T_(openId);if(!t||!t.msgs||document.hidden)return;
  var need=t.msgs.filter(function(m){return m&&m.gid&&!m.light&&!m.loading&&!m.__ebf&&!String(m.body||'').trim()&&!String(m.raw||'').trim()&&!(m.files&&m.files.length)});
  if(!need.length)return;
@@ -11756,7 +11765,7 @@ var st=document.createElement('style');st.textContent='#rzTick{flex:0 0 auto;hei
 function tick(){if(document.getElementById('rzTick'))return;var h=document.querySelector('header.top'),sh=document.querySelector('.shell');if(!h||!sh)return;var d=document.createElement('div');d.id='rzTick';d.setAttribute('role','note');d.innerHTML='<span>Complaint or suggestion? Use Feedback (under Activity in the left bar). You get a ticket number and it is solved within 2 hours. Calls and messages are not counted - only tickets.</span>';sh.parentNode.insertBefore(d,sh)}
 function rail(){var r=document.getElementById('rail');if(!r||r.querySelector('#railFb'))return;var b=document.createElement('button');b.id='railFb';b.type='button';b.title='Complaint or feedback';b.innerHTML='<span aria-hidden="true" style="font-size:18px;line-height:1">\ud83d\udcac</span>Feedback';b.onclick=function(){try{window.rzFeedback()}catch(e){logErr(e)}};r.appendChild(b)}
 function go(){try{tick();rail()}catch(e){logErr(e)}}
-setInterval(go,1000);go();
+rzEvery(go,1000);go();
 })();/* __fbticker:end */</script>
 
 <script>/* __cmdbar:start */(function(){
@@ -11774,7 +11783,7 @@ function bar(){var b=document.getElementById('rzCmd'),sh=document.querySelector(
    press(KEY[c])});
   sh.parentNode.insertBefore(b,sh)}
  if(!document.getElementById('rzTabs'))b.style.display=(typeof app!=='undefined'&&app==='mail')?'':'none'}
-setInterval(function(){try{bar()}catch(e){logErr(e)}},700);
+rzEvery(function(){try{bar()}catch(e){logErr(e)}},700);
 })();/* __cmdbar:end */</script>
 
 <script>/* __folderarrows:start */(function(){
@@ -11784,7 +11793,7 @@ function get(k){try{return localStorage.getItem(K+k)==='1'}catch(e){logErr(e);re
 function put(k,v){try{localStorage.setItem(K+k,v?'1':'0')}catch(e){logErr(e)}}
 function sync(){document.querySelectorAll('.fgroup.olfav,.fgroup.olsaved').forEach(function(g){var k=g.classList.contains('olfav')?'olfav':'olsaved';if(g.dataset.fz)return;g.dataset.fz='1';var b=g.querySelector('.h4 button');if(get(k)){g.classList.add('closed');if(b)b.setAttribute('aria-expanded','false')}})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.fgroup.olfav .h4 button,.fgroup.olsaved .h4 button');if(!b)return;var g=b.closest('.fgroup');var c=g.classList.toggle('closed');b.setAttribute('aria-expanded',c?'false':'true');put(g.classList.contains('olfav')?'olfav':'olsaved',c)});
-setInterval(function(){try{sync()}catch(e){logErr(e)}},1000);
+rzEvery(function(){try{sync()}catch(e){logErr(e)}},1000);
 })();/* __folderarrows:end */</script>
 
 <script>/* __focother:start */(function(){
@@ -11824,7 +11833,7 @@ function btn(){var bar=document.getElementById('rzCmd');if(!bar)return;var b=doc
   b.addEventListener('click',function(){var t2=openId&&T_(openId);if(!t2)return;var e=sender(t2);if(!e)return;var m=ov();m[e]=isOther(t2)?'f':'o';
    try{localStorage.setItem(OVK,JSON.stringify(m))}catch(x){logErr(x)}OVV++;try{toast('Sender moved to '+(m[e]==='o'?'Other':'Focused'))}catch(x){logErr(x)}redo();try{render()}catch(x){logErr(x)}})}
  if(t&&sender(t)){b.style.display='';b.textContent=isOther(t)?'Move to Focused':'Move to Other'}else b.style.display='none'}
-setInterval(function(){try{btn()}catch(e){logErr(e)}},800);
+rzEvery(function(){try{btn()}catch(e){logErr(e)}},800);
 })();/* __focother:end */</script>
 
 <script>/* __rztabs:start */(function(){
@@ -11851,7 +11860,7 @@ function build(){var cmd=document.getElementById('rzCmd');if(!cmd||document.getE
  cmd.parentNode.insertBefore(t,cmd);cmd.parentNode.insertBefore(v,cmd.nextSibling);cmd.parentNode.insertBefore(p,v.nextSibling);
  t.addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(b){TAB=b.dataset.t;show()}});
  [v,p].forEach(function(x){x.addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(b)act(b.dataset.a)})})}
-setInterval(function(){try{build();show()}catch(e){logErr(e)}},700);
+rzEvery(function(){try{build();show()}catch(e){logErr(e)}},700);
 })();/* __rztabs:end */</script>
 
 <script>/* __viewall 8 Dec 2026 */
@@ -11962,7 +11971,7 @@ var _rd=render;render=function(){all();return _rd.apply(this,arguments)};
 async function load(){if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN)return;
  try{var j=await _api('myReads',{since:SINCE});if(!j||!j.ok)return;(j.rows||[]).forEach(function(x){if(x.t==='*'){B=x.at;return}R[x.m+'|'+x.t]={at:x.at,u:!!x.u}});
   SINCE=j.now||Date.now();if(!READY){READY=true;(S.threads||[]).forEach(function(t){t._mu=undefined});all();render()}}catch(e){logErr(e)}}
-setTimeout(load,4000);setInterval(load,60000);
+setTimeout(load,4000);rzEvery(load,60000);
 window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:Object.keys(R).length}};
 })();
 /* __rzreads:end */</script>
@@ -11994,7 +12003,7 @@ function rzHandedIds(){var o=[];try{for(var k in RZ_HO){var v=RZ_HO[k];var to=(v
 (function(){
  function load(){try{Promise.resolve(api('getSetting',{key:'user_handover'})).then(function(r){var v=(r&&r.value)||{};if(JSON.stringify(v)!==JSON.stringify(RZ_HO)){RZ_HO=v;try{render()}catch(e){logErr(e)}}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}}
  var _mm=msgMine;msgMine=function(m,t){if(_mm(m,t))return true;try{var ids=rzHandedIds();if(!ids.length||!m)return false;var b=m.by||sentWho(m,t);return !!b&&ids.indexOf(b)>=0}catch(e){logErr(e);return false}};
- setTimeout(load,4000);setInterval(load,600000);
+ setTimeout(load,4000);rzEvery(load,600000);
 })();
 </script>
 <script>/* __hidekeep 9 Dec 2026: "Delete this mail only" came back after refresh / Switch ID. The hidden list was applied only when the
@@ -12014,7 +12023,7 @@ function rzHandedIds(){var o=[];try{for(var k in RZ_HO){var v=RZ_HO[k];var to=(v
  function fetchH(){try{Promise.resolve(api('getSetting',{key:'hidden_msgs'})).then(function(r){if(r&&r.value&&typeof r.value==='object'){S.settings=S.settings||{};S.settings.hidden_msgs=r.value;strip(true);try{render()}catch(e){logErr(e)}}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}}
  var _r=render;render=function(){strip(false);return _r.apply(this,arguments)};
  var tries=0,iv=setInterval(function(){if(window.__liveReady&&typeof ME!=='undefined'&&ME){clearInterval(iv);fetchH()}else if(++tries>120)clearInterval(iv)},500);
- var lastMe='';setInterval(function(){try{if(window.__liveReady&&ME&&ME!==lastMe){lastMe=ME;fetchH()}}catch(e){logErr(e)}},3000);
+ var lastMe='';rzEvery(function(){try{if(window.__liveReady&&ME&&ME!==lastMe){lastMe=ME;fetchH()}}catch(e){logErr(e)}},3000);
 })();
 </script>
 <script>/* __slowload 9 Dec 2026 (tester P0): the server took >100 s on the first mail list (Cloudflare 524) and the app said
@@ -12218,7 +12227,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
  /* Previous / Next in the reading pane */
  function step(d){try{var rows=[].slice.call(document.querySelectorAll('.list .m[data-open]'));var i=rows.findIndex(function(r){return r.classList.contains('open')});var n=rows[i+d];if(n){n.click();n.scrollIntoView({block:'nearest'})}else toast(d<0?'This is the first mail':'This is the last mail')}catch(e){logErr(e)}}
  try{var _rd=render;render=function(){var r=_rd.apply(this,arguments);try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">▲</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">▼</button></span>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
- setInterval(function(){try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">\u25B2</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">\u25BC</button></span>')}catch(e){logErr(e)}},700);
+ rzEvery(function(){try{var bar=document.querySelector('#read .rtitle');if(openId&&bar&&!bar.querySelector('.rzpn'))bar.insertAdjacentHTML('beforeend','<span class="rzpn"><button type="button" class="btn" data-pn="-1" title="Previous mail" aria-label="Previous mail">\u25B2</button><button type="button" class="btn" data-pn="1" title="Next mail" aria-label="Next mail">\u25BC</button></span>')}catch(e){logErr(e)}},700);
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pn]');if(!b)return;e.preventDefault();step(+b.dataset.pn)},true);
  /* Reminders window: follow-ups that are due */
  var GONE={};
@@ -12232,7 +12241,7 @@ body.olk-look .fiw:has(.fi[data-userf]) .fi .ic{opacity:.6}
    else if(b.dataset.rms){var t=T_(b.dataset.rms);if(t){t.remind=Date.now()+36e5;save()}}
    else if(b.dataset.rmd){var t2=T_(b.dataset.rmd);if(t2){t2.remind=0;save()}}
    rem();render()}catch(er){logErr(er)}},true);
- setInterval(rem,60000);setTimeout(rem,15000);window.rzRemCheck=rem;
+ rzEvery(rem,60000);setTimeout(rem,15000);window.rzRemCheck=rem;
  /* Compose: Direct replies to (Reply-To header) */
  try{var _cp=compose;compose=function(o){var r=_cp.apply(this,arguments);try{var L=$('#layer'),c=L&&L.querySelector('.copts');if(c&&!L.querySelector('#cRt'))c.insertAdjacentHTML('beforeend','<label class="copt" title="Replies to this mail go to this address">↩ Replies go to <input type="email" id="cRt" placeholder="(optional) address" style="width:200px;min-height:30px"></label>')}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
  /* Word / Excel / PowerPoint links on the app bar */
@@ -12377,7 +12386,7 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
    w.innerHTML='<button type="button" data-rzp="right" title="Reading pane on the right">◨</button><button type="button" data-rzp="bottom" title="Reading pane at the bottom">⬓</button><button type="button" data-rzp="off" title="Reading pane off">□</button>';host.appendChild(w)}
   [].forEach.call(w.querySelectorAll('[data-rzp]'),function(x){x.setAttribute('aria-pressed',String(x.dataset.rzp===p))})}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rzp]');if(!b)return;e.preventDefault();try{setLV('pane',b.dataset.rzp)}catch(er){logErr(er)}},true);
- setInterval(function(){try{if(document.hidden)return;groupBar();paneBtns()}catch(e){logErr(e)}},1500);
+ rzEvery(function(){try{if(document.hidden)return;groupBar();paneBtns()}catch(e){logErr(e)}},1500);
 })();
 </script>
 <style id="olk-b8">/* __olkb8 9 Dec 2026 - rows ~72 px like Outlook; folder pane Minimized / Off */
@@ -12483,7 +12492,7 @@ body.rz-ribbon-min #rzCmd{display:none!important}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#statusbar [data-zz]');if(b){e.preventDefault();var z=(S.ui&&S.ui.zoom)||1;setZoom(z+(+b.dataset.zz)*0.1);return}
   var s2=e.target.closest&&e.target.closest('#statusbar .rzsync');if(s2){e.preventDefault();alert('Sync details\n\n'+(s2.dataset.full||'')+'\n\nLast check for new mail: '+(S.lastSync?new Date(S.lastSync).toLocaleTimeString('en-IN'):'not yet')+(window.RZ_SLOW?'\nProblem: '+window.RZ_SLOW:''))}},true);
  function stack(){[].forEach.call(document.querySelectorAll('#rzCmd .rzgb'),function(g){var bs=g.querySelectorAll('button'),sm=g.querySelectorAll('button.rzsm');g.classList.toggle('rzstack',sm.length>=2&&sm.length===bs.length)})}
- setInterval(function(){try{if(document.hidden)return;addBtns();folderTab();stbar();stack()}catch(e){logErr(e)}},1500);
+ rzEvery(function(){try{if(document.hidden)return;addBtns();folderTab();stbar();stack()}catch(e){logErr(e)}},1500);
 })();
 </script>
 
@@ -12506,7 +12515,7 @@ var WEAK=(navigator.hardwareConcurrency||8)<=2,LASTIN=0;['pointerdown','keydown'
    there it fetches only the newest 5, and only after 10 s with no clicks or typing */
 function sweep(){try{if(document.hidden||!window.__liveReady||window.LITE)return;if(WEAK&&Date.now()-LASTIN<10000)return;var rows=document.querySelectorAll('.list .m[data-open]');
  for(var i=0;i<rows.length&&i<(WEAK?5:15);i++)warm(T(rows[i].getAttribute('data-open')))}catch(e){logErr(e)}}
-setTimeout(sweep,6000);setInterval(sweep,20000);
+setTimeout(sweep,6000);rzEvery(sweep,20000);
 })();
 /* __instantopen:end */</script>
 <style>/* __narrowfit 9 Dec 2026 (tester P0 follow-up): buttons at least 24 x 24 px (WCAG 2.2 target size); the ribbon folds like Outlook on narrow windows instead of scrolling sideways */
@@ -12533,7 +12542,7 @@ body.rzfit-open #rzCmd{flex-wrap:wrap!important;overflow-x:visible}
   b.classList.remove('rzfit1','rzfit2','rzfit3');for(var l=1;l<=3&&c.scrollWidth>c.clientWidth+2;l++)b.classList.add('rzfit'+l)}
  function soon(){if(!busy)busy=requestAnimationFrame(fit)}
  window.addEventListener('resize',soon);
- var seen=null;setInterval(function(){var c=document.getElementById('rzCmd');if(c&&c!==seen){seen=c;try{new ResizeObserver(soon).observe(c);new MutationObserver(soon).observe(c,{childList:true})}catch(e){logErr(e)}soon()}},1000);
+ var seen=null;rzEvery(function(){var c=document.getElementById('rzCmd');if(c&&c!==seen){seen=c;try{new ResizeObserver(soon).observe(c);new MutationObserver(soon).observe(c,{childList:true})}catch(e){logErr(e)}soon()}},1000);
 })();</script>
 <script>/* __deskfile 9 Dec 2026: inside the Windows app, the File and Send / Receive tabs normally come from the app itself.
    Apps 1.8.1-1.8.3 lose them when the page reloads, so the page adds them too (same buttons, same marker, never twice).
@@ -12857,7 +12866,7 @@ document.head.appendChild(st);
  /* the first time the mail list has mail: how long the start took */
  var _fr=0;try{var iv0=window.setInterval(function(){_fr++;if(window.__liveReady&&typeof S!=='undefined'&&S.threads&&S.threads.length){FIRST=Math.round(Date.now()-performance.timeOrigin);clearInterval(iv0)}else if(_fr>120)clearInterval(iv0)},1000)}catch(e){logErr(e)}
  setTimeout(send,120000);
- window.setInterval(function(){try{W.memMax=Math.max(W.memMax,heap());
+ window.rzEvery(function(){try{W.memMax=Math.max(W.memMax,heap());
   /* __lite auto: this PC is struggling -> Lite mode from now on (fully after the next reload) */
   try{if(!window.LITE&&localStorage.getItem('rugs-lite')!=='0'){var bad=W.ltMs>=8000||W.ltMax>=3000||(W.ev.length>=3&&pct(W.ev,.95)>=1500);
    if(bad){localStorage.setItem('rugs-lite','1');window.LITE=true;window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');W.liteWhy='freezes '+Math.round(W.ltMs)+' ms, worst '+Math.round(W.ltMax)+' ms, clicks p95 '+pct(W.ev,.95)+' ms'}}}catch(e){logErr(e,'lite')}if(Date.now()-W.t0>=(Date.now()<1796970600000?300000:900000))send()}catch(e){logErr(e)}},60000);
