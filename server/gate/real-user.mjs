@@ -87,6 +87,21 @@ try {
     return { asked: window.__apiCalls.some(c => c.a === "thread" && c.p && Array.isArray(c.p.ids) && c.p.ids.includes("e1")), txt }; });
   ok("Click to read: an empty stored mail is fetched from Gmail by itself", s3.asked, "the app never asked Gmail for the mail with no words");
   ok("Click to read: its words show, not 'Click to read this mail'", /Words read back from Gmail/.test(s3.txt) && !/Click to read this mail/.test(s3.txt), "reading pane shows: " + s3.txt.replace(/\s+/g, " ").slice(-200));
+  /* Delete on a one-mail row takes only that mail, not the whole trail (Team Pulse, 14 Dec) */
+  const d1 = await page.evaluate(async () => { document.querySelectorAll("dialog").forEach(d => { try { d.close(); } catch (e) {} d.remove(); });
+    const L = document.getElementById("layer"); if (L) L.innerHTML = ""; const me = who("jatin"); me.perm = Object.assign({}, me.perm, { delete: true }); me.access = Object.assign({}, me.access, { tp: "full" }); view = { type: "box", dept: "tp", folder: "inbox" }; render();
+    const t = S.threads.find(x => x.id === "tp:5"); const n0 = t.msgs.length; open("tp:5"); render();
+    const row = document.querySelector('.list .m[data-open="tp:5"][data-mi]'); if (!row) return { err: "no one-mail row for tp:5" };
+    row.click(); await new Promise(r => setTimeout(r, 300));
+    const can0 = typeof can === "function" ? can("delete") : null;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true })); await new Promise(r => setTimeout(r, 600));
+    return { n0, n1: t.msgs.length, folder: t.folder, hid: window.__apiLog.filter(a => a === "hideMsg").length, can0 }; });
+  ok("Delete key on one mail keeps the rest of the trail", d1 && !d1.err && d1.can0 === true && d1.folder === "inbox" && d1.n1 === d1.n0 - 1 && d1.hid === 1, JSON.stringify(d1));
+
+  /* search: the Gemini-in-Gmail link points at the mailbox on screen */
+  const gl = await page.evaluate(() => { view = { type: "box", dept: "tp", folder: "inbox" }; const q = document.getElementById("q"); if (!q) return "no search box"; q.value = "PO 170003"; renderList(); const a = document.querySelector("a[data-gemlink]"); q.value = ""; renderList(); return a ? a.getAttribute("href") : "no link"; });
+  ok("search: 'Ask Gemini in Gmail' opens this mailbox's Gmail search", /authuser=teampulse%40rugscreation\.com#search\/PO%20170003/.test(gl), String(gl));
+
   /* one shared timer runs the app's loops (patch-beat) */
   const bt = await page.evaluate(() => window.rzBeatInfo ? rzBeatInfo() : null);
   ok("shared timer runs the app's loops", bt && bt.length >= 30 && bt.filter(j => j.runs > 0).length >= 10, bt ? bt.length + " jobs, " + bt.filter(j => j.runs > 0).length + " ran" : "rzEvery missing");

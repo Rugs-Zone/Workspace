@@ -2889,9 +2889,10 @@ const _rlHid=renderList;renderList=function(){_rlHid();
 document.addEventListener('click',e=>{if(e.target.closest('[data-showall]')){filt='all';render()}});
 function gSearch(){const raw=$('#q').value.trim();if(!raw)return;const o=parseQ(raw),gq=[o.words.join(' '),o.from?'from:'+o.from:'',o.to?'to:'+o.to:'',o.subject?'subject:'+o.subject:'',o.att?'has:attachment':''].filter(Boolean).join(' ');
  toast('🔎 Searching inside mail and attachments…');api('search',{q:gq||raw}).then(r=>{SEARCH_Q=raw;SEARCH_HITS=new Set((r.hits||[]).map(h=>h.mailbox+'|'+h.threadId));const n=S.threads.filter(t=>SEARCH_HITS.has(t.box+'|'+gidOf(t))).length;const miss=(r.hits||[]).map(x=>x.mailbox+'|'+x.threadId).filter(k=>!S.threads.some(t=>t.box+'|'+gidOf(t)===k));toast(`🔎 ${n} conversation${n===1?'':'s'} found in mail and attachments`+(miss.length?` · fetching ${miss.length} older one${miss.length===1?'':'s'}…`:''));renderList();if(miss.length)api('find',{ids:miss.slice(0,400)}).then(r2=>{mergeList(r2);toast(`🔎 ${S.threads.filter(t=>SEARCH_HITS.has(t.box+'|'+gidOf(t))).length} found—older mail included`);render()}).catch(e=>toast('Could not load the older ones: '+e.message))}).catch(e=>toast('Search: '+e.message))}
+/*__gemlink*/function rzGemUrl(raw){let box='';try{if(view&&view.dept&&typeof mailOf==='function')box=mailOf(dept(view.dept))||''}catch(e){logErr(e)}if(!box){try{box=(who(ME)||{}).login||''}catch(e){logErr(e)}}return 'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(box)+'#search/'+encodeURIComponent(String(raw||'').replace(/\bcat:\S+/g,'').trim())}
 const _rlX=renderList;
 renderList=function(){_rlX();const raw=$('#q')?.value.trim();const h=document.querySelector('.list .lhead');if(!h)return;
- if(raw)h.insertAdjacentHTML('beforeend',`<div class="shelp"><button class="btn" data-xgsearch title="Tips: from:ikea · subject:invoice · has:attachment · is:unread · after:2026-10-01 · cat:urgent">🔎 Also search inside attachments &amp; all of Gmail</button></div>`)};
+ if(raw)h.insertAdjacentHTML('beforeend',`<div class="shelp"><button class="btn" data-xgsearch title="Tips: from:ikea · subject:invoice · has:attachment · is:unread · after:2026-10-01 · cat:urgent">🔎 Also search inside attachments &amp; all of Gmail</button> <a class="btn" data-gemlink target="_blank" rel="noopener" href="${esc(rzGemUrl(raw))}" title="Opens this search in Gmail for this mailbox. Click the Gemini star at the top right of Gmail and ask about these mails. You must be signed in to that mailbox in this browser.">✨ Ask Gemini in Gmail</a></div>`)};
 /* follow-up reminders + snooze wake-up */
 rzEvery(()=>{if(!window.__liveReady)return;let ch=false;S._rem=S._rem||{};
  S.threads.forEach(t=>{if(t.remind&&t.remind<=Date.now()&&t.status!=='done'&&(!t.owner||t.owner===ME)&&!S._rem[t.id+'|'+t.remind]){S._rem[t.id+'|'+t.remind]=1;S.notifs.unshift({t:`⏰ Follow up: ${cleanSub(t.sub)} — ${t.from}`,at:Date.now(),read:false});toast('⏰ Follow-up due: '+cleanSub(t.sub));ch=true}
@@ -4085,7 +4086,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-14-1';
+const APP_BUILD='2026-12-14-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -11219,12 +11220,13 @@ function hide(t,m,undo){
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="delmsg"]');if(!b)return;
  e.preventDefault();var p=PEND;PEND=null;try{cmClose()}catch(x){logErr(x)}if(!p)return;var t=p.t,m=p.m;
  if(!p.quick&&!confirm('Delete only this mail from the conversation?\n\n"'+String(m.from||'')+'" \u2013 '+new Date(m.at).toLocaleString('en-IN')+'\n\nThe rest of the conversation stays. Gmail keeps the mail.'))return;
- hide(t,m,false).then(function(){var i=t.msgs.indexOf(m);if(i>=0)t.msgs.splice(i,1);t._hid=(t._hid||0)+1;try{save()}catch(x){logErr(x)}render();
+ window.rzDelOne(t,m)},true);
+/*__onedel*/window.rzDelOne=function(t,m){return hide(t,m,false).then(function(){var i=t.msgs.indexOf(m);if(i>=0)t.msgs.splice(i,1);t._hid=(t._hid||0)+1;try{save()}catch(x){logErr(x)}render();
   var bar=document.createElement('div');bar.className='undobar';bar.setAttribute('role','status');
   bar.innerHTML='<span>Mail deleted from this conversation</span><button type="button" class="btn">Undo</button>';document.body.appendChild(bar);
   var tm=setTimeout(function(){bar.remove()},10000);
   bar.querySelector('button').onclick=function(){clearTimeout(tm);bar.remove();hide(t,m,true).then(function(){t.msgs.push(m);t.msgs.sort(function(a,b){return a.at-b.at});t._hid=Math.max(0,(t._hid||1)-1);try{save()}catch(x){logErr(x)}render();toast('Mail brought back')}).catch(function(er){toast('Could not bring it back: '+er.message)})}})
- .catch(function(er){toast('Not deleted: '+er.message)})},true);
+ .catch(function(er){toast('Not deleted: '+er.message)})};
 /* __rcdel 10 Dec 2026 (Priyanshu): right-click a mail in the list -> "Delete" takes only THAT one mail (the newest one when the row
    is a whole conversation), no question - the Undo bar is there for 10 s. The whole conversation is a separate item below it. */
 document.addEventListener('contextmenu',function(e){try{var r=e.target.closest&&e.target.closest('.list .m[data-open]');if(!r)return;
@@ -13077,3 +13079,21 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 }catch(e){logErr(e,'onerowsel')}})();
 /* __onerowsel:end */</script>
 
+<script>/* __onedel:start 14 Dec 2026 - see server/patch-onedel.js */
+(function(){
+ function one(row){try{if(!row||typeof T_!=='function'||!window.rzDelOne)return null;var t=T_(row.getAttribute('data-open'));
+  if(!t||!t.msgs||t.msgs.length<2)return null;if(canSee(t.dept)!=='full')return null;
+  var mi=row.getAttribute('data-mi');if(mi==null||mi==='')return null;var m=t.msgs[+mi];if(!m||!m.gid)return null;return{t:t,m:m}}catch(e){logErr(e,'onedel');return null}}
+ function go(p){if(typeof can==='function'&&!can('delete')){toast("You can't delete mail");return}window.rzDelOne(p.t,p.m)}
+ /* Delete key, # and the ribbon Delete (which presses Delete): the selected row */
+ document.addEventListener('keydown',function(e){try{if(e.key!=='Delete'&&e.key!=='#')return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable))return;var L=document.getElementById('layer');if(L&&L.innerHTML)return;
+  if(typeof app!=='undefined'&&app!=='mail')return;if(typeof SEL!=='undefined'&&SEL&&SEL.size>1)return;
+  if(typeof openId==='undefined'||openId==null)return;
+  var row=document.querySelector('.list .m.open[data-open="'+CSS.escape(String(openId))+'"]');var p=one(row);if(!p)return;
+  e.preventDefault();e.stopImmediatePropagation();go(p)}catch(x){logErr(x,'onedel key')}},true);
+ /* the small bin on a row */
+ document.addEventListener('click',function(e){try{var b=e.target.closest&&e.target.closest('[data-qdel]');if(!b)return;
+  var p=one(b.closest('.list .m[data-open]'));if(!p)return;e.preventDefault();e.stopImmediatePropagation();go(p)}catch(x){logErr(x,'onedel bin')}},true);
+})();
+/* __onedel:end */</script>

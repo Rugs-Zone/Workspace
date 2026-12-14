@@ -2283,6 +2283,83 @@ async function tpCountJob(j) {
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpCountJob(TPCOUNT).catch((e) => log("one-time job", TPCOUNT.id, "error:", e.message)), 25 * 60000);
 /* __tpcount:end */
 
+/* ---- 14 Dec 2026: Team Pulse "mail is not coming" - where did each mail go?   __tptrace:start ----
+   Report only, nothing is changed. For every Team Pulse mailbox, the last 7 days:
+   Gmail vs the database (missing ones with sender / subject / date), where the stored incoming
+   mail sits per owner and folder, single mails deleted (hidden_msgs), who moved conversations
+   out of the Inbox (rm_activity), incoming mail now in Deleted / Junk / Archive, and which
+   addresses the mail was delivered to. Admin -> Server -> jobs, key report_<id>. */
+const TPTRACE = { id: "teampulse-trace-2026-12-14", days: 7 };
+async function tpTraceJob(j) {
+  const mark = "job_" + j.id, rep = "report_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  await put(pool, mark, { at: new Date().toISOString(), summary: "started" });
+  const since = new Date(Date.now() - j.days * 864e5).toISOString();
+  const out = { at: new Date().toISOString(), since, boxes: {} };
+  const q = async (sql, args) => (await pool.query(sql, args)).rows;
+  try {
+    const ds = await q("select id, name, mailbox from public.rm_departments where name ilike '%pulse%' or mailbox ilike 'teampulse%'");
+    out.team = ds.map((d) => ({ id: d.id, name: d.name, mailbox: d.mailbox }));
+    const hid = ((await q("select value from public.rm_settings where key = 'hidden_msgs'"))[0] || {}).value || {};
+    const sums = [];
+    for (const d of ds) {
+      const box = d.mailbox; if (!box) continue;
+      const r = {};
+      try {
+        const tok = await reconToken(box);
+        const list = await tpList(tok, Math.floor(Date.parse(since) / 1000));
+        const c = await tpCount({ box }, list);
+        r.gmail = c.gmail; r.in_db = c.in_db; r.missing = c.missing; r.missing_detail = [];
+        for (const id of c.samples.slice(0, 10)) {
+          try {
+            const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + id + "?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date", { headers: { authorization: "Bearer " + tok } });
+            const m = await res.json(); const H = (n) => String((((m.payload || {}).headers || []).find((h) => h.name === n) || {}).value || "");
+            r.missing_detail.push({ id, from: H("From").slice(0, 80), subject: H("Subject").slice(0, 100), date: H("Date"), labels: (m.labelIds || []).join(",") });
+          } catch (e) { r.missing_detail.push({ id, error: String(e.message).slice(0, 80) }); }
+        }
+      } catch (e) { r.gmail_error = String(e.message || e).slice(0, 200); }
+      r.by_owner_folder = await q(`select coalesce(u.name, 'nobody (not given out)') owner, coalesce(t.folder, 'inbox') folder, coalesce(t.status, 'new') status, count(*)::int mails
+          from public.rm_messages m left join public.rm_threads t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id
+          left join public.rm_users u on u.id = t.owner_id
+         where m.mailbox = $1 and m.sent_at >= $2 and m.direction = 'in' group by 1, 2, 3 order by 4 desc limit 60`, [box, since]);
+      const hk = Object.keys(hid).filter((k) => k.startsWith(String(box).toLowerCase() + "|")).map((k) => k.split("|")[1]);
+      r.single_deleted_total = hk.length;
+      r.single_deleted_7d = hk.length ? (await q("select count(*)::int n from public.rm_messages where mailbox = $1 and gmail_id = any($2::text[]) and sent_at >= $3", [box, hk, since]))[0].n : 0;
+      r.moves = await q(`select coalesce(u.name, a.user_id, 'server / rule') who, a.kind, left(a.text, 60) what, count(*)::int n
+          from public.rm_activity a left join public.rm_users u on u.id = a.user_id
+         where a.mailbox = $1 and a.at >= $2 and (a.text ilike '%delet%' or a.text ilike '%archiv%' or a.text ilike '%junk%' or a.text ilike '%moved%' or a.text ilike '%folder%' or a.text ilike '%ignor%')
+         group by 1, 2, 3 order by 4 desc limit 40`, [box, since]);
+      r.out_of_inbox = await q(`select m.sent_at, m.from_email, left(m.subject, 80) subject, t.folder, t.status, u.name owner
+          from public.rm_messages m join public.rm_threads t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id
+          left join public.rm_users u on u.id = t.owner_id
+         where m.mailbox = $1 and m.sent_at >= $2 and m.direction = 'in' and t.folder in ('deleted', 'junk', 'purged', 'archive')
+         order by m.sent_at desc limit 25`, [box, since]);
+      r.out_of_inbox_count = (await q(`select count(*)::int n from public.rm_messages m join public.rm_threads t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id
+         where m.mailbox = $1 and m.sent_at >= $2 and m.direction = 'in' and t.folder in ('deleted', 'junk', 'purged', 'archive')`, [box, since]))[0].n;
+      r.delivered_to = await q(`select lower(coalesce(delivered_to, '')) addr, count(*)::int n from public.rm_messages
+         where mailbox = $1 and sent_at >= $2 and direction = 'in' group by 1 order by 2 desc limit 15`, [box, since]);
+      r.no_conversation_row = (await q(`select count(*)::int n from public.rm_messages m where m.mailbox = $1 and m.sent_at >= $2
+          and not exists (select 1 from public.rm_threads t where t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id)`, [box, since]))[0].n;
+      r.mailbox_row = (await q("select status, note, last_sync, cursor_s from public.rm_mailboxes where mailbox = $1", [box]))[0] || null;
+      out.boxes[box] = r;
+      sums.push(box + ": Gmail " + (r.gmail ?? "?") + ", stored " + (r.in_db ?? "?") + ", MISSING " + (r.missing ?? "?") +
+        ", incoming now in Deleted/Junk/Archive " + r.out_of_inbox_count + ", single mails deleted " + r.single_deleted_7d +
+        ", no conversation row " + r.no_conversation_row + (r.gmail_error ? ", Gmail error: " + r.gmail_error : ""));
+    }
+    out.summary = "Team Pulse last " + j.days + " days - " + (sums.join(" | ") || "no Team Pulse mailbox found");
+    await put(pool, rep, out);
+    await put(pool, mark, { at: new Date().toISOString(), summary: out.summary, report_key: rep });
+    log("tp trace -", out.summary);
+  } catch (e) {
+    out.error = String(e.message || e).slice(0, 300);
+    await put(pool, rep, out);
+    await put(pool, mark, { at: new Date().toISOString(), summary: "FAILED: " + out.error, report_key: rep });
+    log("tp trace FAILED:", out.error);
+  }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpTraceJob(TPTRACE).catch((e) => log("one-time job", TPTRACE.id, "error:", e.message)), 3 * 60000);
+/* __tptrace:end */
+
 /* ---- 25 Nov 2026: what the Server page reads   __srvview:start ----------------------
    Read-only, and only for somebody signed in to Rugs Email as role Admin: it is checked with
    the session token the app already holds, hashed the same way rugs-mail hashes it (sha256).

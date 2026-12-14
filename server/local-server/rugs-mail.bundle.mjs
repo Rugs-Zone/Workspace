@@ -1,5 +1,9 @@
 // server/sbshim.mjs
 import pg from "pg";
+import * as __afs from "node:fs/promises";
+import * as __apath from "node:path";
+import * as __aos from "node:os";
+import * as __acr from "node:crypto";
 pg.types.setTypeParser(20, (v) => Number(v));
 pg.types.setTypeParser(1700, (v) => Number(v));
 pg.types.setTypeParser(1184, (v) => new Date(v).toISOString());
@@ -1435,6 +1439,37 @@ async function threadFull(box, tid, ids) {
   }));
   return { messages: out };
 }
+/* __attcache 14 Dec 2026 (Team Pulse: files must open fast, no server error): every attachment this server has fetched
+   once is kept on this PC (ATT_CACHE_DIR, default <home>/rugs-att-cache, max ATT_CACHE_MB, default 3000 MB, oldest
+   removed first). The next person who opens the same file gets it from the PC without asking Gmail. Access is still
+   checked first (needBox), so nobody gets a file from a mailbox they cannot open. ATT_CACHE_OFF=1 switches it off. */
+var ATT_DIR = process.env.ATT_CACHE_DIR || __apath.join(__aos.homedir(), "rugs-att-cache");
+var ATT_MAX = (Number(process.env.ATT_CACHE_MB) || 3000) * 1048576;
+var attPruneAt = 0;
+function attKey(box, id, name, size) { return __acr.createHash("sha256").update([String(box).toLowerCase(), id, name, Number(size) || 0].join("|")).digest("hex"); }
+async function attGet(k) {
+  if (process.env.ATT_CACHE_OFF === "1") return null;
+  try { const f = __apath.join(ATT_DIR, k + ".json"); const j = JSON.parse(await __afs.readFile(f, "utf8")); if (!j || typeof j.b64 !== "string" || !j.b64) return null;
+    const now = new Date(); __afs.utimes(f, now, now).catch(() => {}); return j; } catch (_e) { return null; }
+}
+async function attPut(k, v) {
+  if (process.env.ATT_CACHE_OFF === "1" || !v || !v.b64) return;
+  try {
+    await __afs.mkdir(ATT_DIR, { recursive: true });
+    const f = __apath.join(ATT_DIR, k + ".json"), tmp = f + "." + process.pid + ".part";
+    await __afs.writeFile(tmp, JSON.stringify({ name: v.name, mime: v.mime, b64: v.b64, at: Date.now() }));
+    await __afs.rename(tmp, f);
+    if (Date.now() - attPruneAt > 10 * 60000) { attPruneAt = Date.now(); attPrune().catch((e) => console.log("att cache prune:", String(e.message).slice(0, 100))); }
+  } catch (e) { console.log("att cache write:", String(e.message).slice(0, 100)); }
+}
+async function attPrune() {
+  const names = (await __afs.readdir(ATT_DIR)).filter((n) => n.endsWith(".json"));
+  const st = [];
+  for (const n of names) { try { const x = await __afs.stat(__apath.join(ATT_DIR, n)); st.push({ n, size: x.size, t: x.mtimeMs }); } catch (_e) { } }
+  let total = st.reduce((a, x) => a + x.size, 0);
+  st.sort((a, b) => a.t - b.t);
+  for (const x of st) { if (total <= ATT_MAX * 0.9) break; try { await __afs.unlink(__apath.join(ATT_DIR, x.n)); total -= x.size; } catch (_e) { } }
+}
 /* __gapcheck:start 12 Dec 2026 - PERMANENT MISSING-MAIL CHECK (asked by Priyanshu).
    Every 5 minutes the office server compares each mailbox with Gmail for the last 24 hours
    (one light "list ids" call per mailbox, no mail bodies). A mail that is in Gmail but not in
@@ -1900,6 +1935,8 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     case "attachment": {
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);   /* __sec13 (audit S12) */
       await needBox(u, p.mailbox, "view");
+      const ack = attKey(p.mailbox, String(p.gmailId), String(p.name || ""), p.size);
+      if (!p.fresh) { const hit = await attGet(ack); if (hit) return { name: hit.name, mime: hit.mime, b64: hit.b64, cached: true }; }
       const tok = await gToken(p.mailbox, READ);
       /* 4 Dec 2026 (__attretry): many tiles asking at once make Gmail answer 429/5xx - wait and ask again */
       const gTry = async (path) => {
@@ -1938,7 +1975,9 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       let data = a2.data || "";
       const aid = a2.id || a2.aid;
       if (!data && aid) data = (await gTry(`messages/${mid}/attachments/${aid}`)).data || "";
-      return { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
+      const outA = { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
+      if (outA.b64) await attPut(ack, outA);
+      return outA;
     }
     case "search": {
       const q2 = String(p.q || "").trim();
