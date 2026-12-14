@@ -48,6 +48,7 @@ window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromStri
  var lo=null;try{lo=localStorage.getItem('rugs-lite')}catch(e){lo=null}
  var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;
  window.LITE=lo==='1'?true:lo==='0'?false:(dm<=4&&hc<=4);
+ /* __boostweek 14 Dec 2026: every PC in Boost (Lite) mode until 21 Dec 2026 10:30 IST */ window.BOOSTWK=Date.now()<Date.UTC(2026,11,21,5,0);if(window.BOOSTWK)window.LITE=true;
  if(window.LITE){window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');
   var ls=document.createElement('style');ls.textContent='.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}.lite .cmenu,.lite .dlg{border:1px solid #c8c8c8}';document.head.appendChild(ls)}
 }catch(e){window.LITE=false}})();
@@ -2369,7 +2370,7 @@ async function enterApp(b){preShow();UI_READY=false;applyBoot(b);const me=who(b.
  preStage('Loading the newest conversations…');
  for(let i=0;i<4;i++){try{const _r=await loadList(!_had||!lastList);if(_had&&_r.n>=1000)await loadList(true);_iOwner=ME;idbSaveSoon();ensureLabels();S.lastSync=Date.now();if(window.rzSlowBar)rzSlowBar(null);if(!window.__rzFirstOk){window.__rzFirstOk=true;if(window.rzFullLater)rzFullLater()}break}catch(e){if(window.rzSlowBar)rzSlowBar(e.message,i);if(i===3){PRE.failed=true;toast('Could not load mail: '+e.message+' — trying again in 30 seconds')}else await new Promise(r=>setTimeout(r,1500*(i+1)))}}
  S.loadingMail=false;uiRestore();
- clearInterval(pollT);pollT=setInterval(poll,window.LITE?60000:window.SLOW_PC?30000:15000);
+ clearInterval(pollT);pollT=setInterval(poll,window.LITE&&!window.BOOSTWK?60000:window.SLOW_PC?30000:15000);
  if(!S.threads.length)syncNow();else poll().catch(e=>logErr(e));
  if(PRE.failed)preFinish();else preRun()}
 
@@ -4086,7 +4087,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-14-2';
+const APP_BUILD='2026-12-14-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12324,7 +12325,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
    else if(a==='upd'){Promise.resolve(typeof poll==='function'?poll():null).then(function(){render();toast('Folder updated')}).catch(function(er){toast('Could not update: '+er.message)})}
    else if(a==='send'){var n=0;(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m,i){if(m.failed){var bt=document.querySelector('[data-retry="'+t.id+':'+i+'"]');if(bt){bt.click();n++}}})});toast(n?'Sending '+n+' mail'+(n>1?'s':'')+' again':'Open a "Not sent" mail and press Try again')}
    else if(a==='off'){var on=!document.body.classList.contains('rz-offline');document.body.classList.toggle('rz-offline',on);
-    if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.LITE?60000:window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}
+    if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.LITE&&!window.BOOSTWK?60000:window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}
    srWin()}catch(er){logErr(er);toast('Could not do that: '+er.message)}},true);
  document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('[data-sync], .sndrcv, [title*="Send / Receive"], [aria-label*="Send / Receive"]');if(!b)return;e.preventDefault();srWin()},true);
  /* ---------- Compose extras: Translate, Dictate, Confidential, Theme, Save sent item to ---------- */
