@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <!-- __csp19 9 Dec 2026 (audit P1-19): the page may only talk to our own servers, so a script that got in cannot send the sign-in key anywhere else -->
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://mail-api.rugserp.com https://mail-api.rugscreation.com https://asbgfjngxsabnnzgxugu.supabase.co https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://rugs-att.local http://localhost:* http://127.0.0.1:* data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://mail-api.rugserp.com https://mail-api.rugscreation.com https://asbgfjngxsabnnzgxugu.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://rugs-att.local http://localhost:* http://127.0.0.1:* data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rugs Email</title><script>/* __fastdate 9 Dec 2026: toLocale*String with options builds a new date formatter on every call, which is slow on old PCs (list redraw spent most time here). Keep one formatter per locale+options and reuse it. Same output. */
 (function(){try{var P=Date.prototype,C=new Map(),DF=['weekday','year','month','day','dateStyle'],TF=['dayPeriod','hour','minute','second','fractionalSecondDigits','timeStyle'];
@@ -3185,7 +3185,7 @@ function pdfLib(){
  if(window.pdfjsLib&&window.pdfjsLib.getDocument)return Promise.resolve(window.pdfjsLib);
  return loadJS(PDFJS+'pdf.min.js').then(src=>{const L=window.pdfjsLib;
   if(!L||!L.getDocument)throw new Error('The PDF viewer could not load — check the internet and try again');
-  L.GlobalWorkerOptions.workerSrc=(/^https:/.test(String(src))?PDFJS_CDN:PDFJS)+'pdf.worker.min.js';return L})}
+  L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return L})}
 function pdfMount(el,bytes,name){
  el.innerHTML='<div class="pdfv"><div class="pdfv-bar" role="toolbar" aria-label="PDF view">'
   +'<button type="button" class="pdfv-b" data-pz="out" aria-label="Zoom out" title="Zoom out">−</button>'
@@ -4087,7 +4087,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-14-3';
+const APP_BUILD='2026-12-14-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4434,7 +4434,7 @@ function cfRender(L){const inp=L.querySelector('#cat'),box=L.querySelector('#cfL
 function cfSync(inp){try{const dt=new DataTransfer();(inp._olk||[]).forEach(x=>dt.items.add(x));inp.files=dt.files}catch(e){logErr(e)}}
 /* Excel / Word / PowerPoint drawn in the browser, in their own layout (libraries load only when first needed) */
 const _jsP={};/* 4 Dec 2026: viewer libraries are served from /vendor/ (our own site); the old internet address is only a backup if our copy is missing */
-const CDNFB={'/vendor/pdfjs/pdf.min.js':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','/vendor/xlsx.full.min.js':'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','/vendor/jszip.min.js':'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','/vendor/docx-preview.min.js':'https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js','/vendor/pptx-preview.umd.js':'https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js'};
+const CDNFB={};/* __csp15 14 Dec 2026 (audit S15): no internet back-up copies - viewers load only from /vendor/ */
 function loadJS(u){return _jsP[u]||(_jsP[u]=new Promise((ok,no)=>{const go=(src,last)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok(src);sc.onerror=()=>{sc.remove();if(!last&&CDNFB[u])go(CDNFB[u],true);else{delete _jsP[u];no(new Error('The viewer could not load — check the internet and try again'))}};document.head.appendChild(sc)};go(u,false)}))}
 const OFX={xlsx:'/vendor/xlsx.full.min.js',jszip:'/vendor/jszip.min.js',docx:'/vendor/docx-preview.min.js',pptx:'/vendor/pptx-preview.umd.js'};
 const ofxExt=n=>((String(n||'').match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();

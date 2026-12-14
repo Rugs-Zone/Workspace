@@ -187,3 +187,15 @@ is DONE** — see section A+ above.
 - **R56 (9 Dec 2026)** - a Manager's or Lead's reply is shown to every member of that team (Inbox, tagged "Shared by"), owner unchanged. The Reply window has a tick box "Hide this reply from team members"; ticked = not shown. Replaces the 7 Dec pop-up after sending.
 - **R57 (9 Dec 2026)** - Team Pulse: the buyer's own person owns the mail. "Dear Jatin"/"Dear Ashish" -> that person (name rule). "Dear team", no greeting or "Dear Shubham" -> the buyer's person: Admin pin in **Admin -> Buyer memory** first, else Jatin/Ashish if he owned 95%+ of that buyer domain's conversations (at least 3, 12 months), else the buyer list. Moves only unowned mail (after 3 min) or mail an automatic rule gave Shubham (nobody took/assigned it, Shubham has not replied). Shubham (Manager) still sees it. Buyer memory page also shows the 30-day score. server.mjs rm-pulse-greet / rm-buyer-memory; test server/test-pulse-greet.mjs (21 checks, Postgres).
 - **R57b (9 Dec 2026, changes R56)** - a Manager's/Lead's reply is shown only to the CONCERNED person: the owner, or the buyer's person (Buyer memory). When the manager answers a mail nobody owns (or his own), the buyer's person becomes the owner. Send ▾ -> 'Send and hide from team' keeps the reply private and the mail stays with the manager. No pop-up, no tick box. test server/test-r57-reply.mjs (12 checks).
+
+## E · Added 10-14 Dec 2026 (live; one line each, the full story is in PROGRESS.md)
+- **R13j (10 Dec)** - a Deleted or Archived conversation comes back to the Inbox when a NEW mail arrives in it from outside or from a colleague; our own reply does not.
+- **R13k (10 Dec)** - deleting a mail in Gmail does not delete it in Rugs Email.
+- **R58 (10 Dec)** - Empty Deleted and "Delete for me" are personal (prefs.hidDel); others keep it.
+- **R59 (10 Dec)** - one row per mail for everyone; moving a mail to MY folder moves only that mail, only for me (prefs.pfold).
+- **R60 (12 Dec)** - missing-mail check: every 5 min the office server compares each mailbox with Gmail and fetches what is missing; looks back up to 7 days after the server was off (14 Dec).
+- **R61 (14 Dec)** - Delete key / ribbon Delete / row bin on one mail of a conversation deletes only that mail (team-wide, rm_settings.hidden_msgs), never the whole trail.
+- **R62 (14 Dec)** - Switch ID: only an Admin who switched in may send as the other person; anyone else gets "go back to your own ID to send". Every switch, switched send and refused send is logged (Admin -> Server -> Who used Switch ID).
+- **R63 (14 Dec)** - a sign-in not used for 7 days ends by itself (IDLE_DAYS in the server .env; IDLE_SIGNOUT_OFF=1 turns it off).
+- **M2 (14 Dec)** - Boost week: every PC runs in Lite mode until 21 Dec 2026 10:30 IST; mail is still checked every 15 s.
+- **S15 (14 Dec)** - the page runs scripts only from our own site (/vendor/ for the file viewers); no outside script sites.

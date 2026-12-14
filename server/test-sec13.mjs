@@ -99,9 +99,13 @@ ok(/if \(loginIp && \(res\.status === 401 \|\| res\.status === 429\)\) ipFail\(l
 const block = src.slice(src.indexOf("/* ---- 12 Dec 2026: Admin -> Server -> \"Fix it yourself\""), src.indexOf("/* __selffix:end */"));
 const su = src.slice(src.indexOf("async function sessionUser("), src.indexOf("let readsReady"));
 const fx = new Function("pool", "crypto", "fs", "path", "here", "log", "cut", "scrub", "cronCall", "inFlight", "process", "setTimeout", su + block + "; return { adminFix };")(pool, crypto, fs, null, "/x", () => {}, (x) => x, (x) => x, async () => {}, 0, process, setTimeout).adminFix;
+{ const tMs = await tok("m1", "mgr"); const ms = await call("main", { action: "send", token: tMs, mailbox: "alpha@x.com", to: "a@b.com", subject: "x", body: "x" });
+  ok(ms.status === 403 && /Switch ID/.test(ms.j.error || ""), "a manager in Switch ID cannot send as the member (S6)");
+  const lg = (await pool.query("select text from rm_activity where text like '%tried to send%'")).rows;
+  ok(lg.length === 1 && /Jagjit tried to send as Jatin/.test(lg[0].text), "the refused send is written down"); }
 await call("main", { action: "send", token: "nope" });
 const sl = await fx({ token: tAdm, kind: "switchLog" });
-ok(sl.status === 200 && sl.body.switchLog.length === 1 && /Jatin/.test(sl.body.switchLog[0].text), "Admin -> Who used Switch ID lists the switch");
+ok(sl.status === 200 && sl.body.switchLog.length === 2 && sl.body.switchLog.every((x) => /Jatin/.test(x.text)), "Admin -> Who used Switch ID lists the switch");
 ok((await fx({ token: await tok("mgr"), kind: "switchLog" })).status === 403, "a manager cannot read that list");
 await pool.query("insert into rm_login_attempts (login, locked_until) values ('merch@x.com|5.5.5.5', now() + interval '10 minutes')");
 const ul = await fx({ token: tAdm, kind: "unlock", user: "m1" });

@@ -1,0 +1,25 @@
+/* test-idle-signout.mjs - audit R11: idleOut() from server.mjs against a real Postgres (PGURL, default local tptest). */
+import fs from "node:fs"; import crypto from "node:crypto"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const pg = require(process.env.PG_MOD || "/tmp/pgt/node_modules/pg");
+const src = fs.readFileSync(new URL("./local-server/server.mjs", import.meta.url), "utf8");
+const a = src.indexOf("const IDLE_DAYS"), b = src.indexOf("async function sessionUser");
+const pool = new pg.Pool({ connectionString: process.env.PGURL || "postgres://postgres:pw@127.0.0.1/tptest" });
+const log = () => {}; let fail = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); if (!c) fail++; };
+const idleOut = new Function("pool", "crypto", "log", "process", src.slice(a, b) + "return idleOut;")(pool, crypto, log, process);
+const H = t => crypto.createHash("sha256").update(t).digest("hex");
+await pool.query("create temp table if not exists rm_sessions_t(x int)");
+await pool.query("create schema if not exists public; create table if not exists public.rm_sessions (token_hash text primary key, user_id text, expires_at timestamptz, switched_by text)");
+await pool.query("delete from public.rm_sessions where user_id like 'idle%'");
+await pool.query("insert into public.rm_sessions values ($1,'idle1',now()+interval '10 days',null),($2,'idle2',now()+interval '10 days',null)", [H("tokA"), H("tokB")]);
+ok("fresh session (no last_seen yet) passes", (await idleOut("tokA")) === false);
+ok("last_seen written", (await pool.query("select last_seen_at from public.rm_sessions where token_hash=$1", [H("tokA")])).rows[0].last_seen_at != null);
+await pool.query("update public.rm_sessions set last_seen_at = now() - interval '8 days' where token_hash=$1", [H("tokB")]);
+ok("8 days idle -> signed out", (await idleOut("tokB")) === true);
+ok("idle session deleted", (await pool.query("select 1 from public.rm_sessions where token_hash=$1", [H("tokB")])).rowCount === 0);
+await pool.query("insert into public.rm_sessions values ($1,'idle3',now()+interval '10 days',null)", [H("tokC")]);
+await pool.query("update public.rm_sessions set last_seen_at = now() - interval '6 days' where token_hash=$1", [H("tokC")]);
+ok("6 days idle -> still signed in", (await idleOut("tokC")) === false);
+ok("unknown token -> left to the normal check", (await idleOut("nope")) === false);
+await pool.query("delete from public.rm_sessions where user_id like 'idle%'"); await pool.end();
+console.log(fail ? fail + " FAILED" : "ALL PASS"); process.exit(fail ? 1 : 0);
