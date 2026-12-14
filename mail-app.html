@@ -301,6 +301,7 @@ body.signedout>header,body.signedout>.shell,body.signedout>.mobnav,body.signedou
 .lgcard input{border:1px solid var(--line);background:var(--pane2);border-radius:12px;padding:11px 12px;width:100%;box-sizing:border-box}
 .lgbtn{justify-content:center;padding:11px;font-size:15px;border-radius:12px}
 .lgerr{margin:0;color:var(--red);font-size:13px;font-weight:600}
+/* __otp14 */#otpBox{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}#otpBox .otpcard{background:var(--bg,#fff);color:var(--fg,#111);border-radius:10px;padding:24px;width:min(380px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}#otpBox h2{margin:0;font-size:18px}#otpC{font-size:22px;letter-spacing:6px;text-align:center;padding:10px;border:1px solid var(--line,#ccc);border-radius:6px}#otpBox .btn{min-height:40px}.lgnote{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
 .lgdemo{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .lgdemo>span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .lgdemo>div{display:flex;gap:6px;flex-wrap:wrap}
@@ -694,11 +695,13 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}/* __csp19: a test address must be this PC or our own domain - never somewhere else that would receive the sign-in key */if(MAIL_API_TEST&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-z0-9-]+\.)*(rugserp|rugscreation)\.com)(\/|$)/i.test(MAIL_API_TEST))MAIL_API_TEST='';
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}clearTimeout(_at);
+async function api(action,p={}){let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}clearTimeout(_at);
  const j=await r.json().catch(e=>(r.ok?{__bad:1}:{error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
  /* __att200 12 Dec 2026: 'Server error 200' on file download (Jatin) - the answer said OK but could not be read: cut off on the way, or a damaged copy the desktop app saved on the PC (it answers files from its own copy first). Files and pictures are asked again, the 2nd time with a new key so the PC copy is skipped and the office server answers. */
  if(j&&j.__bad){if((action==='attachment'||action==='img'||action==='inlineImg')&&!(p.fresh>1)){logErr(new Error('att200 retry '+action),'att200');return api(action,{...p,fresh:p.fresh?Date.now():1})}throw new Error(action==='attachment'?'The file did not arrive in full - please try again':'The server answer was cut off - please try again')}
- if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}if((action==='boot'||action==='login')&&!window.__rzAuthOk){window.__rzAuthOk=true;(window.__rzAuthWait||[]).splice(0).forEach(ok=>ok())}return j}
+ /* __otp14 14 Dec 2026: today's WhatsApp code is needed (new day starts 9 PM IST). The sign-in is LOCKED, not ended: saved mail stays. Start-up waits for the code; other calls stop quietly until it is typed. */
+ if(r.status===423&&j&&j.otp&&!/^otp/.test(action)){const w=window.__otpAsk(j);if(action==='boot'){await w;return api(action,p)}throw new Error('Waiting for today\'s WhatsApp code')}
+ if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}if((action==='boot'||action==='login'||action==='otpLogin')&&!window.__rzAuthOk){window.__rzAuthOk=true;(window.__rzAuthWait||[]).splice(0).forEach(ok=>ok())}return j}
 const MIN=6e4,H=36e5,D=864e5,NOW=Date.now();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return+d};
@@ -1841,17 +1844,22 @@ function showLogin(msg){document.body.classList.add('signedout');const L=$('#log
   <div class="lglogo"><img src="${LOGO}" alt="Rugs Creation"><span>Rugs <em>Email</em></span></div>
   <h1>Sign in</h1><p class="lgsub">Use the user ID and password your admin gave you. Your department's mail is shared — everyone works from one mailbox (Team Alpha: <b>teamalpha@${DOMAIN}</b>), but replies go out with your own name and signature.</p>
   <div class="fld"><label for="lgE">User ID</label><input type="email" id="lgE" autocomplete="username" placeholder="you@rugscreation.com" required></div>
-  <div class="fld"><label for="lgP">Password</label><input type="password" id="lgP" autocomplete="current-password" required></div>
+  <div class="fld"><label for="lgP">Password</label><input type="password" id="lgP" autocomplete="current-password"></div>
+  <div class="fld" id="lgCf" hidden><label for="lgC">Code from WhatsApp</label><input id="lgC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></div>
   <p class="lgerr" id="lgErr" ${msg?'':'hidden'}>${esc(msg||'')}</p>
   <button class="btn pri lgbtn" type="button" id="lgGo">Sign in</button>
+  <p class="lgnote">No password? Type only your email and press Sign in. A code comes on your WhatsApp.</p>
  </div></div>`;
  const go=async()=>{const raw=$('#lgE').value.trim().toLowerCase(),pw=$('#lgP').value,err=$('#lgErr'),bt=$('#lgGo');
   if(!raw){err.hidden=false;err.textContent='Enter your user ID (work email).';return}
-  if(!pw){err.hidden=false;err.textContent='Enter your password.';return}
+  const lgin=raw.includes('@')?raw:raw+'@'+DOMAIN,cf=$('#lgCf'),code=($('#lgC')?.value||'').replace(/\D/g,'');
+  if(!pw){bt.disabled=true;err.hidden=true;try{if(cf.hidden||!code){bt.textContent='Sending code…';const r=await api('otpStart',{login:lgin});cf.hidden=false;err.hidden=false;err.style.color='var(--muted)';err.textContent='Code sent to WhatsApp'+(r.last4?' ending '+r.last4:'')+'. Type it above. It works for 5 minutes.';bt.disabled=false;bt.textContent='Sign in with code';setTimeout(()=>$('#lgC')?.focus(),30);return}
+   bt.textContent='Signing in…';const r=await api('otpLogin',{login:lgin,code});window._lastPw='';TOKEN=r.token;try{localStorage.setItem('rugs-token',TOKEN)}catch(e){logErr(e)}await enterApp(r);toast('Signed in as '+r.me.name)}
+   catch(e){err.hidden=false;err.style.color='';err.textContent=e.message;bt.disabled=false;bt.textContent=cf.hidden?'Sign in':'Sign in with code'}return}
   bt.disabled=true;bt.textContent='Signing in…';err.hidden=true;
   try{const r=await api('login',{login:raw.includes('@')?raw:raw+'@'+DOMAIN,password:pw});window._lastPw=(r.me&&r.me.must_change)?pw:'';TOKEN=r.token;try{localStorage.setItem('rugs-token',TOKEN)}catch(e){logErr(e)}await enterApp(r);toast('Signed in as '+r.me.name)}
   catch(e){err.hidden=false;err.textContent=e.message;bt.disabled=false;bt.textContent='Sign in';$('#lgP').select()}};
- $('#lgGo').onclick=go;['lgE','lgP'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
+ $('#lgGo').onclick=go;['lgE','lgP','lgC'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
  setTimeout(()=>$('#lgE')?.focus(),50)}
 function signIn(pid){ME=pid;S.session=pid;save();dashAs='';app='dash';adminTab='overview';openId=null;lfilt='';filt='all';view={type:'box',dept:who(ME).dept,folder:'inbox'};
  $('#login').hidden=true;$('#login').innerHTML='';document.body.classList.remove('signedout');render();toast(`Signed in as ${who(ME).name}`)}
@@ -2238,6 +2246,21 @@ async function poll(){if(polling||syncing||(document.hidden&&!(window.deskOn&&de
   else if(app==='dash'&&!$('#layer').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){const pg=document.querySelector('#main .page'),sc=pg?pg.scrollTop:0,ws=scrollY;render();const np=document.querySelector('#main .page');if(np)np.scrollTop=sc;scrollTo(0,ws)}}
  catch(e){logErr(e)}finally{polling=false}}
 
+/* __otp14 code box */
+window.__otpAsk=function(j){if(window.__otpP)return window.__otpP;
+ window.__otpP=new Promise(done=>{const d=document.createElement('div');d.id='otpBox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','otpH');
+  d.innerHTML='<div class="otpcard"><h2 id="otpH">Today\'s sign-in code</h2><p class="lgsub">We send a 6-digit code to your WhatsApp'+(j.last4?' (number ending <b>'+esc(j.last4)+'</b>)':'')+' from Rugs Zone. Type it here once a day; after 9 PM a new code is asked. Your mail stays on this PC.</p>'
+   +'<input id="otpC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit code"><p class="lgerr" id="otpE" hidden></p>'
+   +'<button class="btn pri lgbtn" type="button" id="otpGo">Unlock</button><button class="btn" type="button" id="otpRe">Send the code again</button></div>';
+  document.body.appendChild(d);const E=d.querySelector('#otpE'),C=d.querySelector('#otpC'),G=d.querySelector('#otpGo');
+  const say=(m,bad)=>{E.hidden=false;E.textContent=m;E.style.color=bad?'':'var(--muted)'};
+  const send=async()=>{try{const r=await api('otpSend');say('Code sent to WhatsApp'+(r.last4?' ending '+r.last4:'')+'. It works for 5 minutes.')}catch(e){say(e.message,1)}};
+  const go=async()=>{const c=C.value.replace(/\D/g,'');if(c.length!==6){say('Type the 6 digits from WhatsApp.',1);return}G.disabled=true;G.textContent='Checking…';
+   try{await api('otpVerify',{code:c});d.remove();window.__otpP=null;done();try{toast('Unlocked for today')}catch(e){logErr(e)}}catch(e){say(e.message,1);G.disabled=false;G.textContent='Unlock';C.select()}};
+  G.onclick=go;d.querySelector('#otpRe').onclick=send;C.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+  C.addEventListener('input',()=>{if(C.value.replace(/\D/g,'').length===6)go()});
+  send();setTimeout(()=>C.focus(),50)});
+ return window.__otpP};
 function sessionEnd(msg){TOKEN='';window.__rzAuthOk=false;try{localStorage.removeItem('rugs-token')}catch(e){logErr(e)}window.__liveReady=false;clearInterval(pollT);S.threads=[];metaSaved={};$('#layer').innerHTML='';showLogin(msg||'')}
 
 /* ================= 18 Nov 2026 (STEP 3): the loading screen at sign-in =================
@@ -4087,7 +4110,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-14-4';
+const APP_BUILD='2026-12-14-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
