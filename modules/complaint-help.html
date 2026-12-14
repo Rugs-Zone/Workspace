@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complaint &amp; Help</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--o:#E8590C;--o2:#FFF4EC;--ink:#1f2328;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f7f9;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,"Noto Sans Devanagari",sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.top h1{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.top h1 .b{background:var(--o);color:#fff;border-radius:8px;padding:3px 7px;font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;color:var(--mut);font-weight:600}
+.tabs button.on{background:var(--o2);color:var(--o)}
+.tabs .cnt{background:var(--bad);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px}
+.me{margin-left:auto;color:var(--mut);font-size:13px}
+main{padding:16px;max-width:1280px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:0 0 5px;font-size:13px}
+label small{color:var(--mut);font-weight:400}
+input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--o);border-color:var(--o)}
+textarea{min-height:80px;resize:vertical}
+.f{margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--o);color:#fff;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #d1d5db}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.55;cursor:wait}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font:inherit;cursor:pointer}
+.chip.on{border-color:var(--o);background:var(--o2);color:var(--o);font-weight:700}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.cat{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff;text-align:left;font:inherit;cursor:pointer;display:flex;gap:8px}
+.cat .ic{font-size:20px}.cat small{display:block;color:var(--mut)}
+.cat.on{border-color:var(--o);background:var(--o2)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafafa;position:sticky;top:0}
+tr.click{cursor:pointer}tr.click:hover td{background:#fffaf6}
+.tw{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.st{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:700;background:#eef2ff;color:#3730a3;white-space:nowrap}
+.st.new{background:#fff7ed;color:#c2410c}.st.resolved,.st.closed{background:#dcfce7;color:var(--ok)}.st.rejected{background:#f3f4f6;color:#4b5563}
+.st.on_hold{background:#fef3c7;color:#92400e}.st.reopened{background:#ffedd5;color:#9a3412}
+.u{font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;text-transform:uppercase}
+.u.low{background:#f3effb;color:#5b21b6}.u.medium{background:#fff1ec;color:#c2410c}.u.high{background:#fdecec;color:#b91c1c}.u.critical{background:#B71C1C;color:#fff}
+.late{color:var(--bad);font-weight:700}
+.mut{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:24px;line-height:1.2}.kpi span{color:var(--mut);font-size:12.5px}
+.kpi.red b{color:var(--bad)}.kpi.green b{color:var(--ok)}.kpi.orange b{color:var(--o)}
+.bars .r{display:grid;grid-template-columns:minmax(110px,190px) 1fr 44px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bars .bar{height:14px;background:#f1f3f5;border-radius:7px;overflow:hidden;display:flex}
+.bars .bar i{display:block;height:100%}
+.trend{display:flex;align-items:flex-end;gap:3px;height:110px;padding-top:8px}
+.trend>div{flex:1;display:flex;align-items:flex-end;gap:1px;min-width:6px;height:100%}
+.trend i{flex:1;display:block;min-height:1px}.trend .a{background:var(--o);border-radius:2px 2px 0 0}.trend .b{background:#22c55e;border-radius:2px 2px 0 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.15);z-index:50;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s}
+.drawer.open{transform:none}
+.drawer .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer .bd{padding:16px;overflow:auto;flex:1}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:40;display:none}.shade.open{display:block}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:13.5px;margin-bottom:12px}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.desc{background:#fafafa;border:1px dashed #d1d5db;border-radius:8px;padding:10px;white-space:pre-wrap;margin-bottom:12px}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.ph img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.tl{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 14px}
+.tl li:before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.tl li.pub:before{background:var(--o)}
+.tl time{display:block;color:var(--mut);font-size:12px}
+.act{border-top:1px solid var(--line);padding:12px 16px;background:#fafafa}
+.act .btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.panel{display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:6px}.panel.open{display:block}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none}
+.err{color:var(--bad);margin-top:8px}
+.conf{background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 10px;margin-top:8px}
+.hidden{display:none!important}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.poster{width:420px;border:3px solid var(--o);border-radius:16px;padding:18px;text-align:center;background:#fff;margin:auto}
+.poster h3{margin:0;font-size:24px;color:var(--o)}.poster p{margin:6px 0}
+.poster .qr{display:inline-block;padding:10px;background:#fff;margin:10px 0}
+@media print{body *{visibility:hidden}#posterBox,#posterBox *{visibility:visible}#posterBox{position:absolute;left:0;top:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1><span class="b">RC</span> Complaint &amp; Help</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="me" id="meBox"></div>
+</div>
+<main id="main"><div class="empty">Loading…</div></main>
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Ticket"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var API = "https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/complaint-api";
+  var SSO = window.__RC_SSO__ || {};
+  var TOKEN = SSO.sessionToken || "";
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { me: null, tab: "raise", list: [], filter: { st: "open", cat: "", urg: "", q: "", from: "", to: "" }, raise: { cat: "", urg: "medium", photos: [] }, rep: null, repFrom: "", repTo: "" };
+  var OPEN = ["new", "assigned", "in_progress", "on_hold", "reopened"];
+  var STATUS = { new: "Received", assigned: "Assigned", in_progress: "In progress", on_hold: "On hold", resolved: "Resolved", closed: "Closed", reopened: "Reopened", rejected: "Rejected" };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(iso) { return iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "—"; }
+  function day(iso) { return iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"; }
+  function hrs(h) { if (h == null) return "—"; return h < 24 ? h + " h" : (Math.round(h / 24 * 10) / 10) + " d"; }
+  function toast(m) { var t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = "none"; }, 2600); }
+  function call(action, body) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action: action, session_token: TOKEN }, body || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No connection. Please try again." }; });
+  }
+  function st(s) { return '<span class="st ' + esc(s) + '">' + esc(STATUS[s] || s) + "</span>"; }
+  function urg(u) { return '<span class="u ' + esc(u) + '">' + esc(u) + "</span>"; }
+  function catName(k) { var c = (S.me.categories || []).filter(function (x) { return x.key === k; })[0]; return c ? c.icon + " " + c.name_en : k; }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () { var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.78)); };
+      img.onerror = rej; img.src = url;
+    });
+  }
+
+  // ------------------------------------------------------------------ boot
+  if (!TOKEN) { $("main").innerHTML = '<div class="card empty">Open this page from <b>Rugs Zone → Complaint &amp; Help</b>. It needs your Rugs Zone sign-in.</div>'; return; }
+  call("me").then(function (r) {
+    if (!r.ok) { $("main").innerHTML = '<div class="card empty">' + esc(r.error) + "</div>"; return; }
+    S.me = r.data;
+    $("meBox").textContent = S.me.short + (S.me.is_admin ? " · Admin" : S.me.is_desk ? " · HR desk" : "");
+    var canQueue = S.me.is_admin || S.me.is_desk;
+    S.tab = canQueue ? "queue" : "raise";
+    drawTabs();
+    loadList().then(function () { drawTabs(); go(S.tab); });
+  });
+  function tabsList() {
+    var t = [["raise", "➕ Raise"], ["mine", "📄 My complaints"], ["queue", "🗂️ Queue"]];
+    if (S.me.is_admin || S.me.is_desk) t.push(["dash", "📊 Dashboard"]);
+    if (S.me.is_admin || (S.me.desk_categories || []).indexOf("*") >= 0) t.push(["settings", "⚙️ Settings"]);
+    return t;
+  }
+  function drawTabs() {
+    var openMine = S.list.filter(function (t) { return OPEN.indexOf(t.status) >= 0 && t.can_work; }).length;
+    $("tabs").innerHTML = tabsList().map(function (t) {
+      return '<button data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + (t[0] === "queue" && openMine ? '<span class="cnt">' + openMine + "</span>" : "") + "</button>";
+    }).join("");
+    $("tabs").querySelectorAll("button").forEach(function (b) { b.onclick = function () { go(b.dataset.t); }; });
+  }
+  function go(t) { S.tab = t; drawTabs(); ({ raise: viewRaise, mine: viewMine, queue: viewQueue, dash: viewDash, settings: viewSettings })[t](); }
+  function loadList() { return call("list", {}).then(function (r) { S.list = r.ok ? r.data : []; }); }
+
+  // ------------------------------------------------------------------ RAISE (staff; Hindi hints for floor supervisors)
+  function viewRaise() {
+    var R = S.raise;
+    $("main").innerHTML = '<div class="card"><h2>Raise a complaint / help request <small class="mut">शिकायत दर्ज करें</small></h2>' +
+      '<div class="row"><div class="f"><label>Name</label><input value="' + esc(S.me.short) + '" disabled></div>' +
+      '<div class="f"><label>Mobile <small>for updates</small></label><input id="rPh" value="' + esc(S.me.phone || "") + '" inputmode="numeric" maxlength="14"></div>' +
+      '<div class="f"><label>Department</label><input id="rDept" value="' + esc(S.me.dept || "") + '"></div>' +
+      '<div class="f"><label>Location / machine <small>optional</small></label><input id="rLoc"></div></div>' +
+      '<div class="f"><label>Category <small>श्रेणी</small></label><div class="cats" id="rCats"></div><div id="rConf" class="conf hidden">🔒 Confidential: only HR and admins can see it. <label style="display:inline-flex;gap:6px;margin:6px 0 0;font-weight:600"><input type="checkbox" id="rAnon" style="width:auto"> Hide my name from the person who handles it</label></div></div>' +
+      '<div class="f"><label>Urgency <small>कितनी ज़रूरी</small></label><div class="chips" id="rUrg">' + ["low", "medium", "high", "critical"].map(function (u) { return '<button class="chip' + (R.urg === u ? " on" : "") + '" data-u="' + u + '">' + { low: "Low · कम", medium: "Medium · मध्यम", high: "High · अधिक (work stopped)", critical: "Critical · अति गंभीर (danger)" }[u] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="f"><label>Describe the problem <small>समस्या का विवरण</small></label><textarea id="rDesc" maxlength="2000"></textarea></div>' +
+      '<div class="row"><div class="f"><label>Photos <small>up to 3</small></label><input type="file" id="rPhIn" accept="image/*" multiple><div class="ph" id="rPhs" style="margin-top:6px"></div></div>' +
+      '<div class="f"><label>First noticed on</label><input type="date" id="rNot" value="' + new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10) + '"></div></div>' +
+      '<button class="btn" id="rGo">📨 Submit</button><div class="err" id="rErr"></div></div>';
+    function cats() {
+      $("rCats").innerHTML = S.me.categories.map(function (c) { return '<button class="cat' + (R.cat === c.key ? " on" : "") + '" data-k="' + c.key + '"><span class="ic">' + c.icon + "</span><span><b>" + esc(c.name_en) + "</b><small>" + esc(c.name_hi) + "</small></span></button>"; }).join("");
+      $("rCats").querySelectorAll(".cat").forEach(function (b) { b.onclick = function () {
+        R.cat = b.dataset.k; var c = S.me.categories.filter(function (x) { return x.key === R.cat; })[0];
+        $("rConf").classList.toggle("hidden", !c.confidential);
+        var o = ["low", "medium", "high", "critical"]; if (c.min_urgency && o.indexOf(R.urg) < o.indexOf(c.min_urgency)) { R.urg = c.min_urgency; viewRaiseUrg(); }
+        cats();
+      }; });
+    }
+    function viewRaiseUrg() { $("rUrg").querySelectorAll(".chip").forEach(function (b) { b.classList.toggle("on", b.dataset.u === R.urg); }); }
+    $("rUrg").querySelectorAll(".chip").forEach(function (b) { b.onclick = function () { R.urg = b.dataset.u; viewRaiseUrg(); }; });
+    function phs() { $("rPhs").innerHTML = R.photos.map(function (p, i) { return '<img src="' + p + '" title="Click to remove" data-i="' + i + '">'; }).join(""); $("rPhs").querySelectorAll("img").forEach(function (im) { im.onclick = function () { R.photos.splice(+im.dataset.i, 1); phs(); }; }); }
+    $("rPhIn").onchange = function () { var fs = [].slice.call(this.files, 0, 3 - R.photos.length); this.value = ""; Promise.all(fs.map(shrink)).then(function (a) { R.photos = R.photos.concat(a).slice(0, 3); phs(); }); };
+    cats(); phs();
+    $("rGo").onclick = function () {
+      var b = this; $("rErr").textContent = "";
+      if (!R.cat) { $("rErr").textContent = "Choose a category."; return; }
+      b.disabled = true; b.textContent = "Sending…";
+      call("mySubmit", { phone: $("rPh").value, department: $("rDept").value, location: $("rLoc").value, category: R.cat, urgency: R.urg, description: $("rDesc").value, photos: R.photos, noticed_on: $("rNot").value, anonymous: $("rAnon").checked, lang: "en" })
+        .then(function (r) {
+          b.disabled = false; b.textContent = "📨 Submit";
+          if (!r.ok) { $("rErr").textContent = r.error; return; }
+          S.raise = { cat: "", urg: "medium", photos: [] };
+          toast("Registered: " + r.data.id + " · target " + when(r.data.due_at));
+          go("mine");
+        });
+    };
+  }
+
+  // ------------------------------------------------------------------ MY COMPLAINTS
+  function viewMine() {
+    $("main").innerHTML = '<div class="card"><h2>My complaints</h2><div id="mineT" class="empty">Loading…</div></div>';
+    call("myList").then(function (r) {
+      if (!r.ok) { $("mineT").textContent = r.error; return; }
+      if (!r.data.length) { $("mineT").innerHTML = "You have not raised any complaint yet."; return; }
+      $("mineT").className = "tw";
+      $("mineT").innerHTML = "<table><thead><tr><th>Ticket</th><th>Raised</th><th>Category</th><th>Issue</th><th>Status</th><th>With</th><th>Target</th></tr></thead><tbody>" +
+        r.data.map(function (t) { return '<tr class="click" data-id="' + t.id + '"><td><b>' + t.id + "</b></td><td>" + day(t.created_at) + "</td><td>" + esc(catName(t.category)) + "</td><td>" + esc(String(t.description || "🎤 voice note").slice(0, 70)) + "</td><td>" + st(t.status) + "</td><td>" + esc(t.assigned_name || "—") + "</td><td>" + (OPEN.indexOf(t.status) >= 0 ? when(t.due_at) : "—") + "</td></tr>"; }).join("") + "</tbody></table>";
+      $("mineT").querySelectorAll("tr.click").forEach(function (tr) { tr.onclick = function () { openTicket(tr.dataset.id); }; });
+    });
+  }
+
+  // ------------------------------------------------------------------ QUEUE
+  function filtered() {
+    var F = S.filter, q = F.q.toLowerCase(), now = Date.now();
+    return S.list.filter(function (t) {
+      if (F.st === "open" && OPEN.indexOf(t.status) < 0) return false;
+      if (F.st === "overdue" && !t.overdue) return false;
+      if (F.st === "unassigned" && (OPEN.indexOf(t.status) < 0 || t.assigned_to)) return false;
+      if (F.st === "mine" && t.assigned_to !== S.me.doc_id) return false;
+      if (F.st === "resolved" && t.status !== "resolved") return false;
+      if (F.st === "closed" && ["closed", "rejected"].indexOf(t.status) < 0) return false;
+      if (F.cat && t.category !== F.cat) return false;
+      if (F.urg && t.urgency !== F.urg) return false;
+      if (q && (t.id + " " + t.name + " " + t.department + " " + t.description + " " + (t.assigned_name || "") + " " + t.phone).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function viewQueue() {
+    var F = S.filter;
+    var counts = { open: 0, overdue: 0, unassigned: 0, mine: 0 };
+    S.list.forEach(function (t) { var o = OPEN.indexOf(t.status) >= 0; if (o) counts.open++; if (t.overdue) counts.overdue++; if (o && !t.assigned_to) counts.unassigned++; if (o && t.assigned_to === S.me.doc_id) counts.mine++; });
+    var chips = [["open", "Open (" + counts.open + ")"], ["overdue", "⏰ Overdue (" + counts.overdue + ")"], ["unassigned", "Unassigned (" + counts.unassigned + ")"], ["mine", "Assigned to me (" + counts.mine + ")"], ["resolved", "Waiting for confirmation"], ["closed", "Closed"], ["all", "All"]];
+    $("main").innerHTML = '<div class="card"><div class="chips" id="qSt">' + chips.map(function (c) { return '<button class="chip' + (F.st === c[0] ? " on" : "") + '" data-s="' + c[0] + '">' + c[1] + "</button>"; }).join("") + '</div>' +
+      '<div class="row" style="margin-top:10px"><input id="qQ" placeholder="Search ticket, name, dept, phone…" value="' + esc(F.q) + '">' +
+      '<select id="qCat"><option value="">All categories</option>' + S.me.categories.map(function (c) { return '<option value="' + c.key + '"' + (F.cat === c.key ? " selected" : "") + ">" + c.icon + " " + esc(c.name_en) + "</option>"; }).join("") + "</select>" +
+      '<select id="qUrg"><option value="">All urgency</option>' + ["critical", "high", "medium", "low"].map(function (u) { return '<option' + (F.urg === u ? " selected" : "") + ">" + u + "</option>"; }).join("") + "</select>" +
+      '<div style="display:flex;gap:6px"><button class="btn sec" id="qRef">↻ Refresh</button><button class="btn sec" id="qCsv">⬇ CSV</button></div></div></div><div id="qT"></div>';
+    $("qSt").querySelectorAll(".chip").forEach(function (b) { b.onclick = function () { F.st = b.dataset.s; viewQueue(); }; });
+    $("qQ").oninput = function () { F.q = this.value; drawQ(); };
+    $("qCat").onchange = function () { F.cat = this.value; drawQ(); };
+    $("qUrg").onchange = function () { F.urg = this.value; drawQ(); };
+    $("qRef").onclick = function () { loadList().then(function () { drawTabs(); viewQueue(); }); };
+    $("qCsv").onclick = function () { csv(filtered()); };
+    drawQ();
+  }
+  function drawQ() {
+    var rows = filtered();
+    if (!rows.length) { $("qT").innerHTML = '<div class="card empty">No complaints here. 🎉</div>'; return; }
+    $("qT").innerHTML = '<div class="tw"><table><thead><tr><th>Ticket</th><th>Raised</th><th>By</th><th>Dept</th><th>Category</th><th>Issue</th><th>Urgency</th><th>Status</th><th>With</th><th>Target</th></tr></thead><tbody>' +
+      rows.map(function (t) {
+        return '<tr class="click" data-id="' + t.id + '"><td><b>' + t.id + "</b>" + (t.confidential ? " 🔒" : "") + (t.source === "qr" ? ' <span class="mut" title="QR form">QR</span>' : "") + "</td><td>" + when(t.created_at) + "</td><td>" + esc(t.name) + (t.designation ? '<div class="mut">' + esc(t.designation) + "</div>" : "") + "</td><td>" + esc(t.department || "—") + "</td><td>" + esc(catName(t.category)) + "</td><td>" + esc(String(t.description || "🎤 voice note").slice(0, 80)) + (t.photos ? " 📷" : "") + (t.voice ? " 🎤" : "") + "</td><td>" + urg(t.urgency) + "</td><td>" + st(t.status) + (t.reopen_count ? ' <span class="mut">↺' + t.reopen_count + "</span>" : "") + "</td><td>" + esc(t.assigned_name || "—") + '</td><td class="' + (t.overdue ? "late" : "") + '">' + (OPEN.indexOf(t.status) >= 0 ? when(t.due_at) + (t.overdue ? " ⏰" : "") : "—") + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+    $("qT").querySelectorAll("tr.click").forEach(function (tr) { tr.onclick = function () { openTicket(tr.dataset.id); }; });
+  }
+  function csv(rows) {
+    var cols = [["id", "Ticket"], ["created_at", "Raised at"], ["source", "Source"], ["name", "Name"], ["phone", "Phone"], ["designation", "Designation"], ["department", "Department"], ["location", "Location"], ["category", "Category"], ["description", "Issue"], ["urgency", "Urgency"], ["status", "Status"], ["assigned_name", "Assigned to"], ["due_at", "Target"], ["sla_due_at", "First target"], ["first_response_at", "First response"], ["resolved_at", "Resolved at"], ["resolved_by_name", "Resolved by"], ["resolution_note", "Resolution remarks"], ["closed_at", "Closed at"], ["closed_by", "Closed by"], ["close_type", "Closed how"], ["rating", "Rating"], ["reopen_count", "Reopened"], ["revisions", "Date changes"]];
+    var lines = [cols.map(function (c) { return c[1]; }).join(",")].concat(rows.map(function (t) { return cols.map(function (c) { var v = t[c[0]]; if (c[0] === "category") v = catName(v); return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }).join(","); }));
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" })); a.download = "complaints-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  }
+
+  // ------------------------------------------------------------------ TICKET DRAWER
+  function closeDrawer() { $("drawer").classList.remove("open"); $("shade").classList.remove("open"); }
+  $("shade").onclick = closeDrawer;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+  function openTicket(id) {
+    $("drawer").innerHTML = '<div class="hd"><b>' + esc(id) + '</b><span style="flex:1"></span><button class="btn sec sm" id="dX">✕</button></div><div class="bd empty">Loading…</div>';
+    $("drawer").classList.add("open"); $("shade").classList.add("open"); $("dX").onclick = closeDrawer;
+    call("get", { id: id }).then(function (r) { if (!r.ok) { $("drawer").querySelector(".bd").textContent = r.error; return; } drawTicket(r.data); });
+  }
+  function drawTicket(t) {
+    var isOpen = OPEN.indexOf(t.status) >= 0;
+    var h = '<div class="hd"><b style="font-size:16px">' + esc(t.id) + "</b> " + st(t.status) + " " + urg(t.urgency) + (t.confidential ? ' <span class="st" style="background:#eef2ff">🔒 Confidential</span>' : "") + '<span style="flex:1"></span><button class="btn sec sm" id="dX">✕</button></div><div class="bd">';
+    h += '<dl class="kv"><dt>Category</dt><dd>' + esc(catName(t.category)) + "</dd><dt>Raised by</dt><dd>" + esc(t.name) + (t.designation ? " · " + esc(t.designation) : "") + (t.phone ? ' · <a href="tel:' + esc(t.phone) + '">' + esc(t.phone) + "</a>" : "") + (t.anonymous ? ' <span class="mut">(asked to stay hidden from the handler)</span>' : "") + "</dd>" +
+      "<dt>Department</dt><dd>" + esc(t.department || "—") + (t.location ? " · " + esc(t.location) : "") + "</dd><dt>Source</dt><dd>" + (t.source === "qr" ? "QR form (no login)" : "Rugs Zone") + "</dd>" +
+      "<dt>Raised</dt><dd>" + when(t.created_at) + (t.noticed_on ? ' <span class="mut">· noticed ' + esc(t.noticed_on) + "</span>" : "") + "</dd>" +
+      "<dt>Target</dt><dd" + (t.overdue ? ' class="late"' : "") + ">" + (isOpen ? when(t.due_at) + (t.overdue ? " ⏰ overdue" : "") : "—") + (t.revisions ? ' <span class="mut">(date changed ' + t.revisions + "×)</span>" : "") + "</dd>" +
+      "<dt>With</dt><dd>" + esc(t.assigned_name || "Not assigned") + "</dd>" +
+      (t.resolved_at ? "<dt>Resolved</dt><dd>" + when(t.resolved_at) + " by " + esc(t.resolved_by_name || "") + "</dd>" : "") +
+      (t.closed_at ? "<dt>Closed</dt><dd>" + when(t.closed_at) + " · " + esc(t.closed_by || "") + " (" + esc(t.close_type || "") + ")</dd>" : "") +
+      (t.rating ? "<dt>Rating</dt><dd>" + "⭐".repeat(t.rating) + (t.feedback ? " · " + esc(t.feedback) : "") + "</dd>" : "") + "</dl>";
+    h += '<div class="desc">' + esc(t.description || "(voice note only)") + "</div>";
+    if (t.voice_url) h += '<audio controls src="' + esc(t.voice_url) + '" style="width:100%;margin-bottom:12px"></audio>';
+    if ((t.photo_urls || []).length) h += '<div class="ph">' + t.photo_urls.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join("") + "</div>";
+    if (t.resolution_note) h += '<div class="desc" style="background:#f0fdf4;border-color:#bbf7d0">✅ <b>Solution:</b> ' + esc(t.resolution_note) + "</div>";
+    if ((t.resolution_photo_urls || []).length) h += '<div class="ph">' + t.resolution_photo_urls.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join("") + "</div>";
+    h += "<h2 style='font-size:14px;margin:16px 0 8px'>Timeline</h2><ul class='tl'>" + (t.events || []).map(function (e) { return '<li class="' + (e.public ? "pub" : "") + '"><b>' + esc(e.kind.replace("_", " ")) + "</b> — " + esc(e.note || "") + "<time>" + when(e.at) + " · " + esc(e.by_name || "") + (e.public ? "" : " · internal") + "</time></li>"; }).join("") + "</ul></div>";
+    if (t.can_work) {
+      h += '<div class="act"><div class="btns">';
+      if (t.is_desk && ["closed", "rejected"].indexOf(t.status) < 0) h += '<button class="btn sec sm" data-p="assign">👷 ' + (t.assigned_to ? "Re-assign" : "Assign") + "</button>";
+      if (isOpen && t.status !== "in_progress") h += '<button class="btn sec sm" data-a="start">🔧 Start work</button>';
+      if (isOpen) h += '<button class="btn ok sm" data-p="resolve">✅ Resolved</button><button class="btn sec sm" data-p="notres">⏳ Not resolved yet</button><button class="btn sec sm" data-p="hold">⏸ On hold</button>';
+      h += '<button class="btn sec sm" data-p="comment">💬 Comment</button>';
+      if (t.is_desk) {
+        if (isOpen || t.status === "resolved") h += '<button class="btn sec sm" data-p="close">🔒 Close</button><button class="btn sec sm" data-p="reject">❌ Reject</button>';
+        if (!isOpen) h += '<button class="btn sec sm" data-p="reopen">🔁 Reopen</button>';
+        h += '<button class="btn sec sm" data-p="edit">✏️ Priority / category</button>';
+      }
+      h += '</div><div class="panel" id="pan"></div><div class="err" id="dErr"></div></div>';
+    }
+    $("drawer").innerHTML = h;
+    $("dX").onclick = closeDrawer;
+    $("drawer").querySelectorAll("[data-a=start]").forEach(function (b) { b.onclick = function () { act("setStatus", { id: t.id, status: "in_progress" }, b); }; });
+    $("drawer").querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { panel(b.dataset.p, t); }; });
+  }
+  function act(action, body, btn) {
+    if (btn) btn.disabled = true;
+    return call(action, body).then(function (r) {
+      if (btn) btn.disabled = false;
+      if (!r.ok) { $("dErr").textContent = r.error; return; }
+      toast("Saved"); loadList().then(function () { drawTabs(); if (S.tab === "queue") drawQ(); }); openTicket(body.id);
+    });
+  }
+  function panel(p, t) {
+    var P = $("pan"), today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10), h = "";
+    if (p === "assign") h = '<label>Assign to</label><input list="staffL" id="pWho" placeholder="Type a name…"><datalist id="staffL">' + S.me.staff.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.dept) + "</option>"; }).join("") + '</datalist><label style="margin-top:8px">Note <small>optional</small></label><input id="pNote"><div style="margin-top:8px"><button class="btn" id="pGo">Assign</button></div><p class="mut" style="margin:6px 0 0">They get a bell, SMS/WhatsApp, email and a Pending Task with the target date.</p>';
+    if (p === "resolve") h = '<label>What was done? <small>the worker sees this</small></label><textarea id="pNote"></textarea><label style="margin-top:8px">Proof photos <small>optional, up to 3</small></label><input type="file" id="pPh" accept="image/*" multiple><div style="margin-top:8px"><button class="btn ok" id="pGo">Mark resolved</button></div><p class="mut" style="margin:6px 0 0">The worker is asked to confirm. No reply in ' + esc((S.me.settings || {}).auto_close_days || 3) + " days → it closes by itself.</p>";
+    if (p === "notres") h = '<label>Why is it not resolved yet?</label><input id="pNote" placeholder="e.g. spare part awaited"><label style="margin-top:8px">Next resolve date</label><input type="date" id="pDate" min="' + today + '" value="' + today + '"><div style="margin-top:8px"><button class="btn" id="pGo">Save new date</button></div>';
+    if (p === "hold") h = '<label>Why on hold?</label><input id="pNote"><div style="margin-top:8px"><button class="btn" id="pGo">Put on hold</button></div>';
+    if (p === "comment") h = '<label>Comment</label><textarea id="pNote"></textarea><label style="display:flex;gap:6px;align-items:center;font-weight:400;margin-top:6px"><input type="checkbox" id="pPub" style="width:auto"> Also send to the person who raised it (SMS / WhatsApp)</label><div style="margin-top:8px"><button class="btn" id="pGo">Add comment</button></div>';
+    if (p === "close" || p === "reject" || p === "reopen") h = '<label>Reason</label><input id="pNote" placeholder="' + (p === "reject" ? "e.g. duplicate of CH…, not a complaint" : "") + '"><div style="margin-top:8px"><button class="btn ' + (p === "reject" ? "bad" : "") + '" id="pGo">' + { close: "Close ticket", reject: "Reject ticket", reopen: "Reopen" }[p] + "</button></div>";
+    if (p === "edit") h = '<div class="row"><div><label>Urgency</label><select id="pUrg">' + ["low", "medium", "high", "critical"].map(function (u) { return "<option" + (u === t.urgency ? " selected" : "") + ">" + u + "</option>"; }).join("") + '</select></div><div><label>Category</label><select id="pCat">' + S.me.categories.map(function (c) { return '<option value="' + c.key + '"' + (c.key === t.category ? " selected" : "") + ">" + esc(c.name_en) + "</option>"; }).join("") + '</select></div><div><label>Department</label><input id="pDept" value="' + esc(t.department || "") + '"></div></div><p class="mut">Changing urgency re-calculates the target from when it was raised.</p><button class="btn" id="pGo">Save</button>';
+    P.innerHTML = h; P.classList.add("open");
+    $("pGo").onclick = function () {
+      var b = this, v = function (id) { return $(id) ? $(id).value.trim() : ""; };
+      if (p === "assign") { var nm = v("pWho"), s = S.me.staff.filter(function (x) { return x.name === nm; })[0]; if (!s) { $("dErr").textContent = "Pick a name from the list."; return; } act("assign", { id: t.id, doc_id: s.id, note: v("pNote") }, b); }
+      if (p === "resolve") { var fs = [].slice.call($("pPh").files, 0, 3); b.disabled = true; Promise.all(fs.map(shrink)).then(function (ph) { act("resolve", { id: t.id, note: v("pNote"), photos: ph }, b); }); }
+      if (p === "notres") act("notResolved", { id: t.id, reason: v("pNote"), next_date: v("pDate") }, b);
+      if (p === "hold") act("setStatus", { id: t.id, status: "on_hold", note: v("pNote") }, b);
+      if (p === "comment") act("comment", { id: t.id, note: v("pNote"), public: $("pPub").checked }, b);
+      if (p === "close" || p === "reject" || p === "reopen") act(p, { id: t.id, note: v("pNote") }, b);
+      if (p === "edit") act("edit", { id: t.id, urgency: v("pUrg"), category: v("pCat"), department: v("pDept") }, b);
+    };
+  }
+
+  // ------------------------------------------------------------------ DASHBOARD
+  function viewDash() {
+    var d30 = new Date(Date.now() - 29 * 864e5 + 330 * 60000).toISOString().slice(0, 10);
+    if (!S.repFrom) S.repFrom = d30;
+    $("main").innerHTML = '<div class="card" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div><label>From</label><input type="date" id="dF" value="' + S.repFrom + '"></div><div><label>To</label><input type="date" id="dT" value="' + S.repTo + '"></div>' +
+      '<div class="chips"><button class="chip" data-r="7">7 days</button><button class="chip" data-r="30">30 days</button><button class="chip" data-r="90">90 days</button><button class="chip" data-r="all">All time</button></div>' +
+      '<button class="btn" id="dGo">Show</button><button class="btn sec" id="dCsv">⬇ CSV of these tickets</button><button class="btn sec" onclick="window.print()">🖨 Print</button></div><div id="dB" class="empty">Loading…</div>';
+    $("dGo").onclick = function () { S.repFrom = $("dF").value; S.repTo = $("dT").value; loadRep(); };
+    document.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { S.repFrom = b.dataset.r === "all" ? "" : new Date(Date.now() - (b.dataset.r - 1) * 864e5 + 330 * 60000).toISOString().slice(0, 10); S.repTo = ""; viewDash(); }; });
+    $("dCsv").onclick = function () { call("list", { from: S.repFrom, to: S.repTo }).then(function (r) { if (r.ok) csv(r.data); }); };
+    loadRep();
+  }
+  function bars(list, color) {
+    var max = Math.max.apply(null, list.map(function (x) { return x.total; }).concat([1]));
+    return '<div class="bars">' + list.slice(0, 12).map(function (x) {
+      var o = x.open || 0, c = x.total - o;
+      return '<div class="r"><span title="' + esc(x.key) + '" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.key) + '</span><div class="bar"><i style="width:' + (o / max * 100) + '%;background:' + (color || "var(--o)") + '"></i><i style="width:' + (c / max * 100) + '%;background:#22c55e"></i></div><b>' + x.total + "</b></div>";
+    }).join("") + '</div><div class="legend"><span><i style="background:' + (color || "var(--o)") + '"></i>open</span><span><i style="background:#22c55e"></i>done</span></div>';
+  }
+  function people(list) {
+    return '<div class="tw" style="max-height:none"><table><thead><tr><th>Person</th><th>Total</th><th>Open</th><th>Overdue</th><th>Resolved</th><th>Avg time</th></tr></thead><tbody>' +
+      list.map(function (x) { return "<tr><td>" + esc(x.key) + "</td><td>" + x.total + "</td><td>" + x.open + '</td><td class="' + (x.overdue ? "late" : "") + '">' + x.overdue + "</td><td>" + x.resolved + "</td><td>" + hrs(x.avg_hours) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function loadRep() {
+    call("report", { from: S.repFrom, to: S.repTo }).then(function (r) {
+      if (!r.ok) { $("dB").textContent = r.error; return; }
+      var d = r.data, k = function (n, l, c) { return '<div class="kpi ' + (c || "") + '"><b>' + (n == null ? "—" : n) + "</b><span>" + l + "</span></div>"; };
+      var tr = d.trend.slice(-45), mx = Math.max.apply(null, tr.map(function (x) { return Math.max(x.raised, x.resolved); }).concat([1]));
+      $("dB").className = "";
+      $("dB").innerHTML = '<div class="kpis">' + k(d.total, "Raised") + k(d.open, "Open", "orange") + k(d.overdue, "Overdue", d.overdue ? "red" : "") + k(d.unassigned, "Not assigned", d.unassigned ? "red" : "") + k(d.critical_open, "Critical open", d.critical_open ? "red" : "") +
+        k(d.resolved, "Waiting for worker's OK") + k(d.closed, "Closed", "green") + k(d.rejected, "Rejected") + k(d.reopened, "Reopened at least once") +
+        k(hrs(d.avg_first_response_h), "Avg first response") + k(hrs(d.avg_resolve_h), "Avg time to resolve") + k(d.sla_met_pct == null ? "—" : d.sla_met_pct + "%", "Resolved on time", d.sla_met_pct != null && d.sla_met_pct < 80 ? "red" : "green") + k(d.avg_rating == null ? "—" : d.avg_rating + " ⭐", "Worker rating (" + d.ratings + ")") + "</div>" +
+        '<div class="grid2"><div class="card"><h2>Raised vs resolved per day</h2><div class="trend">' + tr.map(function (x) { return '<div title="' + x.date + ": " + x.raised + " raised, " + x.resolved + ' resolved"><i class="a" style="height:' + (x.raised / mx * 100) + '%"></i><i class="b" style="height:' + (x.resolved / mx * 100) + '%"></i></div>'; }).join("") + '</div><div class="legend"><span><i style="background:var(--o)"></i>raised</span><span><i style="background:#22c55e"></i>resolved</span></div></div>' +
+        '<div class="card"><h2>By category</h2>' + bars(d.by_category) + "</div>" +
+        '<div class="card"><h2>By department</h2>' + bars(d.by_department, "#6366f1") + "</div>" +
+        '<div class="card"><h2>By status</h2>' + bars(d.by_status, "#0ea5e9") + "</div></div>" +
+        '<div class="grid2"><div class="card"><h2>Who is handling (assigned)</h2>' + people(d.by_assignee) + "</div>" +
+        '<div class="card"><h2>Who resolved</h2>' + people(d.by_resolver.filter(function (x) { return x.key !== "—"; })) + '<h2 style="margin-top:14px">How tickets were closed</h2>' + bars(d.by_closer.filter(function (x) { return x.key !== "—"; }).map(function (x) { return Object.assign({}, x, { key: { complainant: "Worker confirmed", auto: "Auto-closed (no reply)", desk: "Closed by HR", rejected: "Rejected" }[x.key] || x.key }); }), "#22c55e") + "</div></div>";
+    });
+  }
+
+  // ------------------------------------------------------------------ SETTINGS
+  function viewSettings() {
+    var s = S.me.settings || {}, sla = s.sla_hours || {};
+    $("main").innerHTML = '<div class="card"><h2>Who gets which complaints</h2><p class="mut" style="margin-top:-6px">People here get a bell, SMS/WhatsApp and email for their categories, see them in the Queue and can assign / resolve them. “All” = the HR desk (also sees confidential complaints).</p><div id="pp" class="empty">Loading…</div>' +
+      (S.me.is_admin ? '<button class="btn sec" id="ppAdd" style="margin-top:10px">➕ Add person</button><div class="panel" id="ppPan"></div>' : "") + "</div>" +
+      '<div class="grid2"><div class="card"><h2>Targets (working hours 9 am – 7 pm, Sunday off)</h2><div class="row">' + ["critical", "high", "medium", "low"].map(function (u) { return '<div><label>' + u + ' <small>hours</small></label><input type="number" min="1" max="240" id="sla_' + u + '" value="' + (sla[u] || "") + '"' + (S.me.is_admin ? "" : " disabled") + "></div>"; }).join("") + '</div><div class="row" style="margin-top:10px"><div><label>Auto-close resolved after <small>days without the worker’s reply</small></label><input type="number" min="1" max="30" id="acd" value="' + esc(s.auto_close_days || 3) + '"' + (S.me.is_admin ? "" : " disabled") + "></div></div>" +
+      (S.me.is_admin ? '<div class="row" style="margin-top:10px"><div><label>QR form link <small>where help.html is uploaded</small></label><input id="qrb" value="' + esc(s.qr_base_url || "") + '"></div></div><button class="btn" id="setGo" style="margin-top:10px">Save</button> <button class="btn sec" id="waT" style="margin-top:10px">📲 Send me a test WhatsApp</button>' : "") + '<div class="err" id="setErr"></div></div>' +
+      '<div class="card"><h2>QR posters for the floor</h2><p class="mut" style="margin-top:-6px">One QR per department or area. Scanning it opens the complaint form with the department already filled.</p><div class="row"><div><label>Department</label><input id="qD" list="qDl" placeholder="e.g. WEAVING"><datalist id="qDl"></datalist></div><div><label>Area / machine <small>optional</small></label><input id="qL" placeholder="e.g. Shed B"></div></div><button class="btn" id="qGo" style="margin-top:10px">Make poster</button> <button class="btn sec" id="qPr" style="margin-top:10px">🖨 Print</button><div id="posterBox" style="margin-top:14px"></div></div></div>';
+    loadPeople();
+    var depts = {}; S.me.staff.forEach(function (x) { if (x.dept) depts[x.dept.toUpperCase()] = 1; }); $("qDl").innerHTML = Object.keys(depts).sort().map(function (d) { return '<option value="' + esc(d) + '">'; }).join("");
+    $("qGo").onclick = poster; $("qPr").onclick = function () { if (!$("posterBox").innerHTML) poster(); setTimeout(function () { window.print(); }, 300); };
+    poster();
+    if ($("setGo")) $("setGo").onclick = function () {
+      var o = {}; ["critical", "high", "medium", "low"].forEach(function (u) { o[u] = +$("sla_" + u).value; });
+      call("settingsSave", { sla_hours: o, auto_close_days: +$("acd").value, qr_base_url: $("qrb").value.trim() }).then(function (r) {
+        if (!r.ok) { $("setErr").textContent = r.error; return; }
+        S.me.settings = Object.assign(S.me.settings || {}, { sla_hours: o, auto_close_days: +$("acd").value, qr_base_url: $("qrb").value.trim() }); toast("Saved"); poster();
+      });
+    };
+    if ($("ppAdd")) $("ppAdd").onclick = function () { personForm(null); };
+    if ($("waT")) $("waT").onclick = function () { var b = this; b.disabled = true; call("waTest").then(function (r) { b.disabled = false; toast(r.ok ? "WhatsApp: " + r.data.status + (r.data.error ? " — " + r.data.error : "") : r.error); }); };
+  }
+  function loadPeople() {
+    call("peopleGet").then(function (r) {
+      if (!r.ok) { $("pp").textContent = r.error; return; }
+      S.people = r.data; $("pp").className = "tw"; $("pp").style.maxHeight = "none";
+      $("pp").innerHTML = "<table><thead><tr><th>Person</th><th>Categories</th><th>Alerts</th><th>Email</th><th>Phone</th>" + (S.me.is_admin ? "<th></th>" : "") + "</tr></thead><tbody>" +
+        r.data.map(function (p) { return "<tr><td><b>" + esc(p.name) + '</b><div class="mut">' + esc(p.dept) + (p.note ? " · " + esc(p.note) : "") + "</div></td><td>" + (p.categories.indexOf("*") >= 0 ? "<b>All (HR desk)</b>" : p.categories.map(catName).map(esc).join(", ")) + "</td><td>" + (p.active ? (p.notify ? "✅ on" : "🔕 off") : "⛔ inactive") + "</td><td>" + esc(p.email || "—") + "</td><td>" + (p.has_phone ? "✅" : '<span class="late">missing</span>') + "</td>" + (S.me.is_admin ? '<td><button class="btn sec sm" data-e="' + esc(p.doc_id) + '">Edit</button></td>' : "") + "</tr>"; }).join("") + "</tbody></table>";
+      $("pp").querySelectorAll("[data-e]").forEach(function (b) { b.onclick = function () { personForm(S.people.filter(function (p) { return p.doc_id === b.dataset.e; })[0]); }; });
+    });
+  }
+  function personForm(p) {
+    var P = $("ppPan"), all = p && p.categories.indexOf("*") >= 0;
+    P.innerHTML = (p ? "<b>" + esc(p.name) + "</b>" : '<label>Person</label><input list="ppL" id="ppWho" placeholder="Type a name…"><datalist id="ppL">' + S.me.staff.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.dept) + "</option>"; }).join("") + "</datalist>") +
+      '<label style="margin-top:10px">Categories</label><div class="chips" id="ppC"><button class="chip' + (all ? " on" : "") + '" data-c="*">All (HR desk)</button>' + S.me.categories.map(function (c) { return '<button class="chip' + (!all && p && p.categories.indexOf(c.key) >= 0 ? " on" : "") + '" data-c="' + c.key + '">' + c.icon + " " + esc(c.name_en) + "</button>"; }).join("") + "</div>" +
+      '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin-top:8px"><input type="checkbox" id="ppN" style="width:auto"' + (!p || p.notify ? " checked" : "") + '> Send alerts</label>' +
+      '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" id="ppGo">Save</button>' + (p ? '<button class="btn bad" id="ppDel">Remove</button>' : "") + '<button class="btn sec" id="ppX">Cancel</button></div><div class="err" id="ppErr"></div>';
+    P.classList.add("open");
+    $("ppC").querySelectorAll(".chip").forEach(function (b) { b.onclick = function () {
+      if (b.dataset.c === "*") { var on = !b.classList.contains("on"); $("ppC").querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); }); if (on) b.classList.add("on"); }
+      else { $("ppC").querySelector('[data-c="*"]').classList.remove("on"); b.classList.toggle("on"); }
+    }; });
+    $("ppX").onclick = function () { P.classList.remove("open"); };
+    $("ppGo").onclick = function () {
+      var id = p ? p.doc_id : ((S.me.staff.filter(function (s) { return s.name === $("ppWho").value.trim(); })[0] || {}).id);
+      if (!id) { $("ppErr").textContent = "Pick a name from the list."; return; }
+      var cats = [].map.call($("ppC").querySelectorAll(".chip.on"), function (b) { return b.dataset.c; });
+      call("peopleSave", { doc_id: id, categories: cats, notify: $("ppN").checked }).then(function (r) { if (!r.ok) { $("ppErr").textContent = r.error; return; } P.classList.remove("open"); toast("Saved"); loadPeople(); });
+    };
+    if ($("ppDel")) $("ppDel").onclick = function () { if (!confirm("Remove " + p.name + " from complaint alerts?")) return; call("peopleSave", { doc_id: p.doc_id, remove: true }).then(function (r) { if (!r.ok) { $("ppErr").textContent = r.error; return; } P.classList.remove("open"); toast("Removed"); loadPeople(); }); };
+  }
+  function poster() {
+    var base = (S.me.settings || {}).qr_base_url || "", d = $("qD").value.trim(), l = $("qL").value.trim();
+    var url = base + (d || l ? "?" + [d ? "d=" + encodeURIComponent(d) : "", l ? "l=" + encodeURIComponent(l) : ""].filter(Boolean).join("&") : "");
+    $("posterBox").innerHTML = '<div class="poster"><h3>शिकायत / सहायता</h3><p style="font-size:18px;font-weight:700">Complaint &amp; Help</p><p>कोई समस्या है? QR स्कैन करें, फ़ॉर्म भरें।<br><span class="mut">Any problem? Scan, fill the form.</span></p><div class="qr" id="qrImg"></div>' +
+      (d || l ? '<p style="font-weight:700">' + esc([d, l].filter(Boolean).join(" · ")) + "</p>" : "") + '<p class="mut" style="font-size:12px">मशीन · बिजली · सफ़ाई · वेतन/छुट्टी · सुरक्षा · दुर्व्यवहार<br>आपको SMS / WhatsApp पर जवाब मिलेगा · Rugs Creation</p><p class="mut" style="font-size:10px;word-break:break-all">' + esc(url) + "</p></div>";
+    if (window.QRCode) new QRCode($("qrImg"), { text: url, width: 230, height: 230, correctLevel: QRCode.CorrectLevel.M });
+    else $("qrImg").innerHTML = '<p class="late">QR library did not load (no internet?).</p>';
+  }
+})();
+</script>
+</body>
+</html>

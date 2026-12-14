@@ -216,3 +216,6 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
 
 ## 5:30 pm pending-mail task (8 Dec 2026)
 Edge function `mail-pending-task` (own key, actions preview/send/verify), cron `mail-pending-task-1730` (12:00 UTC, Mon-Sat), tables `mail_pending_cfg`, `mail_pending_tokens`, `mail_pending_runs` (one row per person per day; no repeats). Counts come from the office server action `pendingCounts`. Rugs Email login → Rugs Zone person exceptions are in `FIXED` inside the function.
+
+## Complaint & Help (14 Dec 2026)
+Tables (RLS on, no policies - only edge fn `complaint-api` touches them): `ch_tickets` (one row per complaint, id `CH2612-0001` from `ch_next_id()` / seq `ch_ticket_seq`), `ch_events` (timeline, `public` = shown to the complainant), `ch_people` (who gets alerts per category, `*` = HR desk), `ch_categories` (7 rows; `harassment` confidential), `ch_settings` (sla_hours, work_hours, auto_close_days, qr_base_url, workspace_url, wa_template + fallback, test_phones, cron_key). Fn `ch_due(start, hours)` = working-hours target (9-19, Sunday off). Private bucket `complaint-files`. Cron `complaint-help-tick` every 15 min. Message rule `complaint` (sms on, wa off - WhatsApp sent by the function, logged in `wa_log` kind `complaint`). Public QR form `/help.html`; module `modules/complaint-help.html` as `COMPLAINTHELP_HTML_B64`.

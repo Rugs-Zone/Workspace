@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8590C">
+<title>शिकायत / सहायता · Complaint & Help — Rugs Creation</title>
+<style>
+:root{--o:#E8590C;--o2:#FFF4EC;--ink:#1f2328;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--bad:#b91c1c;--bg:#f6f7f9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans Devanagari","Segoe UI",system-ui,sans-serif}
+header{background:var(--o);color:#fff;padding:14px 16px calc(14px);position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header .t{flex:1;font-weight:700;font-size:17px;line-height:1.2}
+header .t small{display:block;font-weight:400;opacity:.9;font-size:12.5px}
+.lang{display:flex;background:rgba(255,255,255,.18);border-radius:20px;padding:3px}
+.lang button{border:0;background:transparent;color:#fff;padding:5px 10px;border-radius:16px;font:inherit;font-size:13px;cursor:pointer}
+.lang button.on{background:#fff;color:var(--o);font-weight:700}
+main{max-width:560px;margin:0 auto;padding:12px 12px 90px}
+.tabs{display:flex;gap:6px;margin:4px 0 12px}
+.tabs button{flex:1;border:1px solid var(--line);background:#fff;padding:10px 6px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.tabs button.on{border-color:var(--o);background:var(--o2);color:var(--o);font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label.q{display:block;font-weight:700;margin:0 0 6px}
+label.q .en,.en{color:var(--mut);font-weight:400;font-size:13px}
+body.only-hi .en{display:none} body.only-en .hi{display:none}
+body.only-en label.q .en,body.only-en .en{color:inherit;font-size:inherit;font-weight:inherit}
+.req{color:var(--bad)}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--o);border-color:var(--o)}
+textarea{min-height:92px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{margin-bottom:14px}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff;text-align:left;font:inherit;cursor:pointer;min-height:74px;display:flex;gap:8px;align-items:flex-start}
+.cat .ic{font-size:24px;line-height:1}
+.cat b{display:block;font-size:14px}
+.cat span{display:block;font-size:12px;color:var(--mut)}
+.cat.on{border-color:var(--o);background:var(--o2)}
+.urg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.urg button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 4px;font:inherit;font-size:13px;cursor:pointer;line-height:1.2}
+.urg button small{display:block;color:var(--mut);font-size:11px}
+.urg button.on.low{border-color:#7E57C2;background:#f3effb}.urg button.on.medium{border-color:#FF7043;background:#fff1ec}
+.urg button.on.high{border-color:#EF5350;background:#fdecec}.urg button.on.critical{border-color:#B71C1C;background:#B71C1C;color:#fff}
+.urg button.on.critical small{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--o);color:#fff;width:100%}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #d1d5db;font-weight:600}
+.btn.ok{background:var(--ok)} .btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn .en{color:inherit!important;opacity:.85;font-weight:600}
+.media{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.thumb{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
+.add{width:72px;height:72px;border:1.5px dashed #c4c8cf;border-radius:10px;background:#fafafa;font-size:26px;color:var(--mut);cursor:pointer}
+.rec{display:flex;align-items:center;gap:8px;margin-top:8px}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);animation:b 1s infinite}
+@keyframes b{50%{opacity:.2}}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:14px}
+.conf{background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
+.err{background:#fef2f2;border:1px solid #fecaca;color:var(--bad);border-radius:10px;padding:10px;margin:10px 0;display:none}
+.done{text-align:center;padding:24px 14px}
+.done .big{font-size:46px}
+.tno{font-size:26px;font-weight:800;letter-spacing:.5px;color:var(--o);margin:6px 0}
+.st{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700;background:#eef2ff;color:#3730a3}
+.st.resolved,.st.closed{background:#dcfce7;color:var(--ok)} .st.rejected{background:#fee2e2;color:var(--bad)} .st.on_hold{background:#fef3c7;color:#92400e} .st.reopened{background:#ffedd5;color:#9a3412}
+.tl{list-style:none;padding:0;margin:10px 0 0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 14px;font-size:14px}
+.tl li:before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--o)}
+.tl time{display:block;font-size:12px;color:var(--mut)}
+.stars{display:flex;gap:6px;font-size:30px}
+.stars button{border:0;background:none;cursor:pointer;filter:grayscale(1);opacity:.5;font-size:30px;padding:0}
+.stars button.on{filter:none;opacity:1}
+.mine{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mine:last-child{border:0}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">शिकायत और सहायता <small>Complaint &amp; Help · Rugs Creation</small></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-l="both" class="on">दोनों</button><button data-l="hi">हिं</button><button data-l="en">EN</button>
+  </div>
+</header>
+<main>
+  <div class="tabs">
+    <button data-tab="new" class="on"><span class="hi">नई शिकायत</span> <span class="en">New</span></button>
+    <button data-tab="track"><span class="hi">स्थिति देखें</span> <span class="en">Track</span></button>
+  </div>
+
+  <!-- ===================== NEW ===================== -->
+  <section id="tab-new">
+    <form id="f" autocomplete="on" novalidate>
+      <div class="card">
+        <div class="f">
+          <label class="q" for="name"><span class="hi">पूरा नाम</span> <span class="en">Full name</span> <span class="req">*</span></label>
+          <input id="name" name="name" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="f">
+          <label class="q" for="phone"><span class="hi">मोबाइल नंबर</span> <span class="en">Mobile number</span> <span class="req">*</span></label>
+          <input id="phone" name="phone" type="tel" inputmode="numeric" maxlength="14" placeholder="98XXXXXXXX" autocomplete="tel" required>
+          <div class="note"><span class="hi">इसी नंबर पर SMS / WhatsApp से स्थिति मिलेगी।</span> <span class="en">Status updates come to this number by SMS / WhatsApp.</span></div>
+        </div>
+        <div class="row">
+          <div class="f">
+            <label class="q" for="designation"><span class="hi">पद</span> <span class="en">Designation</span></label>
+            <input id="designation" maxlength="80" placeholder="Helper / Operator / Supervisor">
+          </div>
+          <div class="f">
+            <label class="q" for="department"><span class="hi">विभाग</span> <span class="en">Department</span> <span class="req">*</span></label>
+            <input id="department" list="depts" maxlength="80" required>
+            <datalist id="depts"></datalist>
+          </div>
+        </div>
+        <div class="f" id="locWrap">
+          <label class="q" for="location"><span class="hi">जगह / मशीन नंबर</span> <span class="en">Location / machine no.</span></label>
+          <input id="location" maxlength="80" placeholder="Loom 12, Shed B…">
+        </div>
+        <div class="note"><span class="hi">✓ आपका नाम और नंबर इस फ़ोन में याद रहेगा।</span> <span class="en">Your details are remembered on this phone.</span></div>
+      </div>
+
+      <div class="card">
+        <label class="q"><span class="hi">समस्या की श्रेणी</span> <span class="en">Category</span> <span class="req">*</span></label>
+        <div class="cats" id="cats"></div>
+        <div id="confBox" class="conf hidden">
+          <span class="hi">🔒 यह शिकायत गोपनीय है। इसे सिर्फ़ HR और प्रबंधन देखेंगे।</span>
+          <span class="en">This complaint is confidential — only HR and management can see it.</span>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="anon" style="width:auto"> <span><span class="hi">ज़िम्मेदार व्यक्ति से मेरा नाम छुपाएं</span> <span class="en">Hide my name from the person handling it</span></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="q"><span class="hi">कितनी ज़रूरी है?</span> <span class="en">How urgent?</span> <span class="req">*</span></label>
+        <div class="urg" id="urg">
+          <button type="button" data-u="low" class="low">कम<small>Low</small></button>
+          <button type="button" data-u="medium" class="medium on">मध्यम<small>Medium</small></button>
+          <button type="button" data-u="high" class="high">अधिक<small>High</small></button>
+          <button type="button" data-u="critical" class="critical">अति गंभीर<small>Critical</small></button>
+        </div>
+        <div class="note" id="urgNote"></div>
+      </div>
+
+      <div class="card">
+        <div class="f">
+          <label class="q" for="desc"><span class="hi">समस्या का विवरण</span> <span class="en">Describe the problem</span> <span class="req">*</span></label>
+          <textarea id="desc" maxlength="2000" placeholder="क्या हुआ, कहाँ, कब से… / What happened, where, since when…"></textarea>
+          <div class="note"><span class="hi">लिख नहीं सकते? 🎤 आवाज़ में बोलकर रिकॉर्ड करें।</span> <span class="en">Can't type? Record a voice note.</span></div>
+          <div class="rec">
+            <button type="button" class="btn sec" id="recBtn" style="width:auto">🎤 <span class="hi">रिकॉर्ड करें</span> <span class="en">Record</span></button>
+            <span id="recState" class="note" style="margin:0"></span>
+          </div>
+          <audio id="recPlay" controls class="hidden" style="width:100%;margin-top:8px"></audio>
+        </div>
+        <div class="f">
+          <label class="q"><span class="hi">फ़ोटो (अधिकतम 3)</span> <span class="en">Photos (up to 3)</span></label>
+          <div class="media" id="photos"><button type="button" class="add" id="addPh" aria-label="Add photo">＋</button></div>
+          <input type="file" id="phIn" accept="image/*" capture="environment" class="hidden">
+        </div>
+        <div class="f" style="margin:0">
+          <label class="q" for="noticed"><span class="hi">समस्या सबसे पहले कब दिखी?</span> <span class="en">When did you first notice it?</span></label>
+          <input id="noticed" type="date">
+        </div>
+      </div>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="err" id="err"></div>
+      <button class="btn" id="submit" type="submit">📨 <span class="hi">शिकायत भेजें</span> <span class="en">Submit</span></button>
+    </form>
+
+    <div id="ok" class="card done hidden">
+      <div class="big">✅</div>
+      <div><b class="hi">आपकी शिकायत दर्ज हो गई</b> <span class="en">Your complaint is registered</span></div>
+      <div class="tno" id="okNo"></div>
+      <div class="note"><span class="hi">इस नंबर को संभाल कर रखें (स्क्रीनशॉट ले लें)।</span> <span class="en">Keep this number (take a screenshot).</span></div>
+      <p id="okDue" style="margin:12px 0"></p>
+      <button class="btn" id="okTrack" type="button">🔎 <span class="hi">स्थिति देखें</span> <span class="en">Track it</span></button>
+      <div style="height:8px"></div>
+      <button class="btn sec" id="okNew" type="button">➕ <span class="hi">एक और शिकायत</span> <span class="en">Another complaint</span></button>
+    </div>
+  </section>
+
+  <!-- ===================== TRACK ===================== -->
+  <section id="tab-track" class="hidden">
+    <div class="card" id="mineCard">
+      <label class="q"><span class="hi">इस फ़ोन से की गई शिकायतें</span> <span class="en">Complaints from this phone</span></label>
+      <div id="mine"><div class="note">—</div></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div class="f"><label class="q" for="tNo"><span class="hi">टिकट नंबर</span> <span class="en">Ticket no.</span></label><input id="tNo" placeholder="CH2612-0001" autocapitalize="characters"></div>
+        <div class="f"><label class="q" for="tPh"><span class="hi">मोबाइल नंबर</span> <span class="en">Mobile</span></label><input id="tPh" type="tel" inputmode="numeric" maxlength="14"></div>
+      </div>
+      <button class="btn" id="tGo" type="button">🔎 <span class="hi">स्थिति देखें</span> <span class="en">Check status</span></button>
+      <div class="err" id="tErr"></div>
+    </div>
+    <div id="tRes"></div>
+  </section>
+</main>
+<footer>Rugs Creation · Karnal — <span class="hi">आपकी जानकारी सुरक्षित है</span> <span class="en">Your details are kept safe</span></footer>
+
+<script>
+(function () {
+  "use strict";
+  var API = "https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/complaint-api";
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search);
+  var LS = { get: function (k, d) { try { var v = localStorage.getItem("rcch_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set: function (k, v) { try { localStorage.setItem("rcch_" + k, JSON.stringify(v)); } catch (e) {} } };
+  var state = { cat: "", urg: "medium", photos: [], voice: null, cats: [], lang: LS.get("lang", "both") };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function bi(hi, en) { return '<span class="hi">' + esc(hi) + '</span> <span class="en">' + esc(en) + "</span>"; }
+  function when(iso) { if (!iso) return ""; return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }); }
+  function call(body) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Network error" }; }); })
+      .catch(function () { return { ok: false, error: "No internet. Please try again.", error_hi: "इंटरनेट नहीं है। फिर से कोशिश करें।" }; });
+  }
+  function showErr(el, r) { el.innerHTML = bi(r.error_hi || "कुछ गलत हुआ। फिर से कोशिश करें।", r.error || "Something went wrong."); el.style.display = "block"; }
+  function digits(v) { var d = String(v || "").replace(/\D/g, ""); return d.length > 10 ? d.slice(-10) : d; }
+
+  // ---------- language ----------
+  function setLang(l) {
+    state.lang = l; LS.set("lang", l);
+    document.body.classList.toggle("only-hi", l === "hi"); document.body.classList.toggle("only-en", l === "en");
+    document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.l === l); });
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+  setLang(state.lang);
+
+  // ---------- tabs ----------
+  function tab(t) {
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
+    $("tab-new").classList.toggle("hidden", t !== "new"); $("tab-track").classList.toggle("hidden", t !== "track");
+    if (t === "track") loadMine();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
+
+  // ---------- prefill (remembered + QR link ?d=DEPT&l=LOCATION) ----------
+  var me = LS.get("me", {});
+  ["name", "phone", "designation", "department"].forEach(function (k) { if (me[k]) $(k).value = me[k]; });
+  if (qs.get("d")) $("department").value = qs.get("d");
+  if (qs.get("l")) $("location").value = qs.get("l");
+  $("noticed").value = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  $("noticed").max = $("noticed").value;
+
+  // ---------- categories ----------
+  function drawCats() {
+    $("cats").innerHTML = state.cats.map(function (c) {
+      return '<button type="button" class="cat' + (state.cat === c.key ? " on" : "") + '" data-k="' + esc(c.key) + '"><span class="ic">' + esc(c.icon) + '</span><span><b class="hi">' + esc(c.hi) + '</b><span class="en">' + esc(c.en) + "</span></span></button>";
+    }).join("");
+    $("cats").querySelectorAll(".cat").forEach(function (b) { b.onclick = function () { pickCat(b.dataset.k); }; });
+  }
+  function pickCat(k) {
+    state.cat = k; drawCats();
+    var c = state.cats.filter(function (x) { return x.key === k; })[0] || {};
+    $("confBox").classList.toggle("hidden", !c.confidential);
+    var order = ["low", "medium", "high", "critical"];
+    if (c.min_urgency && order.indexOf(state.urg) < order.indexOf(c.min_urgency)) pickUrg(c.min_urgency);
+  }
+  call({ action: "pMeta" }).then(function (r) {
+    if (!r.ok) return showErr($("err"), r);
+    state.cats = r.data.categories; drawCats();
+    $("depts").innerHTML = r.data.departments.map(function (d) { return '<option value="' + esc(d) + '">'; }).join("");
+  });
+
+  // ---------- urgency ----------
+  var URG_NOTE = { low: ["सामान्य काम में कोई रुकावट नहीं", "No work is stopped"], medium: ["काम धीमा हो रहा है", "Work is slowed down"], high: ["काम रुका हुआ है", "Work has stopped"], critical: ["खतरा / चोट / आग / पूरी लाइन बंद", "Danger, injury, fire or a whole line stopped"] };
+  function pickUrg(u) {
+    state.urg = u;
+    $("urg").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.u === u); });
+    $("urgNote").innerHTML = bi(URG_NOTE[u][0], URG_NOTE[u][1]);
+  }
+  $("urg").querySelectorAll("button").forEach(function (b) { b.onclick = function () { pickUrg(b.dataset.u); }; });
+  pickUrg("medium");
+
+  // ---------- photos (shrunk on the phone before upload) ----------
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var m = 1280, w = img.width, h = img.height, s = Math.min(1, m / Math.max(w, h));
+        var c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        res(c.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = function () { rej(); }; img.src = url;
+    });
+  }
+  function drawPhotos() {
+    var h = state.photos.map(function (p, i) { return '<div class="thumb"><img src="' + p + '" alt=""><button type="button" data-i="' + i + '" aria-label="Remove">×</button></div>'; }).join("");
+    $("photos").innerHTML = h + (state.photos.length < 3 ? '<button type="button" class="add" id="addPh" aria-label="Add photo">＋</button>' : "");
+    $("photos").querySelectorAll(".thumb button").forEach(function (b) { b.onclick = function () { state.photos.splice(+b.dataset.i, 1); drawPhotos(); }; });
+    var a = $("addPh"); if (a) a.onclick = function () { $("phIn").click(); };
+  }
+  $("phIn").onchange = function () { var f = this.files[0]; this.value = ""; if (!f) return; shrink(f).then(function (d) { state.photos.push(d); drawPhotos(); }, function () {}); };
+  drawPhotos();
+
+  // ---------- voice note ----------
+  var rec = null, chunks = [], timer = null, secs = 0;
+  $("recBtn").onclick = function () {
+    if (rec && rec.state === "recording") { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { $("recState").innerHTML = bi("इस फ़ोन में रिकॉर्डिंग नहीं चलती", "Recording is not supported on this phone"); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      chunks = []; secs = 0;
+      rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+      rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        clearInterval(timer); stream.getTracks().forEach(function (t) { t.stop(); });
+        var blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        var fr = new FileReader(); fr.onload = function () { state.voice = fr.result; };
+        fr.readAsDataURL(blob);
+        $("recPlay").src = URL.createObjectURL(blob); $("recPlay").classList.remove("hidden");
+        $("recBtn").innerHTML = "🎤 " + bi("दोबारा रिकॉर्ड करें", "Record again");
+        $("recState").innerHTML = bi("✓ आवाज़ जुड़ गई (" + secs + " सेकंड)", "Voice note added (" + secs + " s)");
+      };
+      rec.start();
+      $("recBtn").innerHTML = "⏹️ " + bi("रोकें", "Stop");
+      timer = setInterval(function () { secs++; $("recState").innerHTML = '<span class="dot" style="display:inline-block"></span> ' + secs + "s / 60s"; if (secs >= 60) rec.stop(); }, 1000);
+    }, function () { $("recState").innerHTML = bi("माइक की अनुमति दें", "Please allow the microphone"); });
+  };
+
+  // ---------- submit ----------
+  $("f").onsubmit = function (e) {
+    e.preventDefault();
+    var er = $("err"); er.style.display = "none";
+    var phone = digits($("phone").value);
+    if ($("name").value.trim().length < 2) return showErr(er, { error: "Write your name.", error_hi: "अपना नाम लिखें।" });
+    if (!/^[6-9]\d{9}$/.test(phone)) return showErr(er, { error: "Write a correct 10-digit mobile number.", error_hi: "सही 10 अंकों का मोबाइल नंबर लिखें।" });
+    if (!$("department").value.trim()) return showErr(er, { error: "Write your department.", error_hi: "अपना विभाग लिखें।" });
+    if (!state.cat) return showErr(er, { error: "Choose a category.", error_hi: "श्रेणी चुनें।" });
+    if ($("desc").value.trim().length < 5 && !state.voice) return showErr(er, { error: "Describe the problem or record a voice note.", error_hi: "समस्या लिखें या आवाज़ रिकॉर्ड करें।" });
+    me = { name: $("name").value.trim(), phone: phone, designation: $("designation").value.trim(), department: $("department").value.trim() };
+    LS.set("me", me);
+    var b = $("submit"); b.disabled = true; b.innerHTML = "⏳ " + bi("भेज रहे हैं…", "Sending…");
+    call({ action: "pSubmit", name: me.name, phone: phone, designation: me.designation, department: me.department, location: $("location").value.trim(),
+      category: state.cat, urgency: state.urg, description: $("desc").value.trim(), noticed_on: $("noticed").value, anonymous: $("anon").checked,
+      photos: state.photos, voice: state.voice, lang: state.lang === "en" ? "en" : "hi", website: $("website").value })
+      .then(function (r) {
+        b.disabled = false; b.innerHTML = "📨 " + bi("शिकायत भेजें", "Submit");
+        if (!r.ok) return showErr(er, r);
+        var ids = LS.get("ids", []); ids.unshift(r.data.id); LS.set("ids", ids.slice(0, 20));
+        $("f").classList.add("hidden"); $("ok").classList.remove("hidden");
+        $("okNo").textContent = r.data.id;
+        $("okDue").innerHTML = bi("समाधान की समय सीमा: ", "Target: ") + "<b>" + esc(when(r.data.due_at)) + "</b>";
+        $("okTrack").onclick = function () { $("tNo").value = r.data.id; $("tPh").value = phone; tab("track"); track(); };
+        window.scrollTo(0, 0);
+      });
+  };
+  $("okNew").onclick = function () {
+    state.cat = ""; state.photos = []; state.voice = null; $("desc").value = ""; $("anon").checked = false; $("recPlay").classList.add("hidden"); $("recState").textContent = "";
+    $("confBox").classList.add("hidden"); drawCats(); drawPhotos(); pickUrg("medium");
+    $("ok").classList.add("hidden"); $("f").classList.remove("hidden");
+  };
+
+  // ---------- track ----------
+  function loadMine() {
+    var ids = LS.get("ids", []), ph = (LS.get("me", {}) || {}).phone;
+    if (!$("tPh").value && ph) $("tPh").value = ph;
+    if (!ids.length || !ph) { $("mineCard").classList.add("hidden"); return; }
+    $("mineCard").classList.remove("hidden");
+    call({ action: "pMine", ids: ids, phone: ph }).then(function (r) {
+      if (!r.ok || !r.data.length) { $("mine").innerHTML = '<div class="note">—</div>'; return; }
+      $("mine").innerHTML = r.data.map(function (t) {
+        return '<div class="mine" data-id="' + esc(t.id) + '"><div><b>' + esc(t.id) + '</b><div class="note" style="margin:0">' + esc(when(t.created_at)) + '</div></div><span class="st ' + esc(t.status) + '">' + bi(t.status_hi, t.status_en) + "</span></div>";
+      }).join("");
+      $("mine").querySelectorAll(".mine").forEach(function (d) { d.onclick = function () { $("tNo").value = d.dataset.id; $("tPh").value = ph; track(); }; });
+    });
+  }
+  var KIND = { created: ["दर्ज हुई", "Registered"], assigned: ["ज़िम्मेदार तय", "Assigned"], status: ["स्थिति बदली", "Status"], comment: ["संदेश", "Message"], resolved: ["समाधान", "Resolved"], not_resolved: ["अभी समाधान नहीं", "Not solved yet"], reopened: ["फिर खोली गई", "Reopened"], closed: ["बंद", "Closed"], rejected: ["अस्वीकार", "Rejected"] };
+  function track(action, extra) {
+    var id = $("tNo").value.trim().toUpperCase(), ph = digits($("tPh").value);
+    var er = $("tErr"); er.style.display = "none";
+    if (!id || ph.length !== 10) return showErr(er, { error: "Write the ticket no. and your mobile number.", error_hi: "टिकट नंबर और मोबाइल नंबर लिखें।" });
+    $("tRes").innerHTML = '<div class="card note">⏳</div>';
+    var body = Object.assign({ action: action || "pTrack", id: id, phone: ph }, extra || {});
+    return call(body).then(function (r) {
+      if (!r.ok) { $("tRes").innerHTML = ""; return showErr(er, r); }
+      var ids = LS.get("ids", []); if (ids.indexOf(r.data.id) < 0) { ids.unshift(r.data.id); LS.set("ids", ids.slice(0, 20)); }
+      if (!LS.get("me", {}).phone) LS.set("me", Object.assign(LS.get("me", {}), { phone: ph }));
+      drawTicket(r.data);
+    });
+  }
+  $("tGo").onclick = function () { track(); };
+  function drawTicket(t) {
+    var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">' + esc(t.id) + '</b><span class="st ' + esc(t.status) + '">' + bi(t.status_hi, t.status_en) + "</span></div>";
+    h += '<div style="margin-top:6px">' + esc(t.icon) + " " + bi(t.category_hi, t.category_en) + "</div>";
+    if (t.description) h += '<div class="note" style="color:var(--ink)">“' + esc(t.description) + "”</div>";
+    if (["new", "assigned", "in_progress", "on_hold", "reopened"].indexOf(t.status) >= 0) h += '<p class="warn" style="margin:10px 0 0">🎯 ' + bi("समय सीमा: ", "Target: ") + "<b>" + esc(when(t.due_at)) + "</b>" + (t.assigned ? "<br>👷 " + bi("ज़िम्मेदार: ", "Handled by: ") + "<b>" + esc(t.assigned) + "</b>" : "") + "</p>";
+    if (t.resolution_note && (t.status === "resolved" || t.status === "closed")) h += '<p style="margin:10px 0 0;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px">✅ ' + bi("समाधान: ", "Solution: ") + esc(t.resolution_note) + "</p>";
+    (t.resolution_photos || []).forEach(function (u) { h += '<img src="' + esc(u) + '" alt="" style="max-width:100%;border-radius:10px;margin-top:8px">'; });
+    h += '<ul class="tl">' + t.events.map(function (e) { var k = KIND[e.kind] || [e.kind, e.kind]; return "<li><b>" + bi(k[0], k[1]) + "</b>" + (e.note && e.kind !== "created" ? " — " + esc(e.note) : "") + "<time>" + esc(when(e.at)) + (e.by ? " · " + esc(e.by) : "") + "</time></li>"; }).join("") + "</ul></div>";
+    if (t.status === "resolved") {
+      h += '<div class="card"><label class="q">' + bi("क्या आपकी समस्या ठीक हो गई?", "Is your problem solved?") + '</label>' +
+        '<div class="stars" id="stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" aria-label="' + n + '">⭐</button>'; }).join("") + "</div>" +
+        '<textarea id="fb" placeholder="कुछ कहना है? / Any comment?" style="margin:8px 0;min-height:60px"></textarea>' +
+        '<div class="row"><button class="btn ok" id="yes" type="button">👍 ' + bi("हाँ, ठीक है", "Yes, solved") + '</button><button class="btn bad" id="no" type="button">👎 ' + bi("नहीं", "Not solved") + "</button></div></div>";
+    }
+    if (["new", "assigned", "in_progress", "on_hold", "reopened", "resolved"].indexOf(t.status) >= 0) {
+      h += '<div class="card"><label class="q" for="rp">' + bi("और जानकारी भेजें", "Send more information") + '</label><textarea id="rp" maxlength="1000" style="min-height:60px"></textarea><div style="height:8px"></div><button class="btn sec" id="rpGo" type="button">💬 ' + bi("भेजें", "Send") + "</button></div>";
+    }
+    $("tRes").innerHTML = h;
+    var rating = 0;
+    if ($("stars")) $("stars").querySelectorAll("button").forEach(function (b) { b.onclick = function () { rating = +b.dataset.n; $("stars").querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", +x.dataset.n <= rating); }); }; });
+    if ($("yes")) $("yes").onclick = function () { this.disabled = true; track("pConfirm", { solved: true, rating: rating, feedback: $("fb").value.trim() }); };
+    if ($("no")) $("no").onclick = function () {
+      if ($("fb").value.trim().length < 3) { $("fb").focus(); $("fb").placeholder = "बताइए क्या ठीक नहीं हुआ / Tell us what is still wrong"; return; }
+      this.disabled = true; track("pConfirm", { solved: false, rating: rating, feedback: $("fb").value.trim() });
+    };
+    if ($("rpGo")) $("rpGo").onclick = function () { var v = $("rp").value.trim(); if (v.length < 2) return; this.disabled = true; track("pReply", { text: v }); };
+  }
+
+  // open straight to a ticket from the SMS / WhatsApp link (?t=CH…)
+  if (qs.get("t")) { $("tNo").value = qs.get("t").toUpperCase(); tab("track"); if (digits($("tPh").value).length === 10) track(); }
+})();
+</script>
+</body>
+</html>
