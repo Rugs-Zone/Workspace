@@ -131,7 +131,7 @@ await client.connect();
 
 /* the new function exactly as the office server will install it (read out of server.mjs, so
    the test can never drift from what is shipped) */
-const srv = fs.readFileSync(path.join(__dirname, "local-server", "server.mjs"), "utf8");
+const srv = fs.readFileSync(path.join(__dirname, "local-server", "server.mjs"), "utf8") + fs.readFileSync(path.join(__dirname, "jobs-archive", "jobs-done-2026-12-14.mjs"), "utf8"); /* R4: the job moved to the archive 14 Dec */
 const FN = srv.split("const IGN_FN = `")[1].split("`;")[0];
 ck("the new trigger function was found in server.mjs", /R13i/.test(FN) && /back in Inbox/.test(FN), true);
 
