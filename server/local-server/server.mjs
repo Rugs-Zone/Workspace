@@ -270,9 +270,19 @@ http.createServer(async (rq, rs) => {
         }
       } catch (e) { log("send-once check skipped:", e.message); }
     }
+    /* __deskslim 15 Dec 2026: desktop app 1.8.6 filled 70 GB on C: by saving every attachment of a year, once per mail.
+       No new app version this month, so the page and this server stop it: (1) for the desktop app the mail list carries
+       attachments as "att" (the app's offline store only pre-downloads what it finds under "attachments"; the page maps it
+       back), (2) "logout" with keep:true is the page asking the desktop app to clear its PC copy - the session is NOT ended,
+       (3) "deskSlimOk" tells the page this server understands both, so an older server can never sign anybody out. */
+    if (!res && pj.action === "deskSlimOk") res = new Response(JSON.stringify({ ok: true, v: 1 }), { status: 200, headers: { "content-type": "application/json" } });
+    if (!res && pj.action === "logout" && pj.keep === true) { log("desktop: PC copy cleared by the page (session kept)"); res = new Response(JSON.stringify({ ok: true, kept: true }), { status: 200, headers: { "content-type": "application/json" } }); }
     if (!res) res = await H[pick(rq.url, pj)](pj.action === "login" ? new Request("http://localhost" + rq.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pj) }) : req);
     if (loginIp && (res.status === 401 || res.status === 429)) ipFail(loginIp);
-    const out = Buffer.from(await res.arrayBuffer());
+    let out = Buffer.from(await res.arrayBuffer()), slim = false;
+    if (pj.attKey === "att" && (pj.action === "list" || pj.action === "more") && res.status < 400) {
+      try { const j = JSON.parse(out.toString("utf8")); if (j && Array.isArray(j.messages)) { for (const m of j.messages) if (m && "attachments" in m) { m.att = m.attachments; delete m.attachments; } out = Buffer.from(JSON.stringify(j)); slim = true; } } catch (e) { log("deskslim:", e.message); }
+    }
     if (sendKey) {
       try { if (res.status < 400) { let j = null; try { j = JSON.parse(out.toString("utf8")); } catch {} if (j && !j.error) await pool.query("update public.rm_send_ids set result = $2 where client_id = $1", [sendKey, j]); else await pool.query("delete from public.rm_send_ids where client_id = $1", [sendKey]); }
             else await pool.query("delete from public.rm_send_ids where client_id = $1", [sendKey]); } catch (e) { log("send-once save:", e.message); }
@@ -286,6 +296,7 @@ http.createServer(async (rq, rs) => {
     else if (ADMIN_ACTIONS.has(pj.action)) log("admin:", pj.action, "ok");
     {
       const hh = { ...Object.fromEntries(res.headers), "access-control-allow-private-network": "true" };   // Chrome: public page -> localhost
+      if (slim) { delete hh["content-length"]; delete hh["Content-Length"]; }
       const gz = gzipFor(rq, hh, out);
       if (gz) { hh["content-encoding"] = "gzip"; hh["vary"] = "Accept-Encoding"; delete hh["content-length"]; hh["Content-Length"] = String(gz.length); }
       rs.writeHead(res.status, hh);

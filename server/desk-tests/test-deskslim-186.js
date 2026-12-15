@@ -1,0 +1,32 @@
+const off = require((process.env.DESK186 || '/tmp/v185/a') + '/offline.js'), fs = require('fs'), os = require('os'), path = require('path');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rz6')); const now = Date.now(); let calls = { attachment: 0, thread: 0, logout: 0 };
+const threads = [], messages = [];
+for (let i = 0; i < 10; i++) { threads.push({ mailbox: 'tp@x', gmail_thread_id: 't' + i, last_msg_at: new Date(now - i * 3600e3).toISOString() });
+  messages.push({ mailbox: 'tp@x', gmail_id: 'm' + i, gmail_thread_id: 't' + i, att: [{ name: 'big' + i + '.pdf', size: 900000 }] }); }
+const net = async r => { const p = JSON.parse(await r.text()); calls[p.action] = (calls[p.action] || 0) + 1;
+  if (p.action === 'boot') return new Response(JSON.stringify({ me: { id: 'u1' } }));
+  if (p.action === 'list') return new Response(JSON.stringify({ threads, messages, activity: [] }));
+  if (p.action === 'logout') return new Response(JSON.stringify(p.keep ? { ok: true, kept: true } : { ok: true }));
+  if (p.action === 'attachment') return new Response(JSON.stringify({ name: p.name, b64: Buffer.alloc(900000).toString('base64') }));
+  return new Response(JSON.stringify({ ok: 1, messages: [] })); };
+const S = off({ dir, apiHost: 'api.x', siteHost: 'site.x', net });
+const call = b => S.handle(new Request('https://api.x/rugs-mail-list', { method: 'POST', body: JSON.stringify(b) }));
+const du = d => { let n = 0; const w = x => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) w(f); else n += fs.statSync(f).size; } }; try { w(d); } catch {} return n; };
+const ok = (n, c, why = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' - ' + why)); if (!c) process.exitCode = 1; };
+(async () => {
+  await (await call({ action: 'boot', token: 'TK' })).text();
+  const j = JSON.parse(await (await call({ action: 'list', token: 'TK', attKey: 'att' })).text());
+  await new Promise(o => setTimeout(o, 2500));
+  ok('1.8.6 downloads NO attachments when the list says "att"', calls.attachment === 0, calls.attachment + ' downloads');
+  ok('1.8.6 still saves the conversations (offline reading)', calls.thread >= 10, calls.thread + ' threads');
+  ok('page still gets the file list (as att, mapped back by the page)', j.messages[0].att && j.messages[0].att[0].name === 'big0.pdf');
+  const user = fs.readdirSync(dir).find(n => /^[0-9a-f]{16}$/.test(n));
+  fs.mkdirSync(path.join(dir, user, 'attachment'), { recursive: true }); fs.writeFileSync(path.join(dir, user, 'attachment', 'old.json'), Buffer.alloc(5e6));
+  const before = du(path.join(dir, user));
+  const lo = JSON.parse(await (await call({ action: 'logout', keep: true, token: 'TK' })).text());
+  ok('keep-session clear: server answered kept (session not ended)', lo.kept === true);
+  ok('1.8.6 deleted its whole saved copy for this person', !fs.existsSync(path.join(dir, user)), 'was ' + before + ' bytes');
+  await (await call({ action: 'boot', token: 'TK' })).text(); await (await call({ action: 'list', token: 'TK', attKey: 'att' })).text(); await new Promise(o => setTimeout(o, 2500));
+  ok('after reload the app starts a fresh small copy', fs.existsSync(path.join(dir, user)) && du(path.join(dir, user)) < 2e6 && calls.attachment === 0, du(path.join(dir, user)) + ' bytes');
+  process.exit(process.exitCode || 0);
+})().catch(e => { console.log('FAIL crashed', e); process.exit(1); });
