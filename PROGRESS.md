@@ -266,3 +266,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec 2026 (server 2026-12-15-h): contacts export works without a Workspace key - batches go to function rm-contacts-in, which checks a one-time nonce back with this server (action ctNonce); no secret in the code.
 - 15 Dec: Campaigns v4: Clean up button on each list (invalid, duplicates, shared mailboxes, no name/company, remove by country or company, review before delete). campaign-clean v1, SQL cmp_scan/cmp_clean.
 - 15 Dec: Campaigns v4.1: list Clean up review now shows up to 200 names (scrolls); company names auto-filled from email domains (free-mail left blank).
+- 15 Dec: Campaigns v4.2: Clean up finds newsletters and automatic senders (noreply@, mail.* domains). SQL cmp_clean kind newsletter.
