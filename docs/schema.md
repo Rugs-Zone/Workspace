@@ -234,3 +234,4 @@ Tables (RLS on, no grants - only edge fn `campaign-api`): `cmp_lists`, `cmp_memb
 - cd_inv_auto_buyer_sweep() (cron 'cd-auto-approve-buyer', every 15 s) + cd_inv_auto_buyer(p_uid,p_pin): International invoice with d.duty='Buyer' and status Submitted is approved 1 min after submitted_at (appr_name 'Automatic (buyer''s account)'). 15 Dec 2026.
 
 Functions `cmp_scan(list)` and `cmp_clean(list,kind,country,company,dry)` (security definer, no grants) power list clean-up; edge function `campaign-clean` calls them.
+Functions `cmp_clean_ids(list,kind,country,company)`, `cmp_clean_list(list,kind,country,company,q,off,lim,ids_only)` and `cmp_delete_ids(list,ids bigint[])` (security definer, no grants) power the Clean up review page; `campaign-clean` v2 actions cleanList and cleanDelete.

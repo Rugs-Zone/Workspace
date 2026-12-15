@@ -267,3 +267,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec: Campaigns v4: Clean up button on each list (invalid, duplicates, shared mailboxes, no name/company, remove by country or company, review before delete). campaign-clean v1, SQL cmp_scan/cmp_clean.
 - 15 Dec: Campaigns v4.1: list Clean up review now shows up to 200 names (scrolls); company names auto-filled from email domains (free-mail left blank).
 - 15 Dec: Campaigns v4.2: Clean up finds newsletters and automatic senders (noreply@, mail.* domains). SQL cmp_clean kind newsletter.
+- 15 Dec: Campaigns v4.3: Clean up opens a full review page: tick rows, select page/all, remove selected or one, search, 100 per page. campaign-clean v2 (cleanList, cleanDelete).

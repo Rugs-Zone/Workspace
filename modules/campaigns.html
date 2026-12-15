@@ -146,6 +146,7 @@ function render(){
   clearTimeout(timer);
   if(S.view==="edit")return renderEdit();
   if(S.view==="report")return renderReport();
+  if(S.view==="clean"&&CP)return renderClean();
   if(S.view==="list")return renderList();
   var d=S.data,t=S.tab;
   var body=t==="dashboard"?dashHtml():t==="library"?libHtml():t==="campaigns"?campaignsHtml():t==="lists"?listsHtml():t==="files"?filesHtml():unsubHtml();
@@ -176,6 +177,20 @@ function cleanShow(){var j=CLN.scan;function opt(a){return a.map(function(x){ret
    '<div class="row" style="padding:10px 14px;flex-wrap:nowrap"><div class="sp"><b>Remove one company</b><div class="sub">For example, a competitor or a closed account.</div><select id="cp" style="margin-top:6px;max-width:100%">'+opt(j.companies)+'</select></div><button class="btn sm" data-act="cleanReview" data-k="company">Review</button></div></div><div class="acts"><button class="btn pri" data-act="mclose">Done</button></div>',1)}
 function cleanArgs(k){return{kind:k,country:k==="country"?$("#cc").value:null,company:k==="company"?$("#cp").value:null}}
 var CLEAN_PICK=null;
+
+/* ---------- review page: tick contacts and remove them ---------- */
+var CP=null;
+function cleanLabel(a){var f=CK.filter(function(k){return k[0]===a.kind})[0];return f?f[1]:a.kind==="country"?"Country: "+(a.country||"(blank)"):"Company: "+(a.company||"(blank)")}
+function cleanPage(k){var a=cleanArgs(k);CP={kind:a.kind,country:a.country,company:a.company,label:cleanLabel(a),q:"",off:0,total:0,rows:[],sel:{},list:L.id,busy:false};closeModal();S.view="clean";render();loadClean()}
+function nsel(){return Object.keys(CP.sel).length}
+function loadClean(){CLN.list=CP.list;capi("cleanList",{kind:CP.kind,country:CP.country,company:CP.company,q:CP.q,off:CP.off,lim:100}).then(function(j){if(!j.ok)return toast(j.error,1);CP.rows=j.rows;CP.total=j.total;var b=$("#cbody");if(b){b.innerHTML=cleanRows();updBar()}})}
+function renderClean(){var l=S.data.lists.filter(function(x){return x.id===CP.list})[0]||{name:"this list"};
+  $("#app").innerHTML='<div class="top"><div><button class="btn sm" data-act="cleanExit">Back to '+h(l.name)+'</button><h1 style="margin-top:8px">'+h(CP.label)+'</h1><p>Tick the contacts you want to remove. Nothing is removed until you press Remove selected.</p></div></div><div class="card pad" style="margin-bottom:12px"><div class="row"><input type="search" id="csearch" placeholder="Search these contacts" value="'+h(CP.q)+'" aria-label="Search these contacts" style="max-width:280px"><button class="btn sm" data-act="cleanSelPage">Select this page</button><button class="btn sm" data-act="cleanSelAll">Select all matches</button><button class="btn sm" data-act="cleanClear">Clear</button><div class="sp"></div><span id="cbar" class="sub"></span><button class="btn dng" id="cdel" data-act="cleanDelSel" disabled>Remove selected</button></div></div><div class="card" style="overflow:auto"><div id="cbody">'+cleanRows()+"</div></div>";updBar()}
+function cleanRows(){if(!CP.rows.length)return'<div class="empty"><b>No contacts here</b>'+(CP.q?"Nothing matches your search.":"This group is empty now.")+"</div>";
+  var all=CP.rows.every(function(r){return CP.sel[r.id]});
+  return'<table><thead><tr><th style="width:36px"><input type="checkbox" data-cpage="1" aria-label="Select this page"'+(all?" checked":"")+'></th><th>Email</th><th>Name</th><th>Company</th><th>Country</th><th></th></tr></thead><tbody>'+CP.rows.map(function(r){return'<tr><td><input type="checkbox" data-cid="'+r.id+'" aria-label="Select '+h(r.email)+'"'+(CP.sel[r.id]?" checked":"")+'></td><td class="ell">'+h(r.email)+'</td><td class="ell">'+h(r.name||"")+'</td><td class="ell">'+h(r.company||"")+'</td><td>'+h(r.country||"")+'</td><td class="num"><button class="btn sm dng" data-act="cleanDelOne" data-id="'+r.id+'">Remove</button></td></tr>'}).join("")+'</tbody></table><div class="row" style="padding:12px 14px"><span class="sub">'+num(CP.off+1)+" to "+num(CP.off+CP.rows.length)+" of "+num(CP.total)+'</span><div class="sp"></div><button class="btn sm" data-act="cprev"'+(CP.off?"":" disabled")+'>Previous</button><button class="btn sm" data-act="cnext"'+(CP.off+CP.rows.length<CP.total?"":" disabled")+">Next</button></div>"}
+function updBar(){var n=nsel(),b=$("#cbar"),d=$("#cdel");if(b)b.textContent=n?num(n)+" selected of "+num(CP.total):num(CP.total)+" contacts in this group";if(d){d.disabled=!n;d.textContent=n?"Remove "+num(n)+" selected":"Remove selected"}}
+function cleanDelete(ids,done){var parts=[];for(var i=0;i<ids.length;i+=2000)parts.push(ids.slice(i,i+2000));var n=0;(function nx(){var p=parts.shift();if(!p){toast("Removed "+num(n)+" contacts");CP.sel={};load().then(function(){loadClean()});return}capi("cleanDelete",{ids:p}).then(function(j){if(!j.ok){toast(j.error,1);return}n+=j.deleted||0;nx()})})()}
 /* ---------- dashboard, saved templates, duplicate ---------- */
 function dashHtml(){
   var d=S.data,cs=d.campaigns,sent=0,op=0,cl=0,done=0,drafts=0,mem=0,last=null;
@@ -471,9 +486,15 @@ var A={
  delTpl:function(t){var r=(S.tpls||[]).filter(function(x){return x.id===t.dataset.id})[0];if(!r)return;confirmBox("Delete this template?","\u201c"+h(r.name)+"\u201d will be removed. Campaigns already made from it are not changed.","Delete template",function(){fapi("tplDelete",{id:r.id}).then(function(j){if(!j.ok)return toast(j.error,1);S.tpls=S.tpls.filter(function(x){return x.id!==r.id});toast("Template deleted");loadLib()})},true)},
  dup:function(t){api("campaignGet",{id:t.dataset.id}).then(function(j){if(!j.ok)return toast(j.error,1);var o=j.c,c=blank();["subject","preheader","from_name","from_email","reply_to","html","list_ids","daily_cap"].forEach(function(k){if(o[k]!=null)c[k]=o[k]});c.name="Copy of "+o.name;E={c:c,step:1,src:false,tested:false,note:""};S.view="edit";render();toast("Duplicated as a new draft. Nothing is sent until you press Send.")})},
  cleanOpen:cleanOpen,
- cleanReview:function(t){var a=cleanArgs(t.dataset.k);CLEAN_PICK=a;capi("cleanRun",Object.assign({dry:true},a)).then(function(j){if(!j.ok)return toast(j.error,1);if(!j.count){toast("Nothing to remove here.");return}
-   var what=(CK.filter(function(k){return k[0]===a.kind})[0]||[0,a.kind==="country"?"Country: "+(a.country||"(blank)"):"Company: "+(a.company||"(blank)")])[1];
-   modal("<h2>Remove "+num(j.count)+" contacts?</h2><p class=\"sub\">"+h(what)+". They are taken off this list only. The original Marketing contacts stay as they are.</p><div class=\"card\" style=\"overflow:auto;max-height:340px\"><table><thead><tr><th>Email</th><th>Name</th><th>Company</th><th>Country</th></tr></thead><tbody>"+j.sample.map(function(m){return'<tr><td class="ell">'+h(m.email)+"</td><td>"+h(m.name||"")+"</td><td>"+h(m.company||"")+"</td><td>"+h(m.country||"")+"</td></tr>"}).join("")+"</tbody></table></div>"+(j.count>j.sample.length?'<p class="sub">Showing '+j.sample.length+" of "+num(j.count)+".</p>":"")+'<div class="acts"><button class="btn" data-act="cleanBack">Back</button><button class="btn dng" data-act="cleanGo">Remove '+num(j.count)+" contacts</button></div>",1)})},
+ cleanReview:function(t){cleanPage(t.dataset.k)},
+ cleanExit:function(){S.view="list";CP=null;render();loadMembers()},
+ cleanSelPage:function(){CP.rows.forEach(function(r){CP.sel[r.id]=1});$("#cbody").innerHTML=cleanRows();updBar()},
+ cleanSelAll:function(){capi("cleanList",{kind:CP.kind,country:CP.country,company:CP.company,q:CP.q,ids_only:true}).then(function(j){if(!j.ok)return toast(j.error,1);j.ids.forEach(function(i){CP.sel[i]=1});$("#cbody").innerHTML=cleanRows();updBar();if(j.total>j.ids.length)toast("Selected the first "+num(j.ids.length)+" of "+num(j.total)+".")})},
+ cleanClear:function(){CP.sel={};$("#cbody").innerHTML=cleanRows();updBar()},
+ cleanDelSel:function(){var ids=Object.keys(CP.sel).map(Number);if(!ids.length)return;confirmBox("Remove "+num(ids.length)+" contacts?","They are taken off this list only. The original Marketing contacts stay as they are. This cannot be undone here.","Remove "+num(ids.length)+" contacts",function(){cleanDelete(ids)},true)},
+ cleanDelOne:function(t){var r=CP.rows.filter(function(x){return String(x.id)===t.dataset.id})[0];confirmBox("Remove this contact?",(r?h(r.email):"This contact")+" is taken off this list only.","Remove",function(){delete CP.sel[t.dataset.id];cleanDelete([Number(t.dataset.id)])},true)},
+ cprev:function(){CP.off=Math.max(0,CP.off-100);loadClean()},
+ cnext:function(){CP.off+=100;loadClean()},
  cleanBack:cleanShow,
  cleanGo:function(){var a=CLEAN_PICK;if(!a)return;capi("cleanRun",Object.assign({dry:false},a)).then(function(j){if(!j.ok)return toast(j.error,1);toast("Removed "+num(j.count)+" contacts");load().then(function(){if(S.view==="list"){L.off=0;L.rows=L.rows||[];render();loadMembers()}capi("cleanScan").then(function(r){if(r.ok){CLN.scan=r;cleanShow()}else closeModal()})})})},
  mclose:closeModal,mok:function(){window.__ok&&window.__ok()},mbg:function(t,e){if(e.target===t)closeModal()}
@@ -483,6 +504,8 @@ document.addEventListener("click",function(e){var t=e.target.closest("[data-act]
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches('tr.click[data-act]')){e.target.click()}if(e.key==="Enter"&&e.target.id==="askv"){A.mok()}if(e.key==="Escape")closeModal()});
 document.addEventListener("input",function(e){if(e.target.id==="msearch"){clearTimeout(e.target._t);e.target._t=setTimeout(function(){L.q=e.target.value.trim();L.off=0;loadMembers()},300)}});
 document.addEventListener("change",function(e){var t=e.target;
+ if(t.getAttribute&&t.getAttribute("data-cid")&&CP){if(t.checked)CP.sel[t.getAttribute("data-cid")]=1;else delete CP.sel[t.getAttribute("data-cid")];updBar();return}
+ if(t.getAttribute&&t.getAttribute("data-cpage")&&CP){CP.rows.forEach(function(r){if(t.checked)CP.sel[r.id]=1;else delete CP.sel[r.id]});$("#cbody").innerHTML=cleanRows();updBar();return}
  if(t.getAttribute&&t.getAttribute("data-fmt")&&t.tagName==="SELECT"){applyFmt(t.getAttribute("data-fmt"),t.value);t.value=""}
  if(t.id==="fup"&&t.files.length){bulkUp([].slice.call(t.files));t.value=""}
  if(t.id==="rfilter"){R.filter=t.value;R.off=0;loadReport()}
@@ -490,7 +513,7 @@ document.addEventListener("change",function(e){var t=e.target;
  if(t.id==="csvf"&&t.files[0]){var fr=new FileReader();fr.onload=function(){var r=parseRows(String(fr.result));if(!r.length)return toast("That file has no rows.",1);importRows(r)};fr.readAsText(t.files[0])}
  if(t.hasAttribute&&t.hasAttribute("data-lid")){readForm()}
 });
-document.addEventListener("input",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-fmt")==="color")applyFmt("color",t.value)});
+document.addEventListener("input",function(e){var t=e.target;if(t.id==="csearch"&&CP){clearTimeout(t._t);t._t=setTimeout(function(){CP.q=t.value.trim();CP.off=0;loadClean()},300);return}if(t.getAttribute&&t.getAttribute("data-fmt")==="color")applyFmt("color",t.value)});
 function bulkUp(fs){var n=0,bad=0;(function nx(){var f=fs.shift();if(!f){toast("Added "+n+(bad?", "+bad+" failed":""),bad&&!n);loadFiles();return}var isI=/^image\//.test(f.type);if(!isI&&f.size>6e6){bad++;toast(f.name+" is over 6 MB.",1);return nx()}(isI?prepImage(f):Promise.resolve({blob:f,name:f.name,mime:fileMime(f),w:0,h:0})).then(function(p){return upload(p.blob,p.name,p.mime,p.w,p.h)}).then(function(a){n++;S.assets=S.assets||[];S.assets.unshift(a)}).catch(function(er){bad++;toast(er.message,1)}).then(nx)})()}
 load().then(function(){});
 })();
