@@ -255,3 +255,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 
 - 15 Dec: Campaigns v2: Files tab (picture/document library, auto-shrink, Copy HTML), picture/document/video inserts, fonts/size/colour/align, 9 templates. campaign-files v1, table cmp_assets, bucket campaign-assets.
 - 15 Dec: Campaigns v3: Dashboard tab, saved Templates library (Save as template), Duplicate campaign. campaign-files v2, table cmp_templates.
+- 15 Dec 2026 (app 2026-12-15-2, server 2026-12-15-b): UNDO on user's request - Team Designing shared-mailbox change and designer check job removed; app and server back to how they were before 15 Dec.
