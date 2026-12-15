@@ -2218,7 +2218,7 @@ async function tpResyncJob(j) {
         note: "the sync moves the cursor forward again by itself; only put it back by hand if it is stuck" });
       if (was === null || was > to) {
         await pool.query("update public.rm_mailboxes set cursor_s = $2, status = 'backfilling', note = $3 where mailbox = $1",
-          [j.box, String(to), "re-reading from 12:50 IST 12 Dec to pick up " + out.before.missing + " missing mail (" + j.id + ")"]);
+          [j.box, String(to), (j.note || "re-reading from 12:50 IST 12 Dec") + " to pick up " + out.before.missing + " missing mail (" + j.id + ")"]);
         out.cursor_set_to = new Date(to * 1000).toISOString();
       } else out.cursor_set_to = "left alone, it was already behind 12:50 IST";
       log("tp resync", "- sync wound back to 12:50 IST; checking every", j.gap_ms / 1000, "s");
@@ -2232,7 +2232,7 @@ async function tpResyncJob(j) {
     } else if (out.before.missing) {
       out.after = out.before; out.cursor_set_to = "left alone: more missing than this job was written for";
     } else out.after = out.before;
-    out.summary = "Team Pulse since 1 PM IST: Gmail " + out.before.gmail + ", stored " + out.before.in_db + ", missing " +
+    out.summary = (j.label || "Team Pulse since 1 PM IST") + ": Gmail " + out.before.gmail + ", stored " + out.before.in_db + ", missing " +
       out.before.missing + " -> after re-sync missing " + out.after.missing + "; cursor was " + out.cursor_hours_behind +
       " h behind; stored mail by folder: " + out.where.map((w) => w.folder + "/" + w.status + (w.ignored ? "/ignored" : "") + " " + w.mails).join(", ");
     await put(pool, rep, out);
@@ -2246,6 +2246,10 @@ async function tpResyncJob(j) {
   }
 }
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpResyncJob(TPRESYNC).catch((e) => log("one-time job", TPRESYNC.id, "error:", e.message)), 45000);
+/* __designerresync 15 Dec 2026: Jai Mala - re-read designer@ from Gmail since 14 Dec 00:00 IST (same job as the Team Pulse re-sync). */
+const DESRESYNC = { id: "designer-resync-2026-12-15", box: "designer@rugscreation.com", since: Date.parse("2026-12-13T18:30:00Z"),
+  tries: 10, gap_ms: 120000, max_rewind: 5000, label: "designer@ since 14 Dec 00:00 IST", note: "re-reading designer@ from 14 Dec 00:00 IST" };
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpResyncJob(DESRESYNC).catch((e) => log("one-time job", DESRESYNC.id, "error:", e.message)), 75000);
 /* __tpresync:end */
 
 /* ---- 12 Dec 2026: Team Pulse mail count for today   __tpcount:start ------------------
