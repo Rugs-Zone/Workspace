@@ -4087,7 +4087,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-15-2';
+const APP_BUILD='2026-12-15-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13097,4 +13097,18 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  document.addEventListener('click',function(e){try{var b=e.target.closest&&e.target.closest('[data-qdel]');if(!b)return;
   var p=one(b.closest('.list .m[data-open]'));if(!p)return;e.preventDefault();e.stopImmediatePropagation();go(p)}catch(x){logErr(x,'onedel bin')}},true);
 })();
-/* __onedel:end */</script>
+/* __onedel:end */
+/* __assigntime 15 Dec 2026: Team Designing - who assigned the mail and when, at the top of the reading pane (display only) */
+(function(){
+ var isDes=function(d){try{var x=dept(d);return !!x&&/^designer@/i.test(String(x.box||''))}catch(e){logErr(e);return false}};
+ var dt=function(ms){try{return new Date(ms).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){logErr(e);return ''}};
+ try{var _rr=renderRead;renderRead=function(){var r=_rr.apply(this,arguments);try{
+   var t=S.threads.find(function(x){return x.id===openId});var el=document.getElementById('read');
+   if(t&&el&&isDes(t.dept)&&!el.querySelector('.asgtime')){
+     var h=(t.hist||[]).filter(function(x){return x&&(x.t==='a'||/^(Assigned|Auto-assigned|Given) to /.test(String(x.txt||'')))}).sort(function(a,b){return (b.at||0)-(a.at||0)})[0];
+     if(h){var d=document.createElement('div');d.className='asgtime';d.setAttribute('role','note');
+       d.style.cssText='margin:6px 12px;padding:6px 10px;border-left:3px solid var(--blue,#0F6CBD);background:var(--hover,#eef4fb);font-size:13px;border-radius:4px';
+       d.textContent=String(h.txt||'')+(h.at?' \u00b7 '+dt(h.at):'');el.insertBefore(d,el.firstChild)}}
+  }catch(e){logErr(e,'asgtime')}return r}}catch(e){logErr(e)}
+})();
+/* __assigntime:end */</script>
