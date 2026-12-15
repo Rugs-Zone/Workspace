@@ -245,3 +245,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 14 Dec 2026: Courier - ✏ Edit next to a tracking no. for the person who filled it (Preeti) and Admin (number, courier, date); server refuses others in cd_inv_track_edit and cd_inv_track; history line 'Tracking edited by X · old → new'. Module CD_BUILD 2026-12-14-1.
 - 14 Dec 2026: Workspace Admin -> Staff -> Reset password (rz_admin_reset_password: admin session only, same PBKDF2 format as login, logged in deleg_password_resets); Jatin (Jatin Munjal) reset to 1234. 43 active staff still have plain-text passwords (report only).
 - 14 Dec 2026: Buyer Order Dashboard + Buyer Admin: '🔌 Connect ERP API' (URL, sign-in, paging, rows path, test, field mapping with auto-suggest, sync every 5/15/30/60 min + Sync now, Sheets/ERP source switch, compare); key server-side only; buyer-orders-api v30, tables bo_erp_*. Monday mail untouched.
+- 15 Dec: Buyer Order Dashboard: Jet66 format conversion added in buyer-orders-api/erp.ts (+20d ship date). Waiting for deploy (.tmp/deploy/deploy.bat); source still Sheets.
+- 15 Dec: Buyer Order Dashboard now reads Jet66 ERP (buyer-orders-api v32): 2441 lines synced, every 15 min; source=erp.
+- 15 Dec: Buyer Order Dashboard ERP only: Sheet fallback, Sheets option and compare removed (.tmp/deploy/finish.bat deploys + pushes).
+- 15 Dec: Egress fix: Sampling FMS re-downloaded 26 MB every 30s (~23 GB/day). New fn sampling-sync sends only changed rows, gzipped; hidden tab fetches nothing; unchanged refresh ~3 KB. Open tabs need Ctrl+Shift+R.

@@ -33,7 +33,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.10";
-import { erpRoute, erpOrders, erpSource } from "./erp.ts";
+import { erpRoute, erpOrders } from "./erp.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const WORKSPACE_URL = "https://rugs-zone.github.io/Workspace/";
@@ -186,8 +186,7 @@ function stageQty(status: string, v: any): any {
 // ---------------------------------------------------------------- orders
 // Sheets or ERP, as Admin switched it (bo_erp_config.source). Default and fallback: Sheets.
 async function ordersForBuyer(buyer: string): Promise<any> {
-  if ((await erpSource(sb)) === "erp") return await erpOrders(sb, buyer);
-  return await sheetOrdersForBuyer(buyer);
+  return await erpOrders(sb, buyer);   // ERP only (15 Dec 2026)
 }
 // ---------------------------------------------------------------- orders from the Sheet copies (port of getOrdersForBuyer)
 async function sheetOrdersForBuyer(buyer: string) {
@@ -613,8 +612,8 @@ Deno.serve(async (req: Request) => {
       case "boBuyers": {
         const { data, error } = await sb.from("deleg_buyer_emails").select("buyer_code,buyer_name,email").order("buyer_code");
         if (error) throw error;
-        const { data: meta } = await sb.from("ppc_sheets").select("updated_at").eq("key", KEYS.master).maybeSingle();
-        return ok({ buyers: (data || []).map((b: any) => ({ code: b.buyer_code, name: b.buyer_name || "", email: b.email || "" })), as_of: meta?.updated_at || null });
+        const { data: meta } = await sb.from("bo_erp_config").select("last_ok_at").eq("id", 1).maybeSingle();
+        return ok({ buyers: (data || []).map((b: any) => ({ code: b.buyer_code, name: b.buyer_name || "", email: b.email || "" })), as_of: meta?.last_ok_at || null, source: "erp" });
       }
       case "boOrders": {
         const buyer = String(body.buyer || "").trim();

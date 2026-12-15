@@ -97,7 +97,46 @@ function buildReq(cfg: Cfg, s: Secret, page: number, nextUrl?: string): { url: s
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
   return { url: u.toString(), init: { method: "GET", headers } };
 }
+// ---- Jet66 buyer-order-status: stage codes (na/plan/part/done) sit under columns named Yarn, Weaving etc.
+// Turn each row into flat fields that match the dashboard's Sheet columns.
+export function jet66Rows(json: any): any[] | null {
+  const d = json?.data;
+  if (!d || !Array.isArray(d.columns) || !Array.isArray(d.rows)) return null;
+  const id: Record<string, string> = {};
+  for (const c of d.columns) id[c.name] = c.id;
+  for (const n of ["Yarn", "Weaving", "Packing"]) if (!id[n]) throw new Error('Jet66 answer has no "' + n + '" column.');
+  return d.rows.map((r: any) => {
+    const st = (...names: string[]) => {
+      const v = names.map((n) => r.stages?.[id[n]]).filter((x) => x && x !== "na");
+      if (!v.length) return "N/A";
+      if (v.every((x) => x === "done")) return "Completed";
+      return v.some((x) => x === "done" || x === "part") ? "Running" : "plan";
+    };
+    return {
+      ...r, jet66: true,
+      value: Math.round((Number(r.qty) || 0) * (Number(r.rate) || 0) * 100) / 100,
+      st_yarn: st("Yarn", "Fabric"), st_dyeing: st("Yarn Dyeing", "Fabric Dyeing"), st_weaving: st("Weaving"),
+      st_stitching: st("Stitching"), st_latexing: st("Latex"), st_packing: st("Packing"),
+      latex_rcvd: Number(r.stage_qty?.[id["Latex"]]?.r) || 0, packing_rcvd: Number(r.stage_qty?.[id["Packing"]]?.r) || 0,
+    };
+  });
+}
+// Dashboard ship date is the Ex-India date = ERP ship date + 20 days (same as MasterData column DL).
+const exIndia = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 20 * 86400000).toISOString().slice(0, 10) : null);
+function jet66Fields(raw: any, stitch: boolean, latex: boolean, packing: string) {
+  return {
+    buyer_article_no: String(raw.buyer_article ?? ""),
+    produced_qty: Number(raw.produced) || 0,
+    latex_qty: latex ? Number(raw.latex_rcvd) || 0 : "N/A",
+    packing_qty: packing === "N/A" ? "N/A" : Number(raw.packing_rcvd) || 0,
+    packaging_status: raw.packaging === "Received" ? "In-House" : raw.packaging === "Ordered" || raw.packaging === "Partial" ? "Ordered" : "Pending",
+    container_booking_status: raw.container && raw.container !== "Not Started" ? "Requested" : "Not Started",
+  };
+}
+
 function rowsOf(cfg: Cfg, json: any): { rows: any[]; path: string } {
+  const j = jet66Rows(json);
+  if (j) return { rows: j, path: "data.rows" };
   if (cfg.rows_path) { const r = getPath(json, cfg.rows_path); if (!Array.isArray(r)) throw new Error('No list of rows at "' + cfg.rows_path + '" in the ERP answer.'); return { rows: r, path: cfg.rows_path }; }
   const f = findRows(json); if (!f) throw new Error("No list of rows found in the ERP answer - fill in \"where the rows are\".");
   return f;
@@ -251,6 +290,8 @@ export async function erpOrders(sb: SB, buyer: string) {
     const stitching = stage(st.stitching, true), latexing = stage(st.latexing, true), packing = stage(st.packing, false);
     const ap = [yarn, dyeing, weaving, stitching, latexing, packing].filter((s) => s.applies);
     const pct = ap.length ? Math.round(ap.filter((s) => s.status === "Completed").length / ap.length * 100) : 0;
+    const raw = r.raw || {};
+    const shipIso: string | null = raw.jet66 ? exIndia(r.ship_date) : r.ship_date;
     out.push({
       buyer_po: r.po_no || "", io: r.so_no, sku: r.sku || "", buyer_article_no: r.sku || "", category: r.description || "",
       qty, value: Number(r.value) || 0, shipped_qty: shipped, balance_qty: bal > 0 ? bal : 0,
@@ -258,8 +299,9 @@ export async function erpOrders(sb: SB, buyer: string) {
       stitch_applies: stitching.applies, stitching_status: stitching.status, latex_applies: latexing.applies, latexing_status: latexing.status,
       latex_qty: latexing.applies ? 0 : "N/A", packing_status: packing.status, packing_qty: 0, packaging_status: "Pending",
       inspection_date: "", container_booking_status: "Not Started",
-      ship_date: fmt(r.ship_date), ship_date_iso: r.ship_date || "", progress_pct: pct, order_status: pct >= 100 ? "Completed" : "Pending",
+      ship_date: fmt(shipIso), ship_date_iso: shipIso || "", progress_pct: pct, order_status: pct >= 100 ? "Completed" : "Pending",
       line_no: r.line_no || "", unit: r.unit || "", source: "erp",
+      ...(raw.jet66 ? jet66Fields(raw, stitching.applies, latexing.applies, packing.status) : {}),
     });
   }
   const c = await getCfg(sb);

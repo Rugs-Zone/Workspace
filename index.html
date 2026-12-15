@@ -2004,15 +2004,10 @@ window.RCErp = (function () {
           D.fields.map(function (f) { return '<label for="eM_' + f[0] + '" style="font-weight:700;font-size:13px;margin:0;text-transform:none;letter-spacing:0">' + esc(f[1]) + '</label><select id="eM_' + f[0] + '" data-map="' + f[0] + '">' + opt((c.mapping || {})[f[0]]) + "</select>"; }).join("") +
           '</div><div class="e-btns"><button type="button" class="e-b" id="eAuto">✨ Auto-suggest</button><button type="button" class="e-b pri" id="eSaveMap">💾 Save mapping</button></div>'
           : '<p class="e-mut" style="margin:0">Press <b>Test connection</b> first - the ERP field names appear here.</p>') + "</div>" +
-        '<div class="e-box"><h4>3 · Order data source</h4><div class="e-src"><label><input type="radio" name="eSrc" value="sheets"' + (c.source !== "erp" ? " checked" : "") + "> Google Sheets (as today)</label>" +
-          '<label><input type="radio" name="eSrc" value="erp"' + (c.source === "erp" ? " checked" : "") + (c.last_ok_at ? "" : " disabled") + "> ERP" + (c.last_ok_at ? "" : " <span class=\"e-mut\">(after a good sync)</span>") + "</label></div>" +
-          '<p class="e-mut">ERP mode feeds the dashboard, the buyer portal and the buyer logins from the ERP rows, with the same open-order rules. Compare a buyer first:</p>' +
-          '<div class="e-btns"><select id="eCmpB" style="max-width:320px"></select><button type="button" class="e-b" id="eCmp">⚖ Compare Sheets vs ERP</button><button type="button" class="e-b pri" id="eSrcSave">Save source</button></div><div id="eCmpOut"></div></div>' +
         '<div class="e-box"><h4>Sync log</h4>' + ((D.log || []).length ? '<div class="e-scroll"><table><thead><tr><th>When</th><th>By</th><th>Result</th><th>Pages</th><th>Rows</th><th>Saved</th><th>Removed</th><th>Time</th></tr></thead><tbody>' +
           D.log.map(function (l) { return "<tr><td>" + esc(when(l.at)) + "</td><td>" + esc(l.by || "") + "</td><td>" + (l.ok ? '<span class="e-ok">OK</span>' : '<span class="e-bad">Failed</span><div class="e-mut">' + esc(l.error || "") + "</div>") + "</td><td>" + (l.pages == null ? "" : l.pages) + "</td><td>" + (l.fetched == null ? "" : l.fetched) + "</td><td>" + (l.upserted == null ? "" : l.upserted) + "</td><td>" + (l.removed == null ? "" : l.removed) + "</td><td>" + (l.ms ? (l.ms / 1000).toFixed(1) + " s" : "") + "</td></tr>"; }).join("") +
           "</tbody></table></div>" : '<p class="e-mut" style="margin:0">No sync yet.</p>') + "</div>";
       if (T) drawTest();
-      fillBuyers(root.querySelector("#eCmpB"));
       wire();
     }
     function readForm() {
@@ -2068,23 +2063,6 @@ window.RCErp = (function () {
         var b = q("eSync"), out = q("eSyncOut"); b.disabled = true; b.textContent = "Syncing…"; out.textContent = "Reading every page from the ERP - this can take up to 2 minutes.";
         call(auth, "boErpSyncNow").then(function (r) { out.innerHTML = r.ok ? '<span class="e-ok">✓ Synced</span> ' + r.fetched + " rows from " + r.pages + " page(s) · " + r.upserted + " saved · " + r.removed + " marked removed" + (r.skipped ? " · " + r.skipped + " skipped (no buyer code / SO no.)" : "") : '<span class="e-bad">✗ ' + esc(r.error) + "</span> - the last good data was kept."; setTimeout(load, 1500); })
           .catch(function (e) { out.innerHTML = '<span class="e-bad">' + esc(e.message) + "</span>"; b.disabled = false; b.textContent = "⟳ Sync now"; });
-      };
-      q("eSrcSave").onclick = function () {
-        var v = (root.querySelector('input[name="eSrc"]:checked') || {}).value || "sheets";
-        if (v === C.source) { msg("No change."); return; }
-        if (v === "erp" && !confirm("Switch the Buyer Order Dashboard, buyer portal and buyer logins to the ERP data now?")) return;
-        C.source = v; save(v === "erp" ? "Now reading orders from the ERP" : "Back to Google Sheets").catch(function () { C.source = v === "erp" ? "sheets" : "erp"; });
-      };
-      q("eCmp").onclick = function () {
-        var code = q("eCmpB").value, out = q("eCmpOut"); if (!code) { out.innerHTML = '<p class="e-bad">Pick a buyer.</p>'; return; }
-        out.innerHTML = '<p class="e-mut">Comparing…</p>';
-        call(auth, "boErpCompare", { buyer: code }).then(function (r) {
-          out.innerHTML = '<p style="margin:8px 0">Sheets: <b>' + r.sheet.lines + "</b> open lines, qty <b>" + r.sheet.qty + "</b> · ERP: <b>" + r.erp.lines + "</b> open lines, qty <b>" + r.erp.qty + "</b> · POs matching: <b>" + r.matching + " of " + r.rows.length + "</b></p>" +
-            (r.rows.length ? '<div class="e-scroll"><table><thead><tr><th>Buyer PO</th><th>Sheets lines / qty</th><th>ERP lines / qty</th><th></th></tr></thead><tbody>' + r.rows.map(function (x) {
-              var s = x.sheet ? x.sheet.lines + " / " + x.sheet.qty : "—", e = x.erp ? x.erp.lines + " / " + x.erp.qty : "—";
-              return "<tr><td>" + esc(x.po) + "</td><td>" + s + "</td><td>" + e + "</td><td>" + (x.same ? '<span class="e-ok">same</span>' : '<span class="e-bad">' + (!x.sheet ? "only in ERP" : !x.erp ? "only in Sheets" : "differs") + "</span>") + "</td></tr>";
-            }).join("") + "</tbody></table></div>" : '<p class="e-mut">No open orders in either.</p>');
-        }).catch(function (e) { out.innerHTML = '<p class="e-bad">' + esc(e.message) + "</p>"; });
       };
     }
     load();
@@ -5020,7 +4998,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
           <button type="button" class="bo-btn pri" id="boEmailBtn" disabled>✉ Email to buyer</button>
           <button type="button" class="bo-btn ok" id="boAllBtn">📨 Send to all buyers</button>
           <button type="button" class="bo-btn" id="boAutoBtn">⏰ Auto email</button>
-          <button type="button" class="bo-btn hidden" id="boErpBtn" title="Read live orders from the ERP instead of the Google Sheets">🔌 Connect ERP API</button>
+          <button type="button" class="bo-btn hidden" id="boErpBtn" title="ERP connection and sync status">🔌 Connect ERP API</button>
         </div>
       </div>
       <div class="bo-sum" id="boSum"></div>
@@ -8440,7 +8418,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
   }
   function boSetLive() {
     var el = boEl("boLive");
-    if (el) el.lastElementChild.textContent = bo.src === "erp" ? (bo.asOf ? "ERP data synced " + boAgo(bo.asOf) : "ERP data") : bo.asOf ? "Sheet data synced " + boAgo(bo.asOf) + " · refreshes every 10 min" : "Live from your Google Sheets";
+    if (el) el.lastElementChild.textContent = bo.asOf ? "ERP data synced " + boAgo(bo.asOf) : "ERP data";
   }
   function boPill(s) {
     var cls = s === "Completed" || s === "In-House" || s === "Requested" ? "c" : (s === "Running" || s === "Pending" || s === "Ordered" ? "r" : "n");
@@ -8453,7 +8431,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
       bo.loading = true;
       boApi("boBuyers").then(function (d) {
         bo.loading = false;
-        bo.buyers = d.buyers || []; bo.asOf = d.as_of;
+        bo.buyers = d.buyers || []; bo.asOf = d.as_of; bo.src = "erp";
         var sel = boEl("boBuyer");
         sel.innerHTML = '<option value="">Select a buyer…</option>' + bo.buyers.map(function (b) {
           return '<option value="' + esc(b.code) + '">' + esc(b.code) + (b.name && b.name !== b.code ? " — " + esc(b.name) : "") + "</option>";
@@ -11625,6 +11603,36 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
   });
 
   var samplingfmsFrameLoaded = false;
+  // Sampling FMS list: fetch only new/changed records and merge with the copy
+  // already in memory (the full 26 MB list every 30s was using ~23 GB a day).
+  var sfmsRows = {}, sfmsOrder = null, sfmsRej = [], sfmsBusy = null;
+  function sfmsSnapshot() {
+    return { ios: sfmsOrder.map(function (id) { return sfmsRows[id]; }).filter(Boolean), rejections: sfmsRej };
+  }
+  function samplingList() {
+    if (state.demo) return api("samplingIOList", {});
+    if (document.hidden && sfmsOrder) return Promise.resolve(sfmsSnapshot());
+    if (sfmsBusy) return sfmsBusy;
+    var have = {};
+    Object.keys(sfmsRows).forEach(function (id) { have[id] = sfmsRows[id].updated_at; });
+    sfmsBusy = fetch(SUPABASE_URL + "/functions/v1/sampling-sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + ANON_KEY, "apikey": ANON_KEY },
+      body: JSON.stringify({ have: have })
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok || !j.ok) throw new Error(j.error || ("HTTP " + r.status));
+        var next = {};
+        j.data.rows.forEach(function (row) { sfmsRows[row.io_id] = row; });
+        j.data.order.forEach(function (id) { if (sfmsRows[id]) next[id] = sfmsRows[id]; });
+        sfmsRows = next;
+        sfmsOrder = j.data.order;
+        sfmsRej = j.data.rejections;
+        return sfmsSnapshot();
+      });
+    }).then(function (d) { sfmsBusy = null; return d; }, function (e) { sfmsBusy = null; throw e; });
+    return sfmsBusy;
+  }
   function loadSamplingFmsFrame() {
     if (samplingfmsFrameLoaded) return;
     samplingfmsFrameLoaded = true;
@@ -11634,7 +11642,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
     // Teams + staff are needed for the Team Lead view. If Sampling FMS is
     // opened before the Workspace finished loading them (e.g. straight after
     // sign-in), fetch them here instead of booting with an empty team.
-    Promise.all([api("samplingUsersList", {}), api("samplingIOList", {}),
+    Promise.all([api("samplingUsersList", {}), samplingList(),
       (state.teams && state.teams.length) ? Promise.resolve(state.teams) : api("teamsList").catch(function () { return []; }),
       (state.doers && state.doers.length) ? Promise.resolve(state.doers) : api("getDoers").then(function (d) { return (d || []).filter(function (x) { return !x.is_deleted; }); }).catch(function () { return []; }),
       (state.holidays && state.holidays.length) ? Promise.resolve(state.holidays) : api("getHolidays").catch(function () { return []; }),
@@ -11723,7 +11731,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
       api("samplingNotify", { to_doer_id: msg.toDoerId, subject: msg.subject, header_text: "", message_html: msg.messageHtml })
         .then(function (data) { reply(true, data); }).catch(function (err) { reply(false, null, err.message); });
     } else if (msg.type === "RC_SFMS_REFRESH") {
-      api("samplingIOList", {}).then(function (data) { data = Object.assign({}, data, { myTeam: samplingMyTeam_((state.doer || {}).doc_id) }); reply(true, data); }).catch(function (err) { reply(false, null, err.message); });
+      samplingList().then(function (data) { data = Object.assign({}, data, { myTeam: samplingMyTeam_((state.doer || {}).doc_id) }); reply(true, data); }).catch(function (err) { reply(false, null, err.message); });
     } else if (msg.type === "RC_SFMS_LEGACY_LIST") {
       api("samplingLegacyList", { q: msg.q || "" }).then(function (data) { reply(true, data); }).catch(function (err) { reply(false, null, err.message); });
     } else if (msg.type === "RC_SFMS_TRACK") {
