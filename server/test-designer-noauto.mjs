@@ -1,0 +1,23 @@
+/* test-designer-noauto.mjs - 15 Dec 2026: desNoAutoJob + usual-handler skip on a manager-first mailbox, real Postgres (PGURL, default local tptest). */
+import fs from "node:fs"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const pg = require(process.env.PG_MOD || "/tmp/pgt/node_modules/pg");
+const src = fs.readFileSync(new URL("./local-server/server.mjs", import.meta.url), "utf8");
+const pool = new pg.Pool({ connectionString: process.env.PGURL || "postgres://postgres:pw@127.0.0.1/tptest" });
+let fail = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); if (!c) fail++; };
+const putSrc = src.slice(src.indexOf("async function put(c, key, value)"), src.indexOf("\n}\n", src.indexOf("async function put(c, key, value)")) + 3);
+const a = src.indexOf("const DESNOAUTO"), b = src.indexOf('if (process.env.ONETIME_OFF !== "1") setTimeout(() => desNoAutoJob');
+const job = new Function("pool", "log", putSrc + src.slice(a, b) + "return () => desNoAutoJob(DESNOAUTO);")(pool, () => {});
+await pool.query(`create schema if not exists public; drop table if exists public.rm_settings; create table public.rm_settings (key text primary key, value jsonb, updated_at timestamptz default now());
+  insert into public.rm_settings (key, value) values ('mgr_first_boxes', '["x@rugscreation.com"]');`);
+await job();
+const v = (await pool.query("select value from public.rm_settings where key='mgr_first_boxes'")).rows[0].value;
+ok("designer@ added, other entry kept", JSON.stringify(v) === '["x@rugscreation.com","designer@rugscreation.com"]');
+ok("undo saved", JSON.stringify((await pool.query("select value from public.rm_settings where key='undo_designer-noauto-2026-12-15'")).rows[0].value.was) === '["x@rugscreation.com"]');
+await job(); ok("runs once", (await pool.query("select value from public.rm_settings where key='mgr_first_boxes'")).rows[0].value.length === 2);
+const cond = (box) => pool.query("select not exists (select 1 from public.rm_settings mf where mf.key = 'mgr_first_boxes' and jsonb_typeof(mf.value) = 'array' and mf.value ? lower($1)) ok", [box]).then((r) => r.rows[0].ok);
+ok("usual-handler skips Designer@RugsCreation.com", (await cond("Designer@RugsCreation.com")) === false);
+ok("usual-handler still runs for teampulse@", (await cond("teampulse@rugscreation.com")) === true);
+ok("handler SQL carries the check", /mf\.value \? lower\(th\.mailbox\)/.test(src));
+await pool.query("drop table public.rm_settings"); await pool.end();
+console.log(fail ? fail + " FAILED" : "ALL PASS"); process.exit(fail ? 1 : 0);

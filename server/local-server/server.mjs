@@ -414,6 +414,7 @@ else {
         and th.last_msg_at >= now() - interval '2 days' and th.last_msg_at <= now() - interval '3 minutes'
         and coalesce(th.has_in,true) and th.counterpart_email is not null and th.counterpart_email not ilike '%@rugscreation.com'
         and h.tot >= 3 and h.n::numeric / h.tot >= 0.95
+        and not exists (select 1 from public.rm_settings mf where mf.key = 'mgr_first_boxes' and jsonb_typeof(mf.value) = 'array' and mf.value ? lower(th.mailbox))   /* __designernoauto: manager-first team = no usual-handler either */
         and not exists (select 1 from public.rm_activity a where a.mailbox=th.mailbox and a.gmail_thread_id=th.gmail_thread_id and a.user_id is not null and a.kind in ('assign','take','transfer'))
     loop
       update public.rm_threads set owner_id=r.new_id, status='open', for_owner=null, updated_at=now()
@@ -2358,6 +2359,23 @@ async function tpTraceJob(j) {
   }
 }
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpTraceJob(TPTRACE).catch((e) => log("one-time job", TPTRACE.id, "error:", e.message)), 3 * 60000);
+/* __designernoauto 15 Dec 2026: Team Designing is manager-first again - no automatic assigning, Jai Mala hands mail out. */
+const DESNOAUTO = { id: "designer-noauto-2026-12-15", box: "designer@rugscreation.com" };
+async function desNoAutoJob(j) {
+  const mark = "job_" + j.id, undo = "undo_" + j.id;
+  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  try {
+    const cur = (await pool.query("select value from public.rm_settings where key = 'mgr_first_boxes'")).rows[0];
+    const was = cur && Array.isArray(cur.value) ? cur.value : [];
+    await put(pool, undo, { at: new Date().toISOString(), was, note: "to put it back: update rm_settings set value = <was> where key = 'mgr_first_boxes'" });
+    const now = was.map((x) => String(x).toLowerCase()).includes(j.box) ? was : [...was, j.box];
+    await put(pool, "mgr_first_boxes", now);
+    const summary = "Team Designing (" + j.box + ") is manager-first: automatic assigning is off for it, the manager hands mail out. List now " + JSON.stringify(now);
+    await put(pool, mark, { at: new Date().toISOString(), summary, undo_key: undo });
+    log("one-time job", j.id, "-", summary);
+  } catch (e) { log("one-time job", j.id, "FAILED, nothing was changed:", e.message); }
+}
+if (process.env.ONETIME_OFF !== "1") setTimeout(() => desNoAutoJob(DESNOAUTO).catch((e) => log("one-time job", DESNOAUTO.id, "error:", e.message)), 60000);
 /* __tptrace:end */
 
 /* ---- 25 Nov 2026: what the Server page reads   __srvview:start ----------------------
