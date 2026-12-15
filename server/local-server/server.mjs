@@ -2377,7 +2377,8 @@ const CT_SQL = `select lower(m.from_email) email,
   group by 1`;
 async function contactsExportJob(j) {
   const mark = "job_" + j.id;
-  if ((await pool.query("select 1 from public.rm_settings where key = $1", [mark])).rowCount) return;
+  const prev = (await pool.query("select value->>'summary' s from public.rm_settings where key = $1", [mark])).rows[0];
+  if (prev && !/^FAILED/.test(String(prev.s || ""))) return;   /* a failed run tries again after the next restart */
   await put(pool, mark, { at: new Date().toISOString(), summary: "started" });
   try {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Workspace link (SUPABASE_URL / key) not set in .env");
