@@ -57,6 +57,11 @@ console.error = (...a) => { try { keep("ERROR " + logText(a)); } catch {} RAW_ER
 
 // .env (never committed / never pasted in chat)
 try { for (const l of fs.readFileSync(path.join(here, ".env"), "utf8").split(/\r?\n/)) { const m = l.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*)\s*$/); if (m && !l.trim().startsWith("#")) process.env[m[1]] ??= m[2].replace(/^["']|["']$/g, ""); } } catch { console.error("No .env file found — copy .env.example to .env and fill it in."); process.exit(1); }
+/* __wslink 15 Dec 2026: the Workspace link. The project address is not a secret, so it is filled in when .env has only the key
+   (the old /health check looked at the key alone). A key saved under another common name is used too. */
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) { const k = process.env.SUPABASE_SERVICE_KEY || process.env.SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_SECRET_KEY; if (k) process.env.SUPABASE_SERVICE_ROLE_KEY = k; }
+if (!process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) process.env.SUPABASE_URL = "https://asbgfjngxsabnnzgxugu.supabase.co";
+console.log(new Date().toISOString(), "Workspace link:", process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? "url + key set" : "MISSING (" + (process.env.SUPABASE_URL ? "" : "url ") + (process.env.SUPABASE_SERVICE_ROLE_KEY ? "" : "key") + ")");
 if (!process.env.RUGS_SA_JSON) { try { process.env.RUGS_SA_JSON = JSON.stringify(JSON.parse(fs.readFileSync(path.join(here, "sa.json"), "utf8"))); } catch { console.error("No Gmail key: put sa.json in this folder or set RUGS_SA_JSON in .env"); } }
 if (!process.env.DATABASE_URL) { console.error("DATABASE_URL missing in .env"); process.exit(1); }
 
@@ -104,7 +109,7 @@ http.createServer(async (rq, rs) => {
     /* 9 Dec 2026 (audit P2-12): without HEALTH_KEY (set in .env) a caller only learns that the server is up */
     const hk = process.env.HEALTH_KEY, given = new URL(rq.url, "http://x").searchParams.get("key");
     if (!hk || given !== hk) { rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ server: "ok", version: ver() })); }
-    const out = { server: "ok", version: ver(), functions: Object.keys(H), timers: process.env.DISABLE_TIMERS === "1" ? "off" : "ON", workspace_link: process.env.SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not set (only needed for Create task)" };
+    const out = { server: "ok", version: ver(), functions: Object.keys(H), timers: process.env.DISABLE_TIMERS === "1" ? "off" : "ON", workspace_link: process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_URL ? "configured" : "not set (only needed for Create task)" };
     try { const r = await pool.query("select (select count(*) from rm_messages) m, (select count(*) from rm_threads) t, (select count(*) from rm_users) u, (select count(*) from rm_mailboxes) b, (select count(*) from pg_proc where proname = 'rm_list') rm_list_fn"); out.db = r.rows[0]; } catch (e) { out.db = "ERROR: " + e.message; }
     try { const j = JSON.parse(process.env.RUGS_SA_JSON || "{}"); out.gmail_key = j.client_email ? "loaded (" + j.client_email + ")" : "MISSING"; } catch { out.gmail_key = "INVALID JSON"; }
     rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify(out, null, 1));
