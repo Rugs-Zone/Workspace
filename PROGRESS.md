@@ -268,3 +268,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec: Campaigns v4.1: list Clean up review now shows up to 200 names (scrolls); company names auto-filled from email domains (free-mail left blank).
 - 15 Dec: Campaigns v4.2: Clean up finds newsletters and automatic senders (noreply@, mail.* domains). SQL cmp_clean kind newsletter.
 - 15 Dec: Campaigns v4.3: Clean up opens a full review page: tick rows, select page/all, remove selected or one, search, 100 per page. campaign-clean v2 (cleanList, cleanDelete).
+- 15 Dec 2026 (desktop 1.8.7, draft): 70 GB on C: fixed - attachments kept ONCE (sha256 blobs + pointers, compressed when it helps), no re-download of known files, one-time tidy of old copies with GB-freed progress, 15 GB / 10 GB-free disk limit. docs/DESKTOP-1.8.7.md
