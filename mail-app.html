@@ -874,8 +874,8 @@ function deleteFolder(f){const own=Array.isArray(S.prefs?.folders)?S.prefs.folde
 function renderFolders(){
  if(app!=='mail'){$('#folders').innerHTML=`<button class="newmail" data-compose>${svg('mail')}<span>New mail</span></button><div class="fgroup"><div class="h4">Mailboxes</div>${DEPTS.filter(d=>canSee(d.id)).map(d=>{const n=inboxUnreadN(d.id);return`<button class="fi" data-box="${d.id}" data-f="inbox"><span class="ddot" style="background:${d.color}"></span><span class="lbl">${esc(d.name)}</span><span class="c">${n}</span></button>`}).join('')}</div>`;return}
  const cur=(t,v)=>view.type===t&&Object.entries(v).every(([k,x])=>view[k]===x);
- const fav=(window.__desFav||(a=>a))([...(canAssignOut()?[['crit','\u26a0 Critical issues',ico('alert'),cnt(t=>inScope(t)&&t.folder!=='deleted'&&t.status!=='done'&&!!critOf(t).length)]]:[]),
- ['mine','My work',ico('user'),cnt(t=>t.owner===ME&&st(t)!=='done'&&hasRecv(t))],['needs','Needs owner',ico('users'),cnt(t=>inScope(t)&&!t.owner&&t.folder==='inbox'&&t.status!=='done'&&isWork(t))],['late','Late',ico('clock'),cnt(t=>inScope(t)&&st(t)==='late')],['flag','Flagged',ico('flag'),cnt(t=>inScope(t)&&mrFlagOf(t))/*__mr35favn*/]]);
+ const fav=[...(canAssignOut()?[['crit','\u26a0 Critical issues',ico('alert'),cnt(t=>inScope(t)&&t.folder!=='deleted'&&t.status!=='done'&&!!critOf(t).length)]]:[]),
+ ['mine','My work',ico('user'),cnt(t=>t.owner===ME&&st(t)!=='done'&&hasRecv(t))],['needs','Needs owner',ico('users'),cnt(t=>inScope(t)&&!t.owner&&t.folder==='inbox'&&t.status!=='done'&&isWork(t))],['late','Late',ico('clock'),cnt(t=>inScope(t)&&st(t)==='late')],['flag','Flagged',ico('flag'),cnt(t=>inScope(t)&&mrFlagOf(t))/*__mr35favn*/]];
  /* __viewbox 9 Dec 2026 (tester P0 follow-up): the top folder group is the mailbox being looked at, not always my own (it said "Merch · Team Alpha" over Marketing mail) */
  const my=(view&&view.type==='box'&&view.dept&&view.dept!==who(ME).dept&&canSee(view.dept))?dept(view.dept):dept(who(ME).dept);
  const box=d=>[['inbox','Inbox',ico('inbox')],['sent','Sent',ico('send')],['drafts','Drafts',ico('draft')],['archive','Archive',ico('archive')],['junk','Junk',ico('junk')],['deleted','Deleted',ico('trash')]];
@@ -4087,7 +4087,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-15-1';
+const APP_BUILD='2026-12-14-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13097,23 +13097,4 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  document.addEventListener('click',function(e){try{var b=e.target.closest&&e.target.closest('[data-qdel]');if(!b)return;
   var p=one(b.closest('.list .m[data-open]'));if(!p)return;e.preventDefault();e.stopImmediatePropagation();go(p)}catch(x){logErr(x,'onedel bin')}},true);
 })();
-/* __onedel:end */
-/* __designteam 15 Dec 2026: Team Designing = one shared mailbox for the whole team */
-(function(){
- var isDes=function(d){try{var x=dept(d);return !!x&&/^designer@/i.test(String(x.box||''))}catch(e){logErr(e);return false}};
- var meDes=function(){try{return isDes(who(ME).dept)}catch(e){logErr(e);return false}};
- var inMyDes=function(t){try{return !!t&&isDes(t.dept)&&who(ME)&&who(ME).dept===t.dept}catch(e){logErr(e);return false}};
- window.__desFav=function(a){return meDes()?a.filter(function(x){return x[0]!=='needs'}):a};
- try{var _sm=seeMine;seeMine=function(t){if(inMyDes(t))return true;return _sm.apply(this,arguments)}}catch(e){logErr(e)}
- try{var _ss=sentSeen;sentSeen=function(t){if(inMyDes(t))return true;return _ss.apply(this,arguments)}}catch(e){logErr(e)}
- var dt=function(ms){try{return new Date(ms).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){logErr(e);return ''}};
- try{var _rr=renderRead;renderRead=function(){var r=_rr.apply(this,arguments);try{
-   var t=S.threads.find(function(x){return x.id===openId});var el=document.getElementById('read');
-   if(t&&el&&isDes(t.dept)&&!el.querySelector('.desasg')){
-     var h=(t.hist||[]).filter(function(x){return x&&(x.t==='a'||/^(Assigned|Auto-assigned|Given) to /.test(String(x.txt||'')))}).sort(function(a,b){return (b.at||0)-(a.at||0)})[0];
-     if(h){var d=document.createElement('div');d.className='desasg';d.setAttribute('role','note');
-       d.style.cssText='margin:6px 12px;padding:6px 10px;border-left:3px solid var(--blue,#0F6CBD);background:var(--hover,#eef4fb);font-size:13px;border-radius:4px';
-       d.textContent='\ud83d\udc64 '+String(h.txt||'')+(h.at?' \u00b7 '+dt(h.at):'');el.insertBefore(d,el.firstChild)}}
-  }catch(e){logErr(e,'desasg')}return r}}catch(e){logErr(e)}
-})();
-/* __designteam:end */</script>
+/* __onedel:end */</script>
