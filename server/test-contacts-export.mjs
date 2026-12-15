@@ -1,5 +1,5 @@
 /* test-contacts-export.mjs - 15 Dec 2026: contactsExportJob against a real Postgres, Workspace upload faked. */
-import fs from "node:fs"; import { createRequire } from "node:module";
+import fs from "node:fs"; import crypto from "node:crypto"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const pg = require(process.env.PG_MOD || "/tmp/pgt/node_modules/pg");
 const src = fs.readFileSync(new URL("./local-server/server.mjs", import.meta.url), "utf8");
@@ -7,8 +7,8 @@ const pool = new pg.Pool({ connectionString: process.env.PGURL || "postgres://po
 let fail = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); if (!c) fail++; };
 const putSrc = src.slice(src.indexOf("async function put(c, key, value)"), src.indexOf("\n}\n", src.indexOf("async function put(c, key, value)")) + 3);
 const a = src.indexOf("const CTEXPORT"), b = src.indexOf('if (process.env.ONETIME_OFF !== "1") setTimeout(() => contactsExportJob');
-const got = []; const fakeFetch = async (u, o) => { got.push(...JSON.parse(o.body)); return { ok: true, text: async () => "" }; };
-const job = new Function("pool", "log", "process", "fetch", putSrc + src.slice(a, b) + "return () => contactsExportJob(CTEXPORT);")(pool, () => {}, { env: { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k" } }, fakeFetch);
+const got = []; const fakeFetch = async (u, o) => { const b = JSON.parse(o.body); if (!b.nonce || !/^[a-f0-9]{32}$/.test(b.nonce)) throw new Error("no nonce"); got.push(...b.rows); return { ok: true, text: async () => "" }; };
+const job = new Function("pool", "log", "process", "fetch", "crypto", putSrc + src.slice(a, b) + "return () => contactsExportJob(CTEXPORT);")(pool, () => {}, { env: {} }, fakeFetch, crypto);
 await pool.query(`create schema if not exists public; drop table if exists public.rm_messages, public.rm_threads, public.rm_users, public.rm_settings;
 create table public.rm_settings (key text primary key, value jsonb, updated_at timestamptz default now());
 create table public.rm_users (id text, name text);

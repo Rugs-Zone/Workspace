@@ -137,6 +137,11 @@ http.createServer(async (rq, rs) => {
     try { pj = JSON.parse(body.toString("utf8") || "{}"); } catch {}
     /* __pendcount 8 Dec 2026: per-person count of today's (before 4 pm IST) mails not marked done, Team Alpha + Team Pulse.
        Only the Rugs Zone function mail-pending-task may ask: the one-time token is checked back with it. */
+    /* __contactsexport 15 Dec 2026: rm-contacts-in asks "did you send this batch?" - yes only for the nonce of the batch in flight */
+    if (pj.action === "ctNonce") {
+      const yes = !!(CT_NONCE && typeof pj.nonce === "string" && pj.nonce === CT_NONCE.n && Date.now() < CT_NONCE.until);
+      rs.writeHead(yes ? 200 : 403, { "content-type": "application/json" }); return rs.end(JSON.stringify({ ok: yes }));
+    }
     if (pj.action === "pendingCounts") {
       const hh = { "content-type": "application/json" };
       const v = await fetch("https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/mail-pending-task", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "verify", token: String(pj.pull || "") }) }).then((x) => x.json()).catch(() => ({}));
@@ -2370,6 +2375,7 @@ async function tpTraceJob(j) {
 if (process.env.ONETIME_OFF !== "1") setTimeout(() => tpTraceJob(TPTRACE).catch((e) => log("one-time job", TPTRACE.id, "error:", e.message)), 3 * 60000);
 /* __contactsexport 15 Dec 2026: every outside sender across all mailboxes -> Workspace table rm_contacts_export. Read only here. */
 const CTEXPORT = { id: "contacts-export-2026-12-15" };
+let CT_NONCE = null;   /* __contactsexport: the nonce of the batch being handed over right now */
 const CT_SQL = `select lower(m.from_email) email,
     (array_agg(m.from_name order by m.sent_at desc) filter (where coalesce(m.from_name,'') <> ''))[1] as name,
     split_part(lower(m.from_email), '@', 2) domain, count(*)::int mails, min(m.sent_at) first_at, max(m.sent_at) last_at,
@@ -2386,14 +2392,17 @@ async function contactsExportJob(j) {
   if (prev && !/^FAILED/.test(String(prev.s || ""))) return;   /* a failed run tries again after the next restart */
   await put(pool, mark, { at: new Date().toISOString(), summary: "started" });
   try {
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Workspace link (SUPABASE_URL / key) not set in .env");
     const rows = (await pool.query(CT_SQL)).rows;
-    const url = process.env.SUPABASE_URL.replace(/[/]+$/, "") + "/rest/v1/rm_contacts_export";
-    const hd = { "content-type": "application/json", apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY, prefer: "resolution=merge-duplicates,return=minimal" };
+    /* no Workspace key in .env: hand the list to the function rm-contacts-in. No secret is shared - each batch carries a random
+       nonce and the function asks THIS server (action ctNonce) whether it issued it. */
+    const viaFn = !(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const url = viaFn ? "https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/rm-contacts-in" : process.env.SUPABASE_URL.replace(/[/]+$/, "") + "/rest/v1/rm_contacts_export";
+    const hd = viaFn ? { "content-type": "application/json" } : { "content-type": "application/json", apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY, prefer: "resolution=merge-duplicates,return=minimal" };
     let sent = 0;
     for (let i = 0; i < rows.length; i += 500) {
       const part = rows.slice(i, i + 500).map((r) => ({ ...r, name: r.name ? String(r.name).slice(0, 200) : null, exported_at: new Date().toISOString() }));
-      const r = await fetch(url, { method: "POST", headers: hd, body: JSON.stringify(part) });
+      if (viaFn) CT_NONCE = { n: crypto.randomBytes(16).toString("hex"), until: Date.now() + 120000 };
+      const r = await fetch(url, { method: "POST", headers: hd, body: JSON.stringify(viaFn ? { nonce: CT_NONCE.n, rows: part } : part) });
       if (!r.ok) throw new Error("Workspace upload " + r.status + " " + (await r.text()).slice(0, 200));
       sent += part.length;
     }
