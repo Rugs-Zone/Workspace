@@ -231,9 +231,6 @@ Tables (RLS on, no grants - only edge fn `campaign-api`): `cmp_lists`, `cmp_memb
 `cmp_assets` (id, kind image/file, name, path, url, mime, bytes, width, height, created_by, created_at; RLS on, no grants) + public bucket `campaign-assets` (8 MB), served by edge function `campaign-files` (assetList/assetUpload/assetDelete, same access rule as campaign-api).
 
 `cmp_templates` (id, name, html, created_by, created_at; RLS on, no grants): saved campaign designs, served by `campaign-files` actions tplList/tplSave/tplDelete.
-<<<<<<< HEAD
 - cd_inv_auto_buyer_sweep() (cron 'cd-auto-approve-buyer', every 15 s) + cd_inv_auto_buyer(p_uid,p_pin): International invoice with d.duty='Buyer' and status Submitted is approved 1 min after submitted_at (appr_name 'Automatic (buyer''s account)'). 15 Dec 2026.
-=======
 
 Functions `cmp_scan(list)` and `cmp_clean(list,kind,country,company,dry)` (security definer, no grants) power list clean-up; edge function `campaign-clean` calls them.
->>>>>>> 84af930 (Campaigns: list cleaning (campaign-clean))
