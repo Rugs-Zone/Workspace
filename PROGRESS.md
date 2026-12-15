@@ -264,3 +264,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec 2026 (server 2026-12-15-g): Workspace link - SUPABASE_URL filled in when .env has only the key (or the key under another name); log line says if the link is missing; /health checks both. Contacts export retries on this restart.
 - 15 Dec 2026: Courier - International invoice on the BUYER'S account (any courier) is approved automatically 1 minute after it is sent (pg_cron every 15 s + page countdown 'Auto-approve in 0:SS'). server/patch-courier-buyer-auto.js
 - 15 Dec 2026 (server 2026-12-15-h): contacts export works without a Workspace key - batches go to function rm-contacts-in, which checks a one-time nonce back with this server (action ctNonce); no secret in the code.
+- 15 Dec: Campaigns v4: Clean up button on each list (invalid, duplicates, shared mailboxes, no name/company, remove by country or company, review before delete). campaign-clean v1, SQL cmp_scan/cmp_clean.
