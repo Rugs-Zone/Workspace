@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campaigns</title>
+<style>
+:root{--o:#E8590C;--o2:#FFF4EC;--ink:#1f2328;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f7f9;--card:#fff;--ok:#15803d;--ok2:#ecfdf3;--bad:#b91c1c;--bad2:#fef2f2;--warn:#b45309;--warn2:#fffbeb;--blue:#1d4ed8;--blue2:#eff6ff;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+#app{max-width:1120px;margin:0 auto;padding:22px 20px 60px}
+.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
+.top p{margin:2px 0 0;color:var(--mut)}
+.top .sp{flex:1}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{flex:none;background:none;border:0;padding:9px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;color:var(--mut);font-weight:550}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--o)}
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:550;white-space:nowrap}
+.btn:hover{background:#f3f4f6}
+.btn.pri{background:var(--o);border-color:var(--o);color:#fff}.btn.pri:hover{background:#cf4f0a}
+.btn.dng{color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:550;color:var(--mut);font-size:12.5px;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #f0f1f3;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}tr.click:hover td{background:#fafafa}
+td.num,th.num{text-align:right}
+.ell{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#f1f2f4;color:#4b5563}
+.pill.sending{background:var(--o2);color:#b4470a}.pill.scheduled{background:var(--blue2);color:var(--blue)}
+.pill.sent{background:var(--ok2);color:var(--ok)}.pill.paused,.pill.queued,.pill.claimed{background:var(--warn2);color:var(--warn)}
+.pill.failed{background:var(--bad2);color:var(--bad)}.pill.skipped{background:#f1f2f4;color:#6b7280}
+.empty{padding:46px 20px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.err{background:var(--bad2);color:var(--bad);border:1px solid #fecaca;border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-weight:550;margin-bottom:4px}
+label.f small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+input[type=text],input[type=email],input[type=number],input[type=search],input[type=datetime-local],select,textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+textarea{resize:vertical;min-height:120px}
+.steps{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.steps button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:550;color:var(--mut)}
+.steps button[aria-current=step]{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.pad{padding:20px}
+.lists{display:grid;gap:6px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px}
+.lists label{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer}
+.lists label:hover{background:#f6f7f9}
+.lists .n{margin-left:auto;color:var(--mut)}
+.tpls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tpl{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:0;text-align:left;cursor:pointer;overflow:hidden}
+.tpl:hover{border-color:var(--o)}
+.tpl .sw{height:92px;display:flex;align-items:center;justify-content:center;font:600 18px Georgia,serif;color:#fff}
+.tpl .tx{padding:12px 14px}.tpl b{display:block}
+.tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border:1px solid var(--line);border-bottom:0;border-radius:var(--r) var(--r) 0 0;background:#fafafa}
+.tb .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.tb .btn{padding:4px 10px}
+.frame{width:100%;height:560px;border:1px solid var(--line);border-radius:0 0 var(--r) var(--r);background:#fff;display:block}
+.src{width:100%;height:560px;font:12.5px/1.5 Consolas,monospace;border:1px solid var(--line);border-radius:0 0 var(--r) var(--r);resize:vertical}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f1f3}.chk li:last-child{border:0}
+.chk i{font-style:normal;width:20px;flex:none;text-align:center;font-weight:700}
+.chk .good i{color:var(--ok)}.chk .warn i{color:var(--warn)}.chk .stop i{color:var(--bad)}
+.fun{display:grid;gap:10px;margin:6px 0 4px}
+.fun .l{display:grid;grid-template-columns:90px 1fr 150px;gap:12px;align-items:center}
+.fun .bar{height:14px;background:#f1f2f4;border-radius:4px;overflow:hidden}.fun .bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.fun .l.o .bar i{background:var(--o)}
+.prog{height:8px;background:#f1f2f4;border-radius:99px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--o);transition:width .4s}
+.modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal{background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px}
+.modal.wide{max-width:760px}
+.modal h2{margin:0 0 6px;font-size:18px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:60}
+.toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;max-width:360px}
+.toast.bad{background:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--o)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 12px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tsel{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-size:13px;background:#fff;max-width:120px}
+.tcol{width:30px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.dz{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--mut);cursor:pointer}
+.dz:hover{border-color:var(--o)}.dz b{color:var(--o)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:170px;overflow:auto}
+.tile{border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font-size:11px;text-align:left;min-width:0}
+.tile.on{border-color:var(--o);box-shadow:0 0 0 2px #E8590C33}
+.tile img{width:100%;height:64px;object-fit:cover;border-radius:5px}
+.tile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .doc,.th.doc{display:flex;align-items:center;justify-content:center;height:64px;background:#f3efe9;border-radius:5px;font-weight:600;color:#6b5a48}
+img.th,.th.doc{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid2,.tpls{grid-template-columns:1fr}.fun .l{grid-template-columns:70px 1fr 110px}.ell{max-width:180px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script>
+(function(){
+"use strict";
+var API="https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/campaign-api";
+var SSO=window.__RC_SSO__||{},TOKEN=SSO.sessionToken||"";
+var S={tab:"dashboard",data:null,err:"",view:null,loading:true};
+var E=null,L=null,R=null,timer=null,frame=null;
+function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function $(s,r){return(r||document).querySelector(s)}
+function num(n){return Number(n||0).toLocaleString("en-IN")}
+function pct(a,b){return b?Math.round(a*1000/b)/10+"%":"0%"}
+function dt(i){return i?new Date(i).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"-"}
+var STAT={draft:"Draft",scheduled:"Scheduled",sending:"Sending",paused:"Paused",sent:"Sent",queued:"Queued",claimed:"Queued",failed:"Failed",skipped:"Skipped"};
+function pill(s){return'<span class="pill '+h(s)+'">'+h(STAT[s]||s)+"</span>"}
+function api(action,body){
+  return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action,session_token:TOKEN},body||{}))})
+   .then(function(r){return r.json().catch(function(){return{ok:false,error:"The server sent an answer we could not read."}})})
+   .then(function(j){if(j&&j.ok===false&&/Not allowed/.test(j.error||""))j.error="You do not have access to Campaigns, or your Workspace sign-in has ended. Ask an admin to turn on Campaigns for you, or sign in again.";return j})
+   .catch(function(){return{ok:false,error:"No connection. Check the internet and try again."}});
+}
+function toast(m,bad){var t=document.createElement("div");t.className="toast"+(bad?" bad":"");t.textContent=m;$("#toasts").appendChild(t);setTimeout(function(){t.remove()},bad?6000:3200)}
+function modal(html,wide){var r=$("#modal-root");r.innerHTML='<div class="modal-bg" data-act="mbg"><div class="modal'+(wide?" wide":"")+'" role="dialog" aria-modal="true">'+html+"</div></div>";var i=$("input,textarea,select",r);if(i)i.focus()}
+function closeModal(){$("#modal-root").innerHTML=""}
+function ask(title,label,def,go,note){modal("<h2>"+h(title)+'</h2><label class="f"><span>'+h(label)+'</span><input type="text" id="askv" value="'+h(def||"")+'">'+(note?"<small>"+h(note)+"</small>":"")+'</label><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" data-act="mok">OK</button></div>');window.__ok=function(){var v=$("#askv").value.trim();closeModal();go(v)}}
+function confirmBox(title,text,okLabel,go,danger){modal("<h2>"+h(title)+"</h2><p>"+text+'</p><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn '+(danger?"dng":"pri")+'" data-act="mok">'+h(okLabel)+"</button></div>");window.__ok=function(){closeModal();go()}}
+
+/* ---------- load + shell ---------- */
+function load(){
+  return api("state").then(function(j){S.loading=false;if(!j.ok){S.err=j.error;S.data=null}else{S.err="";S.data=j}render()});
+}
+function render(){
+  var a=$("#app");
+  if(S.loading){a.innerHTML='<div class="empty">Loading campaigns…</div>';return}
+  if(S.err&&!S.data){a.innerHTML='<div class="err" role="alert">'+h(S.err)+'</div><button class="btn" data-act="reload">Try again</button>';return}
+  clearTimeout(timer);
+  if(S.view==="edit")return renderEdit();
+  if(S.view==="report")return renderReport();
+  if(S.view==="list")return renderList();
+  var d=S.data,t=S.tab;
+  var body=t==="dashboard"?dashHtml():t==="library"?libHtml():t==="campaigns"?campaignsHtml():t==="lists"?listsHtml():t==="files"?filesHtml():unsubHtml();
+  a.innerHTML='<div class="top"><div><h1>Campaigns</h1><p>Send email to buyers from '+h((d.senders||[])[0]||"marketing@rugscreation.com")+'. Mail goes out in small batches and every mail carries an unsubscribe link.</p></div><div class="sp"></div>'+
+   '<button class="btn pri" data-act="newCampaign">New campaign</button></div>'+
+   '<div class="tabs" role="tablist">'+tabBtn("dashboard","Dashboard")+tabBtn("campaigns","Campaigns")+tabBtn("lists","Lists")+tabBtn("library","Templates")+tabBtn("files","Files")+tabBtn("unsub","Unsubscribed ("+num(d.suppressed)+")")+"</div>"+body;
+  if((S.tab==="campaigns"||S.tab==="dashboard")&&d.campaigns.some(function(c){return c.status==="sending"||c.status==="scheduled"}))timer=setTimeout(function(){if(!document.hidden&&!S.view)load();else render()},15000);
+}
+function tabBtn(k,l){return'<button role="tab" aria-selected="'+(S.tab===k)+'" data-act="tab" data-k="'+k+'">'+h(l)+"</button>"}
+function campaignsHtml(){
+  var cs=S.data.campaigns;
+  if(!cs.length)return'<div class="card empty"><b>No campaigns yet</b>Make a list of buyers first, then write your first campaign.<div style="margin-top:14px"><button class="btn pri" data-act="newCampaign">New campaign</button></div></div>';
+  return'<div class="card" style="overflow:auto"><table><thead><tr><th>Campaign</th><th>Status</th><th class="num">Recipients</th><th class="num">Opened</th><th class="num">Clicked</th><th>When</th><th></th></tr></thead><tbody>'+
+   cs.map(function(c){var s=c.stats||{};var when=c.status==="scheduled"?"Goes "+dt(c.scheduled_at):c.status==="draft"?"Edited "+dt(c.created_at):dt(c.started_at||c.created_at);
+    return'<tr class="click" tabindex="0" data-act="openCampaign" data-id="'+h(c.id)+'"><td><div class="ell"><b>'+h(c.name)+'</b></div><div class="sub ell">'+h(c.subject||"No subject yet")+"</div></td><td>"+pill(c.status)+
+    (c.status==="sending"&&s.total?'<div class="sub">'+num(s.sent)+" of "+num(s.total)+"</div>":"")+'</td><td class="num">'+(s.total?num(s.total):"-")+'</td><td class="num">'+(s.sent?num(s.opened)+' <span class="sub">'+pct(s.opened,s.sent)+"</span>":"-")+'</td><td class="num">'+(s.sent?num(s.clicked)+' <span class="sub">'+pct(s.clicked,s.sent)+"</span>":"-")+"</td><td>"+h(when)+'</td><td class="num"><button class="btn sm" data-act="dup" data-id="'+h(c.id)+'">Duplicate</button></td></tr>'}).join("")+"</tbody></table></div>";
+}
+
+/* ---------- dashboard, saved templates, duplicate ---------- */
+function dashHtml(){
+  var d=S.data,cs=d.campaigns,sent=0,op=0,cl=0,done=0,drafts=0,mem=0,last=null;
+  d.lists.forEach(function(l){mem+=l.members});
+  cs.forEach(function(c){var s=c.stats||{};if(c.status==="draft")drafts++;if(c.status==="sent")done++;sent+=s.sent||0;op+=s.opened||0;cl+=s.clicked||0;if(!last&&c.status!=="draft")last=c});
+  function k(v,l,sub){return'<div class="card pad"><div class="sub">'+h(l)+'</div><div style="font-size:26px;font-weight:650;margin:2px 0">'+v+"</div>"+(sub?'<div class="sub">'+h(sub)+"</div>":"")+"</div>"}
+  var recent=last?(function(){var s=last.stats||{};return'<div class="card pad"><div class="row"><b>'+h(last.name)+"</b>"+pill(last.status)+'<div class="sp"></div><button class="btn sm" data-act="openCampaign" data-id="'+h(last.id)+'">Open report</button></div><div class="sub" style="margin:4px 0 12px">'+h(last.subject||"")+" · "+h(dt(last.started_at||last.created_at))+'</div><div class="grid2"><div>'+k(num(s.sent||0),"Delivered")+"</div><div>"+k(pct(s.opened,s.sent),"Opened",num(s.opened||0)+" mails")+"</div></div></div>"})():'<div class="card empty"><b>No campaign sent yet</b>Your latest results show here.</div>';
+  return'<div class="kpis">'+k(num(mem),"People in your lists","across "+d.lists.length+" lists")+k(num(done),"Campaigns sent",drafts+" in drafts")+k(num(sent),"Mails sent")+k(pct(op,sent),"Average opened",pct(cl,sent)+" clicked")+"</div>"+
+   '<div class="grid2" style="align-items:start;gap:14px"><div><b>Latest campaign</b><div style="margin-top:8px">'+recent+'</div></div><div><b>Quick start</b><div class="card pad" style="margin-top:8px;display:grid;gap:8px"><button class="btn pri" data-act="newCampaign">New campaign</button><button class="btn" data-act="tab" data-k="lists">Add or import contacts</button><button class="btn" data-act="tab" data-k="files">Upload pictures and documents</button><button class="btn" data-act="tab" data-k="library">Your saved templates</button><div class="sub">Opens are approximate because some mail apps hide them. Clicks are the stronger signal.</div></div></div></div>'}
+function loadTpls(cb){fapi("tplList").then(function(j){S.tpls=j.ok?(j.rows||[]):[];if(!j.ok)toast(j.error,1);cb&&cb()})}
+function libHtml(){return'<div class="sub" style="margin-bottom:12px">Designs you saved from the campaign editor. Start any new campaign from one of them.</div><div id="libBox" class="tpls"><div class="empty">Loading…</div></div>'}
+function tplCards(act){return(S.tpls||[]).map(function(t){return'<button class="tpl" data-act="'+act+'" data-id="'+h(t.id)+'"><div class="sw" style="background:#4a3b32">'+h(t.name)+'</div><div class="tx"><b>'+h(t.name)+'</b><span class="sub">Saved '+h(dt(t.created_at))+(t.created_by?" by "+h(t.created_by):"")+"</span></div></button>"}).join("")}
+function loadLib(){loadTpls(function(){var b=$("#libBox");if(!b)return;b.innerHTML=(S.tpls||[]).length?(S.tpls||[]).map(function(t){return'<div class="tpl" style="cursor:default"><div class="sw" style="background:#4a3b32">'+h(t.name)+'</div><div class="tx"><b>'+h(t.name)+'</b><span class="sub">Saved '+h(dt(t.created_at))+'</span><div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="useSaved" data-id="'+h(t.id)+'">Use in new campaign</button><button class="btn sm dng" data-act="delTpl" data-id="'+h(t.id)+'">Delete</button></div></div></div>'}).join(""):'<div class="card empty" style="grid-column:1/-1"><b>No saved templates yet</b>Open a campaign design and press Save as template.</div>'})}
+function listsHtml(){
+  var ls=S.data.lists;
+  var top='<div class="row" style="margin-bottom:12px"><div class="sub sp">A list is a group of buyers you can send to. Add people by pasting emails, uploading a CSV, or picking from Marketing contacts.</div><button class="btn pri" data-act="newList">New list</button></div>';
+  if(!ls.length)return top+'<div class="card empty"><b>No lists yet</b>Create a list, then add the buyers you want to reach.</div>';
+  return top+'<div class="card" style="overflow:auto"><table><thead><tr><th>List</th><th class="num">Contacts</th><th>Created</th><th></th></tr></thead><tbody>'+
+   ls.map(function(l){return'<tr class="click" tabindex="0" data-act="openList" data-id="'+h(l.id)+'"><td><div class="ell"><b>'+h(l.name)+"</b></div>"+(l.note?'<div class="sub ell">'+h(l.note)+"</div>":"")+'</td><td class="num">'+num(l.members)+"</td><td>"+h(dt(l.created_at))+'</td><td class="num"><button class="btn sm" data-act="renameList" data-id="'+h(l.id)+'">Rename</button></td></tr>'}).join("")+"</tbody></table></div>";
+}
+function unsubHtml(){
+  return'<div class="row" style="margin-bottom:12px"><div class="sub sp">These addresses never get a campaign again. People land here when they press Unsubscribe in a mail.</div><button class="btn" data-act="unsubAdd">Add address</button></div><div class="card" id="unsubBox"><div class="empty">Loading…</div></div>';
+}
+function loadUnsub(){api("suppressList").then(function(j){var b=$("#unsubBox");if(!b)return;if(!j.ok){b.innerHTML='<div class="err">'+h(j.error)+"</div>";return}
+  if(!j.rows.length){b.innerHTML='<div class="empty"><b>Nobody has unsubscribed</b>Addresses will show up here automatically.</div>';return}
+  b.innerHTML='<div style="overflow:auto"><table><thead><tr><th>Email</th><th>Why</th><th>When</th><th></th></tr></thead><tbody>'+j.rows.map(function(r){return'<tr><td><div class="ell">'+h(r.email)+"</div></td><td>"+h(r.reason==="manual"?"Added by us":"Unsubscribed")+"</td><td>"+h(dt(r.at))+'</td><td class="num"><button class="btn sm" data-act="unsubRemove" data-e="'+h(r.email)+'">Allow again</button></td></tr>'}).join("")+"</tbody></table></div>"})}
+
+/* ---------- lists ---------- */
+function openList(id){S.view="list";L={id:id,q:"",off:0,rows:[],total:0,mode:"paste",fac:null,filters:{},mcCount:null};loadMembers();render()}
+function loadMembers(){api("membersGet",{list_id:L.id,q:L.q,offset:L.off}).then(function(j){if(!j.ok){toast(j.error,1);return}L.rows=j.rows;L.total=j.total;var b=$("#mem");if(b)b.innerHTML=membersTable()})}
+function membersTable(){
+  if(!L.rows.length)return'<div class="empty"><b>'+(L.q?"No match":"This list is empty")+"</b>"+(L.q?"Try another word.":"Add contacts with the box above.")+"</div>";
+  return'<div style="overflow:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Company</th><th>Country</th><th></th></tr></thead><tbody>'+L.rows.map(function(r){return"<tr><td><div class=\"ell\">"+h(r.email)+'</div></td><td><div class="ell">'+h(r.name||"")+'</div></td><td><div class="ell">'+h(r.company||"")+"</div></td><td>"+h(r.country||"")+'</td><td class="num"><button class="btn sm dng" data-act="delMember" data-e="'+h(r.email)+'" aria-label="Remove '+h(r.email)+'">Remove</button></td></tr>'}).join("")+'</tbody></table></div><div class="row pad"><span class="sub sp">Showing '+(L.off+1)+"-"+(L.off+L.rows.length)+" of "+num(L.total)+'</span><button class="btn sm" data-act="mprev"'+(L.off?"":" disabled")+'>Previous</button><button class="btn sm" data-act="mnext"'+(L.off+100<L.total?"":" disabled")+">Next</button></div>";
+}
+function renderList(){
+  var l=S.data.lists.filter(function(x){return x.id===L.id})[0];if(!l){S.view=null;return render()}
+  $("#app").innerHTML='<div class="top"><div><button class="btn sm" data-act="back">Back to lists</button><h1 style="margin-top:8px">'+h(l.name)+"</h1><p>"+num(l.members)+' contacts</p></div><div class="sp"></div><button class="btn" data-act="renameList" data-id="'+h(l.id)+'">Rename</button><button class="btn dng" data-act="delList" data-id="'+h(l.id)+'">Delete list</button></div>'+
+   '<div class="card pad" style="margin-bottom:16px"><div class="row" style="margin-bottom:12px"><b>Add contacts</b><div class="seg" role="group"><button aria-pressed="'+(L.mode==="paste")+'" data-act="lmode" data-m="paste">Paste or upload</button><button aria-pressed="'+(L.mode==="mc")+'" data-act="lmode" data-m="mc">From Marketing contacts</button></div></div><div id="addbox">'+addBox()+"</div></div>"+
+   '<div class="card"><div class="pad" style="padding-bottom:0"><input type="search" id="msearch" placeholder="Search email, name or company" value="'+h(L.q)+'" aria-label="Search contacts"></div><div id="mem">'+membersTable()+"</div></div>";
+  if(L.mode==="mc"&&!L.fac)loadFacets();
+}
+function addBox(){
+  if(L.mode==="paste")return'<label class="f"><span>Paste emails</span><textarea id="paste" placeholder="anna@example.com&#10;Anna Meyer &lt;anna@example.com&gt;&#10;Or paste rows from Excel: email, name, company, country"></textarea><small>One person per line. With a header row (email, name, company, country) we match the columns for you.</small></label><div class="row"><button class="btn pri" data-act="addPaste">Add to list</button><span class="sub">or</span><input type="file" id="csvf" accept=".csv,.txt,.tsv" aria-label="Upload a CSV file"></div>';
+  if(!L.fac)return'<div class="sub">Loading your Marketing contacts…</div>';
+  var f=L.fac;function opts(a,k){return'<option value="">Any</option>'+a.map(function(x){return'<option value="'+h(x.k)+'"'+(L.filters[k]===x.k?" selected":"")+">"+h(x.k)+" ("+num(x.n)+")</option>"}).join("")}
+  return'<div class="grid2"><label class="f"><span>Country</span><select data-f="country">'+opts(f.countries,"country")+'</select></label><label class="f"><span>Tag</span><select data-f="tag">'+opts(f.tags,"tag")+'</select></label><label class="f"><span>Status</span><select data-f="status">'+opts(f.statuses,"status")+'</select></label><label class="f" style="align-self:end"><span style="font-weight:400"><input type="checkbox" data-f="buyers_only"'+(L.filters.buyers_only?" checked":"")+"> Only contacts linked to a buyer company</span></label></div>"+
+   '<div class="row"><button class="btn pri" data-act="addMc"'+(L.mcCount?"":" disabled")+">"+(L.mcCount==null?"Counting…":"Add "+num(L.mcCount)+" contacts")+'</button><span class="sub">'+num(f.total)+" contacts with an email in Marketing</span></div>";
+}
+function loadFacets(){api("mcFacets").then(function(j){if(!j.ok){toast(j.error,1);return}L.fac=j;refreshMc();var b=$("#addbox");if(b)b.innerHTML=addBox()})}
+function refreshMc(){L.mcCount=null;var b=$("#addbox");if(b&&L.fac)b.innerHTML=addBox();api("mcPreview",{filters:L.filters}).then(function(j){if(!j.ok)return;L.mcCount=j.count;var b=$("#addbox");if(b&&L.mode==="mc")b.innerHTML=addBox()})}
+function parseRows(text){
+  var lines=text.replace(/\r/g,"").split("\n").filter(function(x){return x.trim()});if(!lines.length)return[];
+  var d=lines[0].indexOf("\t")>=0?"\t":lines[0].indexOf(";")>=0&&lines[0].indexOf(",")<0?";":",";
+  function split(l){var o=[],c="",q=false;for(var i=0;i<l.length;i++){var ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===d&&!q){o.push(c);c=""}else c+=ch}o.push(c);return o.map(function(x){return x.trim()})}
+  var first=split(lines[0]),hasHead=!first.some(function(x){return/@/.test(x)}),idx={email:0,name:1,company:2,country:3};
+  if(hasHead){var m={email:/^(e-?mail|mail|email address)$/i,name:/^(name|full ?name|contact|contact name)$/i,company:/^(company|organi[sz]ation|firm|buyer)$/i,country:/^country$/i};idx={email:-1,name:-1,company:-1,country:-1};first.forEach(function(c,i){for(var k in m)if(idx[k]<0&&m[k].test(c))idx[k]=i});if(idx.email<0)idx.email=0;lines.shift()}
+  return lines.map(function(l){var m=l.match(/^\s*"?([^<"]*?)"?\s*<([^>]+)>\s*$/);if(m&&l.indexOf(d)<0)return{email:m[2],name:m[1]};var c=split(l);var g=function(k){return idx[k]>=0?c[idx[k]]||"":""};return{email:g("email"),name:g("name"),company:g("company"),country:g("country")}});
+}
+function importRows(rows){
+  var done={added:0,already:0,invalid:0,duplicate_in_file:0},i=0;toast("Adding "+num(rows.length)+" rows…");
+  (function next(){if(i>=rows.length){toast("Added "+num(done.added)+(done.already?", "+num(done.already)+" already in the list":"")+(done.invalid+done.duplicate_in_file?", "+num(done.invalid+done.duplicate_in_file)+" skipped (invalid or repeated)":""));L.off=0;load().then(function(){loadMembers()});return}
+   api("membersImport",{list_id:L.id,rows:rows.slice(i,i+2000)}).then(function(j){if(!j.ok){toast(j.error,1);return}["added","already","invalid","duplicate_in_file"].forEach(function(k){done[k]+=j[k]||0});i+=2000;next()})})();
+}
+
+/* ---------- campaign editor ---------- */
+var F="font-family:'Segoe UI',Arial,sans-serif;";
+function sl(label,pad,tag){return'<p data-slot="1" style="margin:0 0 16px;background:#ece7df;color:#7a6f62;text-align:center;padding:'+(pad||56)+'px 12px;font:14px/1.4 Segoe UI,Arial,sans-serif;border-radius:6px">[Click here, then press '+tag+': '+label+']</p>'}
+function im(l,p){return sl(l,p,"Image")}
+function P(t){return'<p style="margin:0 0 14px">'+t+"</p>"}
+function B(t,l,bg){return'<a href="'+l+'" style="display:inline-block;background:'+(bg||"#1f2328")+';color:#ffffff;padding:13px 24px;border-radius:6px;text-decoration:none;font-weight:600">'+t+"</a>"}
+function sign(){return'<p style="margin:26px 0 0">Warm regards,<br>[Your name]<br>Rugs Creation</p>'}
+function hero(bg,title,sub){return'<tr><td style="background:'+bg+';padding:42px 36px"><div style="font:600 14px Segoe UI,Arial,sans-serif;color:#d9cdbb">Rugs Creation</div><h1 style="margin:12px 0 '+(sub?"8px":"0")+';font:600 30px/1.25 Georgia,serif;color:#ffffff">'+title+"</h1>"+(sub?'<div style="color:#e5ded2;font-size:15px">'+sub+"</div>":"")+"</td></tr>"}
+function card(hr,inner,page){return'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:'+(page||"#f3efe9")+'"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;'+F+'color:#1f2328">'+hr+'<tr><td style="padding:30px 36px;font-size:15px;line-height:1.65">'+inner+"</td></tr></table></td></tr></table>"}
+function two(a,b){return'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="50%" valign="top" style="padding:0 8px 0 0">'+a+'</td><td width="50%" valign="top" style="padding:0 0 0 8px">'+b+"</td></tr></table>"}
+function hi(){return P("Hello {{first_name|there}},")}
+function cap(){return P("<b>[Design name]</b><br>[Size and construction]")}
+var TPL=[
+ {n:"Collection update",d:"Announce a new collection with one clear button.",c:"#2b2623",h:card(hero("#2b2623","[New collection name]"),hi()+P("[One or two lines about what is new: construction, materials, colours.]")+P("[One line on samples or lead time.]")+B("View the collection","[link to catalogue]")+sign())},
+ {n:"New arrivals",d:"Four designs in a tidy grid, each with a caption.",c:"#46513f",h:card(hero("#46513f","New arrivals","[Season or month]"),hi()+P("[One line introducing the designs.]")+two(im("design 1",70)+cap(),im("design 2",70)+cap())+two(im("design 3",70)+cap(),im("design 4",70)+cap())+B("See all new arrivals","[link to catalogue]")+sign())},
+ {n:"Product spotlight",d:"One hero picture, key facts and a sample request.",c:"#1f3a5f",h:card(hero("#1f3a5f","[Product or range name]"),im("main product photo",110)+hi()+P("[Two lines on why this range suits their customers.]")+'<ul style="margin:0 0 18px;padding-left:20px"><li>[Material]</li><li>[Sizes]</li><li>[Lead time]</li></ul>'+B("Request a sample","mailto:[your email]")+sign(),"#eef1f5")},
+ {n:"Catalogue and price list",d:"Share a PDF with a download card.",c:"#4a3b32",h:card(hero("#4a3b32","Our latest catalogue","[Validity, for example valid until 31 March]"),hi()+P("[One line about what is inside.]")+sl("your catalogue PDF",30,"File")+P("[Terms or minimums, if any.]")+sign())},
+ {n:"Video announcement",d:"Lead with a video thumbnail and a watch button.",c:"#2a2f45",h:card(hero("#2a2f45","[Video title]"),hi()+P("[One line on what the video shows.]")+sl("your video link",90,"Video")+P("[Anything they should look for.]")+B("Talk to us","mailto:[your email]")+sign(),"#eef0f5")},
+ {n:"Fair invitation",d:"Invite buyers to meet you at a trade fair.",c:"#1f3a5f",h:card(hero("#1f3a5f","Meet us at [Fair name]"),P("Dear {{first_name|there}},")+P("We would be glad to show you our latest collections at the fair.")+'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;font-size:15px"><tr><td style="padding:4px 18px 4px 0;color:#6b7280">Dates</td><td>[Dates]</td></tr><tr><td style="padding:4px 18px 4px 0;color:#6b7280">Venue</td><td>[Hall and city]</td></tr><tr><td style="padding:4px 18px 4px 0;color:#6b7280">Stand</td><td>[Stand number]</td></tr></table>'+B("Book a time with us","mailto:[your email]")+sign(),"#eef1f5")},
+ {n:"Season's greetings",d:"A short, quiet thank-you with holiday dates.",c:"#233a2f",h:card(hero("#233a2f","Season's greetings"),P("Dear {{first_name|there}},")+P("Thank you for working with us this year. [One line about the year.]")+P("Our offices will be closed [dates]. Orders and samples will move again from [date].")+sign(),"#eef2ee")},
+ {n:"Sample follow-up",d:"A personal-looking follow-up. Good for deliverability.",c:"#7b6b5a",h:'<div style="max-width:560px;margin:0 auto;padding:24px 16px;font:15px/1.65 Segoe UI,Arial,sans-serif;color:#1f2328"><p>Hello {{first_name|there}},</p><p>I am following up on the samples we sent on [date]. Have you had a chance to look at them?</p><p>If it helps, I can send [more colours or a revised quote].</p><p>Best regards,<br>[Your name]<br>Rugs Creation</p></div>'},
+ {n:"Plain letter",d:"Looks like a personal mail. Best chance of the inbox.",c:"#6b7280",h:'<div style="max-width:560px;margin:0 auto;padding:24px 16px;font:15px/1.65 Segoe UI,Arial,sans-serif;color:#1f2328"><p>Hello {{first_name|there}},</p><p>[Write your message here.]</p><p>Best regards,<br>[Your name]<br>Rugs Creation</p></div>'}];
+
+var FAPI="https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/campaign-files";
+function fapi(action,body){return fetch(FAPI,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action,session_token:TOKEN},body||{}))}).then(function(r){return r.json().catch(function(){return{ok:false,error:"The server sent an answer we could not read."}})}).then(function(j){if(j&&j.ok===false&&/Not allowed/.test(j.error||""))j.error="You do not have access to Campaigns, or your Workspace sign-in has ended.";return j}).catch(function(){return{ok:false,error:"No connection. Check the internet and try again."}})}
+/* ---------- fonts, toolbar, files ---------- */
+var GF={"Playfair Display":1,"Lora":1,"Merriweather":1,"Montserrat":1,"Poppins":1,"Open Sans":1,"Raleway":1};
+var FONTS=[["Segoe UI","'Segoe UI',Arial,sans-serif"],["Arial","Arial,Helvetica,sans-serif"],["Verdana","Verdana,Geneva,sans-serif"],["Trebuchet MS","'Trebuchet MS',Arial,sans-serif"],["Tahoma","Tahoma,Geneva,sans-serif"],["Georgia","Georgia,'Times New Roman',serif"],["Times New Roman","'Times New Roman',Times,serif"],["Courier New","'Courier New',monospace"],["Playfair Display","'Playfair Display',Georgia,serif"],["Lora","Lora,Georgia,serif"],["Merriweather","Merriweather,Georgia,serif"],["Montserrat","Montserrat,Arial,sans-serif"],["Poppins","Poppins,Arial,sans-serif"],["Open Sans","'Open Sans',Arial,sans-serif"],["Raleway","Raleway,Arial,sans-serif"]];
+function ensureFont(doc,n){var id="gf-"+n.replace(/ /g,"");if(doc.getElementById(id))return;var l=doc.createElement("link");l.id=id;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+n.replace(/ /g,"+")+":wght@400;600&display=swap";doc.head.appendChild(l)}
+function ensureFonts(doc){var t=doc.body?doc.body.innerHTML:"";Object.keys(GF).forEach(function(n){if(t.indexOf(n)>=0)ensureFont(doc,n)})}
+function tbHtml(){
+  var btn=function(a,l,x){return'<button class="btn sm" data-act="'+a+'"'+(x||"")+">"+l+"</button>"};
+  return'<div class="tb"><select class="tsel" data-fmt="font" aria-label="Font"><option value="">Font</option>'+FONTS.map(function(f,i){return'<option value="'+i+'">'+h(f[0])+(GF[f[0]]?" *":"")+"</option>"}).join("")+'</select><select class="tsel" data-fmt="size" aria-label="Text size"><option value="">Size</option>'+[12,14,16,18,20,24,28,32,40].map(function(n){return"<option>"+n+"</option>"}).join("")+'</select><input type="color" class="tcol" value="#1f2328" data-fmt="color" aria-label="Text colour" title="Text colour"><span class="sep"></span>'+
+   btn("fmt","<b>B</b>",' data-c="bold" aria-label="Bold"')+btn("fmt","<i>I</i>",' data-c="italic" aria-label="Italic"')+btn("fmt","<u>U</u>",' data-c="underline" aria-label="Underline"')+'<span class="sep"></span>'+
+   btn("fmt","Left",' data-c="justifyLeft"')+btn("fmt","Centre",' data-c="justifyCenter"')+btn("fmt","Right",' data-c="justifyRight"')+'<span class="sep"></span>'+
+   btn("fmt","Heading",' data-c="formatBlock" data-v="h2"')+btn("fmt","Paragraph",' data-c="formatBlock" data-v="p"')+btn("fmt","List",' data-c="insertUnorderedList"')+'<span class="sep"></span>'+
+   btn("link","Link")+btn("img","Picture")+btn("file","File")+btn("video","Video")+btn("btn","Button")+btn("hr","Line")+"</div>";
+}
+function applyFmt(k,v){var w=ed();if(!w||(!v&&k!=="color"))return;var d=w.document;w.focus();d.execCommand("styleWithCSS",false,true);
+  if(k==="font"){var f=FONTS[+v];if(GF[f[0]])ensureFont(d,f[0]);d.execCommand("fontName",false,f[1])}
+  else if(k==="size"){d.execCommand("fontSize",false,"7");[].forEach.call(d.querySelectorAll('[style*="xxx-large"]'),function(n){n.style.fontSize=v+"px"})}
+  else if(k==="color")d.execCommand("foreColor",false,v)}
+function setupFrame(){var d=frame.contentDocument,w=frame.contentWindow;try{d.designMode="on";d.execCommand("styleWithCSS",false,true)}catch(e){}ensureFonts(d);
+  d.addEventListener("click",function(e){var s=e.target.closest&&e.target.closest("[data-slot]");if(s){var r=d.createRange();r.selectNodeContents(s);var se=w.getSelection();se.removeAllRanges();se.addRange(r)}})}
+function saveSel(){var w=ed();if(w&&w.getSelection().rangeCount)E.range=w.getSelection().getRangeAt(0).cloneRange()}
+function putHtml(html){var w=ed();if(!w)return toast("Open the Design view first.",1);var d=w.document,se=w.getSelection();w.focus();
+  if(E.range){se.removeAllRanges();se.addRange(E.range)}
+  if(!se.rangeCount){d.body.insertAdjacentHTML("beforeend",html);return}
+  var n=se.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement),slot=el&&el.closest&&el.closest("[data-slot]");
+  if(slot){slot.insertAdjacentHTML("afterend",html);slot.parentNode.removeChild(slot);E.range=null;return}
+  d.execCommand("insertHTML",false,html);E.range=null}
+function kb(n){return n>=1e6?(n/1e6).toFixed(1)+" MB":Math.max(1,Math.round(n/1e3))+" KB"}
+var DOCM={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation"};
+function fileMime(f){if(f.type)return f.type;var m=/\.([a-z0-9]+)$/i.exec(f.name);return m&&DOCM[m[1].toLowerCase()]||""}
+function docLabel(a){var m=/\.([a-z0-9]+)(\?|$)/i.exec(a.url||a.name||"");var e=m?m[1].toLowerCase():"";return{pdf:"PDF",doc:"Word",docx:"Word",xls:"Excel",xlsx:"Excel",ppt:"PowerPoint",pptx:"PowerPoint"}[e]||"Document"}
+function prepImage(file){return new Promise(function(res,rej){
+  if(file.type==="image/gif"){if(file.size>1.5e6)return rej(new Error("This GIF is over 1.5 MB. Use a shorter or smaller one."));return res({blob:file,name:file.name,mime:file.type,w:0,h:0,from:file.size})}
+  var img=new Image(),u=URL.createObjectURL(file);
+  img.onerror=function(){rej(new Error("We could not read that picture. Try a JPG or PNG."))};
+  img.onload=function(){var W=img.naturalWidth,H=img.naturalHeight;
+    var pc=document.createElement("canvas");pc.width=pc.height=32;var px=pc.getContext("2d");px.drawImage(img,0,0,32,32);var dd=px.getImageData(0,0,32,32).data,alpha=false;for(var i=3;i<dd.length;i+=4)if(dd[i]<250){alpha=true;break}
+    var type=(file.type==="image/png"||file.type==="image/webp")&&alpha?"image/png":"image/jpeg";
+    function draw(sc,q,cb){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(W*sc));c.height=Math.max(1,Math.round(H*sc));var x=c.getContext("2d");if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height)}x.drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){cb(b,c.width,c.height)},type,q)}
+    (function go(sc,q,n){draw(sc,q,function(b,w,hh){if(!b)return rej(new Error("We could not shrink that picture."));if(b.size>4e5&&n<8){return go(q>.6?sc:sc*.8,q>.6?q-.08:q,n+1)}URL.revokeObjectURL(u);res({blob:b,name:file.name.replace(/\.[^.]+$/,"")+(type==="image/png"?".png":".jpg"),mime:type,w:w,h:hh,from:file.size})})})(Math.min(1,1200/W),.82,0)};
+  img.src=u})}
+function upload(blob,name,mime,w,hh){return new Promise(function(res,rej){var fr=new FileReader();fr.onerror=function(){rej(new Error("The file could not be read."))};fr.onload=function(){fapi("assetUpload",{name:name,mime:mime,data:fr.result,width:w,height:hh}).then(function(j){j.ok?res(j.asset):rej(new Error(j.error))})};fr.readAsDataURL(blob)})}
+function loadAssets(cb,force){if(S.assets&&!force)return cb();fapi("assetList").then(function(j){if(!j.ok){toast(j.error,1);S.assets=S.assets||[]}else S.assets=j.rows;cb()})}
+function copyText(t){var done=function(){toast("Copied")};function fb(){modal('<h2>Copy this</h2><textarea id="cp" style="min-height:140px" readonly>'+h(t)+'</textarea><div class="acts"><button class="btn pri" data-act="mclose">Done</button></div>');$("#cp").select()}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}
+function imgHtml(a,w,alt){return'<img src="'+h(a.url)+'" alt="'+h(alt||"")+'" width="'+(w||528)+'" style="display:block;max-width:100%;height:auto;border:0;margin:0 auto 14px">'}
+function tiles(kind){var rows=(S.assets||[]).filter(function(a){return a.kind===kind});if(!rows.length)return'<span class="sub">Nothing here yet. Add one above.</span>';return rows.map(function(a){return'<button type="button" class="tile" data-act="pickAsset" data-id="'+h(a.id)+'" title="'+h(a.name)+'">'+(kind==="image"?'<img src="'+h(a.url)+'" alt="">':'<span class="doc">'+h(docLabel(a))+"</span>")+"<span>"+h(a.name)+"</span></button>"}).join("")}
+function ytThumb(u){var m=/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/.exec(u);return m?"https://img.youtube.com/vi/"+m[1]+"/hqdefault.jpg":""}
+var PICK=null;
+function dz(id,accept,label){return'<label class="dz" id="dz"><input type="file" id="'+id+'" accept="'+accept+'" hidden><b>'+label+"</b> or drop it here</label>"}
+function wireDz(inp,fn){var z=$("#dz");$("#"+inp).onchange=function(){if(this.files[0])fn(this.files[0])};z.ondragover=function(e){e.preventDefault()};z.ondrop=function(e){e.preventDefault();if(e.dataTransfer.files[0])fn(e.dataTransfer.files[0])}}
+function setPick(a,st){PICK=a;var b=$("#dlgok");if(b)b.disabled=!a;var s=$("#dst");if(s&&st!=null)s.innerHTML=st}
+function imageDialog(){saveSel();PICK=null;
+  modal('<h2>Add a picture</h2><p class="sub">Any JPG, PNG, WebP or GIF. We shrink it so the mail loads fast, host it, and write the HTML for you.</p>'+dz("dimg","image/*","Choose a picture")+'<div id="dst" class="sub" style="margin:8px 0;min-height:20px"></div><div class="sub">Your pictures</div><div class="gal" id="gal">Loading…</div><label class="f" style="margin-top:12px"><span>Or a web address</span><input type="text" id="durl" placeholder="https://"></label><div class="grid2"><label class="f"><span>Describe it</span><input type="text" id="dalt"><small>Read aloud for people who cannot see pictures.</small></label><label class="f"><span>Size</span><select id="dw"><option value="528">Full width</option><option value="260">Half width</option><option value="160">Small</option></select></label></div><label class="f"><span>Link the picture to (optional)</span><input type="text" id="dlink" placeholder="https://"></label><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="dlgok" data-act="imgok" disabled>Insert picture</button></div>',1);
+  wireDz("dimg",function(f){setPick(null,"Preparing…");prepImage(f).then(function(p){$("#dst").textContent="Uploading "+kb(p.blob.size)+"…";return upload(p.blob,p.name,p.mime,p.w,p.h).then(function(a){a.__from=p.from;return a})}).then(function(a){S.assets=S.assets||[];S.assets.unshift(a);setPick(a,'<b>Ready.</b> '+(a.__from>a.bytes?"Reduced from "+kb(a.__from)+" to "+kb(a.bytes)+".":kb(a.bytes)+".")+' <img src="'+h(a.url)+'" alt="" style="height:44px;vertical-align:middle;margin-left:8px;border-radius:4px">');$("#gal").innerHTML=tiles("image")}).catch(function(e){setPick(null,'<span style="color:var(--bad)">'+h(e.message)+"</span>")})});
+  $("#durl").oninput=function(){var v=this.value.trim();setPick(/^https:\/\//.test(v)?{url:v}:null,"")};
+  loadAssets(function(){var g=$("#gal");if(g)g.innerHTML=tiles("image")});
+}
+function fileDialog(){saveSel();PICK=null;
+  modal('<h2>Add a document</h2><p class="sub">PDF, Word, Excel or PowerPoint, up to 6 MB. Buyers get a download button, so the mail stays light and does not land in spam.</p>'+dz("dfile",".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx","Choose a document")+'<div id="dst" class="sub" style="margin:8px 0;min-height:20px"></div><div class="sub">Your documents</div><div class="gal" id="gal">Loading…</div><div class="grid2" style="margin-top:12px"><label class="f"><span>Title shown in the mail</span><input type="text" id="dlab"></label><label class="f"><span>Button text</span><input type="text" id="dbtn" value="Download"></label></div><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="dlgok" data-act="fileok" disabled>Insert document</button></div>',1);
+  wireDz("dfile",function(f){if(f.size>6e6)return setPick(null,'<span style="color:var(--bad)">That file is over 6 MB. Send a smaller one, or share a link instead.</span>');var mt=fileMime(f);setPick(null,"Uploading "+kb(f.size)+"…");upload(f,f.name,mt,0,0).then(function(a){S.assets=S.assets||[];S.assets.unshift(a);$("#dlab").value=a.name.replace(/\.[^.]+$/,"");setPick(a,"<b>Ready.</b> "+h(a.name)+", "+kb(a.bytes));$("#gal").innerHTML=tiles("file")}).catch(function(e){setPick(null,'<span style="color:var(--bad)">'+h(e.message)+"</span>")})});
+  loadAssets(function(){var g=$("#gal");if(g)g.innerHTML=tiles("file")});
+}
+function videoDialog(){saveSel();PICK=null;
+  modal('<h2>Add a video link</h2><p class="sub">Videos do not play inside email. Buyers see a picture and a button, and the video opens on YouTube, Vimeo or your own page.</p><label class="f"><span>Video link</span><input type="text" id="vurl" placeholder="https://www.youtube.com/watch?v="></label><label class="f"><span>Title (optional)</span><input type="text" id="vtitle"></label><label class="f"><span>Button text</span><input type="text" id="vbtn" value="Watch the video"></label><div class="f"><span style="display:block;font-weight:550;margin-bottom:4px">Cover picture</span><div id="vth" class="sub">Paste a YouTube link and the cover is picked for you. For other sites, choose a picture below.</div><div class="gal" id="gal" style="margin-top:8px">Loading…</div></div><div class="acts"><button class="btn" data-act="mclose">Cancel</button><button class="btn pri" id="dlgok" data-act="videook" disabled>Insert video</button></div>',1);
+  var upd=function(){var u=$("#vurl").value.trim(),ok=/^https?:\/\//.test(u);$("#dlgok").disabled=!ok;var t=ytThumb(u);if(t){PICK={url:t};$("#vth").innerHTML='Cover: <img src="'+h(t)+'" alt="" style="height:48px;vertical-align:middle;border-radius:4px">'}};
+  $("#vurl").oninput=upd;loadAssets(function(){var g=$("#gal");if(g)g.innerHTML=tiles("image")});
+}
+function filesHtml(){return'<div class="row" style="margin-bottom:12px"><div class="sub sp">Pictures and documents for your campaigns. Add a picture, then press <b>Copy HTML</b> to get an HTML image you can paste anywhere. Pictures are shrunk to fit email automatically.</div><label class="btn pri" style="cursor:pointer">Add files<input type="file" id="fup" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label></div><div class="card" id="filesBox"><div class="empty">Loading…</div></div>'}
+function loadFiles(){loadAssets(function(){var b=$("#filesBox");if(!b)return;var r=S.assets||[];if(!r.length){b.innerHTML='<div class="empty"><b>No files yet</b>Add a picture or a document to get started.</div>';return}
+  b.innerHTML='<div style="overflow:auto"><table><thead><tr><th>File</th><th>Details</th><th>Added</th><th></th></tr></thead><tbody>'+r.map(function(a){return"<tr><td><div class=\"row\" style=\"flex-wrap:nowrap\">"+(a.kind==="image"?'<img class="th" src="'+h(a.url)+'" alt="">':'<span class="th doc">'+h(docLabel(a))+"</span>")+'<div class="ell" style="max-width:260px">'+h(a.name)+'</div></div></td><td class="sub">'+(a.kind==="image"?"Picture":h(docLabel(a)))+" · "+kb(a.bytes)+(a.width?" · "+a.width+"×"+a.height:"")+"</td><td>"+h(dt(a.created_at))+'</td><td class="num" style="white-space:nowrap"><button class="btn sm" data-act="copyLink" data-id="'+h(a.id)+'">Copy link</button> <button class="btn sm" data-act="copyHtml" data-id="'+h(a.id)+'">Copy HTML</button> <button class="btn sm dng" data-act="delAsset" data-id="'+h(a.id)+'">Delete</button></td></tr>'}).join("")+"</tbody></table></div>"})}
+function asset(id){return(S.assets||[]).filter(function(a){return a.id===id})[0]}
+
+function blank(){return{id:null,name:"",subject:"",preheader:"",from_name:"Rugs Creation",from_email:(S.data.senders||[])[0],reply_to:"",html:"",list_ids:[],daily_cap:400}}
+function newCampaign(){E={c:blank(),step:1,src:false,tested:false,note:""};S.view="edit";render()}
+function openCampaign(id){
+  var c=S.data.campaigns.filter(function(x){return x.id===id})[0];if(!c)return;
+  if(c.status==="draft"||c.status==="paused"&&false){api("campaignGet",{id:id}).then(function(j){if(!j.ok){toast(j.error,1);return}E={c:j.c,step:1,src:false,tested:false,note:""};S.view="edit";render()});return}
+  R={id:id,filter:"all",off:0,rows:[],total:0,stats:c.stats,c:c};S.view="report";loadReport();render();
+}
+function pull(){if(frame&&frame.contentDocument&&frame.contentDocument.documentElement&&!E.src){ensureFonts(frame.contentDocument);}if(frame&&frame.contentDocument&&frame.contentDocument.documentElement&&!E.src)E.c.html="<!DOCTYPE html>"+frame.contentDocument.documentElement.outerHTML;var s=$("#srcbox");if(s&&E.src)E.c.html=s.value}
+function readForm(){["name","subject","preheader","from_name","reply_to"].forEach(function(k){var e=$("#f_"+k);if(e)E.c[k]=e.value});var fe=$("#f_from_email");if(fe)E.c.from_email=fe.value;var dc=$("#f_cap");if(dc)E.c.daily_cap=+dc.value||400;var bs=document.querySelectorAll("[data-lid]");if(bs.length){E.c.list_ids=[].filter.call(bs,function(b){return b.checked}).map(function(b){return b.getAttribute("data-lid")})}}
+function saveDraft(quiet){readForm();pull();return api("campaignSave",{c:E.c}).then(function(j){if(!j.ok){toast(j.error,1);return false}E.c.id=j.id;if(!quiet)toast("Draft saved");return true})}
+function gotoStep(n){readForm();pull();E.step=n;frame=null;render()}
+function renderEdit(){
+  if(S.tpls===undefined){S.tpls=null;loadTpls(function(){if(S.view==="edit"&&E.step===2&&!String(E.c.html||"").trim())render()})}
+  var c=E.c,d=S.data,st=E.step;
+  var head='<div class="top"><div><button class="btn sm" data-act="leave">Back to campaigns</button><h1 style="margin-top:8px">'+h(c.name||"New campaign")+'</h1></div><div class="sp"></div><button class="btn" data-act="saveDraft">Save draft</button></div>'+
+   '<ol class="steps"><li><button data-act="step" data-n="1" '+(st===1?'aria-current="step"':"")+'>1  Setup</button></li><li><button data-act="step" data-n="2" '+(st===2?'aria-current="step"':"")+'>2  Design</button></li><li><button data-act="step" data-n="3" '+(st===3?'aria-current="step"':"")+">3  Review and send</button></li></ol>";
+  var b="";
+  if(st===1){
+   b='<div class="card pad"><div class="grid2"><label class="f"><span>Campaign name</span><input type="text" id="f_name" value="'+h(c.name)+'" maxlength="120"><small>Only you see this. Example: Spring collection, Germany.</small></label>'+
+    '<label class="f"><span>Subject line</span><input type="text" id="f_subject" value="'+h(c.subject)+'" maxlength="200"><small>Insert a name with <a href="#" data-act="subjTag">{{first_name|there}}</a>. If a name is missing, "there" is used.</small></label>'+
+    '<label class="f"><span>Preview text</span><input type="text" id="f_preheader" value="'+h(c.preheader||"")+'" maxlength="200"><small>The grey line many mail apps show after the subject.</small></label>'+
+    '<label class="f"><span>Sender name</span><input type="text" id="f_from_name" value="'+h(c.from_name)+'" maxlength="80"></label>'+
+    '<label class="f"><span>Send from</span><select id="f_from_email">'+(d.senders||[]).map(function(s){return'<option'+(s===c.from_email?" selected":"")+">"+h(s)+"</option>"}).join("")+'</select></label>'+
+    '<label class="f"><span>Replies go to</span><input type="email" id="f_reply_to" value="'+h(c.reply_to||"")+'" placeholder="Same as sender"><small>Use your own address so buyer replies reach you.</small></label></div>'+
+    '<div class="f"><span style="display:block;font-weight:550;margin-bottom:4px">Send to these lists</span>'+(d.lists.length?'<div class="lists">'+d.lists.map(function(l){return'<label><input type="checkbox" data-lid="'+h(l.id)+'"'+(c.list_ids.indexOf(l.id)>=0?" checked":"")+"> <span class=\"ell\">"+h(l.name)+'</span><span class="n">'+num(l.members)+"</span></label>"}).join("")+"</div>":'<div class="empty" style="padding:18px"><b>You have no lists</b><button class="btn" data-act="goLists">Create a list</button></div>')+"</div>"+
+    '<label class="f" style="max-width:260px"><span>Mails per day</span><input type="number" id="f_cap" min="10" max="'+d.mailbox_max+'" value="'+(c.daily_cap||400)+'"><small>Sending slowly keeps the mailbox out of spam. Gmail allows about 2,000 a day in total.</small></label>'+
+    '<div class="row"><button class="btn pri" data-act="step" data-n="2">Next: design</button></div></div>';
+  }else if(st===2){
+   if(!String(c.html||"").trim()){
+    b='<div class="card pad"><b>Start from a template</b><p class="sub">You can change every word afterwards.</p><div class="tpls">'+TPL.map(function(t,i){return'<button class="tpl" data-act="useTpl" data-i="'+i+'"><div class="sw" style="background:'+t.c+'">'+h(t.n)+'</div><div class="tx"><b>'+h(t.n)+'</b><span class="sub">'+h(t.d)+"</span></div></button>"}).join("")+"</div>"+((S.tpls||[]).length?'<p style="margin:16px 0 8px"><b>Your saved templates</b></p><div class="tpls">'+tplCards("useSaved")+"</div>":"")+"</div>";
+   }else{
+    b='<div class="card pad" style="padding:14px"><div class="row" style="margin-bottom:10px"><div class="chips" aria-label="Insert a merge tag"><span class="sub">Insert:</span><button class="chip" data-act="chip" data-t="{{first_name|there}}">First name</button><button class="chip" data-act="chip" data-t="{{name}}">Full name</button><button class="chip" data-act="chip" data-t="{{company}}">Company</button><button class="chip" data-act="chip" data-t="{{country}}">Country</button></div><div class="sp"></div><div class="seg" role="group"><button aria-pressed="'+!E.src+'" data-act="srcmode" data-m="0">Design</button><button aria-pressed="'+E.src+'" data-act="srcmode" data-m="1">HTML</button></div><button class="btn sm" data-act="saveTpl">Save as template</button><button class="btn sm" data-act="resetTpl">Change template</button></div>'+
+     (E.src?'<textarea id="srcbox" class="src" spellcheck="false">'+h(c.html)+"</textarea>":tbHtml()+'<iframe class="frame" id="ed" title="Email editor" sandbox="allow-same-origin"></iframe>')+
+     '<div class="sub" style="margin-top:8px">Replace anything in [square brackets]. Links you add are tracked so you can see who clicked. Images need a web address (https://…).</div><div class="row" style="margin-top:12px"><button class="btn pri" data-act="step" data-n="3">Next: review</button></div></div>';
+   }
+  }else{ b=reviewHtml() }
+  $("#app").innerHTML=head+b;
+  if(st===2&&!E.src&&String(c.html||"").trim()){frame=$("#ed");frame.srcdoc=c.html;frame.onload=setupFrame}
+}
+function problems(){
+  pull();readForm();var c=E.c,out=[],aud=0;S.data.lists.forEach(function(l){if(c.list_ids.indexOf(l.id)>=0)aud+=l.members});
+  function add(k,t){out.push({k:k,t:t})}
+  if(!c.name.trim())add("warn","Give the campaign a name so you can find it later.");
+  if(!c.subject.trim())add("stop","Add a subject line.");else if(c.subject.length>70)add("warn","The subject is long ("+c.subject.length+" characters). Phones cut it after about 40.");else add("good","Subject: "+c.subject);
+  if(!String(c.html||"").trim())add("stop","The mail has no content yet.");
+  var ph=(String(c.html||"").match(/\[[^\]\n]{2,60}\]/g)||[]).filter(function(x){return!/^\[if/i.test(x)});
+  if(ph.length)add("stop","Still has placeholders to fill in: "+ph.slice(0,4).join(", ")+(ph.length>4?" and "+(ph.length-4)+" more":"")+".");
+  var bad=(String(c.html||"").match(/href="([^"]*)"/g)||[]).filter(function(x){return!/href="(https?:\/\/[^"]+|mailto:[^"]+|\{\{unsubscribe\}\})"/.test(x)});
+  if(bad.length)add("stop",bad.length+" link"+(bad.length>1?"s don't":" doesn't")+" have a real web address yet.");
+  if(!c.list_ids.length)add("stop","Pick at least one list.");else if(!aud)add("stop","The chosen lists are empty.");else add("good","Up to "+num(aud)+" people. Anyone who unsubscribed is left out automatically.");
+  if(!E.tested)add("warn","You have not sent yourself a test yet.");else add("good","Test mail sent.");
+  add("good","An unsubscribe link is added to every mail.");
+  return{list:out,aud:aud,stop:out.some(function(x){return x.k==="stop"})};
+}
+function reviewHtml(){
+  var p=problems(),c=E.c,days=Math.ceil(p.aud/(c.daily_cap||400))||1;
+  return'<div class="grid2" style="align-items:start"><div class="card pad"><b>Before you send</b><ul class="chk" style="margin-top:8px">'+p.list.map(function(x){return'<li class="'+x.k+'"><i>'+(x.k==="good"?"✓":x.k==="warn"?"!":"✕")+"</i><span>"+h(x.t)+"</span></li>"}).join("")+"</ul></div>"+
+   '<div class="card pad"><label class="f"><span>Send a test to</span><div class="row"><input type="email" id="testto" value="'+h((S.data.me&&S.data.me.email)||"")+'" style="flex:1;min-width:180px"><button class="btn" data-act="testSend">Send test</button></div><small>Merge tags are filled with sample details.</small></label><div class="row" style="margin-bottom:16px"><button class="btn" data-act="preview">Preview as a buyer</button></div><hr style="border:0;border-top:1px solid var(--line);margin:4px 0 16px">'+
+   '<label class="f"><span>When to send</span><input type="datetime-local" id="when"><small>Leave empty to start now. At '+num(c.daily_cap||400)+" a day, "+num(p.aud)+" people take about "+days+" day"+(days>1?"s":"")+' (about 25 mails a minute).</small></label><div class="row"><button class="btn pri" data-act="send"'+(p.stop?" disabled":"")+">Send campaign</button>"+(p.stop?'<span class="sub">Fix the red items first.</span>':"")+"</div></div></div>";
+}
+
+/* ---------- report ---------- */
+function loadReport(){api("report",{id:R.id,filter:R.filter,offset:R.off}).then(function(j){if(!j.ok){toast(j.error,1);return}R.stats=j.stats;R.rows=j.rows;R.total=j.total;if(S.view==="report")renderReport()})}
+function renderReport(){
+  clearTimeout(timer);var s=R.stats||{total:0,sent:0,opened:0,clicked:0,failed:0,skipped:0,queued:0},c=S.data.campaigns.filter(function(x){return x.id===R.id})[0]||R.c;R.c=c;
+  var done=s.sent+s.failed+s.skipped,active=c.status==="sending"||c.status==="scheduled";
+  $("#app").innerHTML='<div class="top"><div><button class="btn sm" data-act="back">Back to campaigns</button><h1 style="margin-top:8px">'+h(c.name)+'</h1><p>'+pill(c.status)+" "+h(c.subject)+'</p></div><div class="sp"></div>'+
+   (c.status==="sending"||c.status==="scheduled"?'<button class="btn" data-act="pause">Pause</button>':"")+(c.status==="paused"?'<button class="btn pri" data-act="resume">Resume</button>':"")+(s.failed?'<button class="btn" data-act="retry">Retry '+num(s.failed)+" failed</button>":"")+(c.status!=="sending"?'<button class="btn dng" data-act="delCampaign">Delete</button>':"")+"</div>"+
+   (active?'<div class="card pad" style="margin-bottom:16px"><b>'+(c.status==="scheduled"?"Goes out "+h(dt(c.scheduled_at)):num(done)+" of "+num(s.total)+" handled")+'</b><div class="prog" role="progressbar" aria-valuenow="'+(s.total?Math.round(done*100/s.total):0)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+(s.total?done*100/s.total:0)+'%"></i></div><div class="sub">Up to '+num(c.daily_cap)+" mails a day. This page refreshes by itself.</div></div>":"")+
+   '<div class="card pad" style="margin-bottom:16px"><div class="fun"><div class="l"><span>Sent</span><div class="bar"><i style="width:'+(s.total?s.sent*100/s.total:0)+'%"></i></div><b>'+num(s.sent)+" of "+num(s.total)+'</b></div><div class="l o"><span>Opened</span><div class="bar"><i style="width:'+(s.sent?s.opened*100/s.sent:0)+'%"></i></div><b>'+num(s.opened)+' <span class="sub">'+pct(s.opened,s.sent)+'</span></b></div><div class="l o"><span>Clicked</span><div class="bar"><i style="width:'+(s.sent?s.clicked*100/s.sent:0)+'%"></i></div><b>'+num(s.clicked)+' <span class="sub">'+pct(s.clicked,s.sent)+"</span></b></div></div>"+
+   '<div class="sub" style="margin-top:8px">'+num(s.failed)+" failed, "+num(s.skipped)+" skipped (unsubscribed), "+num(s.queued)+" waiting. Opens are approximate: some mail apps load pictures on their own.</div></div>"+
+   '<div class="card"><div class="row pad" style="padding-bottom:0"><b>Recipients</b><div class="sp"></div><select id="rfilter" aria-label="Filter recipients" style="width:auto">'+[["all","Everyone"],["sent","Sent"],["opened","Opened"],["clicked","Clicked"],["failed","Failed"],["queued","Waiting"],["skipped","Skipped"]].map(function(o){return'<option value="'+o[0]+'"'+(R.filter===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></div>"+
+   (R.rows.length?'<div style="overflow:auto"><table><thead><tr><th>Email</th><th>Status</th><th class="num">Opens</th><th class="num">Clicks</th><th>Sent</th></tr></thead><tbody>'+R.rows.map(function(r){return'<tr><td><div class="ell">'+h(r.email)+"</div>"+(r.name||r.company?'<div class="sub ell">'+h([r.name,r.company].filter(Boolean).join(" · "))+"</div>":"")+"</td><td>"+pill(r.status)+(r.error?'<div class="sub ell" title="'+h(r.error)+'">'+h(r.error)+"</div>":"")+'</td><td class="num">'+num(r.open_count)+'</td><td class="num">'+num(r.click_count)+"</td><td>"+h(dt(r.sent_at))+"</td></tr>"}).join("")+'</tbody></table></div><div class="row pad"><span class="sub sp">Showing '+(R.off+1)+"-"+(R.off+R.rows.length)+" of "+num(R.total)+'</span><button class="btn sm" data-act="rprev"'+(R.off?"":" disabled")+'>Previous</button><button class="btn sm" data-act="rnext"'+(R.off+100<R.total?"":" disabled")+">Next</button></div>":'<div class="empty"><b>Nobody here yet</b>'+(R.filter==="all"?"Recipients appear when sending starts.":"Nothing matches this filter.")+"</div>")+"</div>";
+  if(active)timer=setTimeout(function(){if(!document.hidden){load().then(loadReport)}else renderReport()},12000);
+}
+
+/* ---------- actions ---------- */
+function ed(){return frame&&frame.contentWindow}
+function exec(cmd,val){var w=ed();if(!w)return;w.focus();w.document.execCommand(cmd,false,val||null)}
+var A={
+ reload:function(){S.loading=true;render();load()},
+ tab:function(t){S.tab=t.dataset.k;render();if(S.tab==="unsub")loadUnsub();if(S.tab==="files")loadFiles();if(S.tab==="library")loadLib()},
+ back:function(){S.view=null;R=null;L=null;load()},
+ leave:function(){pull();readForm();var dirty=E.c.name||E.c.subject||E.c.html;if(!dirty||E.c.id)return saveDraft(true).then(function(){S.view=null;load()});confirmBox("Leave without saving?","Nothing has been saved for this campaign yet.","Leave",function(){S.view=null;render()},true)},
+ newCampaign:newCampaign,
+ openCampaign:function(t){openCampaign(t.dataset.id)},
+ saveDraft:function(){saveDraft()},
+ step:function(t){gotoStep(+t.dataset.n)},
+ goLists:function(){saveDraft(true).then(function(){S.view=null;S.tab="lists";load()})},
+ useTpl:function(t){E.c.html=TPL[+t.dataset.i].h;if(!E.c.name)E.c.name=TPL[+t.dataset.i].n;render()},
+ resetTpl:function(){confirmBox("Change template?","This replaces what you have written so far.","Change template",function(){E.c.html="";frame=null;render()},true)},
+ srcmode:function(t){pull();E.src=t.dataset.m==="1";frame=null;render()},
+ fmt:function(t){exec(t.dataset.c,t.dataset.v?"<"+t.dataset.v+">":null)},
+ chip:function(t){if(E.src){var s=$("#srcbox"),p=s.selectionStart;s.value=s.value.slice(0,p)+t.dataset.t+s.value.slice(s.selectionEnd);s.focus();return}exec("insertText",t.dataset.t)},
+ subjTag:function(){var i=$("#f_subject");i.value=(i.value+" {{first_name|there}}").trim();i.focus()},
+ link:function(){var w=ed();var sel=w&&w.getSelection().toString();if(!sel)return toast("Select the words you want to link first.",1);ask("Add a link","Web address","https://",function(u){if(!/^https?:\/\//.test(u))return toast("Start the address with https://",1);exec("createLink",u)})},
+ img:function(){imageDialog()},file:function(){fileDialog()},video:function(){videoDialog()},
+ hr:function(){putHtml('<hr style="border:0;border-top:1px solid #e5e7eb;margin:22px 0">')},
+ pickAsset:function(t){var a=asset(t.dataset.id);if(!a)return;[].forEach.call(document.querySelectorAll(".tile"),function(x){x.classList.toggle("on",x===t)});setPick(a,"Selected: "+h(a.name));var l=$("#dlab");if(l&&!l.value)l.value=a.name.replace(/\.[^.]+$/,"");var vu=$("#vurl");if(vu&&a.kind==="image"){var th=$("#vth");if(th)th.innerHTML="Cover: "+h(a.name)}},
+ imgok:function(){var a=PICK;if(!a)return;var link=$("#dlink").value.trim(),im=imgHtml(a,$("#dw").value,$("#dalt").value);if(/^https?:\/\//.test(link))im='<a href="'+h(link)+'">'+im+"</a>";closeModal();putHtml(im)},
+ fileok:function(){var a=PICK;if(!a)return;var lab=h($("#dlab").value||a.name),bt=h($("#dbtn").value||"Download");closeModal();putHtml('<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:8px;margin:14px 0"><tr><td style="padding:14px 16px;font:600 15px Segoe UI,Arial,sans-serif;color:#1f2328">'+lab+'<br><span style="font-weight:400;font-size:13px;color:#6b7280">'+h(docLabel(a))+" · "+kb(a.bytes)+'</span></td><td align="right" style="padding:14px 16px"><a href="'+h(a.url)+'" style="display:inline-block;background:#1f2328;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;font:600 14px Segoe UI,Arial,sans-serif">'+bt+"</a></td></tr></table>")},
+ videook:function(){var u=$("#vurl").value.trim(),t=$("#vtitle").value.trim(),b=h($("#vbtn").value||"Watch the video"),th=PICK&&PICK.url;closeModal();
+   putHtml((th?'<a href="'+h(u)+'"><img src="'+h(th)+'" alt="'+h(t||"Video")+'" width="528" style="display:block;max-width:100%;height:auto;border:0;border-radius:8px;margin:0 auto 12px"></a>':"")+(t?'<p style="margin:0 0 10px;font-weight:600">'+h(t)+"</p>":"")+'<a href="'+h(u)+'" style="display:inline-block;background:#1f2328;color:#ffffff;padding:13px 24px;border-radius:6px;text-decoration:none;font-weight:600">▶ '+b+"</a>")},
+ copyLink:function(t){var a=asset(t.dataset.id);if(a)copyText(a.url)},
+ copyHtml:function(t){var a=asset(t.dataset.id);if(!a)return;copyText(a.kind==="image"?'<img src="'+a.url+'" alt="" width="528" style="display:block;max-width:100%;height:auto;border:0">':'<a href="'+a.url+'">'+a.name+"</a>")},
+ delAsset:function(t){var a=asset(t.dataset.id);if(!a)return;confirmBox("Delete this file?","“"+h(a.name)+"” will stop loading in any mail that already uses it. Mails already sent will show a broken picture or a dead download link.","Delete file",function(){fapi("assetDelete",{id:a.id}).then(function(j){if(!j.ok)return toast(j.error,1);S.assets=S.assets.filter(function(x){return x.id!==a.id});toast("File deleted");loadFiles()})},true)},
+ btn:function(){ask("Add a button","Where should it go?","https://",function(u){if(!/^https?:\/\//.test(u)&&!/^mailto:/.test(u))return toast("Start with https:// or mailto:",1);exec("insertHTML",'<a href="'+h(u)+'" style="display:inline-block;background:#1f2328;color:#ffffff;padding:13px 24px;border-radius:6px;text-decoration:none;font-weight:600">Button text</a>')})},
+ testSend:function(){pull();readForm();var to=$("#testto").value;api("testSend",{c:E.c,to:to,sample_name:(S.data.me||{}).name}).then(function(j){if(!j.ok)return toast(j.error,1);E.tested=true;toast("Test sent to "+j.sent_to+". Check the inbox.");render()})},
+ preview:function(){saveDraft(true).then(function(ok){if(!ok)return;api("preview",{id:E.c.id}).then(function(j){if(!j.ok)return toast(j.error,1);modal('<h2>'+h(j.subject)+'</h2><p class="sub">As a buyer named Anna Meyer sees it.</p><iframe class="frame" style="height:460px;border-radius:8px" sandbox="" title="Preview"></iframe><div class="acts"><button class="btn" data-act="mclose">Close</button></div>',1);$("#modal-root iframe").srcdoc=j.html})})},
+ send:function(){var p=problems();if(p.stop)return render();var w=$("#when").value,when=w?new Date(w):null;if(when&&(when<new Date()))return toast("Pick a time in the future.",1);
+   var days=Math.ceil(p.aud/(E.c.daily_cap||400))||1;
+   confirmBox("Send this campaign?","<b>"+h(E.c.subject)+"</b><br>To up to <b>"+num(p.aud)+" people</b> from "+h(E.c.from_email)+".<br>"+(when?"Starts "+h(dt(when.toISOString()))+".":"Starts now.")+" Takes about "+days+" day"+(days>1?"s":"")+". You can pause at any time, but mail already sent cannot be taken back.",when?"Schedule campaign":"Send campaign",function(){
+    saveDraft(true).then(function(ok){if(!ok)return;api("launch",{id:E.c.id,when:when?when.toISOString():"now"}).then(function(j){if(!j.ok)return toast(j.error,1);toast(when?"Scheduled for "+num(j.queued)+" people":"Sending to "+num(j.queued)+" people"+(j.skipped_unsubscribed?" ("+num(j.skipped_unsubscribed)+" unsubscribed left out)":""));load().then(function(){openCampaign(E.c.id)})})})})},
+ pause:function(){api("pause",{id:R.id}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Paused");load().then(loadReport)})},
+ resume:function(){api("resume",{id:R.id}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Sending again");load().then(loadReport)})},
+ retry:function(){api("retryFailed",{id:R.id}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Failed mails are queued again");load().then(loadReport)})},
+ delCampaign:function(){confirmBox("Delete this campaign?","The report and every recipient record for “"+h(R.c.name)+"” will be removed. This cannot be undone.","Delete campaign",function(){api("campaignDelete",{id:R.id}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Campaign deleted");S.view=null;load()})},true)},
+ rprev:function(){R.off=Math.max(0,R.off-100);loadReport()},rnext:function(){R.off+=100;loadReport()},
+ newList:function(){ask("New list","List name","",function(n){if(!n)return;api("listSave",{name:n}).then(function(j){if(!j.ok)return toast(j.error,1);load().then(function(){openList(j.id)})})},"Example: Germany buyers, Fair visitors 2026.")},
+ openList:function(t){openList(t.dataset.id)},
+ renameList:function(t){var l=S.data.lists.filter(function(x){return x.id===t.dataset.id})[0];ask("Rename list","List name",l.name,function(n){if(!n)return;api("listSave",{id:l.id,name:n,note:l.note}).then(function(j){if(!j.ok)return toast(j.error,1);load()})})},
+ delList:function(t){var l=S.data.lists.filter(function(x){return x.id===t.dataset.id})[0];confirmBox("Delete this list?","“"+h(l.name)+"” and its "+num(l.members)+" contacts will be removed from Campaigns. Your Marketing contacts are not touched. Campaigns already sent keep their reports.","Delete list",function(){api("listDelete",{id:l.id}).then(function(j){if(!j.ok)return toast(j.error,1);toast("List deleted");S.view=null;load()})},true)},
+ lmode:function(t){L.mode=t.dataset.m;renderList()},
+ addPaste:function(){var r=parseRows($("#paste").value);if(!r.length)return toast("Paste at least one email first.",1);importRows(r)},
+ addMc:function(){confirmBox("Add "+num(L.mcCount)+" contacts?","They are copied into this list. Later changes in Marketing contacts do not update the list.","Add contacts",function(){toast("Adding contacts…");api("mcImport",{list_id:L.id,filters:L.filters}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Added "+num(j.added)+(j.already?", "+num(j.already)+" were already there":""));L.off=0;load().then(function(){loadMembers()})})})},
+ delMember:function(t){api("memberDelete",{list_id:L.id,email:t.dataset.e}).then(function(j){if(!j.ok)return toast(j.error,1);load().then(loadMembers)})},
+ mprev:function(){L.off=Math.max(0,L.off-100);loadMembers()},mnext:function(){L.off+=100;loadMembers()},
+ unsubAdd:function(){ask("Never email this address","Email address","",function(e){if(!e)return;api("suppressAdd",{email:e}).then(function(j){if(!j.ok)return toast(j.error,1);toast("Added");load().then(function(){loadUnsub()})})})},
+ unsubRemove:function(t){confirmBox("Allow this address again?",h(t.dataset.e)+" asked not to get our mail. Only continue if they have told you they want it again.","Allow again",function(){api("suppressRemove",{email:t.dataset.e}).then(function(j){if(!j.ok)return toast(j.error,1);load().then(function(){loadUnsub()})})},true)},
+ useSaved:function(t){var r=(S.tpls||[]).filter(function(x){return x.id===t.dataset.id})[0];if(!r)return;if(S.view!=="edit"){E={c:blank(),step:2,src:false,tested:false,note:""};S.view="edit"}E.c.html=r.html;if(!E.c.name)E.c.name=r.name;E.step=2;frame=null;render()},
+ saveTpl:function(){pull();ask("Save as template","Template name","",function(n){if(!n)return toast("Give the template a name.",1);fapi("tplSave",{name:n,html:E.c.html}).then(function(j){if(!j.ok)return toast(j.error,1);S.tpls=[j.row].concat(S.tpls||[]);toast("Template saved")})},"Pictures stay linked. Merge tags like {{first_name}} are kept.")},
+ delTpl:function(t){var r=(S.tpls||[]).filter(function(x){return x.id===t.dataset.id})[0];if(!r)return;confirmBox("Delete this template?","\u201c"+h(r.name)+"\u201d will be removed. Campaigns already made from it are not changed.","Delete template",function(){fapi("tplDelete",{id:r.id}).then(function(j){if(!j.ok)return toast(j.error,1);S.tpls=S.tpls.filter(function(x){return x.id!==r.id});toast("Template deleted");loadLib()})},true)},
+ dup:function(t){api("campaignGet",{id:t.dataset.id}).then(function(j){if(!j.ok)return toast(j.error,1);var o=j.c,c=blank();["subject","preheader","from_name","from_email","reply_to","html","list_ids","daily_cap"].forEach(function(k){if(o[k]!=null)c[k]=o[k]});c.name="Copy of "+o.name;E={c:c,step:1,src:false,tested:false,note:""};S.view="edit";render();toast("Duplicated as a new draft. Nothing is sent until you press Send.")})},
+ mclose:closeModal,mok:function(){window.__ok&&window.__ok()},mbg:function(t,e){if(e.target===t)closeModal()}
+};
+document.addEventListener("mousedown",function(e){if(e.target.closest(".tb button"))e.preventDefault()});
+document.addEventListener("click",function(e){var t=e.target.closest("[data-act]");if(!t)return;var f=A[t.dataset.act];if(f){e.preventDefault();f(t,e)}});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches('tr.click[data-act]')){e.target.click()}if(e.key==="Enter"&&e.target.id==="askv"){A.mok()}if(e.key==="Escape")closeModal()});
+document.addEventListener("input",function(e){if(e.target.id==="msearch"){clearTimeout(e.target._t);e.target._t=setTimeout(function(){L.q=e.target.value.trim();L.off=0;loadMembers()},300)}});
+document.addEventListener("change",function(e){var t=e.target;
+ if(t.getAttribute&&t.getAttribute("data-fmt")&&t.tagName==="SELECT"){applyFmt(t.getAttribute("data-fmt"),t.value);t.value=""}
+ if(t.id==="fup"&&t.files.length){bulkUp([].slice.call(t.files));t.value=""}
+ if(t.id==="rfilter"){R.filter=t.value;R.off=0;loadReport()}
+ if(t.getAttribute&&t.getAttribute("data-f")){var k=t.getAttribute("data-f");L.filters[k]=t.type==="checkbox"?t.checked:t.value;if(!L.filters[k])delete L.filters[k];refreshMc()}
+ if(t.id==="csvf"&&t.files[0]){var fr=new FileReader();fr.onload=function(){var r=parseRows(String(fr.result));if(!r.length)return toast("That file has no rows.",1);importRows(r)};fr.readAsText(t.files[0])}
+ if(t.hasAttribute&&t.hasAttribute("data-lid")){readForm()}
+});
+document.addEventListener("input",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-fmt")==="color")applyFmt("color",t.value)});
+function bulkUp(fs){var n=0,bad=0;(function nx(){var f=fs.shift();if(!f){toast("Added "+n+(bad?", "+bad+" failed":""),bad&&!n);loadFiles();return}var isI=/^image\//.test(f.type);if(!isI&&f.size>6e6){bad++;toast(f.name+" is over 6 MB.",1);return nx()}(isI?prepImage(f):Promise.resolve({blob:f,name:f.name,mime:fileMime(f),w:0,h:0})).then(function(p){return upload(p.blob,p.name,p.mime,p.w,p.h)}).then(function(a){n++;S.assets=S.assets||[];S.assets.unshift(a)}).catch(function(er){bad++;toast(er.message,1)}).then(nx)})()}
+load().then(function(){});
+})();
+</script>
+</body>
+</html>
