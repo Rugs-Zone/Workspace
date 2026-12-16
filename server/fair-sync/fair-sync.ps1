@@ -64,19 +64,22 @@ try {
   Write-SyncLog "$total new photos in $($jobs.Count) articles ($odd files without an article number)"
   # Two rounds: the first photo of every article, then all the others. Inside a round 5 articles go at the same time.
   $work = {
-    param($list, $Api, $key, $Log)
+    param($list, $Api, $key, $Log, $Gate)
     Add-Type -AssemblyName System.Drawing
     foreach ($j in $list) {
       for ($try = 1; $try -le 3; $try++) {
         try {
           if (Test-Path -LiteralPath $j.ready) { $bytes = [IO.File]::ReadAllBytes($j.ready) }
           else {
-            $ms = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($j.file)); $im = [Drawing.Image]::FromStream($ms)
+            $raw = [IO.File]::ReadAllBytes($j.file)   # reading goes side by side, shrinking one at a time (big photos need a lot of memory)
+            [Threading.Monitor]::Enter($Gate); try {
+            $ms = New-Object IO.MemoryStream(, $raw); $im = [Drawing.Image]::FromStream($ms)
             if ($im.PropertyIdList -contains 274) { switch ($im.GetPropertyItem(274).Value[0]) { 3 { $im.RotateFlip('Rotate180FlipNone') } 6 { $im.RotateFlip('Rotate90FlipNone') } 8 { $im.RotateFlip('Rotate270FlipNone') } } }
             $max = 1280; if ($j.card -or $j.big) { $max = 2600 }; $s = [Math]::Min(1, $max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
             $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.Clear('White'); $g.DrawImage($im, 0, 0, $b.Width, $b.Height); $g.Dispose()
             $ep = New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality, 84L); $o = New-Object IO.MemoryStream
-            $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray(); $b.Dispose(); $im.Dispose(); $ms.Dispose(); $o.Dispose()
+            $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray()
+            } finally { foreach ($d in $b, $im, $ms, $o) { if ($d) { $d.Dispose() } }; $b = $im = $ms = $o = $raw = $null; [GC]::Collect(); [Threading.Monitor]::Exit($Gate) }
           }
           $body = @{ action = 'syncAdd'; sync_key = $key; lot = $j.lot; no = $j.no; name = $j.name; card = $j.card; folder = $j.folder; img = 'data:image/jpeg;base64,' + [Convert]::ToBase64String($bytes) } | ConvertTo-Json -Compress
           $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body $body -TimeoutSec 120
@@ -86,11 +89,12 @@ try {
       }
     }
   }
+  $gate = New-Object Object
   foreach ($round in 1, 2) {
     $pool = [RunspaceFactory]::CreateRunspacePool(1, 5); $pool.Open(); $run = @()
     foreach ($no in ($jobs.Keys | Sort-Object -Descending)) {
       $l = @($jobs[$no] | Sort-Object rank); if ($round -eq 1) { $l = @($l[0]) } else { $l = @($l | Select-Object -Skip 1) }; if (-not $l.Count) { continue }
-      $ps = [PowerShell]::Create(); $ps.RunspacePool = $pool; [void]$ps.AddScript($work).AddArgument($l).AddArgument($Api).AddArgument($key).AddArgument($Log); $run += [pscustomobject]@{ ps = $ps; h = $ps.BeginInvoke() }
+      $ps = [PowerShell]::Create(); $ps.RunspacePool = $pool; [void]$ps.AddScript($work).AddArgument($l).AddArgument($Api).AddArgument($key).AddArgument($Log).AddArgument($gate); $run += [pscustomobject]@{ ps = $ps; h = $ps.BeginInvoke() }
     }
     $ok = 0; $bad = 0; foreach ($x in $run) { foreach ($m in $x.ps.EndInvoke($x.h)) { if ($m -eq 'ok') { $ok++; if ($ok % 25 -eq 0) { Write-SyncLog "round ${round}: $ok added" } } else { $bad++; Write-SyncLog $m } }; $x.ps.Dispose() }
     $pool.Close(); if ($run.Count) { Write-SyncLog "round $round finished: $ok added, $bad failed" }
