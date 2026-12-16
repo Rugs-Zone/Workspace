@@ -75,7 +75,7 @@ try {
             [Threading.Monitor]::Enter($Gate); try {
             $ms = New-Object IO.MemoryStream(, $raw); $im = [Drawing.Image]::FromStream($ms)
             if ($im.PropertyIdList -contains 274) { switch ($im.GetPropertyItem(274).Value[0]) { 3 { $im.RotateFlip('Rotate180FlipNone') } 6 { $im.RotateFlip('Rotate90FlipNone') } 8 { $im.RotateFlip('Rotate270FlipNone') } } }
-            $max = 1280; if ($j.card -or $j.big) { $max = 2600 }; $s = [Math]::Min(1, $max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
+            $max = 1280; if ($j.card -or $j.big) { $max = 2600 }; $s = [Math]::Min([double]1, [double]$max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
             $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.Clear('White'); $g.DrawImage($im, 0, 0, $b.Width, $b.Height); $g.Dispose()
             $ep = New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality, 84L); $o = New-Object IO.MemoryStream
             $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray()
