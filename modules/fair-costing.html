@@ -534,20 +534,21 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   function calc(c) {
     var o = { lines: [], procs: [], missing: 0 };
     o.yarn = c.yarn.reduce(function (t, y) { if (y.rate === "" || y.qty === "") o.missing++; var a = num(y.qty) * (1 + num(y.waste) / 100) * num(y.rate); o.lines.push(a); return t + a; }, 0);
-    o.proc = c.proc.reduce(function (t, p) { if (p.rate === "") o.missing++; var a = num(p.pcs) * num(p.rate); o.procs.push(a); return t + a; }, 0);
-    o.area = num(c.w) * num(c.l) / 10000; if (c.fwd === "") o.missing++;
+    o.area = num(c.w) * num(c.l) / 10000;
+    o.proc = c.proc.reduce(function (t, p) { if (p.rate === "") o.missing++; var a = num(p.pcs) * num(p.rate) * (p.u === "sqm" ? o.area : 1); o.procs.push(a); return t + a; }, 0);
+    if (c.fwd === "") o.missing++;
     o.fwd = c.fwdBy === "sqm" ? num(c.fwd) * o.area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd);
     o.procTotal = o.proc + o.fwd; o.base = o.yarn + o.procTotal; o.ohAmt = o.base * num(c.oh) / 100;
     o.marAmt = (o.base + o.ohAmt) * num(c.margin) / 100; o.total = o.base + o.ohAmt + o.marAmt;
     o.sqm = o.area ? o.total / o.area : 0; o.usd = num(c.fx) ? (c.unit === "sqm" ? o.sqm : o.total) / num(c.fx) : 0;
-    o.needArea = !o.area && (c.unit === "sqm" || c.fwdBy === "sqm");
+    o.needArea = !o.area && (c.unit === "sqm" || c.fwdBy === "sqm" || c.proc.some(function (p) { return p.u === "sqm"; }));
     return o;
   }
   /* end calc */
   function inr(v) { return "₹" + r2(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function blank(a) {
     var sq = a.cat === "CAR & RUG", th = a.cat === "THROW";
-    return { cat: "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: sq ? "sqm" : "pc", yarn: [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc: [{ n: "", pcs: 1, rate: "" }],
+    return { cat: "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: sq ? "sqm" : "pc", yarn: [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc: [{ n: "", pcs: 1, u: "pc", rate: "" }],
       fwd: sq ? (a.no.indexOf("RUG") > 0 ? 55 : 65) : a.cat === "CUSHION" ? 1.25 : th ? 55 : "", fwdBy: sq || th ? "sqm" : "usd", oh: 35, margin: 0, fx: 86, final: "", notes: "", chk: {} };
   }
   function loadRates() {
@@ -572,8 +573,8 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
           '<div class="cg">' + fld("Product category", inp("cat", c.cat, { t: 1, a: "Product category" })) + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Finished width (cm)", inp("w", c.w, { a: "Finished width in cm" })) + fld("Finished length (cm)", inp("l", c.l, { a: "Finished length in cm" })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + "</div>" +
           '<h3>Yarn, fabric and accessories</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
           c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", y.n, { t: 1, a: "Quality", list: 1 }) + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", y.u, [["kg", "kg"], ["mtr", "mtr"], ["sqm", "sqm"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
-          '<h3>Process</h3><div class="xl"><table class="ct"><thead><tr><th>Process</th><th>No of pcs</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
-          c.proc.map(function (q, i) { var p = "proc." + i + "."; return "<tr><td>" + inp(p + "n", q.n, { t: 1, a: "Process" }) + "</td><td>" + inp(p + "pcs", q.pcs, { a: "Number of pieces" }) + "</td><td>" + inp(p + "rate", q.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="procs.' + i + '"></td>' + rm("proc", i, q.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="proc">Add process</button>' : "") +
+          '<h3>Process</h3><div class="xl"><table class="ct"><thead><tr><th>Process</th><th>No of pcs</th><th>Rate ₹</th><th>Rate per</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
+          c.proc.map(function (q, i) { var p = "proc." + i + "."; return "<tr><td>" + inp(p + "n", q.n, { t: 1, a: "Process" }) + "</td><td>" + inp(p + "pcs", q.pcs, { a: "Number of pieces" }) + "</td><td>" + inp(p + "rate", q.rate, { a: "Rate", ph: 1 }) + "</td><td>" + sel(p + "u", q.u || "pc", [["pc", "piece"], ["sqm", "sqm"]], "Rate per") + '</td><td class="n" data-o="procs.' + i + '"></td>' + rm("proc", i, q.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="proc">Add process</button>' : "") +
           '<h3>Price</h3><div class="cg">' + fld("Forwarding and packaging", '<div class="two"><div>' + inp("fwd", c.fwd, { a: "Forwarding and packaging rate", ph: 1 }) + "</div>" + sel("fwdBy", c.fwdBy, [["sqm", "₹ per sqm"], ["usd", "$ per piece"], ["pc", "₹ per piece"]], "Forwarding charged by") + "</div>") + fld("Overhead %", inp("oh", c.oh, { a: "Overhead percent" })) + fld("Margin %", inp("margin", c.margin, { a: "Margin percent" })) + fld("₹ for 1 $", inp("fx", c.fx, { a: "Rupees for one dollar" })) + fld("Price is for", sel("unit", c.unit, [["sqm", "per sqm"], ["pc", "per piece"]], "Price is for")) + "</div>" +
           '<dl class="sum"><dt>Materials</dt><dd data-o="yarn"></dd><dt>Process, with forwarding</dt><dd data-o="procTotal"></dd><dt>Overhead</dt><dd data-o="ohAmt"></dd><dt>Margin</dt><dd data-o="marAmt"></dd><dt><b>Cost total per piece</b></dt><dd><b data-o="total"></b></dd><dt>Cost per sqm</dt><dd data-o="sqm"></dd><dt class="big">Calculated price</dt><dd class="big" id="cUsd"></dd></dl>' +
           '<div class="fin"><label for="cFin">Final price in $</label><input id="cFin" data-p="final" type="number" min="0" step="0.01" value="' + esc(c.final) + '"' + dis + '><span class="sub" id="finN">Leave empty to use the calculated price.</span></div>' +
@@ -629,7 +630,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       $("pane").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
         if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
-        else if (b.dataset.ad) { var w = b.dataset.ad; c[w].push(w === "yarn" ? { n: "", qty: "", u: "kg", waste: 10, rate: "" } : { n: "", pcs: 1, rate: "" }); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
+        else if (b.dataset.ad) { var w = b.dataset.ad; c[w].push(w === "yarn" ? { n: "", qty: "", u: "kg", waste: 10, rate: "" } : { n: "", pcs: 1, u: "pc", rate: "" }); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
         else if (b.dataset.rm) {
           var k = b.dataset.rm, i = +b.dataset.i, n = {}; c[k].splice(i, 1);
           Object.keys(c.chk).forEach(function (p) { var q = p.split("."); if (q[0] !== k) n[p] = c.chk[p]; else if (+q[1] !== i) { if (+q[1] > i) q[1] = +q[1] - 1; n[q.join(".")] = c.chk[p]; } });

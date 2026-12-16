@@ -98,12 +98,13 @@ const num = (v: any) => (v === "" || v == null || isNaN(v) ? 0 : +v), r2 = (v: n
 function calc(c: any) {
   let missing = 0;
   const yarn = c.yarn.reduce((t: number, y: any) => { if (y.rate === "" || y.qty === "") missing++; return t + num(y.qty) * (1 + num(y.waste) / 100) * num(y.rate); }, 0);
-  const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate); }, 0);
-  const area = num(c.w) * num(c.l) / 10000; if (c.fwd === "") missing++;
+  const area = num(c.w) * num(c.l) / 10000;
+  const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * (p.u === "sqm" ? area : 1); }, 0);
+  if (c.fwd === "") missing++;
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
   const usd = num(c.fx) ? (c.unit === "sqm" ? (area ? total / area : 0) : total) / num(c.fx) : 0;
-  return { missing, needArea: !area && (c.unit === "sqm" || c.fwdBy === "sqm"), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
+  return { missing, needArea: !area && (c.unit === "sqm" || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm")), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
 }
 const txt = (v: any, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const nm = (v: any) => { if (v === "" || v == null) return ""; const x = Number(v); return isFinite(x) && x >= 0 && x < 1e9 ? x : ""; };
@@ -111,7 +112,7 @@ const pick = (v: any, a: string[], d: string) => (a.includes(v) ? v : d);
 function clean(s: any) {
   const o: any = { cat: txt(s?.cat), designer: txt(s?.designer), date: txt(s?.date, 10), size: txt(s?.size), w: nm(s?.w), l: nm(s?.l), wt: nm(s?.wt), unit: pick(s?.unit, ["sqm", "pc"], "pc"),
     yarn: (Array.isArray(s?.yarn) ? s.yarn : []).slice(0, 60).map((y: any) => ({ n: txt(y?.n), qty: nm(y?.qty), u: pick(y?.u, ["kg", "mtr", "sqm", "pc"], "kg"), waste: nm(y?.waste), rate: nm(y?.rate) })),
-    proc: (Array.isArray(s?.proc) ? s.proc : []).slice(0, 60).map((p: any) => ({ n: txt(p?.n), pcs: nm(p?.pcs), rate: nm(p?.rate) })),
+    proc: (Array.isArray(s?.proc) ? s.proc : []).slice(0, 60).map((p: any) => ({ n: txt(p?.n), pcs: nm(p?.pcs), u: pick(p?.u, ["pc", "sqm"], "pc"), rate: nm(p?.rate) })),
     fwd: nm(s?.fwd), fwdBy: pick(s?.fwdBy, ["sqm", "usd", "pc"], "usd"), oh: nm(s?.oh), margin: nm(s?.margin), fx: nm(s?.fx), final: nm(s?.final), notes: String(s?.notes ?? "").slice(0, 4000), chk: {} };
   for (const k of Object.keys(s?.chk || {}).slice(0, 200)) if (/^[a-z]+(\.\d+\.[a-z]+)?$/i.test(k)) o.chk[k] = txt(s.chk[k], 200);
   return o;
@@ -121,7 +122,7 @@ function flat(s: any) {
   for (const k in L) o[L[k]] = String(s[k] ?? "");
   const seen: Record<string, number> = {}, name = (n: string) => { seen[n] = (seen[n] || 0) + 1; return seen[n] > 1 ? `${n} (${seen[n]})` : n; };
   s.yarn.forEach((y: any, i: number) => { const n = name(y.n || "Material " + (i + 1)); o[n + ": quantity"] = y.qty + (y.qty === "" ? "" : " " + y.u); o[n + ": wastage %"] = String(y.waste); o[n + ": rate"] = String(y.rate); });
-  s.proc.forEach((p: any, i: number) => { const n = name("Process " + (p.n || i + 1)); o[n + ": pcs"] = String(p.pcs); o[n + ": rate"] = String(p.rate); });
+  s.proc.forEach((p: any, i: number) => { const n = name("Process " + (p.n || i + 1)); o[n + ": pcs"] = String(p.pcs); o[n + ": rate"] = String(p.rate); o[n + ": rate per"] = p.u === "sqm" ? "sqm" : "piece"; });
   return o;
 }
 function diff(a: any, b: any) {
@@ -214,7 +215,7 @@ async function readCard(im: { mime: string; b64: string }, no: string) {
     if (rate !== "") chk[`yarn.${i}.rate`] = "Rate read from the card";
     return { n: txt(m.name), qty: q, u, waste: u === "pc" ? 0 : 10, rate };
   });
-  const proc = (d.processes || []).map((p: any, i: number) => { if (p.unsure) chk[`proc.${i}.rate`] = "Handwriting not clear"; return { n: txt(p.name), pcs: 1, rate: nm(p.ratePerPiece) }; });
+  const proc = (d.processes || []).map((p: any, i: number) => { if (p.unsure) chk[`proc.${i}.rate`] = "Handwriting not clear"; return { n: txt(p.name), pcs: 1, u: "pc", rate: nm(p.ratePerPiece) }; });
   const on = txt(d.articleNo, 40).toUpperCase();
   const read: any = { cat: txt(d.category), designer: txt(d.designer), size: txt(d.sampleSize), w: nm(d.widthCm), l: nm(d.lengthCm), wt: nm(d.pieceWeightKg), notes: String(d.remarks || "").slice(0, 2000), yarn: yarn.length ? yarn : [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc, chk };
   if (/^\d{4}-\d\d-\d\d$/.test(d.date || "")) read.date = d.date;
