@@ -107,6 +107,10 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 .f{margin-bottom:14px}.f input,.f select{width:100%}
 .bigp{width:100%;max-height:60vh;object-fit:contain;background:var(--soft);border-radius:10px;display:block;margin-bottom:14px}
 .pt{width:100%;border-collapse:collapse}.pt th,.pt td{text-align:center;font-size:13px;padding:9px 6px;border-top:1px solid var(--line)}.pt thead th{background:var(--soft);min-width:82px;border:0}.pt th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:140px;padding-left:12px}
+.gal{display:flex;gap:8px;align-items:center}.gal .bigp{flex:1;min-width:0;margin:0}.gal .btn{font-size:20px;line-height:1;padding:10px 12px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px}.thumbs .ph{width:84px;height:64px;cursor:pointer}.thumbs .ph[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.rad{border:0;padding:0;margin:0 0 10px}.rad label{display:inline-flex;gap:7px;align-items:center;margin-right:18px;font-weight:500}.rad input{width:auto}.gal+.sub{margin:8px 0}.art .lnk{margin-top:2px}
+.kf{border-top:1px solid var(--line);padding:14px 0}.kf .sub{margin:0 0 8px}.kf input{flex:1;min-width:180px}
 .how{margin:0 0 16px;padding-left:20px}.how li{margin:4px 0}.how a{color:inherit}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14161c;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;display:none;max-width:calc(100vw - 24px)}
 .back{display:none}
@@ -143,7 +147,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     { k: "price", name: "Price confirmed", yes: "Confirmed and locked", no: "Not OK, sent back", by: "Check price", bn: "Not OK", after: "sheet", wait: "After costing sheet" },
     { k: "pricewiz", name: "Price in Sourcewiz", yes: "Updated", no: "Not updated", by: "Updated", bn: "Not updated", after: "price", wait: "After price is confirmed" }
   ];
-  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
+  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", lot: "", q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function when(iso) { return iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : ""; }
@@ -207,7 +211,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else items();
     });
   }
-  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; $("fair").textContent = r.fair || ""; }
+  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; $("fair").textContent = lots().length > 1 ? lots().length + " lots" : lots()[0] || r.fair || ""; }
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000);
 
   /* ---- dashboard ---- */
@@ -226,29 +230,32 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   }
 
   /* ---- articles ---- */
+  function lots() { var o = {}; S.list.forEach(function (a) { o[a.lot] = 1; }); return Object.keys(o).sort(); }
   function shown() {
     var q = S.q.trim().toLowerCase();
-    return S.list.filter(function (a) { return (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
+    return S.list.filter(function (a) { return (!S.lot || a.lot === S.lot) && (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
   }
   function cell(a, s) {
-    var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>";
+    var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>", cardL = s.k !== "shade" ? "" : a.hasCard && (seesCost() || has("shade")) ? '<button class="lnk" data-a="card"' + id + ">View card</button>" : !a.hasCard && (can("shade") || can("sheet") || can("price")) ? '<button class="lnk" data-a="cardAdd"' + id + ">Add card photo</button>" : "";
     if (d.v) {
       h = (d.amt ? '<b class="amt">' + esc(money(d)) + "</b>" : "") + '<span class="st ' + d.v + '">' + (d.v === "yes" ? "✓ " + s.yes : "✕ " + s.no) + '</span><span class="who">' + esc(d.by) + " · " + when(d.at) + "</span>";
       if (s.k === "sheet" && d.v === "yes" && seesCost()) l += openC;
+      l += cardL;
       if (mine && s.k === "price") l += d.v === "yes" ? '<button class="lnk" data-a="clear"' + id + ' aria-label="Unlock price of ' + esc(a.no) + '">Unlock</button>' : openC;
       else if (mine && (s.k !== "sheet" || d.v === "no")) l += '<button class="lnk" data-a="clear"' + id + ' aria-label="Change ' + esc(s.name + " for " + a.no) + '">Change</button>';
       return h + (l ? '<div class="lnks">' + l + "</div>" : "");
     }
     if (!ready(a, s)) return '<span class="who">' + s.wait + "</span>";
     if (s.k === "sheet" && a.draft) return '<span class="st wait">Draft</span>' + (seesCost() ? '<div class="lnks">' + openC + "</div>" : "");
-    if (!mine) return '<span class="st">Waiting</span>';
-    return '<div class="acts"><button class="btn sm" data-a="' + (s.k === "sheet" || s.k === "price" ? "cost" : "yes") + '"' + id + ">" + s.by + '</button><button class="btn sec sm" data-a="no"' + id + ">" + s.bn + "</button></div>";
+    cardL = cardL ? '<div class="lnks">' + cardL + "</div>" : "";
+    if (!mine) return '<span class="st">Waiting</span>' + cardL;
+    return '<div class="acts"><button class="btn sm" data-a="' + (s.k === "sheet" || s.k === "price" ? "cost" : "yes") + '"' + id + ">" + s.by + '</button><button class="btn sec sm" data-a="no"' + id + ">" + s.bn + "</button></div>" + cardL;
   }
   function row(a) {
-    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small></div></div></td>" +
+    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small><small>" + esc(a.lot) + "</small>" + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + "</div></div></td>" +
       STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + "</div></td>"; }).join("") + "</tr>";
   }
-  function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from photo folder</button>'; }
+  function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from folder</button>'; }
   function body() {
     if (!$("rows")) return; var L = shown();
     $("count").textContent = L.length === S.list.length ? L.length + " articles" : L.length + " of " + S.list.length + " articles";
@@ -256,12 +263,13 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   }
   function page() {
     $("main").innerHTML = '<div class="bar"><input id="q" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.q) + '">' +
+      '<select id="lot" aria-label="Lot"><option value="">All lots</option>' + lots().map(function (c) { return "<option" + (c === S.lot ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
       (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
-      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading key</button>' : "") + addButtons() + "</div></div>" +
+      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading keys</button><button class="btn sec" data-a="sync">Folder sync</button>' : "") + addButtons() + "</div></div>" +
       '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
-    $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
+    $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("lot").onchange = function () { S.lot = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
     body();
   }
   function save(b, msg) {
@@ -282,21 +290,56 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     d.innerHTML = '<div class="hd"><h2 id="dlgT">' + esc(title) + '</h2><button class="btn sec sm" data-a="close">Close</button></div><div class="pad">' + html + "</div>";
     if (!d.open) d.showModal();
   }
-  function showPhoto(a) {
-    dlg(a.no, '<img class="bigp" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"><ul class="hist">' + STEPS.map(function (s) {
-      var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + " · " + when(d.at) : "Waiting for " + esc(who(s))) + "</span></li>";
-    }).join("") + "</ul>" + (S.me.admin ? '<div class="acts" style="margin-top:14px"><button class="btn sec sm" id="pCh">Change photo</button><button class="btn sec sm" id="pRm">Remove article</button></div><p class="err" id="pErr" role="alert"></p>' : ""));
-    if (!S.me.admin) return;
-    $("pCh").onclick = function () {
-      pickPhoto(1280, function (img) {
-        $("pCh").disabled = true; S.saving++;
-        call("photo", { id: a.id, img: img }).then(function (r) { if (!r.ok) { $("pErr").textContent = r.error; $("pCh").disabled = false; return; } put(r.article); draw(); showPhoto(r.article); toast("Photo changed"); });
-      }, function () { $("pErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
+  function showPhoto(a, at) {
+    dlg(a.no, '<div class="gal"><button class="btn sec sm" id="gP" aria-label="Previous photo">‹</button><img class="bigp" id="gB" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"><button class="btn sec sm" id="gN" aria-label="Next photo">›</button></div><p class="sub" id="gC" role="status">Loading photos…</p><div class="thumbs" id="gT"></div>' +
+      '<div class="acts"><button class="btn sec sm" id="gA">Add photos</button>' + (S.me.admin ? '<button class="btn sec sm" id="gM" hidden>Make main photo</button><button class="btn sec sm" id="gD" hidden>Remove this photo</button><button class="btn sec sm" id="pRm">Remove article</button>' : "") + '</div><p class="err" id="pErr" role="alert"></p><ul class="hist">' + STEPS.map(function (s) {
+        var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + " · " + when(d.at) : "Waiting for " + esc(who(s))) + "</span></li>";
+      }).join("") + "</ul>", true);
+    var L = [], k = 0, mine = $("gT"), bad = function (m) { if ($("pErr")) $("pErr").textContent = m; };
+    function pick(n) {
+      if (!L.length) return; k = (n + L.length) % L.length; $("gB").src = L[k].img;
+      $("gC").textContent = k + 1 + " of " + L.length + ": " + L[k].name + (L[k].main ? " (main photo)" : "");
+      $("gT").querySelectorAll("button").forEach(function (b, x) { b.setAttribute("aria-current", x === k); });
+      if ($("gM")) { $("gM").hidden = L[k].main || L[k].card; $("gD").hidden = L[k].main || L[k].card; }
+    }
+    function load(to) {
+      call("photos", { id: a.id }).then(function (r) {
+        if ($("gT") !== mine) return; if (!r.ok) { $("gC").textContent = ""; return bad(r.error); }
+        L = r.photos.sort(function (x, y) { return rank(x.name) - rank(y.name) || x.id - y.id; }); if (r.card) L.push({ name: "Shade card", img: r.card, card: true });
+        if (!L.length) L = [{ name: a.no, img: a.img, main: true }];
+        $("gT").innerHTML = L.map(function (p, n) { return '<button class="ph" data-n="' + n + '" aria-label="' + esc(p.name) + '"><img loading="lazy" src="' + esc(p.img) + '" alt=""></button>'; }).join("");
+        $("gP").hidden = $("gN").hidden = L.length < 2;
+        var s = to === "card" ? L.length - 1 : to === "main" || to == null ? L.map(function (p) { return !!p.main; }).indexOf(true) : to; pick(Math.max(0, Math.min(s, L.length - 1)));
+      });
+    }
+    function done2(r, msg, to) { if (!r.ok) return bad(r.error); put(r.article); a = r.article; if (S.tab === "list") body(); if (msg) toast(msg); load(to); }
+    $("gT").onclick = function (e) { var b = e.target.closest("[data-n]"); if (b) pick(+b.dataset.n); };
+    $("gP").onclick = function () { pick(k - 1); }; $("gN").onclick = function () { pick(k + 1); };
+    $("gA").onclick = function () {
+      var i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.multiple = true;
+      i.onchange = function () {
+        var f = [].slice.call(i.files), n = 0, b = $("gA"); if (!f.length) return; b.disabled = true; bad("");
+        (function next(last) {
+          if (n >= f.length) { if ($("gA") === b) { b.disabled = false; b.textContent = "Add photos"; } if (last) done2(last, f.length + (f.length === 1 ? " photo" : " photos") + " added", 999); return; }
+          b.textContent = "Adding " + (n + 1) + " of " + f.length + "…"; S.saving++;
+          shrink(f[n], 1280).then(function (img) { return call("photoAdd", { id: a.id, name: f[n].name, img: img }); }, function () { return { ok: false, error: f[n].name + " could not be read. Please use a JPG or PNG." }; })
+            .then(function (r) { if (!r.ok) bad(r.error); n++; next(r.ok ? r : last); });
+        })(null);
+      };
+      i.click();
     };
-    $("pRm").onclick = function () {
-      dlg("Remove " + a.no + "?", '<p>It goes off this list with its answers and costing.</p><div class="acts"><button class="btn sec" data-a="close">Keep it</button><button class="btn" id="rmGo">Remove article</button></div><p class="err" id="rmE" role="alert"></p>');
-      $("rmGo").onclick = function () { this.disabled = true; S.saving++; call("remove", { id: a.id }).then(function (r) { if (!r.ok) { $("rmE").textContent = r.error; return; } S.list = S.list.filter(function (x) { return x.id !== a.id; }); $("dlg").close(); draw(); toast(a.no + " removed"); }); };
-    };
+    if ($("gM")) {
+      $("gM").onclick = function () { S.saving++; call("photoMain", { id: a.id, pid: L[k].id }).then(function (r) { done2(r, "Main photo changed", "main"); }); };
+      $("gD").onclick = function () { S.saving++; call("photoDel", { id: a.id, pid: L[k].id }).then(function (r) { done2(r, "Photo removed", 0); }); };
+      $("pRm").onclick = function () {
+        dlg("Remove " + a.no + "?", '<p>It goes off this list with its answers and costing.</p><div class="acts"><button class="btn sec" data-a="close">Keep it</button><button class="btn" id="rmGo">Remove article</button></div><p class="err" id="rmE" role="alert"></p>');
+        $("rmGo").onclick = function () { this.disabled = true; S.saving++; call("remove", { id: a.id }).then(function (r) { if (!r.ok) { $("rmE").textContent = r.error; return; } S.list = S.list.filter(function (x) { return x.id !== a.id; }); $("dlg").close(); draw(); toast(a.no + " removed"); }); };
+      };
+    }
+    load(at);
+  }
+  function addCard(a) {
+    pickPhoto(2200, function (img) { toast("Saving the shade card…"); S.saving++; call("cardSave", { id: a.id, img: img }).then(function (r) { if (!r.ok) return toast(r.error); put(r.article); if (S.tab === "list") body(); toast(a.no + ": shade card photo saved"); }); }, function () { toast("This photo could not be read. Please use a JPG or PNG."); });
   }
   function shrink(file, max) {
     return new Promise(function (res, rej) {
@@ -315,50 +358,88 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
         .then(function (r) { if (!r.ok) { $("aErr").textContent = r.error; $("aGo").disabled = false; return; } put(r.article); $("dlg").close(); S.q = S.cat = S.step = ""; S.mine = false; S.tab = "list"; draw(); toast(r.article.no + " added"); });
     };
   }
-  function guess(no) { var m = String(no).toUpperCase().match(/^RC-?([A-Z]+)/), t = m ? m[1] : ""; return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : ""; }
-  /* One article per number; its first photo is the lowest numbered .jpg (the .jpeg files in these folders are label photos). */
-  function group(files) {
+  function guess(no) { var m = String(no).toUpperCase().match(/^RC-?([A-Z]+)/), t = m ? m[1] : ""; return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : /^SW/.test(t) ? "SWATCH" : ""; }
+  /* Order inside one article: the numbered .jpg files first, then the .jpeg files (label photos in these folders). */
+  function rank(name) { var m = String(name).match(/(?:\((\d+)\)|_(\d+)|-(\d))\.\w+$/); return (/\.jpeg$/i.test(name) ? 1000 : 0) + (m ? +(m[1] || m[2] || m[3]) : 0); }
+  function group(files, loose) {
     var g = {}, odd = 0;
     [].forEach.call(files, function (f) {
-      if (!/\.(jpe?g|png)$/i.test(f.name)) return;
-      var m = f.name.match(/^(RC-?[A-Z]+\d*-\d+)(?:\s*\((\d+)\)|\s*_(\d+)|-(\d)|)\.(\w+)$/i); if (!m) { odd++; return; }
-      var no = m[1].toUpperCase(); (g[no] = g[no] || []).push({ f: f, n: +(m[2] || m[3] || m[4] || 0), j: /jpeg/i.test(m[5]) ? 1 : 0 });
+      if (!/\.(jpe?g|png|webp)$/i.test(f.name)) return;
+      // Shade card files may be named freely, or sit in a folder named with the article number.
+      var m = loose ? (f.name.match(/RC-?[A-Z]+\d*-\d+/i) || (f.webkitRelativePath || "").match(/RC-?[A-Z]+\d*-\d+/i)) : f.name.match(/^(RC-?[A-Z]+\d*-\d+)(?:\s*\(\d+\)|\s*_\d+|-\d|)\.\w+$/i);
+      if (!m) { odd++; return; } var no = (m[1] || m[0]).toUpperCase(); (g[no] = g[no] || []).push(f);
     });
-    return { odd: odd, list: Object.keys(g).sort().reverse().map(function (no) { g[no].sort(function (a, b) { return a.j - b.j || a.n - b.n; }); return { no: no, cat: guess(no), f: g[no][0].f }; }) };
+    return { odd: odd, list: Object.keys(g).sort().reverse().map(function (no) { var seen = {}; return { no: no, cat: guess(no), f: g[no].sort(function (a, b) { return rank(a.name) - rank(b.name); }).filter(function (f) { return seen[f.name] ? false : seen[f.name] = true; }) }; }) };
   }
   function importForm() {
-    dlg("Add from photo folder", '<p>Choose the fair photo folder. Each article number is added once, with its first photo. Articles already in the list are skipped.</p><div class="f"><label for="iF">Photo folder</label><input id="iF" type="file" webkitdirectory multiple></div><p id="iS" class="sub" role="status"></p><div class="f" id="iM" hidden><span class="meter"><em style="width:0"></em></span></div><button class="btn" id="iGo" disabled>Add articles</button><p class="err" id="iE" role="alert"></p>');
-    var todo = [], has1 = function (no) { return S.list.some(function (a) { return a.no === no; }); };
-    $("iF").onchange = function () {
-      var g = group(this.files), old = g.list.filter(function (x) { return has1(x.no); }).length, nocat = g.list.filter(function (x) { return !x.cat; }).length;
-      todo = g.list.filter(function (x) { return x.cat && !has1(x.no); });
-      $("iS").textContent = todo.length + " new articles found." + (old ? " " + old + " already in the list." : "") + (nocat ? " " + nocat + " of an unknown type: add these one by one." : "") + (g.odd ? " " + g.odd + " photos have no article number and are left out." : "");
-      $("iGo").disabled = !todo.length; $("iGo").textContent = todo.length ? "Add " + todo.length + " articles" : "Add articles"; $("iE").textContent = "";
-    };
+    var okCard = can("shade") || can("sheet") || can("price");
+    dlg("Add from folder", '<fieldset class="f rad"><legend class="fl">What is in the folder?</legend><label><input type="radio" name="iK" value="photos" checked> Article photos</label>' + (okCard ? '<label><input type="radio" name="iK" value="cards"> Shade cards</label>' : "") + '</fieldset><p id="iH" class="sub"></p><div class="f"><label for="iF">Folder</label><input id="iF" type="file" webkitdirectory multiple></div><p id="iS" role="status"></p><div class="f" id="iM" hidden><span class="meter"><em style="width:0"></em></span></div><button class="btn" id="iGo" disabled>Add</button><p class="err" id="iE" role="alert"></p>');
+    var jobs = [], cards = false, has1 = function (no) { return S.list.filter(function (a) { return a.no === no; })[0]; };
+    function hint() { $("iH").textContent = cards ? "The article number must be in the file name or in its folder name. One card is added to each article. Articles that already have a card are skipped." : "New article numbers are added to the list, and all photos of each article are saved. Photos already here are skipped."; }
+    function scan() {
+      var files = $("iF").files; $("iGo").disabled = true; $("iE").textContent = ""; if (!files.length) { $("iS").textContent = ""; return; }
+      $("iS").textContent = "Checking the folder…";
+      (cards ? Promise.resolve({ ok: true, names: {} }) : call("photoNames")).then(function (r) {
+        if (!$("iS")) return; if (!r.ok) { $("iS").textContent = ""; $("iE").textContent = r.error; return; }
+        var g = group(files, cards), nn = 0, skip = 0, np = 0, un = []; jobs = [];
+        g.list.forEach(function (x) {
+          var a = has1(x.no);
+          if (cards) { if (!a) un.push(x.no); else if (a.hasCard) skip++; else jobs.push({ no: x.no, a: a, f: [x.f[0]] }); return; }
+          if (!a && !x.cat) { un.push(x.no); return; }
+          var had = r.names[x.no] || [], f = x.f.filter(function (f) { return had.indexOf(f.name) < 0; }); skip += x.f.length - f.length;
+          if (f.length) { jobs.push({ no: x.no, cat: x.cat, a: a, f: f }); np += f.length; if (!a) nn++; }
+        });
+        $("iS").textContent = (cards ? jobs.length + " shade cards to add." + (skip ? " " + skip + " articles already have one." : "") : np + " new photos found" + (nn ? ", with " + nn + " new articles." : ".") + (skip ? " " + skip + " are already here." : "")) +
+          (un.length ? " Not matched: " + un.slice(0, 8).join(", ") + (un.length > 8 ? " and " + (un.length - 8) + " more" : "") + "." : "") + (g.odd ? " " + g.odd + " files have no article number and are left out." : "");
+        $("iGo").disabled = !jobs.length;
+      });
+    }
+    document.querySelectorAll("[name=iK]").forEach(function (b) { b.onchange = function () { cards = this.value === "cards"; hint(); scan(); }; });
+    $("iF").onchange = scan; hint();
     $("iGo").onclick = function () {
-      var all = todo.length, at = 0, bad = []; this.disabled = true; $("iF").disabled = true; $("iM").hidden = false;
-      function finish() {
-        draw(); toast(at - bad.length + " articles added"); if (!$("iS")) return;
-        $("iS").textContent = at - bad.length + " of " + all + " articles added."; $("iF").disabled = false; $("iF").value = ""; $("iGo").textContent = "Add articles";
-        if (bad.length) $("iE").textContent = "Not added: " + bad.join("; ") + ". Choose the folder again to retry these.";
+      var all = jobs.reduce(function (t, j) { return t + j.f.length; }, 0), at = 0, okN = 0, bad = [], q = jobs.slice(), live = 0, box = $("iS"), what = cards ? "shade cards" : "photos";
+      this.disabled = true; $("iF").disabled = true; $("iM").hidden = false; document.querySelectorAll("[name=iK]").forEach(function (b) { b.disabled = true; }); box.textContent = "Adding 0 of " + all + ". Keep this window open.";
+      function one(j, n) {
+        if (n >= j.f.length || $("iS") !== box || !$("dlg").open) return Promise.resolve(); S.saving++;
+        return shrink(j.f[n], cards ? 2200 : 1280).then(function (img) { return cards ? call("cardSave", { id: j.a.id, img: img }) : j.a ? call("photoAdd", { id: j.a.id, name: j.f[n].name, img: img }) : call("add", { no: j.no, cat: j.cat, name: j.f[n].name, img: img }); }, function () { return { ok: false, error: "could not be read" }; })
+          .then(function (r) { at++; if (r.ok) { okN++; j.a = r.article; put(r.article); } else bad.push(j.f[n].name + ": " + r.error); if ($("iS") === box) { box.textContent = "Adding " + at + " of " + all + ". Keep this window open."; $("iM").querySelector("em").style.width = at / all * 100 + "%"; } return one(j, n + 1); });
       }
-      (function next() {
-        if (!$("iS") || !$("dlg").open || at >= all) return finish();   // window closed: stop after the current one
-        var x = todo[at]; $("iS").textContent = "Adding " + (at + 1) + " of " + all + ": " + x.no + ". Keep this window open."; S.saving++;
-        shrink(x.f, 1280).then(function (img) { return call("add", { no: x.no, cat: x.cat, img: img }); }, function () { return { ok: false, error: "photo could not be read" }; })
-          .then(function (r) { if (r.ok) put(r.article); else bad.push(x.no + ": " + r.error); at++; if ($("iM")) $("iM").querySelector("em").style.width = at / all * 100 + "%"; next(); });
-      })();
+      function worker() { if (!q.length || $("iS") !== box || !$("dlg").open) { if (!--live) finish(); return; } one(q.shift(), 0).then(worker); }
+      function finish() {
+        draw(); toast(okN + " " + what + " added"); if ($("iS") !== box) return;
+        box.textContent = okN + " of " + all + " " + what + " added."; $("iF").disabled = false; $("iF").value = ""; document.querySelectorAll("[name=iK]").forEach(function (b) { b.disabled = false; });
+        if (bad.length) $("iE").textContent = "Not added: " + bad.slice(0, 6).join("; ") + (bad.length > 6 ? " and " + (bad.length - 6) + " more" : "") + ". Choose the folder again to retry.";
+      }
+      live = Math.min(4, q.length); for (var w = live; w > 0; w--) worker();
     };
   }
+  function syncForm() {
+    dlg("Folder sync", '<div class="empty">Loading…</div>');
+    call("syncGet").then(function show(r) {
+      if (!r.ok) { dlg("Folder sync", '<p class="err">' + esc(r.error) + "</p>"); return; }
+      dlg("Folder sync", "<p>New photos in the fair folder on the photo server come here by themselves, every 10 minutes, while the sync PC is on. Each LOT folder becomes a lot. Photos in a folder with SHADE in its name are saved as shade cards.</p><p><b>" + (r.key ? "Your new sync key" : r.on ? (r.last ? "On. Last check: " + when(r.last) : "Key made by " + esc(r.by) + ". The PC has not connected yet.") : "Not connected yet.") + "</b></p>" +
+        (r.key ? '<div class="acts" style="margin-bottom:10px"><input id="syK" readonly aria-label="Sync key" value="' + esc(r.key) + '" style="flex:1;min-width:200px"><button class="btn" id="syC">Copy</button></div><p class="sub">It is shown only now. Paste it in the setup window on the sync PC. This key can only add articles and photos.</p>' : "") +
+        '<div class="acts"><button class="btn' + (r.on ? " sec" : "") + '" id="syN">' + (r.on ? "Make a new key" : "Make a sync key") + "</button>" + (r.on ? '<button class="btn sec" id="syO">Disconnect</button>' : "") + '</div><p class="err" id="syE" role="alert"></p>' + (r.on && !r.key ? '<p class="sub">A new key stops the old one.</p>' : ""));
+      function send(act) { $("syN").disabled = true; call(act).then(function (x) { if (!x.ok) { $("syE").textContent = x.error; $("syN").disabled = false; return; } show(x); }); }
+      $("syN").onclick = function () { send("syncNew"); }; if ($("syO")) $("syO").onclick = function () { send("syncOff"); };
+      if ($("syC")) $("syC").onclick = function () { var i = $("syK"); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(function () { document.execCommand("copy"); }).then(function () { toast("Key copied"); }); };
+    });
+  }
   function keyForm() {
-    dlg("Card reading key", '<div class="empty">Loading…</div>');
+    var T = "Card reading keys", W = ["First key", "Second key"];
+    dlg(T, '<div class="empty">Loading…</div>');
     call("keyGet").then(function show(r) {
-      if (!r.ok) { dlg("Card reading key", '<p class="err">' + esc(r.error) + "</p>"); return; }
-      dlg("Card reading key", "<p>This key lets AI read the shade card photos. " + (r.saved ? "A " + r.kind + " key ending in <b>" + esc(r.end) + "</b> is saved by " + esc(r.by) + ", " + when(r.at) + "." : "No key is saved here yet.") + '</p><p>Use either one. Both have a free plan with a daily limit:</p><ul class="how"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google Gemini key</a></li><li><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter key</a> (only free models are used)</li></ul><p class="sub">Only the card photo is sent, never your costing or prices. On a free plan the AI company may use the photo to improve its service. The key is tested before it is saved.</p>' +
-        '<form id="kF"><div class="f"><label for="kI">' + (r.saved ? "New key" : "Key") + '</label><input id="kI" type="password" autocomplete="off" spellcheck="false" required></div><div class="acts"><button class="btn" id="kS">Test and save</button>' + (r.saved ? '<button type="button" class="btn sec" id="kR">Remove key</button>' : "") + '</div><p class="err" id="kE" role="alert"></p></form>');
-      function send(act, b, msg) { $("kS").disabled = true; $("kE").textContent = ""; call(act, b).then(function (x) { if (!x.ok) { $("kE").textContent = x.error; $("kS").disabled = false; return; } show(x); toast(msg); }); }
-      $("kF").onsubmit = function (e) { e.preventDefault(); $("kS").textContent = "Testing…"; send("keySave", { key: $("kI").value }, "Key works and is saved"); setTimeout(function () { if ($("kS")) $("kS").textContent = "Test and save"; }, 1500); };
-      if (r.saved) $("kR").onclick = function () { send("keyRemove", {}, "Key removed"); };
+      if (!r.ok) { dlg(T, '<p class="err">' + esc(r.error) + "</p>"); return; }
+      dlg(T, '<p>A key lets AI read the shade card photos. The second key is used by itself when the first one reaches its limit or does not answer.</p><p>Both kinds have a free plan with a daily limit:</p><ul class="how"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google Gemini key</a></li><li><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter key</a> (only free models are used)</li></ul><p class="sub">Two keys from the same OpenRouter account share one limit, so use one key of each kind.</p>' +
+        r.keys.map(function (k, i) {
+          return '<form class="kf" data-s="' + (i + 1) + '"><label for="kI' + i + '">' + W[i] + '</label><p class="sub">' + (k ? k.kind + " key ending in <b>" + esc(k.end) + "</b>, saved by " + esc(k.by) + ", " + when(k.at) : "Not added yet") + '</p><div class="acts"><input id="kI' + i + '" type="password" autocomplete="off" spellcheck="false" required placeholder="' + (k ? "Paste a new key to change it" : "Paste the key") + '"><button class="btn">Test and save</button>' + (k ? '<button type="button" class="btn sec" data-rk="1">Remove</button>' : "") + '</div><p class="err" role="alert"></p></form>';
+        }).join("") + '<p class="sub">Only the card photo is sent, never your costing or prices. On a free plan the AI company may use the photo to improve its service.</p>');
+      $("dlg").querySelectorAll(".kf").forEach(function (f) {
+        var s = +f.dataset.s, b = f.querySelector(".btn"), e = f.querySelector(".err"), rm = f.querySelector("[data-rk]");
+        function send(act, body, msg) { b.disabled = true; e.textContent = ""; b.textContent = act === "keySave" ? "Testing…" : b.textContent; call(act, body).then(function (x) { if (!x.ok) { e.textContent = x.error; b.disabled = false; b.textContent = "Test and save"; return; } show(x); toast(msg); }); }
+        f.onsubmit = function (ev) { ev.preventDefault(); send("keySave", { slot: s, key: f.querySelector("input").value }, W[s - 1] + " works and is saved"); };
+        if (rm) rm.onclick = function () { send("keyRemove", { slot: s }, W[s - 1] + " removed"); };
+      });
     });
   }
   function peopleForm() {
@@ -460,7 +541,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
           '<div class="fin"><label for="cFin">Final price in $</label><input id="cFin" data-p="final" type="number" min="0" step="0.01" value="' + esc(c.final) + '"' + dis + '><span class="sub" id="finN">Leave empty to use the calculated price.</span></div>' +
           '<label for="cNt">Accessories and remarks</label><textarea id="cNt" data-p="notes" rows="3"' + dis + ">" + esc(c.notes) + "</textarea>" +
           (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
-          '</div><aside><div><span class="fl">Article</span><img class="cardp" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"></div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
+          '</div><aside><div><span class="fl">Article</span><button class="ph cardb" data-a="photo" data-id="' + a.id + '" aria-label="Open photos of ' + esc(a.no) + '"><img src="' + esc(a.img) + '" alt=""></button>' + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">See all ' + a.n + " photos</button>" : "") + '</div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
           (edit ? '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Read another photo" : "Upload shade card photo") + "</button>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span>' +
           (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Send for approval") + "</button>" : "") +
           (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && can("price") ? '<button class="btn" data-sv="unlock">Unlock</button>' : "") + "</div>";
@@ -524,7 +605,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
           call("cardRead", { id: a.id, img: img }).then(function (x) {
             if (S.cur !== a.id || !$("cErr")) return; if (x.card) card = x.card;
             if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); c = z; warn = x.warn || ""; touched(); }
-            drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
+            if (x.card) a.hasCard = true; drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
           });
         }, function () { $("cErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
       };
@@ -534,7 +615,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-a]"); if (!b) return;
-    var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.step = ""; S.mine = false; };
+    var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.lot = S.step = ""; S.mine = false; };
     if (act === "tab") go(k);
     else if (act === "mineGo") { if (S.me.steps.length === 1 && (has("sheet") || has("price"))) go("cost"); else go("list", function () { clear(); S.mine = true; }); }
     else if (act === "allGo") go("list", clear);
@@ -545,8 +626,11 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     else if (act === "import") importForm();
     else if (act === "people") peopleForm();
     else if (act === "key") keyForm();
+    else if (act === "sync") syncForm();
     else if (act === "close") $("dlg").close();
     else if (act === "photo") showPhoto(art(id));
+    else if (act === "card") showPhoto(art(id), "card");
+    else if (act === "cardAdd") addCard(art(id));
     else if (act === "cost") openCost(id);
     else if (act === "back") guard(function () { S.cur = null; work(); });
     else if (act === "yes" || act === "no" || act === "clear") {

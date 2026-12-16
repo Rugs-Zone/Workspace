@@ -1,0 +1,89 @@
+# Fair Costing folder sync (16 Dec 2026). Sends new photos from the fair folder to Rugs Zone > Fair Costing.
+#   setup  : fair-sync.ps1 -Setup     asks for the sync key once, then runs by itself every 10 minutes
+#   remove : fair-sync.ps1 -Remove    stops the automatic runs and forgets the key
+# It only READS the photo folder. Every "HTX27 LOT x" folder is a lot. A file inside a folder with SHADE in its name is a shade card.
+# The key (made in Fair Costing > Articles > Folder sync) can only add articles and photos. It is kept encrypted for this Windows user.
+param([switch]$Setup, [switch]$Remove)
+$ErrorActionPreference = 'Stop'
+$Root = '\\10.0.10.3\Team photography\Fairs\HEIMTEXTILE FAIR 2027'
+$Api  = 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/faircosting-api'
+$Dir  = Join-Path $env:LOCALAPPDATA 'FairCostingSync'; $KeyFile = Join-Path $Dir 'key.xml'; $Log = Join-Path $Dir 'sync.log'; $Ready = Join-Path $Dir 'ready'
+$Task = 'Rugs Zone Fair Costing folder sync'
+New-Item -ItemType Directory -Force $Dir | Out-Null
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; [Net.ServicePointManager]::DefaultConnectionLimit = 12
+function Write-SyncLog($m) { $l = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m; Add-Content -LiteralPath $Log -Value $l -Encoding UTF8; Write-Host $l }
+
+if ($Remove) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $KeyFile -ErrorAction SilentlyContinue; Write-Host 'Automatic sync removed.'; return }
+if ($Setup) {
+  $k = Read-Host 'Paste the sync key from Fair Costing, then press Enter' -AsSecureString
+  $plain = (New-Object Net.NetworkCredential('', $k)).Password.Trim()
+  try { $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNames'; sync_key = $plain } | ConvertTo-Json) } catch { Write-Host 'This key was not accepted. Please make a new one in Fair Costing and try again.' -ForegroundColor Red; return }
+  (ConvertTo-SecureString $plain -AsPlainText -Force) | Export-Clixml -LiteralPath $KeyFile
+  $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
+  $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$copy`""
+  $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 10)
+  $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+  Register-ScheduledTask -TaskName $Task -Action $a -Trigger $t -Settings $s -Force | Out-Null
+  Write-Host 'Done. The folder sync has started and will check for new photos every 10 minutes.' -ForegroundColor Green; return
+}
+
+if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'Run with -Setup first.'; return }
+$mutex = New-Object Threading.Mutex($false, 'FairCostingSync'); if (-not $mutex.WaitOne(0)) { return }
+try {
+  if ((Test-Path -LiteralPath $Log) -and (Get-Item -LiteralPath $Log).Length -gt 2MB) { Move-Item -LiteralPath $Log -Destination "$Log.old" -Force }
+  $key = (New-Object Net.NetworkCredential('', (Import-Clixml -LiteralPath $KeyFile))).Password
+  if (-not (Test-Path -LiteralPath $Root)) { Write-SyncLog 'The photo server cannot be reached now.'; return }
+  $had = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNames'; sync_key = $key } | ConvertTo-Json)
+  $names = @{}; foreach ($p in $had.names.PSObject.Properties) { $h = @{}; foreach ($n in $p.Value) { $h[$n.ToLower()] = 1 }; $names[$p.Name] = $h }
+  $cards = @{}; foreach ($c in $had.cards) { $cards[$c] = 1 }; $gone = @{}; foreach ($c in $had.removed) { $gone[$c] = 1 }
+  $strict = '^(RC-?[A-Z]+\d*-\d+)(?:\s*\(\d+\)|\s*_\d+|-\d|)\.(jpe?g|png)$'; $old = (Get-Date).AddMinutes(-1)   # a file still being copied waits for the next run
+  $jobs = @{}; $odd = 0
+  foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
+    foreach ($f in Get-ChildItem -LiteralPath $lot.FullName -Recurse -File | Where-Object { $_.Extension -match '^\.(jpe?g|png)$' -and $_.LastWriteTime -lt $old -and $_.CreationTime -lt $old }) {
+      $card = $f.DirectoryName.Substring($lot.FullName.Length) -match 'SHADE'
+      if ($card) { $m = [regex]::Match($f.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase'); if (-not $m.Success) { $m = [regex]::Match($f.Directory.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase') }; $no = $m.Value.ToUpper() }
+      else { $no = ''; if ($f.Name -match $strict) { $no = $Matches[1].ToUpper() } }
+      if (-not $no) { $odd++; continue }
+      if ($gone[$no]) { continue }   # removed in the portal: do not bring it back
+      if ($card) { if ($cards[$no]) { continue }; $cards[$no] = 1 } else { if (-not $names[$no]) { $names[$no] = @{} }; if ($names[$no][$f.Name.ToLower()]) { continue }; $names[$no][$f.Name.ToLower()] = 1 }
+      $r = 0; if ($f.Name -match '(?:\((\d+)\)|_(\d+)|-(\d))\.\w+$') { $r = [int]($Matches[1] + $Matches[2] + $Matches[3]) }; if ($f.Extension -eq '.jpeg') { $r += 1000 }; if ($card) { $r += 5000 }
+      if (-not $jobs[$no]) { $jobs[$no] = New-Object Collections.ArrayList }
+      [void]$jobs[$no].Add([pscustomobject]@{ no = $no; lot = $lot.Name; file = $f.FullName; name = $f.Name; card = [bool]$card; rank = $r; folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('\').Split('\')[0]; ready = (Join-Path $Ready "$($lot.Name)\$no\$($f.Name).jpg") })
+    }
+  }
+  $total = ($jobs.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum; if (-not $total) { return }
+  Write-SyncLog "$total new photos in $($jobs.Count) articles ($odd files without an article number)"
+  # Two rounds: the first photo of every article, then all the others. Inside a round 5 articles go at the same time.
+  $work = {
+    param($list, $Api, $key, $Log)
+    Add-Type -AssemblyName System.Drawing
+    foreach ($j in $list) {
+      for ($try = 1; $try -le 3; $try++) {
+        try {
+          if (Test-Path -LiteralPath $j.ready) { $bytes = [IO.File]::ReadAllBytes($j.ready) }
+          else {
+            $ms = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($j.file)); $im = [Drawing.Image]::FromStream($ms)
+            if ($im.PropertyIdList -contains 274) { switch ($im.GetPropertyItem(274).Value[0]) { 3 { $im.RotateFlip('Rotate180FlipNone') } 6 { $im.RotateFlip('Rotate90FlipNone') } 8 { $im.RotateFlip('Rotate270FlipNone') } } }
+            $max = 1280; if ($j.card) { $max = 2200 }; $s = [Math]::Min(1, $max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
+            $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.Clear('White'); $g.DrawImage($im, 0, 0, $b.Width, $b.Height); $g.Dispose()
+            $ep = New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality, 84L); $o = New-Object IO.MemoryStream
+            $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray(); $b.Dispose(); $im.Dispose(); $ms.Dispose(); $o.Dispose()
+          }
+          $body = @{ action = 'syncAdd'; sync_key = $key; lot = $j.lot; no = $j.no; name = $j.name; card = $j.card; folder = $j.folder; img = 'data:image/jpeg;base64,' + [Convert]::ToBase64String($bytes) } | ConvertTo-Json -Compress
+          $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body $body -TimeoutSec 120
+          if (-not $r.ok) { throw $r.error }
+          if (Test-Path -LiteralPath $j.ready) { Remove-Item -LiteralPath $j.ready -Force }; "ok"; break
+        } catch { if ($try -eq 3) { "FAILED $($j.name): $($_.Exception.Message)" } else { Start-Sleep -Seconds (3 * $try) } }
+      }
+    }
+  }
+  foreach ($round in 1, 2) {
+    $pool = [RunspaceFactory]::CreateRunspacePool(1, 5); $pool.Open(); $run = @()
+    foreach ($no in ($jobs.Keys | Sort-Object -Descending)) {
+      $l = @($jobs[$no] | Sort-Object rank); if ($round -eq 1) { $l = @($l[0]) } else { $l = @($l | Select-Object -Skip 1) }; if (-not $l.Count) { continue }
+      $ps = [PowerShell]::Create(); $ps.RunspacePool = $pool; [void]$ps.AddScript($work).AddArgument($l).AddArgument($Api).AddArgument($key).AddArgument($Log); $run += [pscustomobject]@{ ps = $ps; h = $ps.BeginInvoke() }
+    }
+    $ok = 0; $bad = 0; foreach ($x in $run) { foreach ($m in $x.ps.EndInvoke($x.h)) { if ($m -eq 'ok') { $ok++; if ($ok % 25 -eq 0) { Write-SyncLog "round ${round}: $ok added" } } else { $bad++; Write-SyncLog $m } }; $x.ps.Dispose() }
+    $pool.Close(); if ($run.Count) { Write-SyncLog "round $round finished: $ok added, $bad failed" }
+  }
+} catch { Write-SyncLog ('Stopped: ' + $_.Exception.Message) } finally { $mutex.ReleaseMutex() }

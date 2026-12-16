@@ -12,7 +12,7 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 class UErr extends Error { status: number; constructor(m: string, s = 400) { super(m); this.status = s; } }
 const err = (m: string, s = 400): never => { throw new UErr(m, s); };
 const STEPS = ["shade", "photo", "photowiz", "sheet", "price", "pricewiz"];
-const CATS = ["CAR & RUG", "CUSHION", "POUF", "SEATPAD", "THROW"];
+const CATS = ["CAR & RUG", "CUSHION", "POUF", "SEATPAD", "THROW", "SWATCH"];
 type Me = { id: string; name: string; steps: string[]; cost: boolean; admin: boolean };
 async function sha256(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
 let _set: Record<string, string> | null = null;
@@ -27,6 +27,8 @@ async function caller(b: any): Promise<Me | null> {
   const { data: p } = await sb.from("fc_people").select("*").eq("doc_id", d!.doc_id).maybeSingle();
   return p ? person(p) : null;
 }
+// A shade card can have rates written on it: only people who make it or work on the costing see it.
+const seesCard = (me: Me) => seesCost(me) || me.steps.includes("shade");
 const can = (me: Me, k: string) => me.admin || me.steps.includes(k);
 const seesCost = (me: Me) => me.admin || me.cost || ["sheet", "price", "pricewiz"].some((k) => me.steps.includes(k));
 /* ---- Google Drive (same service account as Complaint & Help) ---- */
@@ -129,7 +131,9 @@ function diff(a: any, b: any) {
 }
 /* ---- shade card reading ---- */
 // The key an admin saves in the module (fc_settings.gemini_key) is used first, then the server secret. It is never sent back to a browser.
-async function aiKey() { const { data } = await sb.from("fc_settings").select("value").eq("key", "gemini_key").maybeSingle(); return (data?.value as string) || Deno.env.get("GEMINI_API_KEY") || ""; }
+// Two keys can be saved; the second is used by itself when the first is over its limit, refused or busy.
+const SLOT = (n: unknown) => (Number(n) === 2 ? "gemini_key2" : "gemini_key");
+async function aiKeys() { const { data } = await sb.from("fc_settings").select("key,value").in("key", ["gemini_key", "gemini_key2"]), g = (n: string) => (data || []).find((x: any) => x.key === n)?.value as string; const k = [g("gemini_key"), g("gemini_key2")].filter(Boolean); return k.length ? k : [Deno.env.get("GEMINI_API_KEY") || ""].filter(Boolean); }
 // Two kinds of key: a Google Gemini key, or an OpenRouter key (starts with sk-or-), which is used only with free models that can see pictures.
 const isOR = (key: string) => key.startsWith("sk-or-");
 async function orModels() {
@@ -191,9 +195,11 @@ Rules:
 - widthCm and lengthCm: the finished size only when it is flat (width x length); null for three sizes.
 - Set "unsure" to true whenever the handwriting is not clear.`;
 async function readCard(im: { mime: string; b64: string }, no: string) {
-  const key = await aiKey(); if (!key) err("The card photo is saved, but reading is not set up. An admin can add a key in Articles, Card reading key.", 501);
-  const { status, text } = await ask(key!, im, PROMPT);
-  if ([400, 401, 403].includes(status)) err("The card photo is saved, but the AI key is not working. An admin can change it in Articles, Card reading key.", 502);
+  const keys = await aiKeys(); if (!keys.length) err("The card photo is saved, but reading is not set up. An admin can add a key in Articles, Card reading keys.", 501);
+  let status = 0, text = "", first = 0; const t0 = Date.now();
+  for (const key of keys) { ({ status, text } = await ask(key, im, PROMPT)); if (status === 200) break; first = first || status; if (Date.now() - t0 > 60000) break; } // the server stops a request after 150 s
+  if (status !== 200 && keys.length > 1 && first === 429) status = 429;
+  if ([400, 401, 403].includes(status)) err("The card photo is saved, but the AI key is not working. An admin can change it in Articles, Card reading keys.", 502);
   if (status === 429) err("The card photo is saved, but the free limit is used up for now. Please try again later.", 429);
   if (status !== 200) err("The card photo is saved, but it could not be read just now. Please try again, or fill the costing by hand.", 502);
   let d: any; try { d = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { err("The card photo is saved, but it could not be read. Please try again or use a clearer photo.", 422); }
@@ -215,25 +221,59 @@ async function readCard(im: { mime: string; b64: string }, no: string) {
 }
 /* ---- data ---- */
 async function articles(me: Me, id?: number) {
-  let q = sb.from("fc_articles").select("id,no,cat,photo,draft,sort,fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false); if (id) q = q.eq("id", id);
-  const { data, error } = await q.order("sort").order("id", { ascending: false }).limit(1000); if (error) throw error;
+  let q = sb.from("fc_articles").select("id,fair,no,cat,photo,card,draft,sort,fc_photos(count),fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false); if (id) q = q.eq("id", id);
+  const { data, error } = await q.order("fair").order("sort").order("id", { ascending: false }).limit(1000); if (error) throw error;
   const money = seesCost(me);
   return await Promise.all((data || []).map(async (a: any) => {
     const steps: any = {};
     for (const s of a.fc_steps || []) steps[s.step] = { v: s.v, by: s.by_name, at: s.at, ...(money && s.amt != null ? { amt: Number(s.amt), cur: s.cur, unit: s.unit } : {}) };
-    return { id: a.id, no: a.no, cat: a.cat, img: await link(a.photo), draft: a.draft, steps };
+    return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, draft: a.draft, steps };
   }));
 }
 async function one(me: Me, id: number) { const a = await articles(me, id); return a[0] || err("This article is no longer in the list.", 404); }
 async function row(id: unknown) { const { data } = await sb.from("fc_articles").select("*").eq("id", Number(id) || 0).eq("is_deleted", false).maybeSingle(); return data || err("This article is no longer in the list.", 404); }
 const rpc = async (fn: string, a: any) => { const { error } = await sb.rpc(fn, a); if (error) { if (error.code === "P0001") err(error.message, 409); throw error; } };
+const pname = (v: unknown, d: string) => txt(v, 120).replace(/[\\/:*?"<>|]/g, "-") || d;
+async function addPhoto(r: any, name: string, file: string, me: Me) { const { error } = await sb.from("fc_photos").insert({ article_id: r.id, name, file, by_name: me.name }); if (error && error.code !== "23505") throw error; }
 const log = (id: number, what: string, me: Me, cost = false) => sb.from("fc_log").insert({ article_id: id, what, cost, by_doc: me.id, by_name: me.name });
+
+/* ---- folder sync: the office PC sends new files of the fair folder. Its key can only do these two things. ---- */
+const guess = (no: string, folder: string) => { const t = no.match(/^RC-?([A-Z]+)/)?.[1] || "", f = folder.toUpperCase(); return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : /^SW/.test(t) ? "SWATCH" : CATS.find((c) => f.includes(c)) || ""; };
+async function photoNames() {
+  const names: Record<string, string[]> = {};
+  for (let i = 0; i < 20; i++) { const { data } = await sb.from("fc_photos").select("name,fc_articles!inner(no,is_deleted)").eq("fc_articles.is_deleted", false).order("id").range(i * 1000, i * 1000 + 999); for (const x of (data || []) as any[]) (names[x.fc_articles.no] = names[x.fc_articles.no] || []).push(x.name); if ((data || []).length < 1000) break; }
+  return names;
+}
+async function sync(b: any) {
+  const { data: k } = await sb.from("fc_settings").select("value").eq("key", "sync_hash").maybeSingle();
+  if (!k?.value || k.value !== (await sha256(String(b.sync_key)))) err("This sync key is not valid.", 401);
+  const me: Me = { id: "sync", name: "Folder sync", steps: [], cost: false, admin: false };
+  if (b.action === "syncNames") {
+    const { data } = await sb.from("fc_articles").select("no,card,is_deleted").limit(5000), live = new Set((data || []).filter((x: any) => !x.is_deleted).map((x: any) => x.no));
+    await sb.from("fc_settings").upsert({ key: "sync_last", value: new Date().toISOString() });
+    return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
+  }
+  if (b.action !== "syncAdd") err("Unknown action.");
+  const no = txt(b.no, 40).toUpperCase(), lot = txt(b.lot, 60), name = pname(b.name, no + ".jpg"); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no) || !/^[A-Z0-9 _-]{3,60}$/i.test(lot)) err("Bad article number or lot.");
+  const find = async () => (await sb.from("fc_articles").select("*").eq("no", no).eq("is_deleted", false).maybeSingle()).data;
+  let r: any = await find(); const im = image(b.img);
+  if (b.card) { if (!r) err("No such article yet.", 404); if (r.card) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card }).eq("id", r.id); await log(r.id, "Shade card photo added", me); return json({ ok: true }); }
+  if (r) { const { data: had } = await sb.from("fc_photos").select("name").eq("article_id", r.id).limit(100); if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, skipped: true }); if ((had || []).length >= 40) return json({ ok: true, skipped: true }); }
+  const cat = guess(no, txt(b.folder, 60)); if (!r && !cat) err("Unknown kind of article.");
+  const file = await saveImage(r?.fair || lot, no, name.replace(/\.\w+$/, "").replace(no, "").trim() || "photo", im);
+  if (!r) {
+    const { data, error } = await sb.from("fc_articles").insert({ fair: lot, no, cat, photo: file, sort: 1 + CATS.indexOf(cat), created_by: me.id, created_by_name: me.name }).select("*").single();
+    if (error && error.code !== "23505") throw error; r = data || (await find()); if (data) await log(r.id, "Article added", me);
+  }
+  await addPhoto(r, name, file, me); return json({ ok: true });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     if (req.method === "GET") return await serve(new URL(req.url));
     const b: any = await req.json().catch(() => ({})), a = b.action;
+    if (b.sync_key) return await sync(b);
     const p = await caller(b);
     if (a === "access") return json({ ok: true, allowed: !!p });
     const me: Me = p || err("Fair Costing is not switched on for you. Please ask Priyanshu.", 403);
@@ -257,24 +297,60 @@ Deno.serve(async (req) => {
       const im = image(b.img), fair = (await settings()).fair, photo = await saveImage(fair, no, "photo", im);
       const { data, error } = await sb.from("fc_articles").insert({ fair, no, cat: b.cat, photo, created_by: me.id, created_by_name: me.name }).select("id").single();
       if (error) { if (error.code === "23505") err(no + " is already in the list.", 409); throw error; }
+      await addPhoto(data, pname(b.name, no + ".jpg"), photo, me);
       await log(data.id, "Article added", me); return json({ ok: true, article: await one(me, data.id) });
+    }
+    if (a === "photoNames") { // which files are already here, so a folder can be added again without doubles
+      return json({ ok: true, names: await photoNames() });
+    }
+    if (a === "syncGet" || a === "syncNew" || a === "syncOff") {
+      if (!me.admin) err("Only an admin can do this.", 403); let key = "";
+      if (a === "syncNew") { key = "fcs_" + b64u(crypto.getRandomValues(new Uint8Array(32)).buffer); await sb.from("fc_settings").upsert([{ key: "sync_hash", value: await sha256(key) }, { key: "sync_by", value: me.name }]); }
+      if (a === "syncOff") await sb.from("fc_settings").delete().in("key", ["sync_hash", "sync_by", "sync_last"]);
+      const { data } = await sb.from("fc_settings").select("key,value").in("key", ["sync_hash", "sync_by", "sync_last"]), g = (n: string) => (data || []).find((x: any) => x.key === n)?.value || "";
+      return json({ ok: true, on: !!g("sync_hash"), by: g("sync_by"), last: g("sync_last"), key });   // the key is shown this once; only its hash is kept
+    }
+    if (a === "photos") {
+      const r = await row(b.id), { data } = await sb.from("fc_photos").select("id,name,file").eq("article_id", r.id).order("id").limit(100);
+      return json({ ok: true, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, img: await link(x.file) }))), card: seesCard(me) ? await link(r.card) : "" });
+    }
+    if (a === "photoAdd") {
+      const r = await row(b.id), name = pname(b.name, "photo " + Date.now() + ".jpg"), { data: had } = await sb.from("fc_photos").select("id,name").eq("article_id", r.id).limit(100);
+      if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, article: await one(me, r.id), skipped: true });
+      if ((had || []).length >= 40) err("This article already has 40 photos.");
+      const im = image(b.img); await addPhoto(r, name, await saveImage(r.fair, r.no, name.replace(/\.\w+$/, "").replace(r.no, "").trim() || "photo", im), me);
+      return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "photoMain" || a === "photoDel") {
+      if (!me.admin) err("Only an admin can do this.", 403);
+      const r = await row(b.id), { data: ph } = await sb.from("fc_photos").select("id,name,file").eq("id", Number(b.pid) || 0).eq("article_id", r.id).maybeSingle(); if (!ph) err("This photo is no longer here.", 404);
+      if (a === "photoMain") { await sb.from("fc_articles").update({ photo: ph!.file }).eq("id", r.id); await log(r.id, "Main photo changed", me); }
+      else { if (ph!.file === r.photo) err("This is the main photo. Choose another main photo first."); await sb.from("fc_photos").delete().eq("id", ph!.id); await log(r.id, "Photo removed", me); }
+      return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "cardSave") {
+      if (!can(me, "shade") && !can(me, "sheet") && !can(me, "price")) err("You cannot add a shade card.", 403);
+      const r = await row(b.id), card = await saveImage(r.fair, r.no, "shade card", image(b.img)); await sb.from("fc_articles").update({ card }).eq("id", r.id); await log(r.id, "Shade card photo added", me);
+      return json({ ok: true, article: await one(me, r.id) });
     }
     if (a === "photo" || a === "remove") {
       if (!me.admin) err("Only an admin can do this.", 403); const r = await row(b.id);
       if (a === "remove") { await sb.from("fc_articles").update({ is_deleted: true }).eq("id", r.id); await log(r.id, "Article removed", me); return json({ ok: true }); }
-      const photo = await saveImage(r.fair, r.no, "photo", image(b.img)); await sb.from("fc_articles").update({ photo }).eq("id", r.id); await log(r.id, "Photo changed", me);
+      const photo = await saveImage(r.fair, r.no, "photo", image(b.img)); await addPhoto(r, "photo " + Date.now() + ".jpg", photo, me); await sb.from("fc_articles").update({ photo }).eq("id", r.id); await log(r.id, "Photo changed", me);
       return json({ ok: true, article: await one(me, r.id) });
     }
     if (a === "keyGet" || a === "keySave" || a === "keyRemove") {
       if (!me.admin) err("Only an admin can do this.", 403);
+      const slot = SLOT(b.slot);
       if (a === "keySave") {
         const k = String(b.key || "").trim(); if (!/^[A-Za-z0-9_.-]{20,200}$/.test(k)) err("This does not look like a Gemini or OpenRouter key. Please copy it again.");
-        await testKey(k); const { error } = await sb.from("fc_settings").upsert({ key: "gemini_key", value: k, updated_at: new Date().toISOString() }); if (error) throw error;
-        await sb.from("fc_settings").upsert({ key: "gemini_key_by", value: me.name, updated_at: new Date().toISOString() });
+        const { data: o } = await sb.from("fc_settings").select("value").eq("key", slot === "gemini_key" ? "gemini_key2" : "gemini_key").maybeSingle(); if (o?.value === k) err("This key is already saved as the other key.");
+        await testKey(k); const at = new Date().toISOString(), { error } = await sb.from("fc_settings").upsert({ key: slot, value: k, updated_at: at }); if (error) throw error;
+        await sb.from("fc_settings").upsert({ key: slot + "_by", value: me.name, updated_at: at });
       }
-      if (a === "keyRemove") await sb.from("fc_settings").delete().in("key", ["gemini_key", "gemini_key_by"]);
-      const { data } = await sb.from("fc_settings").select("key,value,updated_at").in("key", ["gemini_key", "gemini_key_by"]), g = (n: string) => (data || []).find((x: any) => x.key === n);
-      return json({ ok: true, saved: !!g("gemini_key"), kind: isOR(g("gemini_key")?.value || "") ? "OpenRouter" : "Gemini", end: g("gemini_key")?.value.slice(-4) || "", by: g("gemini_key_by")?.value || "", at: g("gemini_key")?.updated_at || "" });
+      if (a === "keyRemove") await sb.from("fc_settings").delete().in("key", [slot, slot + "_by"]);
+      const { data } = await sb.from("fc_settings").select("key,value,updated_at").in("key", ["gemini_key", "gemini_key_by", "gemini_key2", "gemini_key2_by"]), g = (n: string) => (data || []).find((x: any) => x.key === n);
+      return json({ ok: true, keys: ["gemini_key", "gemini_key2"].map((n) => g(n) ? { kind: isOR(g(n)!.value) ? "OpenRouter" : "Gemini", end: g(n)!.value.slice(-4), by: g(n + "_by")?.value || "", at: g(n)!.updated_at } : null) });
     }
     if (a === "peopleSave") {
       if (!me.admin) err("Only an admin can do this.", 403);
