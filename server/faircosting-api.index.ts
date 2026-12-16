@@ -252,6 +252,45 @@ async function rcPage(key: string, page: number, limit = 200) {
   if (r!.status === 401 || r!.status === 403) err("Rugs Connect did not accept this key.", 422);
   if (!r!.ok || !Array.isArray(j.items)) err("Rugs Connect gave an answer that could not be read.", 502); return j;
 }
+/* Second way, when the products API is off: sign in as a Rugs Connect user that an admin typed in once, and read GET /api/products.
+   Only reading. The password and the session are kept encrypted (AES-GCM, key made from the server's own secret, not in the database). */
+async function boxKey() { return await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fair-costing-rc:" + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))), "AES-GCM", false, ["encrypt", "decrypt"]); }
+const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+async function seal(t: string) { const iv = crypto.getRandomValues(new Uint8Array(12)); return hex(iv) + "." + hex(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await boxKey(), new TextEncoder().encode(t)))); }
+async function unseal(v: string) { const [a, b] = v.split(".").map((h) => Uint8Array.from(h.match(/../g) || [], (x) => parseInt(x, 16))); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: a }, await boxKey(), b)); }
+const put = (o: Record<string, string>) => sb.from("fc_settings").upsert(Object.entries(o).map(([key, value]) => ({ key, value })));
+async function rcPost(path: string, body: unknown) {
+  const r = await fetch(RC + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null); if (!r) err("Rugs Connect could not be reached. Please try again.", 502);
+  const j = await r!.json().catch(() => ({})); if (r!.status === 429) err("Rugs Connect says there were too many tries. Please wait some minutes.", 429); if (r!.status >= 500) err("Rugs Connect is not answering well just now. Please try again.", 502); return { ok: r!.ok, j };
+}
+/** signs in; true = signed in, false = Rugs Connect has sent a code by email */
+async function rcSignIn(email: string, password: string) {
+  const { ok, j } = await rcPost("/api/auth/login", { email, password }); if (!ok) err("Rugs Connect did not accept this user name or password.", 422);
+  if (j.requires_otp && j.pending_token) { await put({ rc_pending: await seal(String(j.pending_token)) }); return false; }
+  if (!j.token) err("Rugs Connect gave an answer that could not be read.", 502); await put({ rc_token: await seal(String(j.token)) }); return true;
+}
+async function rcProducts(s: Record<string, string>) {
+  let token = s.rc_token ? await unseal(s.rc_token) : "";
+  for (let t = 0; t < 2; t++) {
+    if (!token) {
+      if (!s.rc_pass) err("Please sign in to Rugs Connect again.", 422);
+      if (!(await rcSignIn(s.rc_user, await unseal(s.rc_pass)))) err("Rugs Connect asks for an email code again. Please sign in once more in this box.", 422);
+      token = await unseal((await rcState()).rc_token);
+    }
+    const r = await fetch(RC + "/api/products", { headers: { Authorization: "Bearer " + token } }).catch(() => null); if (!r) err("Rugs Connect could not be reached. Please try again.", 502);
+    if (r!.status === 401) { await r!.body?.cancel(); token = ""; continue; }
+    if (r!.status === 403) err("This Rugs Connect user is not allowed to see products.", 422);
+    const j = await r!.json().catch(() => null), L = Array.isArray(j) ? j : j?.items || j?.products || j?.data; if (!r!.ok || !Array.isArray(L)) err("Rugs Connect gave an answer that could not be read.", 502); return L;
+  }
+  return err("Rugs Connect did not keep the sign-in. Please sign in again.", 422);
+}
+async function rcSyncUser(s: Record<string, string>) {
+  const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
+  const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
+  for (const x of L) { const c = code(x.product_id); if (!ours.has(c)) continue; const n = Number(x.image_count ?? String(x.image_urls || "").split(/;\s+/).filter(Boolean).length) || 0, o = rows.get(c); if (!o || n > o.n) rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n, seen_at: start }); }
+  if (L.length && rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; await sb.from("fc_rc").delete().lt("seen_at", start); } // an empty answer never clears the marks
+  await put({ rc_last: new Date().toISOString(), rc_count: String(L.length), rc_error: "" });
+}
 async function rcSync(key: string) {
   const start = new Date().toISOString(); let n = 0;   // about 80 pages for 15,700 products; only our articles are kept
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
@@ -272,13 +311,17 @@ async function catalogue() {
   for (const x of (data || []) as any[]) { m.set(x.code, { id: x.rc_id, n: Number(x.n) || 0 }); if (x.as_of > asOf) asOf = x.as_of; }
   return (_cat = { at: Date.now(), on: m.size > 0, asOf, m });
 }
-const keyed = async () => !!(await sb.from("fc_settings").select("value").eq("key", "rc_key").maybeSingle()).data?.value;
-async function rcState() { const { data } = await sb.from("fc_settings").select("key,value").in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy"]); const o: Record<string, string> = {}; for (const x of data || []) o[x.key] = x.value; return o; }
+const keyed = async () => !!(await sb.from("fc_settings").select("value").in("key", ["rc_key", "rc_user"]).limit(1)).data?.length;
+async function rcState() { const { data } = await sb.from("fc_settings").select("key,value").in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy", "rc_user", "rc_pass", "rc_token", "rc_pending"]); const o: Record<string, string> = {}; for (const x of data || []) o[x.key] = x.value; return o; }
 // Asked by every screen refresh, but goes to Rugs Connect at most once in 30 minutes, after the answer is sent.
+async function rcKeep(me: Me) { // the new sign-in works: use it, forget the waiting copy
+  const { data } = await sb.from("fc_settings").select("key,value").in("key", ["rc_user_new", "rc_pass_new"]), g = (n: string) => (data || []).find((x: any) => x.key === n)?.value || "";
+  await put({ rc_user: g("rc_user_new"), rc_pass: g("rc_pass_new"), rc_by: me.name }); await sb.from("fc_settings").delete().in("key", ["rc_user_new", "rc_pass_new", "rc_pending"]); await rcSyncUser(await rcState()); _cat = null;
+}
 async function rcMaybe() {
-  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if (!s.rc_key || !old(s.rc_last, 30) || !old(s.rc_busy, 5)) return;
+  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if ((!s.rc_key && !s.rc_user) || !old(s.rc_last, s.rc_key ? 30 : 60) || !old(s.rc_busy, 5)) return;
   await sb.from("fc_settings").upsert({ key: "rc_busy", value: new Date().toISOString() });
-  try { await rcSync(s.rc_key); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
+  try { if (s.rc_key) await rcSync(s.rc_key); else await rcSyncUser(s); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
 }
 /* The last photo of an article is nearly always the one with its label / shade card (155 of 160 in HTX27). So the sync uses it
    as the shade card until a person chooses another (card_auto = chosen by this rule). */
@@ -306,6 +349,7 @@ async function sync(b: any) {
   if (b.action === "syncNames") {
     const { data } = await sb.from("fc_articles").select("no,card,card_auto,is_deleted").limit(5000), live = new Set((data || []).filter((x: any) => !x.is_deleted).map((x: any) => x.no));
     await sb.from("fc_settings").upsert({ key: "sync_last", value: new Date().toISOString() });
+    try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ } // the office PC asks every 10 minutes, so the check runs without anybody opening the page
     return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card && !x.card_auto).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
   }
   if (b.action !== "syncAdd") err("Unknown action.");
@@ -338,7 +382,7 @@ Deno.serve(async (req) => {
       let staff: any[] = [];
       if (me.admin) { const { data } = await sb.from("deleg_doers").select("doc_id,name,delegation_name,department").eq("is_deleted", false).order("name"); staff = (data || []).map((d: any) => ({ id: d.doc_id, name: (d.delegation_name || d.name || d.doc_id) + (d.department ? " · " + d.department : "") })); }
       const rs = await rcState(); try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ }
-      return json({ ok: true, rcOn: !!rs.rc_key, me,   // "in / not in Rugs Connect" is shown only from the live list, never from the old copy
+      return json({ ok: true, rcOn: !!(rs.rc_key || rs.rc_user), me,   // "in / not in Rugs Connect" is shown only from the live list, never from the old copy
         fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) });
     }
     if (a === "set") {
@@ -362,12 +406,21 @@ Deno.serve(async (req) => {
     if (a === "photoNames") { // which files are already here, so a folder can be added again without doubles
       return json({ ok: true, names: await photoNames() });
     }
-    if (a === "rcGet" || a === "rcSave" || a === "rcNow" || a === "rcOff") {
+    if (a === "rcGet" || a === "rcLogin" || a === "rcCode" || a === "rcSave" || a === "rcNow" || a === "rcOff") {
       if (!me.admin) err("Only an admin can do this.", 403);
       if (a === "rcSave") { const k = String(b.key || "").trim(); if (!/^[\x21-\x7e]{8,300}$/.test(k)) err("This does not look like a key. Please copy it again."); await rcPage(k, 1, 1); await sb.from("fc_settings").upsert([{ key: "rc_key", value: k }, { key: "rc_by", value: me.name }]); await rcSync(k); }
-      if (a === "rcNow") { const k = (await rcState()).rc_key; if (!k) err("Add the key first."); await rcSync(k); }
-      if (a === "rcOff") { await sb.from("fc_settings").delete().in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy"]); await sb.from("fc_rc").delete().gte("n", 0); }
-      const s = await rcState(), ct = await catalogue(); return json({ ok: true, asOf: ct.asOf, on: !!s.rc_key, by: s.rc_by || "", last: s.rc_last || "", count: Number(s.rc_count || 0), error: s.rc_error || "" });
+      if (a === "rcLogin") {
+        const u = String(b.user || "").trim().slice(0, 200), w = String(b.password || ""); if (!u || !w || w.length > 300) err("Please type the user name and password.");
+        const done = await rcSignIn(u, w); await put({ rc_user_new: u, rc_pass_new: await seal(w) }); if (!done) return json({ ok: true, code: true });
+        await rcKeep(me);
+      }
+      if (a === "rcCode") {
+        const s = await rcState(); if (!s.rc_pending) err("Please sign in again."); const { ok, j } = await rcPost("/api/auth/2fa/verify-otp", { pending_token: await unseal(s.rc_pending), code: String(b.code || "").replace(/\D/g, "").slice(0, 8) });
+        if (!ok || !j.token) err("This code was not accepted. Please check it, or sign in again for a new code.", 422); await put({ rc_token: await seal(String(j.token)) }); await rcKeep(me);
+      }
+      if (a === "rcNow") { const s = await rcState(); if (s.rc_key) await rcSync(s.rc_key); else if (s.rc_user) await rcSyncUser(s); else err("Connect first."); }
+      if (a === "rcOff") { await sb.from("fc_settings").delete().in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy", "rc_user", "rc_pass", "rc_token", "rc_pending"]); }
+      const s = await rcState(), ct = await catalogue(); return json({ ok: true, asOf: ct.asOf, on: !!(s.rc_key || s.rc_user), way: s.rc_key ? "key" : s.rc_user ? "user" : "", user: s.rc_user || "", by: s.rc_by || "", last: s.rc_last || "", count: Number(s.rc_count || 0), error: s.rc_error || "" });
     }
     if (a === "syncGet" || a === "syncNew" || a === "syncOff") {
       if (!me.admin) err("Only an admin can do this.", 403); let key = "";
