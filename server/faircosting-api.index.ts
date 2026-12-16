@@ -183,10 +183,11 @@ Return exactly this shape:
 Rules:
 - If this is not a shade card or cannot be read, return {"isCard":false}.
 - Dates are written day/month/year. Weights are per piece: convert grams to kg (44 gm = 0.044). If one material has several weights on its row, add them into one quantity.
-- If a fabric has no weight but has cut sizes, work out the area in square metres (a round panel is cut from a square of that width; count every panel, and a row without a name continues the fabric above), use unit "sqm" and put how you got it in "note".
+- If a fabric has no weight but has cut sizes, work out the area in square metres (a round panel is cut from a SQUARE of that width, so 60 cm round = 0.6 x 0.6 = 0.36 sqm, never the circle area; count every panel, and a row without a name continues the fabric above), use unit "sqm" and put how you got it in "note".
 - A rate in the remarks (for example "fabric purchase @ 260 Rs/m2") belongs to the material it describes: put it in ratePerUnit and say so in "note".
-- List zips and other counted accessories as materials with unit "pc", and filling (beads, fibre) as a material in kg.
-- "processes": only the rows of the process list that are ticked or have a rate written. Leave out zipper and filling rows already listed as materials. ratePerPiece is null when no rate is written.
+- Rates are in rupees and are normally whole numbers: write 260, not 2.60, unless a decimal point is really written. "5 No." or "No. 5" is a zip size. "2/10" or "2/6" is a yarn count.
+- List zips and other counted accessories as materials with unit "pc" and quantity 1 unless another count is written, and filling as a material in kg: if the process row "Beads Filling" or "Fiber Filling" has a weight written (for example 830 GM), you MUST add it as a material (0.83 kg).
+- "processes": the card has a printed process list on the right, numbered 1 to 22. Go through it row by row, from 1 to 22. Include EVERY row that has a tick mark on or near its number, or a rate written beside it (for example Fabric Dye, Panel Cutting, Stitching, Final Clipping & Finishing). "2 Rs/Pc" means ratePerPiece 2. Leave out zipper and filling rows already listed as materials. ratePerPiece is null when no rate is written.
 - widthCm and lengthCm: the finished size only when it is flat (width x length); null for three sizes.
 - Set "unsure" to true whenever the handwriting is not clear.`;
 async function readCard(im: { mime: string; b64: string }, no: string) {
@@ -199,7 +200,7 @@ async function readCard(im: { mime: string; b64: string }, no: string) {
   if (!d?.isCard) err("This photo does not look like a shade card. Please try a clearer photo.", 422);
   const chk: Record<string, string> = {};
   const yarn = (d.materials || []).map((m: any, i: number) => {
-    const q = nm(m.quantity), u = pick(m.unit, ["kg", "mtr", "sqm", "pc"], "kg"), rate = nm(m.ratePerUnit);
+    const u = pick(m.unit, ["kg", "mtr", "sqm", "pc"], "kg"), q = nm(m.quantity) === "" && u === "pc" ? 1 : nm(m.quantity), rate = nm(m.ratePerUnit);
     if (m.unsure) chk[`yarn.${i}.n`] = "Handwriting not clear";
     if (m.note || m.unsure) chk[`yarn.${i}.qty`] = txt(m.note, 150) || "Handwriting not clear";
     if (rate !== "") chk[`yarn.${i}.rate`] = "Rate read from the card";
