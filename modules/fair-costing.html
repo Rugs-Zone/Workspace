@@ -298,8 +298,9 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     if (!d.open) d.showModal();
   }
   function showPhoto(a, at) {
+    var cardOk = can("shade") || can("sheet") || can("price");
     dlg(a.no, '<div class="gal"><button class="btn sec sm" id="gP" aria-label="Previous photo">‹</button><img class="bigp" id="gB" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"><button class="btn sec sm" id="gN" aria-label="Next photo">›</button></div><p class="sub" id="gC" role="status">Loading photos…</p><div class="thumbs" id="gT"></div>' +
-      '<div class="acts"><button class="btn sec sm" id="gA">Add photos</button>' + (S.me.admin ? '<button class="btn sec sm" id="gM" hidden>Make main photo</button><button class="btn sec sm" id="gD" hidden>Remove this photo</button><button class="btn sec sm" id="pRm">Remove article</button>' : "") + '</div><p class="err" id="pErr" role="alert"></p><ul class="hist">' + STEPS.map(function (s) {
+      '<div class="acts"><button class="btn sec sm" id="gA">Add photos</button>' + (cardOk ? '<button class="btn sec sm" id="gK" hidden>Use as shade card</button>' : "") + (S.me.admin ? '<button class="btn sec sm" id="gM" hidden>Make main photo</button><button class="btn sec sm" id="gD" hidden>Remove this photo</button><button class="btn sec sm" id="pRm">Remove article</button>' : "") + '</div><p class="err" id="pErr" role="alert"></p><ul class="hist">' + STEPS.map(function (s) {
         var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + " · " + when(d.at) : "Waiting for " + esc(who(s))) + "</span></li>";
       }).join("") + "</ul>", true);
     var L = [], k = 0, mine = $("gT"), bad = function (m) { if ($("pErr")) $("pErr").textContent = m; };
@@ -307,6 +308,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       if (!L.length) return; k = (n + L.length) % L.length; $("gB").src = L[k].img;
       $("gC").textContent = k + 1 + " of " + L.length + ": " + L[k].name + (L[k].main ? " (main photo)" : "");
       $("gT").querySelectorAll("button").forEach(function (b, x) { b.setAttribute("aria-current", x === k); });
+      if ($("gK")) $("gK").hidden = !!L[k].card || !L[k].id;
       if ($("gM")) { $("gM").hidden = L[k].main || L[k].card; $("gD").hidden = L[k].main || L[k].card; }
     }
     function load(to) {
@@ -335,6 +337,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       };
       i.click();
     };
+    if ($("gK")) $("gK").onclick = function () { S.saving++; call("cardPick", { id: a.id, pid: L[k].id }).then(function (r) { done2(r, "Shade card photo set", "card"); }); };
     if ($("gM")) {
       $("gM").onclick = function () { S.saving++; call("photoMain", { id: a.id, pid: L[k].id }).then(function (r) { done2(r, "Main photo changed", "main"); }); };
       $("gD").onclick = function () { S.saving++; call("photoDel", { id: a.id, pid: L[k].id }).then(function (r) { done2(r, "Photo removed", 0); }); };
@@ -549,7 +552,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
           '<label for="cNt">Accessories and remarks</label><textarea id="cNt" data-p="notes" rows="3"' + dis + ">" + esc(c.notes) + "</textarea>" +
           (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
           '</div><aside><div><span class="fl">Article</span><button class="ph cardb" data-a="photo" data-id="' + a.id + '" aria-label="Open photos of ' + esc(a.no) + '"><img src="' + esc(a.img) + '" alt=""></button>' + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">See all ' + a.n + " photos</button>" : "") + '</div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
-          (edit ? '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Read another photo" : "Upload shade card photo") + "</button>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span>' +
+          (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span>' +
           (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Send for approval") + "</button>" : "") +
           (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && can("price") ? '<button class="btn" data-sv="unlock">Unlock</button>' : "") + "</div>";
         paint();
@@ -606,16 +609,17 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
         }
         else if (b.dataset.sv) keep(b.dataset.sv, b);
         else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
-        else if (b.id === "cRead") pickPhoto(2200, function (img) {
-          if (S.cur !== a.id || !$("cRead")) return;
-          $("cRead").disabled = true; $("cRead").textContent = "Reading the shade card…"; $("cErr").textContent = "";
-          call("cardRead", { id: a.id, img: img }).then(function (x) {
+        else if (b.id === "cSaved") { if (S.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Replace what is typed?"; return; } read({ id: a.id, saved: true }, b); }
+        else if (b.id === "cRead") pickPhoto(2200, function (img) { if (S.cur === a.id && $("cRead")) read({ id: a.id, img: img }, $("cRead")); }, function () { $("cErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
+      };
+      function read(body, btn) {
+          $("cRead").disabled = true; if ($("cSaved")) $("cSaved").disabled = true; btn.textContent = "Reading, 1 to 2 minutes…"; $("cErr").textContent = "";
+          call("cardRead", body).then(function (x) {
             if (S.cur !== a.id || !$("cErr")) return; if (x.card) card = x.card;
             if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); c = z; warn = x.warn || ""; touched(); }
             if (x.card) a.hasCard = true; drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
           });
-        }, function () { $("cErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
-      };
+      }
       drawC();
     });
   }

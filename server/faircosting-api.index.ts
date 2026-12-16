@@ -185,7 +185,9 @@ Return exactly this shape:
 "materials":[{"name":"type, count and shade, e.g. Cotton duck brown","quantity":null,"unit":"kg|mtr|sqm|pc","ratePerUnit":null,"note":"","unsure":false}],
 "processes":[{"name":"","ratePerPiece":null,"unsure":false}],"remarks":"all accessories details and remarks, as written"}
 Rules:
-- If this is not a shade card or cannot be read, return {"isCard":false}.
+- The photo may also show the article, yarn samples and a small sewn label. Read the large paper sheet; take size, weight or composition from the label only when the sheet does not have them.
+- If there is only the small label and no sheet, still return isCard true with what the label says (article no, description as category, size, weight in kg, composition as one material without quantity, marked unsure).
+- If nothing is written or it cannot be read, return {"isCard":false}.
 - Dates are written day/month/year. Weights are per piece: convert grams to kg (44 gm = 0.044). If one material has several weights on its row, add them into one quantity.
 - If a fabric has no weight but has cut sizes, work out the area in square metres (a round panel is cut from a SQUARE of that width, so 60 cm round = 0.6 x 0.6 = 0.36 sqm, never the circle area; count every panel, and a row without a name continues the fabric above), use unit "sqm" and put how you got it in "note".
 - A rate in the remarks (for example "fabric purchase @ 260 Rs/m2") belongs to the material it describes: put it in ratePerUnit and say so in "note".
@@ -237,6 +239,18 @@ const pname = (v: unknown, d: string) => txt(v, 120).replace(/[\\/:*?"<>|]/g, "-
 async function addPhoto(r: any, name: string, file: string, me: Me) { const { error } = await sb.from("fc_photos").insert({ article_id: r.id, name, file, by_name: me.name }); if (error && error.code !== "23505") throw error; }
 const log = (id: number, what: string, me: Me, cost = false) => sb.from("fc_log").insert({ article_id: id, what, cost, by_doc: me.id, by_name: me.name });
 
+/* The last photo of an article is nearly always the one with its label / shade card (155 of 160 in HTX27). So the sync uses it
+   as the shade card until a person chooses another (card_auto = chosen by this rule). */
+const rank = (n: string) => { const m = n.match(/(?:\((\d+)\)|_(\d+)|-(\d))\.\w+$/); return (/\.jpeg$/i.test(n) ? 1000 : 0) + (m ? Number(m[1] || m[2] || m[3]) : 0); };
+async function autoCard(id: number) {
+  const { data: r } = await sb.from("fc_articles").select("photo,card,card_auto").eq("id", id).maybeSingle(); if (!r || (r.card && !r.card_auto)) return;
+  const { data } = await sb.from("fc_photos").select("name,file").eq("article_id", id).limit(100), last = (data || []).filter((x: any) => x.file !== r.photo).sort((a: any, b: any) => rank(b.name) - rank(a.name))[0];
+  if (last && last.file !== r.card) await sb.from("fc_articles").update({ card: last.file, card_auto: true }).eq("id", id);
+}
+async function readFile(p: string) {
+  const r = await fetch(DRV + "/" + p.slice(3) + "?alt=media", { headers: { Authorization: "Bearer " + (await driveToken()) } }); if (!r.ok) err("The saved shade card could not be opened. Please upload its photo.", 502);
+  const u = new Uint8Array(await r.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { mime: "image/jpeg", b64: btoa(s) };
+}
 /* ---- folder sync: the office PC sends new files of the fair folder. Its key can only do these two things. ---- */
 const guess = (no: string, folder: string) => { const t = no.match(/^RC-?([A-Z]+)/)?.[1] || "", f = folder.toUpperCase(); return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : /^SW/.test(t) ? "SWATCH" : CATS.find((c) => f.includes(c)) || ""; };
 async function photoNames() {
@@ -249,15 +263,15 @@ async function sync(b: any) {
   if (!k?.value || k.value !== (await sha256(String(b.sync_key)))) err("This sync key is not valid.", 401);
   const me: Me = { id: "sync", name: "Folder sync", steps: [], cost: false, admin: false };
   if (b.action === "syncNames") {
-    const { data } = await sb.from("fc_articles").select("no,card,is_deleted").limit(5000), live = new Set((data || []).filter((x: any) => !x.is_deleted).map((x: any) => x.no));
+    const { data } = await sb.from("fc_articles").select("no,card,card_auto,is_deleted").limit(5000), live = new Set((data || []).filter((x: any) => !x.is_deleted).map((x: any) => x.no));
     await sb.from("fc_settings").upsert({ key: "sync_last", value: new Date().toISOString() });
-    return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
+    return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card && !x.card_auto).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
   }
   if (b.action !== "syncAdd") err("Unknown action.");
   const no = txt(b.no, 40).toUpperCase(), lot = txt(b.lot, 60), name = pname(b.name, no + ".jpg"); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no) || !/^[A-Z0-9 _-]{3,60}$/i.test(lot)) err("Bad article number or lot.");
   const find = async () => (await sb.from("fc_articles").select("*").eq("no", no).eq("is_deleted", false).maybeSingle()).data;
   let r: any = await find(); const im = image(b.img);
-  if (b.card) { if (!r) err("No such article yet.", 404); if (r.card) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card }).eq("id", r.id); await log(r.id, "Shade card photo added", me); return json({ ok: true }); }
+  if (b.card) { if (!r) err("No such article yet.", 404); if (r.card && !r.card_auto) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); return json({ ok: true }); }
   if (r) { const { data: had } = await sb.from("fc_photos").select("name").eq("article_id", r.id).limit(100); if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, skipped: true }); if ((had || []).length >= 40) return json({ ok: true, skipped: true }); }
   const cat = guess(no, txt(b.folder, 60)); if (!r && !cat) err("Unknown kind of article.");
   const file = await saveImage(r?.fair || lot, no, name.replace(/\.\w+$/, "").replace(no, "").trim() || "photo", im);
@@ -265,7 +279,7 @@ async function sync(b: any) {
     const { data, error } = await sb.from("fc_articles").insert({ fair: lot, no, cat, photo: file, sort: 1 + CATS.indexOf(cat), created_by: me.id, created_by_name: me.name }).select("*").single();
     if (error && error.code !== "23505") throw error; r = data || (await find()); if (data) await log(r.id, "Article added", me);
   }
-  await addPhoto(r, name, file, me); return json({ ok: true });
+  await addPhoto(r, name, file, me); await autoCard(r.id); return json({ ok: true });
 }
 
 Deno.serve(async (req) => {
@@ -327,12 +341,17 @@ Deno.serve(async (req) => {
       if (!me.admin) err("Only an admin can do this.", 403);
       const r = await row(b.id), { data: ph } = await sb.from("fc_photos").select("id,name,file").eq("id", Number(b.pid) || 0).eq("article_id", r.id).maybeSingle(); if (!ph) err("This photo is no longer here.", 404);
       if (a === "photoMain") { await sb.from("fc_articles").update({ photo: ph!.file }).eq("id", r.id); await log(r.id, "Main photo changed", me); }
-      else { if (ph!.file === r.photo) err("This is the main photo. Choose another main photo first."); await sb.from("fc_photos").delete().eq("id", ph!.id); await log(r.id, "Photo removed", me); }
+      else { if (ph!.file === r.photo) err("This is the main photo. Choose another main photo first."); if (ph!.file === r.card) await sb.from("fc_articles").update({ card: null, card_auto: false }).eq("id", r.id); await sb.from("fc_photos").delete().eq("id", ph!.id); await log(r.id, "Photo removed", me); }
       return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "cardPick") { // one of the article's own photos is its shade card
+      if (!can(me, "shade") && !can(me, "sheet") && !can(me, "price")) err("You cannot choose the shade card.", 403);
+      const r = await row(b.id), { data: ph } = await sb.from("fc_photos").select("file").eq("id", Number(b.pid) || 0).eq("article_id", r.id).maybeSingle(); if (!ph) err("This photo is no longer here.", 404);
+      await sb.from("fc_articles").update({ card: ph!.file, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo chosen", me); return json({ ok: true, article: await one(me, r.id) });
     }
     if (a === "cardSave") {
       if (!can(me, "shade") && !can(me, "sheet") && !can(me, "price")) err("You cannot add a shade card.", 403);
-      const r = await row(b.id), card = await saveImage(r.fair, r.no, "shade card", image(b.img)); await sb.from("fc_articles").update({ card }).eq("id", r.id); await log(r.id, "Shade card photo added", me);
+      const r = await row(b.id), card = await saveImage(r.fair, r.no, "shade card", image(b.img)); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo added", me);
       return json({ ok: true, article: await one(me, r.id) });
     }
     if (a === "photo" || a === "remove") {
@@ -380,7 +399,9 @@ Deno.serve(async (req) => {
     if (a === "cardRead") {
       if (!can(me, "sheet") && !can(me, "price")) err("You cannot do this.", 403);
       const r = await row(b.id); const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "price").maybeSingle(); if (st?.v === "yes") err("This costing is locked.", 409);
-      const im = image(b.img), card = await saveImage(r.fair, r.no, "shade card", im); await sb.from("fc_articles").update({ card }).eq("id", r.id); await log(r.id, "Shade card photo added", me, true);
+      let im: { mime: string; b64: string }, card = r.card as string;
+      if (b.saved) { if (!card) err("No shade card photo is saved yet."); im = await readFile(card); }
+      else { const up = image(b.img); im = up; card = await saveImage(r.fair, r.no, "shade card", up); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo added", me, true); }
       const url = await link(card);
       try { return json({ ok: true, card: url, ...(await readCard(im, r.no)) }); } catch (e) { if (e instanceof UErr) return json({ ok: false, card: url, error: e.message }); throw e; }
     }

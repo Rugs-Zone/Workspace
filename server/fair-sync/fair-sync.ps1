@@ -3,7 +3,7 @@
 #   remove : fair-sync.ps1 -Remove    stops the automatic runs and forgets the key
 # It only READS the photo folder. Every "HTX27 LOT x" folder is a lot. A file inside a folder with SHADE in its name is a shade card.
 # The key (made in Fair Costing > Articles > Folder sync) can only add articles and photos. It is kept encrypted for this Windows user.
-param([switch]$Setup, [switch]$Remove)
+param([switch]$Setup, [switch]$Remove, [string]$Cards)   # -Cards list.json : [{no, lot, file}] - sends these photos in full size as shade cards, once
 $ErrorActionPreference = 'Stop'
 $Root = '\\10.0.10.3\Team photography\Fairs\HEIMTEXTILE FAIR 2027'
 $Api  = 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/faircosting-api'
@@ -32,7 +32,7 @@ if ($Setup) {
 }
 
 if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'Run with -Setup first.'; return }
-$mutex = New-Object Threading.Mutex($false, 'FairCostingSync'); if (-not $mutex.WaitOne(0)) { return }
+$mutex = New-Object Threading.Mutex($false, $(if ($Cards) { 'FairCostingCards' } else { 'FairCostingSync' })); if (-not $mutex.WaitOne(0)) { return }
 try {
   if ((Test-Path -LiteralPath $Log) -and (Get-Item -LiteralPath $Log).Length -gt 2MB) { Move-Item -LiteralPath $Log -Destination "$Log.old" -Force }
   $key = (New-Object Net.NetworkCredential('', (Import-Clixml -LiteralPath $KeyFile))).Password
@@ -41,8 +41,10 @@ try {
   $names = @{}; foreach ($p in $had.names.PSObject.Properties) { $h = @{}; foreach ($n in $p.Value) { $h[$n.ToLower()] = 1 }; $names[$p.Name] = $h }
   $cards = @{}; foreach ($c in $had.cards) { $cards[$c] = 1 }; $gone = @{}; foreach ($c in $had.removed) { $gone[$c] = 1 }
   $strict = '^(RC-?[A-Z]+\d*-\d+)(?:\s*\(\d+\)|\s*_\d+|-\d|)\.(jpe?g|png)$'; $old = (Get-Date).AddMinutes(-1)   # a file still being copied waits for the next run
-  $jobs = @{}; $odd = 0
-  foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
+  $jobs = @{}; $odd = 0; $cards2 = @{}
+  if ($Cards) {
+    foreach ($c in (Get-Content -LiteralPath $Cards -Raw -Encoding UTF8 | ConvertFrom-Json)) { if ($cards2[$c.no] -or $had.cards -contains $c.no) { continue }; $l = New-Object Collections.ArrayList; [void]$l.Add([pscustomobject]@{ no = $c.no; lot = $c.lot; file = (Join-Path $Root $c.file); name = (Split-Path $c.file -Leaf); card = $true; rank = 0; folder = ''; ready = (Join-Path $Ready ('cards\' + (Split-Path $c.file -Leaf) + '.jpg')) }); $jobs[$c.no] = $l }
+  } else { foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
     foreach ($f in Get-ChildItem -LiteralPath $lot.FullName -Recurse -File | Where-Object { $_.Extension -match '^\.(jpe?g|png)$' -and $_.LastWriteTime -lt $old -and $_.CreationTime -lt $old }) {
       $card = $f.DirectoryName.Substring($lot.FullName.Length) -match 'SHADE'
       if ($card) { $m = [regex]::Match($f.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase'); if (-not $m.Success) { $m = [regex]::Match($f.Directory.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase') }; $no = $m.Value.ToUpper() }
@@ -55,6 +57,9 @@ try {
       [void]$jobs[$no].Add([pscustomobject]@{ no = $no; lot = $lot.Name; file = $f.FullName; name = $f.Name; card = [bool]$card; rank = $r; folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('\').Split('\')[0]; ready = (Join-Path $Ready "$($lot.Name)\$no\$($f.Name).jpg") })
     }
   }
+  }
+  # the last photo of an article is usually its label / shade card: it is sent larger, so the writing can be read
+  foreach ($no in @($jobs.Keys)) { $z = @($jobs[$no] | Sort-Object rank)[-1]; $z | Add-Member -NotePropertyName big -NotePropertyValue ($z.card -or $z.rank -gt 1) -Force }
   $total = ($jobs.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum; if (-not $total) { return }
   Write-SyncLog "$total new photos in $($jobs.Count) articles ($odd files without an article number)"
   # Two rounds: the first photo of every article, then all the others. Inside a round 5 articles go at the same time.
@@ -68,7 +73,7 @@ try {
           else {
             $ms = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($j.file)); $im = [Drawing.Image]::FromStream($ms)
             if ($im.PropertyIdList -contains 274) { switch ($im.GetPropertyItem(274).Value[0]) { 3 { $im.RotateFlip('Rotate180FlipNone') } 6 { $im.RotateFlip('Rotate90FlipNone') } 8 { $im.RotateFlip('Rotate270FlipNone') } } }
-            $max = 1280; if ($j.card) { $max = 2200 }; $s = [Math]::Min(1, $max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
+            $max = 1280; if ($j.card -or $j.big) { $max = 2600 }; $s = [Math]::Min(1, $max / [Math]::Max($im.Width, $im.Height)); $b = New-Object Drawing.Bitmap([int]($im.Width * $s), [int]($im.Height * $s))
             $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.Clear('White'); $g.DrawImage($im, 0, 0, $b.Width, $b.Height); $g.Dispose()
             $ep = New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality, 84L); $o = New-Object IO.MemoryStream
             $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray(); $b.Dispose(); $im.Dispose(); $ms.Dispose(); $o.Dispose()
