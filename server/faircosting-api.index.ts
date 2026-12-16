@@ -356,7 +356,7 @@ async function sync(b: any) {
   const no = txt(b.no, 40).toUpperCase(), lot = txt(b.lot, 60), name = pname(b.name, no + ".jpg"); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no) || !/^[A-Z0-9 _-]{3,60}$/i.test(lot)) err("Bad article number or lot.");
   const find = async () => (await sb.from("fc_articles").select("*").eq("no", no).eq("is_deleted", false).maybeSingle()).data;
   let r: any = await find(); const im = image(b.img);
-  if (b.card) { if (!r) err("No such article yet.", 404); if (r.card && !r.card_auto) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); return json({ ok: true }); }
+  if (b.card) { if (!r) err("No such article yet.", 404); if (r.card && !r.card_auto) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await sb.from("fc_photos").update({ file: card }).eq("article_id", r.id).eq("name", name); return json({ ok: true }); }
   if (r) { const { data: had } = await sb.from("fc_photos").select("name").eq("article_id", r.id).limit(100); if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, skipped: true }); if ((had || []).length >= 40) return json({ ok: true, skipped: true }); }
   const cat = guess(no, txt(b.folder, 60)); if (!r && !cat) err("Unknown kind of article.");
   const file = await saveImage(r?.fair || lot, no, name.replace(/\.\w+$/, "").replace(no, "").trim() || "photo", im);
@@ -431,7 +431,8 @@ Deno.serve(async (req) => {
     }
     if (a === "photos") {
       const r = await row(b.id), { data } = await sb.from("fc_photos").select("id,name,file").eq("article_id", r.id).order("id").limit(100);
-      return json({ ok: true, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, img: await link(x.file) }))), card: seesCard(me) ? await link(r.card) : "" });
+      const isCard = (x: any) => !!r.card && x.file === r.card;
+      return json({ ok: true, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, card: isCard(x), img: await link(x.file) }))), card: seesCard(me) && !(data || []).some(isCard) ? await link(r.card) : "" });
     }
     if (a === "photoAdd") {
       const r = await row(b.id), name = pname(b.name, "photo " + Date.now() + ".jpg"), { data: had } = await sb.from("fc_photos").select("id,name").eq("article_id", r.id).limit(100);

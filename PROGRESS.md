@@ -285,3 +285,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 16 Dec 2026: Fair Costing - an article with photos in Rugs Connect shows 'Photo in Sourcewiz' as done by itself (worked out live, not stored). faircosting-api v12.
 - 16 Dec 2026: Fair Costing - no Rugs Connect photos shown, only the done mark; 'not there' is shown only from the live list (needs the API key). faircosting-api v13.
 - 16 Dec 2026: Fair Costing - Rugs Connect status read live once (163 of 203 have photos, fc_rc); newest copy wins; live check every 30 min with the key, 200 per page; POUF/PUF and TH/THR count as the same number. faircosting-api v14.
+- 16 Dec 2026: Fair Costing - shade card no longer shows twice (card photo = same file, labelled Shade card; 202 rows fixed); hidden buttons stay hidden; Rugs Connect sign-in box live (user + password once, hourly read-only). faircosting-api v27.

@@ -31,6 +31,7 @@ label,.fl{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 .tabs i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:1px 7px;font-size:11.5px;margin-left:6px}
 .me{margin-left:auto;color:var(--sub);font-size:13px;padding-bottom:13px}
 main{padding:20px;max-width:1560px;margin:0 auto}
+[hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:min(var(--radius-btn),18px);padding:9px 16px;font-weight:600;background:var(--brand);color:var(--brand-ink);white-space:nowrap}
 .btn:hover{opacity:.9}.btn:disabled{opacity:.5;cursor:wait}
 .btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}.btn.sec:hover{border-color:var(--brand);opacity:1}
@@ -312,12 +313,12 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       $("gC").textContent = k + 1 + " of " + L.length + ": " + L[k].name + (L[k].main ? " (main photo)" : "");
       $("gT").querySelectorAll("button").forEach(function (b, x) { b.setAttribute("aria-current", x === k); });
       if ($("gK")) $("gK").hidden = !!L[k].card || !L[k].id;
-      if ($("gM")) { $("gM").hidden = L[k].main || L[k].card; $("gD").hidden = L[k].main || L[k].card; }
+      if ($("gM")) { $("gM").hidden = L[k].main || !L[k].id; $("gD").hidden = L[k].main || !L[k].id; }
     }
     function load(to) {
       call("photos", { id: a.id }).then(function (r) {
         if ($("gT") !== mine) return; if (!r.ok) { $("gC").textContent = ""; return bad(r.error); }
-        L = r.photos.sort(function (x, y) { return rank(x.name) - rank(y.name) || x.id - y.id; }); if (r.card) L.push({ name: "Shade card", img: r.card, card: true });
+        L = r.photos.sort(function (x, y) { return rank(x.name) - rank(y.name) || x.id - y.id; }); L.forEach(function (p) { if (p.card) p.name = "Shade card"; }); if (r.card) L.push({ name: "Shade card", img: r.card, card: true });
         if (!L.length) L = [{ name: a.no, img: a.img, main: true }];
         $("gT").innerHTML = L.map(function (p, n) { return '<button class="ph" data-n="' + n + '" aria-label="' + esc(p.name) + '"><img loading="lazy" src="' + esc(p.img) + '" alt=""></button>'; }).join("");
         $("gP").hidden = $("gN").hidden = L.length < 2;
