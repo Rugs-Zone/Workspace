@@ -225,8 +225,9 @@ async function readCard(im: { mime: string; b64: string }, no: string) {
 async function articles(me: Me, id?: number) {
   let q = sb.from("fc_articles").select("id,fair,no,cat,photo,card,draft,sort,fc_photos(count),fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false); if (id) q = q.eq("id", id);
   const { data, error } = await q.order("fair").order("sort").order("id", { ascending: false }).limit(1000); if (error) throw error;
-  const money = seesCost(me), rc = new Map<string, any>(); let q2 = sb.from("fc_rc").select("code,n"); if (id && data?.[0]) q2 = q2.eq("code", code(data[0].no));
-  for (let i = 0; i < 20; i++) { const { data: x } = await q2.order("code").range(i * 1000, i * 1000 + 999); for (const y of x || []) rc.set(y.code, y.n); if ((x || []).length < 1000 || id) break; }
+  const money = seesCost(me), rc = new Map<string, any>(), live = await keyed(); if (!live) for (const [k, v] of (await catalogue()).m) rc.set(k, v.n);
+  let q2 = sb.from("fc_rc").select("code,n"); if (id && data?.[0]) q2 = q2.eq("code", code(data[0].no));
+  for (let i = 0; live && i < 20; i++) { const { data: x } = await q2.order("code").range(i * 1000, i * 1000 + 999); for (const y of x || []) rc.set(y.code, y.n); if ((x || []).length < 1000 || id) break; }
   return await Promise.all((data || []).map(async (a: any) => {
     const steps: any = {};
     for (const s of a.fc_steps || []) steps[s.step] = { v: s.v, by: s.by_name, at: s.at, ...(money && s.amt != null ? { amt: Number(s.amt), cur: s.cur, unit: s.unit } : {}) };
@@ -259,6 +260,16 @@ async function rcSync(key: string) {
   }
   await sb.from("fc_rc").delete().lt("seen_at", start); await sb.from("fc_settings").upsert([{ key: "rc_last", value: new Date().toISOString() }, { key: "rc_count", value: String(n) }, { key: "rc_error", value: "" }]); return n;
 }
+/* Without a key: the product list that the Catalogue Maker app copied from Rugs Connect (table rc_products, only as new as its last
+   sync). The product photos themselves open without a login: /api/products/<id>/image/<n>?size=preview. */
+let _cat: { at: number; on: boolean; asOf: string; m: Map<string, { id: string; n: number }> } | null = null;
+async function catalogue() {
+  if (_cat && Date.now() - _cat.at < 120000) return _cat;
+  const m = new Map<string, { id: string; n: number }>(); const [{ data }, { data: l }] = await Promise.all([sb.rpc("fc_rc_catalogue"), sb.from("rc_products").select("synced_at").order("synced_at", { ascending: false }).limit(1)]);
+  for (const x of (data || []) as any[]) m.set(x.code, { id: x.rc_id, n: Math.min(Number(x.n) || 0, 20) });
+  return (_cat = { at: Date.now(), on: !!l?.length, asOf: l?.[0]?.synced_at || "", m });
+}
+const keyed = async () => !!(await sb.from("fc_settings").select("value").eq("key", "rc_key").maybeSingle()).data?.value;
 async function rcState() { const { data } = await sb.from("fc_settings").select("key,value").in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy"]); const o: Record<string, string> = {}; for (const x of data || []) o[x.key] = x.value; return o; }
 // Asked by every screen refresh, but goes to Rugs Connect at most once in 15 minutes, after the answer is sent.
 async function rcMaybe() {
@@ -324,7 +335,7 @@ Deno.serve(async (req) => {
       let staff: any[] = [];
       if (me.admin) { const { data } = await sb.from("deleg_doers").select("doc_id,name,delegation_name,department").eq("is_deleted", false).order("name"); staff = (data || []).map((d: any) => ({ id: d.doc_id, name: (d.delegation_name || d.name || d.doc_id) + (d.department ? " · " + d.department : "") })); }
       const rs = await rcState(); try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ }
-      return json({ ok: true, rcOn: !!rs.rc_key, me, fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) });
+      const cat = await catalogue(); return json({ ok: true, rcOn: !!rs.rc_key || cat.on, rcAsOf: rs.rc_key ? "" : cat.asOf, me, fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) });
     }
     if (a === "set") {
       if (!STEPS.includes(b.step) || !["yes", "no", ""].includes(b.v)) err("Unknown step.");
@@ -352,7 +363,7 @@ Deno.serve(async (req) => {
       if (a === "rcSave") { const k = String(b.key || "").trim(); if (!/^[\x21-\x7e]{8,300}$/.test(k)) err("This does not look like a key. Please copy it again."); await rcPage(k, 1, 1); await sb.from("fc_settings").upsert([{ key: "rc_key", value: k }, { key: "rc_by", value: me.name }]); await rcSync(k); }
       if (a === "rcNow") { const k = (await rcState()).rc_key; if (!k) err("Add the key first."); await rcSync(k); }
       if (a === "rcOff") { await sb.from("fc_settings").delete().in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy"]); await sb.from("fc_rc").delete().gte("n", 0); }
-      const s = await rcState(); return json({ ok: true, on: !!s.rc_key, by: s.rc_by || "", last: s.rc_last || "", count: Number(s.rc_count || 0), error: s.rc_error || "" });
+      const s = await rcState(), ct = await catalogue(); return json({ ok: true, asOf: ct.asOf, on: !!s.rc_key, by: s.rc_by || "", last: s.rc_last || "", count: Number(s.rc_count || 0), error: s.rc_error || "" });
     }
     if (a === "syncGet" || a === "syncNew" || a === "syncOff") {
       if (!me.admin) err("Only an admin can do this.", 403); let key = "";
@@ -363,8 +374,9 @@ Deno.serve(async (req) => {
     }
     if (a === "photos") {
       const r = await row(b.id), { data } = await sb.from("fc_photos").select("id,name,file").eq("article_id", r.id).order("id").limit(100);
-      const { data: rcp } = await sb.from("fc_rc").select("images").eq("code", code(r.no)).maybeSingle();
-      return json({ ok: true, rc: rcp?.images || [], photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, img: await link(x.file) }))), card: seesCard(me) ? await link(r.card) : "" });
+      let rcImg: string[] = []; if (await keyed()) rcImg = (await sb.from("fc_rc").select("images").eq("code", code(r.no)).maybeSingle()).data?.images || [];
+      else { const x = (await catalogue()).m.get(code(r.no)); if (x) rcImg = Array.from({ length: x.n }, (_, k) => `https://www.rugsconnect.com/api/products/${x.id}/image/${k}?size=preview`); }
+      return json({ ok: true, rc: rcImg, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, img: await link(x.file) }))), card: seesCard(me) ? await link(r.card) : "" });
     }
     if (a === "photoAdd") {
       const r = await row(b.id), name = pname(b.name, "photo " + Date.now() + ".jpg"), { data: had } = await sb.from("fc_photos").select("id,name").eq("article_id", r.id).limit(100);
