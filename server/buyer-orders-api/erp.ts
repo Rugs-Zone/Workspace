@@ -107,7 +107,8 @@ export function jet66Rows(json: any): any[] | null {
   for (const n of ["Yarn", "Weaving", "Packing"]) if (!id[n]) throw new Error('Jet66 answer has no "' + n + '" column.');
   return d.rows.map((r: any) => {
     const st = (...names: string[]) => {
-      const v = names.map((n) => r.stages?.[id[n]]).filter((x) => x && x !== "na");
+      // Only a step with figures (qty) counts; no figures = N/A (16 Dec 2026)
+      const v = names.filter((n) => { const q = r.stage_qty?.[id[n]]; return Number(q?.t) > 0 || Number(q?.r) > 0; }).map((n) => r.stages?.[id[n]]).filter((x) => x && x !== "na");
       if (!v.length) return "N/A";
       if (v.every((x) => x === "done")) return "Completed";
       return v.some((x) => x === "done" || x === "part") ? "Running" : "plan";
