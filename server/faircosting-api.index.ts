@@ -128,6 +128,16 @@ function diff(a: any, b: any) {
   return [...new Set([...Object.keys(y), ...Object.keys(x)])].filter((k) => (x[k] ?? "") !== (y[k] ?? "")).slice(0, 300).map((k) => ({ what: k, old: x[k] ?? "", new: y[k] ?? "" }));
 }
 /* ---- shade card reading ---- */
+// The key an admin saves in the module (fc_settings.gemini_key) is used first, then the server secret. It is never sent back to a browser.
+async function aiKey() { const { data } = await sb.from("fc_settings").select("value").eq("key", "gemini_key").maybeSingle(); return (data?.value as string) || Deno.env.get("GEMINI_API_KEY") || ""; }
+async function testKey(key: string) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }] }) }).catch(() => null);
+  if (!r) err("Google could not be reached. Please try again.", 502);
+  if (r!.ok) return; const j = await r!.json().catch(() => ({})); console.error("gemini key test", r!.status, j?.error?.message);
+  if (r!.status === 429) err("This key is correct, but its limit is used up for now. Please try later or use another key.", 422);
+  if (r!.status >= 500) err("Google is busy just now. Please try again in a minute.", 502);
+  err("Google did not accept this key. Please copy it again from Google AI Studio.", 422);
+}
 async function model(key: string) {
   const fixed = Deno.env.get("GEMINI_MODEL"); if (fixed) return fixed;
   const j = await (await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", { headers: { "x-goog-api-key": key } })).json().catch(() => ({}));
@@ -150,13 +160,15 @@ Rules:
 - widthCm and lengthCm: the finished size only when it is flat (width x length); null for three sizes.
 - Set "unsure" to true whenever the handwriting is not clear.`;
 async function readCard(im: { mime: string; b64: string }, no: string) {
-  const key = Deno.env.get("GEMINI_API_KEY"); if (!key) err("Photo reading is not set up on the server.", 501);
+  const key = await aiKey(); if (!key) err("The card photo is saved, but reading is not set up. An admin can add the Gemini key in Articles.", 501);
   let j: any = null, status = 0;
   for (let i = 0; i < 3; i++) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key!)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key! }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: im.mime, data: im.b64 } }, { text: PROMPT }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
     status = r.status; j = await r.json().catch(() => ({})); if (r.ok) break;
     console.error("gemini", status, j?.error?.message); if (status !== 503 && status !== 429 && status !== 500) break; await new Promise((z) => setTimeout(z, 1500 * (i + 1)));
   }
+  if ([400, 401, 403].includes(status)) err("The card photo is saved, but the Gemini key is not working. An admin can change it in Articles, Gemini key.", 502);
+  if (status === 429) err("The card photo is saved, but the Gemini limit is used up for now. Please try again later.", 429);
   if (status !== 200) err("The card photo is saved, but it could not be read just now. Please try again, or fill the costing by hand.", 502);
   let d: any; try { d = JSON.parse((j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").replace(/^```json|```$/g, "")); } catch { err("The card photo is saved, but it could not be read. Please try a clearer photo.", 422); }
   if (!d?.isCard) err("This photo does not look like a shade card. Please try a clearer photo.", 422);
@@ -226,6 +238,17 @@ Deno.serve(async (req) => {
       if (a === "remove") { await sb.from("fc_articles").update({ is_deleted: true }).eq("id", r.id); await log(r.id, "Article removed", me); return json({ ok: true }); }
       const photo = await saveImage(r.fair, r.no, "photo", image(b.img)); await sb.from("fc_articles").update({ photo }).eq("id", r.id); await log(r.id, "Photo changed", me);
       return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "keyGet" || a === "keySave" || a === "keyRemove") {
+      if (!me.admin) err("Only an admin can do this.", 403);
+      if (a === "keySave") {
+        const k = String(b.key || "").trim(); if (!/^[A-Za-z0-9_.-]{20,200}$/.test(k)) err("This does not look like a Gemini key. Please copy it again.");
+        await testKey(k); const { error } = await sb.from("fc_settings").upsert({ key: "gemini_key", value: k, updated_at: new Date().toISOString() }); if (error) throw error;
+        await sb.from("fc_settings").upsert({ key: "gemini_key_by", value: me.name, updated_at: new Date().toISOString() });
+      }
+      if (a === "keyRemove") await sb.from("fc_settings").delete().in("key", ["gemini_key", "gemini_key_by"]);
+      const { data } = await sb.from("fc_settings").select("key,value,updated_at").in("key", ["gemini_key", "gemini_key_by"]), g = (n: string) => (data || []).find((x: any) => x.key === n);
+      return json({ ok: true, saved: !!g("gemini_key"), end: g("gemini_key")?.value.slice(-4) || "", by: g("gemini_key_by")?.value || "", at: g("gemini_key")?.updated_at || "" });
     }
     if (a === "peopleSave") {
       if (!me.admin) err("Only an admin can do this.", 403);

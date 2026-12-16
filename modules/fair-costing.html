@@ -107,6 +107,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 .f{margin-bottom:14px}.f input,.f select{width:100%}
 .bigp{width:100%;max-height:60vh;object-fit:contain;background:var(--soft);border-radius:10px;display:block;margin-bottom:14px}
 .pt{width:100%;border-collapse:collapse}.pt th,.pt td{text-align:center;font-size:13px;padding:9px 6px;border-top:1px solid var(--line)}.pt thead th{background:var(--soft);min-width:82px;border:0}.pt th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:140px;padding-left:12px}
+.how{margin:0 0 16px;padding-left:20px}.how li{margin:4px 0}.how a{color:inherit}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14161c;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;display:none;max-width:calc(100vw - 24px)}
 .back{display:none}
 @media(max-width:1180px){.cz{grid-template-columns:minmax(0,1fr)}.cz aside{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.cardp{max-height:200px}}
@@ -258,7 +259,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
       (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
-      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button>' : "") + addButtons() + "</div></div>" +
+      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Gemini key</button>' : "") + addButtons() + "</div></div>" +
       '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
     $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
     body();
@@ -348,6 +349,17 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
           .then(function (r) { if (r.ok) put(r.article); else bad.push(x.no + ": " + r.error); at++; if ($("iM")) $("iM").querySelector("em").style.width = at / all * 100 + "%"; next(); });
       })();
     };
+  }
+  function keyForm() {
+    dlg("Gemini key", '<div class="empty">Loading…</div>');
+    call("keyGet").then(function show(r) {
+      if (!r.ok) { dlg("Gemini key", '<p class="err">' + esc(r.error) + "</p>"); return; }
+      dlg("Gemini key", "<p>Gemini reads the shade card photos. " + (r.saved ? "A key ending in <b>" + esc(r.end) + "</b> is saved by " + esc(r.by) + ", " + when(r.at) + "." : "No key is saved here yet.") + '</p><ol class="how"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.</li><li>Create an API key and copy it.</li><li>Paste it here. It is tested before it is saved.</li></ol>' +
+        '<form id="kF"><div class="f"><label for="kI">' + (r.saved ? "New key" : "Key") + '</label><input id="kI" type="password" autocomplete="off" spellcheck="false" required></div><div class="acts"><button class="btn" id="kS">Test and save</button>' + (r.saved ? '<button type="button" class="btn sec" id="kR">Remove key</button>' : "") + '</div><p class="err" id="kE" role="alert"></p></form>');
+      function send(act, b, msg) { $("kS").disabled = true; $("kE").textContent = ""; call(act, b).then(function (x) { if (!x.ok) { $("kE").textContent = x.error; $("kS").disabled = false; return; } show(x); toast(msg); }); }
+      $("kF").onsubmit = function (e) { e.preventDefault(); $("kS").textContent = "Testing…"; send("keySave", { key: $("kI").value }, "Key works and is saved"); setTimeout(function () { if ($("kS")) $("kS").textContent = "Test and save"; }, 1500); };
+      if (r.saved) $("kR").onclick = function () { send("keyRemove", {}, "Key removed"); };
+    });
   }
   function peopleForm() {
     var P = JSON.parse(JSON.stringify(S.people)), cols = STEPS.map(function (s) { return [s.k, s.name]; }).concat([["cost", "See costing and price"], ["admin", "Admin"]]);
@@ -532,6 +544,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     else if (act === "add") addForm();
     else if (act === "import") importForm();
     else if (act === "people") peopleForm();
+    else if (act === "key") keyForm();
     else if (act === "close") $("dlg").close();
     else if (act === "photo") showPhoto(art(id));
     else if (act === "cost") openCost(id);
