@@ -24,7 +24,7 @@ if ($Setup) {
   try { $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNames'; sync_key = $plain } | ConvertTo-Json) } catch { Write-Host 'This key was not accepted. Please make a new one in Fair Costing and try again.' -ForegroundColor Red; return }
   (ConvertTo-SecureString $plain -AsPlainText -Force) | Export-Clixml -LiteralPath $KeyFile
   $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
-  $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$copy`""
+  $a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$copy`""
   $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 10)
   $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6)
   Register-ScheduledTask -TaskName $Task -Action $a -Trigger $t -Settings $s -Force | Out-Null
