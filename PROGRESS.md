@@ -283,3 +283,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 16 Dec 2026: Fair Costing - Rugs Connect link: its photos show on the same article, checked every 15 min through GET /api/public/products (X-API-Key). Waits for PUBLIC_API_KEY on the Rugs Connect server. faircosting-api v10, table fc_rc.
 - 16 Dec 2026: Fair Costing - without the Rugs Connect key it shows photos from rc_products (Catalogue Maker app list, copied 5 Nov; image links are public). With the key the live list is used. faircosting-api v11, fc_rc_catalogue().
 - 16 Dec 2026: Fair Costing - an article with photos in Rugs Connect shows 'Photo in Sourcewiz' as done by itself (worked out live, not stored). faircosting-api v12.
+- 16 Dec 2026: Fair Costing - no Rugs Connect photos shown, only the done mark; 'not there' is shown only from the live list (needs the API key). faircosting-api v13.
