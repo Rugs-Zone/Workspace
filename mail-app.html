@@ -2237,7 +2237,7 @@ async function liveSync(){const r=await api('sync',{force:true});const err=r.fin
 
 async function poll(){if(polling||syncing||(document.hidden&&!(window.deskOn&&deskOn()))||!window.__liveReady)return;polling=true;
  try{const before=new Map(S.threads.map(t=>[t.id,t.msgs.length])),openBefore=openId?before.get(openId):null;
-  const{newMail,changed}=await loadList(!lastList);if(!changed)return;ensureLabels();
+  const{newMail,changed}=await loadList(!lastList);if(!changed)return;/*__pollspeed*/if(typeof window.__pollSkip==='function'&&window.__pollSkip())return;ensureLabels();
   if(newMail){const fresh=S.threads.filter(t=>{if((before.get(t.id)||0)>=t.msgs.length)return false;const lm=t.msgs[t.msgs.length-1];return typeof recvMsg==='function'?recvMsg(lm,t):!lm.ours});   /* 24 Nov 2026 */
    fresh.forEach(t=>{const c=critOf(t);if(c.length){const g=alertGroups().find(x=>x.id===c[0]);S.notifs.unshift({t:`⚠ ${g?g.name:'Critical'}: ${cleanSub(t.sub)} — ${t.from}`,at:Date.now(),read:false})}});
    S.notifs.unshift({t:`📥 ${newMail} new mail`,at:Date.now(),read:false});save();playDing();
@@ -4112,7 +4112,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-16-1';
+const APP_BUILD='2026-12-16-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13158,5 +13158,20 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   }catch(e){logErr(e)}}
  ['mousedown','keydown'].forEach(function(t){document.addEventListener(t,function(){window.__rzLastInput=Date.now()},true)});
  setTimeout(go,5000);
+}catch(e){logErr(e)}})();
+</script>
+<script>/* __pollspeed 16 Dec 2026: see server/patch-poll-speed.js */
+(function(){try{
+ var P=null;
+ function idOf(x){try{var d=boxDept()[String(x.mailbox||'').toLowerCase()];return d?d+':'+x.gmail_thread_id:''}catch(e){return ''}}
+ function vis(id){try{var t=T_(id);return !!(t&&seeMine(t))}catch(e){return true}}
+ var _a=api;api=async function(action,p){var since=action==='list'&&p&&p.since;var r=await _a.apply(this,arguments);
+  try{if(since&&r&&Array.isArray(r.threads)){var ids=r.threads.map(idOf).filter(Boolean);P={ids:ids,before:ids.some(vis)}}else if(action==='list')P=null}catch(e){logErr(e);P=null}
+  return r};
+ window.__pollSkip=function(){try{var x=P;P=null;if(!x||!x.ids.length||x.before)return false;
+  if(typeof openId!=='undefined'&&openId&&x.ids.indexOf(openId)>=0)return false;
+  try{PASS++}catch(e){logErr(e)}if(x.ids.some(vis))return false;window.__pollSkipped=(window.__pollSkipped||0)+1;return true}catch(e){logErr(e);return false}};
+ var _io=isOtp,OC=new Map();
+ isOtp=function(t){if(!t)return false;var k=String(t.sub||'')+'\u0001'+String(t.pre||t.snippet||'');var v=OC.get(k);if(v===undefined){v=_io(t);if(OC.size>30000)OC.clear();OC.set(k,v)}return v};
 }catch(e){logErr(e)}})();
 </script>
