@@ -24,6 +24,7 @@ h1,h2,h3{font-family:var(--font-heading);letter-spacing:-.01em;margin:0}
 label,.fl{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 .head{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px 0;display:flex;align-items:flex-end;gap:8px 28px;flex-wrap:wrap}
 .head h1{font-size:20px;font-weight:800;padding-bottom:12px}.head h1 small{font:500 13px 'Plus Jakarta Sans',sans-serif;color:var(--sub);margin-left:8px;letter-spacing:0}
+.lots{display:flex;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:10px}.lots[hidden]{display:none}.lots button{border:0;background:none;border-radius:7px;padding:6px 14px;font-weight:600;color:var(--sub);white-space:nowrap}.lots button span{font-weight:500;font-size:12px}.lots button:hover{color:var(--ink)}.lots button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
 .tabs{display:flex;gap:4px}
 .tabs button{border:0;background:none;border-bottom:3px solid transparent;padding:8px 14px 11px;font-weight:600;color:var(--sub)}
 .tabs button:hover{color:var(--ink)}.tabs button.on{border-color:var(--brand);color:var(--ink);font-weight:700}
@@ -117,7 +118,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 @media(max-width:1180px){.cz{grid-template-columns:minmax(0,1fr)}.cz aside{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.cardp{max-height:200px}}
 @media(max-width:980px){.dash{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}.work{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none}.work.open .list{display:none}.work:not(.open) .pane{display:none}.back{display:inline-flex}}
 @media(max-width:860px){
- .head{padding:12px 12px 0}.me{display:none}.tabs{width:100%}.tabs button{flex:1;padding:8px 4px 11px}main{padding:12px}.head h1{padding-bottom:4px}
+ .head{padding:12px 12px 0}.lots{width:100%;margin:0}.lots button{flex:1;padding:8px 4px}.me{display:none}.tabs{width:100%}.tabs button{flex:1;padding:8px 4px 11px}main{padding:12px}.head h1{padding-bottom:4px}
  .bar #q,.bar .sp{width:100%}.sp{margin-left:0}.prog button{grid-template-columns:1fr 64px;gap:6px 12px}.prog .meter{grid-column:1/-1;order:3}.prog .wait{display:none}
  .tw{max-height:none;overflow:visible;border:0;background:none}.main thead{display:none}.main,.main tbody,.main tr,.main td{display:block}
  .main tr{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);margin-bottom:12px;overflow:hidden}
@@ -128,7 +129,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 </style>
 </head>
 <body>
-<div class="head"><h1>Fair Costing<small id="fair"></small></h1><nav class="tabs" id="tabs" aria-label="Fair Costing"></nav><div class="me" id="meBox"></div></div>
+<div class="head"><h1>Fair Costing<small id="fair"></small></h1><div class="lots" id="lots" role="group" aria-label="Lot" hidden></div><nav class="tabs" id="tabs" aria-label="Fair Costing"></nav><div class="me" id="meBox"></div></div>
 <main id="main"><div class="empty">Loading…</div></main>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <datalist id="rates"></datalist>
@@ -147,7 +148,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     { k: "price", name: "Price confirmed", yes: "Confirmed and locked", no: "Not OK, sent back", by: "Check price", bn: "Not OK", after: "sheet", wait: "After costing sheet" },
     { k: "pricewiz", name: "Price in Sourcewiz", yes: "Updated", no: "Not updated", by: "Updated", bn: "Not updated", after: "price", wait: "After price is confirmed" }
   ];
-  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", lot: "", q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
+  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", lot: null, q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function when(iso) { return iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : ""; }
@@ -170,6 +171,14 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   theme();
 
   function stepOf(k) { return STEPS.filter(function (s) { return s.k === k; })[0]; }
+  /* One lot at a time: everything on screen reads all() - the articles of the chosen lot. */
+  function lots() { var o = {}; S.list.forEach(function (a) { o[a.lot] = (o[a.lot] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); }).map(function (k) { return { k: k, n: o[k], t: k.replace(/^.*?(LOT\b.*)$/i, "$1") }; }); }
+  function all() { return S.lot ? S.list.filter(function (a) { return a.lot === S.lot; }) : S.list; }
+  function fixLot() { var L = lots(); if (S.lot === null) { try { S.lot = localStorage.getItem("fc-lot"); } catch (e) { S.lot = null; } } if (S.lot === null || (S.lot && !L.some(function (x) { return x.k === S.lot; }))) S.lot = L.length ? L[0].k : ""; }
+  function lotBar() {
+    var L = lots(); $("lots").hidden = L.length < 2;
+    $("lots").innerHTML = L.concat([{ k: "", n: S.list.length, t: "All lots" }]).map(function (x) { return '<button data-a="lot" data-k="' + esc(x.k) + '" aria-pressed="' + (x.k === S.lot) + '">' + esc(x.t) + " <span>" + x.n + "</span></button>"; }).join("");
+  }
   function art(id) { return S.list.filter(function (a) { return String(a.id) === String(id); })[0]; }
   function val(a, k) { return (a.steps[k] || {}).v || ""; }
   function can(k) { return S.me.admin || S.me.steps.indexOf(k) >= 0; }
@@ -190,7 +199,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 
   /* ---- frame ---- */
   function tabs() {
-    var n = S.list.filter(forMe).length, T = [["dash", "Dashboard"], ["list", "Articles"]]; if (seesCost()) T.push(["cost", "Costing"]);
+    lotBar(); var n = all().filter(forMe).length, T = [["dash", "Dashboard"], ["list", "Articles"]]; if (seesCost()) T.push(["cost", "Costing"]);
     $("tabs").innerHTML = T.map(function (t) { return '<button data-a="tab" data-k="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + (t[0] === "list" && n ? '<i title="Waiting for you">' + n + "</i>" : "") + "</button>"; }).join("");
   }
   function go(tab, then) { guard(function () { S.tab = tab; S.cur = null; if (then) then(); draw(); window.scrollTo(0, 0); refresh(); }); }
@@ -211,12 +220,12 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else items();
     });
   }
-  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; $("fair").textContent = lots().length > 1 ? lots().length + " lots" : lots()[0] || r.fair || ""; }
+  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000);
 
   /* ---- dashboard ---- */
   function dash() {
-    var L = S.list, n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
+    var R = S.recent.filter(function (r) { return !S.lot || r.lot === S.lot; }).slice(0, 12), L = all(), n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
     if (!n) { $("main").innerHTML = '<div class="card empty"><h2 class="ttl">No articles yet</h2><p>Add the fair articles to start. You can choose the whole photo folder at once.</p><div class="acts" style="justify-content:center">' + addButtons() + "</div></div>"; return; }
     function stat(v, l, act, k, hot) { var t = act ? "button" : "div"; return "<" + t + (act ? ' data-a="' + act + '" data-k="' + (k || "") + '"' : "") + ' class="card stat' + (hot ? " act" : "") + '"><b>' + v + "</b><span>" + l + "</span></" + t + ">"; }
     var sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
@@ -226,14 +235,13 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
         return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
       }).join("") + '</div></section><section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
       S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
-      '</tbody></table></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (S.recent.length ? '<ul class="feed">' + S.recent.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
+      '</tbody></table></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
   }
 
   /* ---- articles ---- */
-  function lots() { var o = {}; S.list.forEach(function (a) { o[a.lot] = 1; }); return Object.keys(o).sort(); }
   function shown() {
     var q = S.q.trim().toLowerCase();
-    return S.list.filter(function (a) { return (!S.lot || a.lot === S.lot) && (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
+    return all().filter(function (a) { return (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
   }
   function cell(a, s) {
     var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>", cardL = s.k !== "shade" ? "" : a.hasCard && (seesCost() || has("shade")) ? '<button class="lnk" data-a="card"' + id + ">View card</button>" : !a.hasCard && (can("shade") || can("sheet") || can("price")) ? '<button class="lnk" data-a="cardAdd"' + id + ">Add card photo</button>" : "";
@@ -252,24 +260,23 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     return '<div class="acts"><button class="btn sm" data-a="' + (s.k === "sheet" || s.k === "price" ? "cost" : "yes") + '"' + id + ">" + s.by + '</button><button class="btn sec sm" data-a="no"' + id + ">" + s.bn + "</button></div>" + cardL;
   }
   function row(a) {
-    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small><small>" + esc(a.lot) + "</small>" + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + "</div></div></td>" +
+    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small>" + (S.lot ? "" : "<small>" + esc(a.lot) + "</small>") + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + "</div></div></td>" +
       STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + "</div></td>"; }).join("") + "</tr>";
   }
   function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from folder</button>'; }
   function body() {
     if (!$("rows")) return; var L = shown();
-    $("count").textContent = L.length === S.list.length ? L.length + " articles" : L.length + " of " + S.list.length + " articles";
+    $("count").textContent = L.length === all().length ? L.length + " articles" : L.length + " of " + all().length + " articles";
     $("rows").innerHTML = L.length ? L.map(row).join("") : '<tr><td><div class="empty">' + (S.list.length ? 'No articles match. <button class="lnk" data-a="reset">Show all articles</button>' : "No articles yet. Add the first one.") + "</div></td></tr>";
   }
   function page() {
     $("main").innerHTML = '<div class="bar"><input id="q" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.q) + '">' +
-      '<select id="lot" aria-label="Lot"><option value="">All lots</option>' + lots().map(function (c) { return "<option" + (c === S.lot ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
       (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
       (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading keys</button><button class="btn sec" data-a="sync">Folder sync</button>' : "") + addButtons() + "</div></div>" +
       '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
-    $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("lot").onchange = function () { S.lot = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
+    $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
     body();
   }
   function save(b, msg) {
@@ -350,12 +357,12 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   }
   function pickPhoto(max, ok, bad) { var i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = function () { if (i.files[0]) shrink(i.files[0], max).then(ok, bad); }; i.click(); }
   function addForm() {
-    dlg("Add article", '<form id="addF"><div class="f"><label for="aNo">Article number</label><input id="aNo" required autocomplete="off" placeholder="RC-CAR26-0001"></div><div class="f"><label for="aCat">Category</label><select id="aCat" required><option value="">Choose</option>' + S.cats.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + '</select></div><div class="f"><label for="aPh">Photo</label><input id="aPh" type="file" accept="image/*" required></div><button class="btn" id="aGo">Add article</button><p class="err" id="aErr" role="alert"></p></form>');
+    dlg("Add article", '<form id="addF"><div class="f"><label for="aNo">Article number</label><input id="aNo" required autocomplete="off" placeholder="RC-CAR26-0001"></div><div class="f"><label for="aCat">Category</label><select id="aCat" required><option value="">Choose</option>' + S.cats.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + '</select></div><div class="f"><label for="aLot">Lot</label><select id="aLot">' + lots().map(function (x) { return "<option" + (x.k === S.lot ? " selected" : "") + ">" + esc(x.k) + "</option>"; }).join("") + '</select></div><div class="f"><label for="aPh">Photo</label><input id="aPh" type="file" accept="image/*" required></div><button class="btn" id="aGo">Add article</button><p class="err" id="aErr" role="alert"></p></form>');
     $("aNo").onchange = function () { var g = guess(this.value); if (g && !$("aCat").value) $("aCat").value = g; };
     $("addF").onsubmit = function (e) {
       e.preventDefault(); $("aGo").disabled = true; $("aErr").textContent = ""; S.saving++;
-      shrink($("aPh").files[0], 1280).then(function (img) { return call("add", { no: $("aNo").value.trim(), cat: $("aCat").value, img: img }); }, function () { return { ok: false, error: "This photo could not be read. Please use a JPG or PNG." }; })
-        .then(function (r) { if (!r.ok) { $("aErr").textContent = r.error; $("aGo").disabled = false; return; } put(r.article); $("dlg").close(); S.q = S.cat = S.step = ""; S.mine = false; S.tab = "list"; draw(); toast(r.article.no + " added"); });
+      shrink($("aPh").files[0], 1280).then(function (img) { return call("add", { no: $("aNo").value.trim(), cat: $("aCat").value, lot: $("aLot").value, img: img }); }, function () { return { ok: false, error: "This photo could not be read. Please use a JPG or PNG." }; })
+        .then(function (r) { if (!r.ok) { $("aErr").textContent = r.error; $("aGo").disabled = false; return; } put(r.article); $("dlg").close(); if (S.lot) S.lot = r.article.lot; S.q = S.cat = S.step = ""; S.mine = false; S.tab = "list"; draw(); toast(r.article.no + " added"); });
     };
   }
   function guess(no) { var m = String(no).toUpperCase().match(/^RC-?([A-Z]+)/), t = m ? m[1] : ""; return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : /^SW/.test(t) ? "SWATCH" : ""; }
@@ -401,7 +408,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       this.disabled = true; $("iF").disabled = true; $("iM").hidden = false; document.querySelectorAll("[name=iK]").forEach(function (b) { b.disabled = true; }); box.textContent = "Adding 0 of " + all + ". Keep this window open.";
       function one(j, n) {
         if (n >= j.f.length || $("iS") !== box || !$("dlg").open) return Promise.resolve(); S.saving++;
-        return shrink(j.f[n], cards ? 2200 : 1280).then(function (img) { return cards ? call("cardSave", { id: j.a.id, img: img }) : j.a ? call("photoAdd", { id: j.a.id, name: j.f[n].name, img: img }) : call("add", { no: j.no, cat: j.cat, name: j.f[n].name, img: img }); }, function () { return { ok: false, error: "could not be read" }; })
+        return shrink(j.f[n], cards ? 2200 : 1280).then(function (img) { return cards ? call("cardSave", { id: j.a.id, img: img }) : j.a ? call("photoAdd", { id: j.a.id, name: j.f[n].name, img: img }) : call("add", { no: j.no, cat: j.cat, lot: ((j.f[n].webkitRelativePath || "").match(/[A-Z0-9]+ LOT \d+/i) || [S.lot || ""])[0].toUpperCase(), name: j.f[n].name, img: img }); }, function () { return { ok: false, error: "could not be read" }; })
           .then(function (r) { at++; if (r.ok) { okN++; j.a = r.article; put(r.article); } else bad.push(j.f[n].name + ": " + r.error); if ($("iS") === box) { box.textContent = "Adding " + at + " of " + all + ". Keep this window open."; $("iM").querySelector("em").style.width = at / all * 100 + "%"; } return one(j, n + 1); });
       }
       function worker() { if (!q.length || $("iS") !== box || !$("dlg").open) { if (!--live) finish(); return; } one(q.shift(), 0).then(worker); }
@@ -468,11 +475,11 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   /* ---- costing area ---- */
   var CF = [["todo", "To make"], ["draft", "Drafts"], ["back", "Sent back"], ["appr", "Waiting for approval"], ["lock", "Locked"], ["all", "All articles"]];
   function cstate(a) { return locked(a) ? "lock" : val(a, "price") === "no" ? "back" : val(a, "sheet") === "yes" ? "appr" : a.draft ? "draft" : "todo"; }
-  function citems() { var q = S.cq.trim().toLowerCase(); return S.list.filter(function (a) { return (S.cf === "all" || cstate(a) === S.cf) && (!q || a.no.toLowerCase().indexOf(q) >= 0); }); }
+  function citems() { var q = S.cq.trim().toLowerCase(); return all().filter(function (a) { return (S.cf === "all" || cstate(a) === S.cf) && (!q || a.no.toLowerCase().indexOf(q) >= 0); }); }
   function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
   function items() {
     if (!$("cI")) return; var L = citems(), top = $("cI").scrollTop;
-    $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? S.list.length : S.list.filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
+    $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? all().length : all().filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
     $("cI").innerHTML = L.length ? L.map(function (a) { return '<button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + "</span></button>"; }).join("") : '<div class="empty">Nothing here.</div>';
     $("cI").scrollTop = top;
   }
@@ -615,8 +622,9 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-a]"); if (!b) return;
-    var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.lot = S.step = ""; S.mine = false; };
+    var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.step = ""; S.mine = false; };
     if (act === "tab") go(k);
+    else if (act === "lot") guard(function () { S.lot = k; S.cur = null; try { localStorage.setItem("fc-lot", k); } catch (x) { /* not saved */ } draw(); window.scrollTo(0, 0); });
     else if (act === "mineGo") { if (S.me.steps.length === 1 && (has("sheet") || has("price"))) go("cost"); else go("list", function () { clear(); S.mine = true; }); }
     else if (act === "allGo") go("list", clear);
     else if (act === "stepGo") go("list", function () { clear(); S.step = k; });

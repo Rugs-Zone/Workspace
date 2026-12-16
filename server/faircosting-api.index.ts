@@ -278,11 +278,11 @@ Deno.serve(async (req) => {
     if (a === "access") return json({ ok: true, allowed: !!p });
     const me: Me = p || err("Fair Costing is not switched on for you. Please ask Priyanshu.", 403);
     if (a === "state") {
-      let rq = sb.from("fc_log").select("what,new,by_name,at,cost,fc_articles!inner(no,is_deleted)").eq("cost", false).eq("fc_articles.is_deleted", false);
-      const [list, people, recent, set] = await Promise.all([articles(me), sb.from("fc_people").select("*").order("sort"), rq.order("id", { ascending: false }).limit(12), settings()]);
+      let rq = sb.from("fc_log").select("what,new,by_name,at,cost,fc_articles!inner(no,fair,is_deleted)").eq("cost", false).eq("fc_articles.is_deleted", false);
+      const [list, people, recent, set] = await Promise.all([articles(me), sb.from("fc_people").select("*").order("sort"), rq.order("id", { ascending: false }).limit(60), settings()]);
       let staff: any[] = [];
       if (me.admin) { const { data } = await sb.from("deleg_doers").select("doc_id,name,delegation_name,department").eq("is_deleted", false).order("name"); staff = (data || []).map((d: any) => ({ id: d.doc_id, name: (d.delegation_name || d.name || d.doc_id) + (d.department ? " · " + d.department : "") })); }
-      return json({ ok: true, me, fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, what: r.what, by: r.by_name, at: r.at })) });
+      return json({ ok: true, me, fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) });
     }
     if (a === "set") {
       if (!STEPS.includes(b.step) || !["yes", "no", ""].includes(b.v)) err("Unknown step.");
@@ -294,7 +294,9 @@ Deno.serve(async (req) => {
       const no = txt(b.no, 40).toUpperCase(); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no)) err("Please check the article number. Use letters, numbers and dashes only.");
       if (!CATS.includes(b.cat)) err("Please choose a category.");
       const { data: ex } = await sb.from("fc_articles").select("id").eq("no", no).eq("is_deleted", false).maybeSingle(); if (ex) err(no + " is already in the list.", 409);
-      const im = image(b.img), fair = (await settings()).fair, photo = await saveImage(fair, no, "photo", im);
+      let fair = (await settings()).fair; const lot = txt(b.lot, 60); // an article goes into a lot that is already here, or a new "... LOT n"
+      if (lot && lot !== fair && (/^[A-Z0-9]+ LOT \d+$/.test(lot) || (await sb.from("fc_articles").select("id").eq("fair", lot).limit(1)).data?.length)) fair = lot;
+      const im = image(b.img), photo = await saveImage(fair, no, "photo", im);
       const { data, error } = await sb.from("fc_articles").insert({ fair, no, cat: b.cat, photo, created_by: me.id, created_by_name: me.name }).select("id").single();
       if (error) { if (error.code === "23505") err(no + " is already in the list.", 409); throw error; }
       await addPhoto(data, pname(b.name, no + ".jpg"), photo, me);
