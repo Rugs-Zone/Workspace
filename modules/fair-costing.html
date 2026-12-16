@@ -112,6 +112,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
 .thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px}.thumbs .ph{width:84px;height:64px;cursor:pointer}.thumbs .ph[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
 .rad{border:0;padding:0;margin:0 0 10px}.rad label{display:inline-flex;gap:7px;align-items:center;margin-right:18px;font-weight:500}.rad input{width:auto}.gal+.sub{margin:8px 0}.art .lnk{margin-top:2px}
 .kf{border-top:1px solid var(--line);padding:14px 0}.kf .sub{margin:0 0 8px}.kf input{flex:1;min-width:180px}
+.rc{display:block;margin-top:6px}
 .how{margin:0 0 16px;padding-left:20px}.how li{margin:4px 0}.how a{color:inherit}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14161c;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;display:none;max-width:calc(100vw - 24px)}
 .back{display:none}
@@ -220,7 +221,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else items();
     });
   }
-  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
+  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.rcOn = r.rcOn; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000);
 
   /* ---- dashboard ---- */
@@ -233,7 +234,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       '<div class="dash"><div class="stack"><section class="card pad"><h2>Progress by step</h2><div class="prog">' + STEPS.map(function (s) {
         var d = c(function (a) { return val(a, s.k) === "yes"; }), w = c(function (a) { return waiting(a, s); });
         return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
-      }).join("") + '</div></section><section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
+      }).join("") + (S.rcOn ? (function () { var d = c(function (a) { return a.rc > 0; }); return '<button data-a="rcList"><span><b>Photos in Rugs Connect</b><small>Checked by itself</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (n - d ? n - d + " not there" : "Finished") + "</span></button>"; })() : "") + '</div></section><section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
       S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
       '</tbody></table></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
   }
@@ -241,7 +242,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   /* ---- articles ---- */
   function shown() {
     var q = S.q.trim().toLowerCase();
-    return all().filter(function (a) { return (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
+    return all().filter(function (a) { return (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || (S.step === "rc" ? !a.rc : waiting(a, stepOf(S.step)))) && (!S.mine || forMe(a)); });
   }
   function cell(a, s) {
     var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>", cardL = s.k !== "shade" ? "" : a.hasCard && (seesCost() || has("shade")) ? '<button class="lnk" data-a="card"' + id + ">View card</button>" : !a.hasCard && (can("shade") || can("sheet") || can("price")) ? '<button class="lnk" data-a="cardAdd"' + id + ">Add card photo</button>" : "";
@@ -261,7 +262,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   }
   function row(a) {
     return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small>" + (S.lot ? "" : "<small>" + esc(a.lot) + "</small>") + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + "</div></div></td>" +
-      STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + "</div></td>"; }).join("") + "</tr>";
+      STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + (s.k === "photowiz" && S.rcOn ? (a.rc ? '<button class="lnk rc" data-a="rcPh" data-id="' + a.id + '">Rugs Connect: ' + a.rc + (a.rc === 1 ? " photo" : " photos") + "</button>" : '<span class="who">Rugs Connect: ' + (a.rc === 0 ? "no photos" : "not there yet") + "</span>") : "") + "</div></td>"; }).join("") + "</tr>";
   }
   function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from folder</button>'; }
   function body() {
@@ -272,9 +273,9 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   function page() {
     $("main").innerHTML = '<div class="bar"><input id="q" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.q) + '">' +
       '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
-      '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
+      '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + (S.rcOn ? '<option value="rc"' + (S.step === "rc" ? " selected" : "") + ">Not in Rugs Connect</option>" : "") + "</select>" +
       (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
-      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading keys</button><button class="btn sec" data-a="sync">Folder sync</button>' : "") + addButtons() + "</div></div>" +
+      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading keys</button><button class="btn sec" data-a="sync">Folder sync</button><button class="btn sec" data-a="rc">Rugs Connect</button>' : "") + addButtons() + "</div></div>" +
       '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
     $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
     body();
@@ -315,10 +316,11 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       call("photos", { id: a.id }).then(function (r) {
         if ($("gT") !== mine) return; if (!r.ok) { $("gC").textContent = ""; return bad(r.error); }
         L = r.photos.sort(function (x, y) { return rank(x.name) - rank(y.name) || x.id - y.id; }); if (r.card) L.push({ name: "Shade card", img: r.card, card: true });
+        (r.rc || []).forEach(function (u, n) { L.push({ name: "Rugs Connect photo " + (n + 1), img: u, card: true }); });
         if (!L.length) L = [{ name: a.no, img: a.img, main: true }];
         $("gT").innerHTML = L.map(function (p, n) { return '<button class="ph" data-n="' + n + '" aria-label="' + esc(p.name) + '"><img loading="lazy" src="' + esc(p.img) + '" alt=""></button>'; }).join("");
         $("gP").hidden = $("gN").hidden = L.length < 2;
-        var s = to === "card" ? L.length - 1 : to === "main" || to == null ? L.map(function (p) { return !!p.main; }).indexOf(true) : to; pick(Math.max(0, Math.min(s, L.length - 1)));
+        var s = to === "card" ? L.map(function (p) { return p.name; }).indexOf("Shade card") : to === "rc" ? L.map(function (p) { return /^Rugs Connect/.test(p.name); }).indexOf(true) : to === "main" || to == null ? L.map(function (p) { return !!p.main; }).indexOf(true) : to; pick(Math.max(0, Math.min(s, L.length - 1)));
       });
     }
     function done2(r, msg, to) { if (!r.ok) return bad(r.error); put(r.article); a = r.article; if (S.tab === "list") body(); if (msg) toast(msg); load(to); }
@@ -422,6 +424,18 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       }
       live = Math.min(4, q.length); for (var w = live; w > 0; w--) worker();
     };
+  }
+  function rcForm() {
+    var T = "Rugs Connect"; dlg(T, '<div class="empty">Loading…</div>');
+    call("rcGet").then(function show(r) {
+      if (!r.ok) { dlg(T, '<p class="err">' + esc(r.error) + "</p>"); return; }
+      var m = S.list.filter(function (a) { return a.rc != null; }).length;
+      dlg(T, "<p>Photos added in Rugs Connect show here on the same article number. It is checked every 15 minutes.</p><p><b>" + (r.on ? "Connected by " + esc(r.by) + ". " + r.count + " products in Rugs Connect, last check " + when(r.last) + "." : "Not connected yet.") + "</b></p>" + (r.error ? '<p class="err">' + esc(r.error) + "</p>" : "") +
+        '<form id="rcF"><div class="f"><label for="rcI">' + (r.on ? "New key" : "API key of Rugs Connect") + '</label><input id="rcI" type="password" autocomplete="off" required><p class="sub">It is in Rugs Connect, Settings, Public API. It is tested before it is saved.</p></div><div class="acts"><button class="btn">Test and connect</button>' + (r.on ? '<button type="button" class="btn sec" data-r="rcNow">Check now</button><button type="button" class="btn sec" data-r="rcOff">Disconnect</button>' : "") + '</div><p class="err" id="rcE" role="alert"></p></form>');
+      function send(act, body, b) { var t = b.textContent; b.disabled = true; b.textContent = "Please wait…"; $("rcE").textContent = ""; S.saving++; call(act, body).then(function (x) { if (!x.ok) { $("rcE").textContent = x.error; b.disabled = false; b.textContent = t; return; } call("state").then(function (s) { if (s.ok) { take(s); draw(); } show(x); }); }); }
+      $("rcF").onsubmit = function (e) { e.preventDefault(); send("rcSave", { key: $("rcI").value }, $("rcF").querySelector(".btn")); };
+      $("rcF").querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { send(b.dataset.r, {}, b); }; });
+    });
   }
   function syncForm() {
     dlg("Folder sync", '<div class="empty">Loading…</div>');
@@ -639,6 +653,9 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     else if (act === "people") peopleForm();
     else if (act === "key") keyForm();
     else if (act === "sync") syncForm();
+    else if (act === "rc") rcForm();
+    else if (act === "rcPh") showPhoto(art(id), "rc");
+    else if (act === "rcList") go("list", function () { clear(); S.step = "rc"; });
     else if (act === "close") $("dlg").close();
     else if (act === "photo") showPhoto(art(id));
     else if (act === "card") showPhoto(art(id), "card");
