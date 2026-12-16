@@ -275,3 +275,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec 2026 9 PM IST (app 2026-12-15-5, server 2026-12-15-j): LIVE - daily WhatsApp sign-in code + 12 Dec audit rest (7-day idle sign-out, Admin-only send in Switch ID, jobs archived, scripts own site only). WhatsApp code needs Supabase key in server .env, else off.
 - 15 Dec: Campaigns v4.4: Clean up review page uses full screen width, frozen title and action bar, 200 rows per page.
 - 16 Dec 2026: NEW module Fair Costing (HTX27): dashboard, article steps, costing sheet without Excel (shade card read by Gemini), price lock, people list inside it; photos in Drive. modules/fair-costing.html, faircosting-api v1, patch-faircosting-module.js, tables fc_*.
+- 16 Dec 2026: Fair Costing filled with the 84 HTX27 LOT 1 articles + photos (Drive, all 84 open), 2 draft costings (RC-PUF26-9235, RC-CUS25-2349). Shade card reading waits: GEMINI_API_KEY in Supabase is not valid (401).
