@@ -244,8 +244,8 @@ async function addPhoto(r: any, name: string, file: string, me: Me) { const { er
 const log = (id: number, what: string, me: Me, cost = false) => sb.from("fc_log").insert({ article_id: id, what, cost, by_doc: me.id, by_name: me.name });
 
 /* ---- Rugs Connect: reads its public products API (GET /api/public/products?page&limit, header X-API-Key -> {items, pages}) ---- */
-const RC = "https://rugsconnect.com", code = (s: string) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-async function rcPage(key: string, page: number, limit = 100) {
+const RC = "https://rugsconnect.com", code = (s: string) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^RCPOUF/, "RCPUF").replace(/^RCTH(?!R)/, "RCTHR"); // the same two spellings as SQL fc_code()
+async function rcPage(key: string, page: number, limit = 200) {
   const r = await fetch(`${RC}/api/public/products?page=${page}&limit=${limit}`, { headers: { "X-API-Key": key } }).catch(() => null); if (!r) err("Rugs Connect could not be reached. Please try again.", 502);
   const j = await r!.json().catch(() => ({}));
   if (r!.status === 503) err("The products API is switched off in Rugs Connect. PUBLIC_API_KEY must be set on its server first.", 422);
@@ -253,11 +253,12 @@ async function rcPage(key: string, page: number, limit = 100) {
   if (!r!.ok || !Array.isArray(j.items)) err("Rugs Connect gave an answer that could not be read.", 502); return j;
 }
 async function rcSync(key: string) {
-  const start = new Date().toISOString(); let n = 0;
-  for (let p = 1; p <= 100; p++) {
+  const start = new Date().toISOString(); let n = 0;   // about 80 pages for 15,700 products; only our articles are kept
+  const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
+  for (let p = 1; p <= 400; p++) {
     const j = await rcPage(key, p), rows = new Map<string, any>();
-    for (const x of j.items) { const c = code(x.product_id); if (!c) continue; const n1 = Array.isArray(x.images) ? x.images.filter(Boolean).length : 0; rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n: n1 + (rows.get(c)?.n || 0), seen_at: new Date().toISOString() }); }
-    if (rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; } n += rows.size;
+    for (const x of j.items) { const c = code(x.product_id); n++; if (!ours.has(c)) continue; const n1 = Array.isArray(x.images) ? x.images.filter(Boolean).length : 0; rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n: n1 + (rows.get(c)?.n || 0), seen_at: new Date().toISOString() }); }
+    if (rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; }
     if (!j.items.length || p >= Number(j.pages || 1)) break;
   }
   await sb.from("fc_rc").delete().lt("seen_at", start); await sb.from("fc_settings").upsert([{ key: "rc_last", value: new Date().toISOString() }, { key: "rc_count", value: String(n) }, { key: "rc_error", value: "" }]); return n;
@@ -267,15 +268,15 @@ async function rcSync(key: string) {
 let _cat: { at: number; on: boolean; asOf: string; m: Map<string, { id: string; n: number }> } | null = null;
 async function catalogue() {
   if (_cat && Date.now() - _cat.at < 120000) return _cat;
-  const m = new Map<string, { id: string; n: number }>(); const [{ data }, { data: l }] = await Promise.all([sb.rpc("fc_rc_catalogue"), sb.from("rc_products").select("synced_at").order("synced_at", { ascending: false }).limit(1)]);
-  for (const x of (data || []) as any[]) m.set(x.code, { id: x.rc_id, n: Math.min(Number(x.n) || 0, 20) });
-  return (_cat = { at: Date.now(), on: !!l?.length, asOf: l?.[0]?.synced_at || "", m });
+  const m = new Map<string, { id: string; n: number }>(), { data } = await sb.rpc("fc_rc_catalogue"); let asOf = "";
+  for (const x of (data || []) as any[]) { m.set(x.code, { id: x.rc_id, n: Number(x.n) || 0 }); if (x.as_of > asOf) asOf = x.as_of; }
+  return (_cat = { at: Date.now(), on: m.size > 0, asOf, m });
 }
 const keyed = async () => !!(await sb.from("fc_settings").select("value").eq("key", "rc_key").maybeSingle()).data?.value;
 async function rcState() { const { data } = await sb.from("fc_settings").select("key,value").in("key", ["rc_key", "rc_by", "rc_last", "rc_count", "rc_error", "rc_busy"]); const o: Record<string, string> = {}; for (const x of data || []) o[x.key] = x.value; return o; }
-// Asked by every screen refresh, but goes to Rugs Connect at most once in 15 minutes, after the answer is sent.
+// Asked by every screen refresh, but goes to Rugs Connect at most once in 30 minutes, after the answer is sent.
 async function rcMaybe() {
-  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if (!s.rc_key || !old(s.rc_last, 15) || !old(s.rc_busy, 5)) return;
+  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if (!s.rc_key || !old(s.rc_last, 30) || !old(s.rc_busy, 5)) return;
   await sb.from("fc_settings").upsert({ key: "rc_busy", value: new Date().toISOString() });
   try { await rcSync(s.rc_key); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
 }
