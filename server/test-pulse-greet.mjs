@@ -1,4 +1,4 @@
-// R57 test: Team Pulse greeting + buyer history rule, run against a throwaway Postgres.
+// R57 test (16 Dec: ids are TEXT like the real rm_users - int ids hid the '::int' crash): Team Pulse greeting + buyer history rule, run against a throwaway Postgres.
 // Usage: node server/test-pulse-greet.mjs  (needs psql; PGHOST/PGPORT/PGUSER point at a scratch database)
 import { readFileSync } from 'fs';
 import { execFileSync } from 'child_process';
@@ -13,12 +13,12 @@ const psql = (q) => execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-tA', '-q'],
 
 psql(`drop schema if exists public cascade; create schema public;
 create table rm_departments(id int primary key, mailbox text, track_from timestamptz);
-create table rm_users(id int primary key, name text, dept_id int, active bool default true, role text, on_leave bool default false);
-create table rm_threads(mailbox text, gmail_thread_id text, owner_id int, status text, folder text, has_in bool default true,
+create table rm_users(id text primary key, name text, dept_id int, active bool default true, role text, on_leave bool default false);
+create table rm_threads(mailbox text, gmail_thread_id text, owner_id text, status text, folder text, has_in bool default true,
   last_msg_at timestamptz, counterpart_email text, for_owner text, updated_at timestamptz);
-create table rm_messages(mailbox text, gmail_thread_id text, direction text, body_text text, subject text, sent_at timestamptz, sent_by int, from_email text);
+create table rm_messages(mailbox text, gmail_thread_id text, direction text, body_text text, subject text, sent_at timestamptz, sent_by text, from_email text);
 create table rm_settings(key text primary key, value jsonb, updated_at timestamptz);
-create table rm_activity(mailbox text, gmail_thread_id text, user_id int, kind text, text text, at timestamptz default now());
+create table rm_activity(mailbox text, gmail_thread_id text, user_id text, kind text, text text, at timestamptz default now());
 create function rm_greet_name(t text) returns text language sql as $f$ select lower(substring(t from '^(?:Dear|Hi|Hello)\\s+([A-Za-z]+)')) $f$;
 insert into rm_departments values (1,'teampulse@rugscreation.com',now()-interval '30 days'),(2,'teamalpha@rugscreation.com',now()-interval '30 days');
 insert into rm_users values (1,'Jatin Munjal',1,true,'Member'),(2,'Ashish Deshwal',1,true,'Member'),(3,'Shubham Aneja',1,true,'Manager'),(4,'Imran',2,true,'Member');`);

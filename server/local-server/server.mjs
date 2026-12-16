@@ -294,6 +294,15 @@ http.createServer(async (rq, rs) => {
        (3) "deskSlimOk" tells the page this server understands both, so an older server can never sign anybody out. */
     if (!res && pj.action === "deskSlimOk") res = new Response(JSON.stringify({ ok: true, v: 1 }), { status: 200, headers: { "content-type": "application/json" } });
     if (!res && pj.action === "logout" && pj.keep === true) { log("desktop: PC copy cleared by the page (session kept)"); res = new Response(JSON.stringify({ ok: true, kept: true }), { status: 200, headers: { "content-type": "application/json" } }); }
+    /* __attgone 16 Dec 2026: Admin log was a wall of "REFUSED attachment -> 404 Gmail 404" every 2-5 s - the same files of mails
+       that no longer exist in Gmail, asked again and again (desktop pre-saving, previews). A file Gmail says is gone stays gone,
+       so the answer is remembered for 6 hours: no new Gmail call, no new log line. Only 404 of "attachment"; nothing else changes. */
+    let goneKey = "";
+    if (!res && pj.action === "attachment") {
+      goneKey = JSON.stringify(Object.keys(pj).filter(k => k !== "token" && k !== "__ip" && k !== "attKey").sort().map(k => [k, pj[k]]));
+      const g = ATT_GONE.get(goneKey);
+      if (g && Date.now() - g.at < 6 * 3600000) { g.n++; res = new Response(g.body, { status: 404, headers: { "content-type": "application/json" } }); goneKey = ""; }
+    }
     if (!res) res = await H[pick(rq.url, pj)](pj.action === "login" ? new Request("http://localhost" + rq.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pj) }) : req);
     if (loginIp && (res.status === 401 || res.status === 429)) ipFail(loginIp);
     let out = Buffer.from(await res.arrayBuffer()), slim = false;
@@ -309,7 +318,8 @@ http.createServer(async (rq, rs) => {
        status and the server's own message are written - never the body, so no password or
        token is ever logged. Admin changes are logged when they succeed too, because they are
        rare and it must be possible to see afterwards what was done and when. */
-    if (res.status >= 400) log("REFUSED", pj.action || rq.url, "->", res.status, out.toString("utf8").slice(0, 300));
+    if (goneKey && res.status === 404) { if (ATT_GONE.size >= 5000) ATT_GONE.delete(ATT_GONE.keys().next().value); ATT_GONE.set(goneKey, { at: Date.now(), n: 0, body: out }); }
+    if (res.status >= 400 && !(pj.action === "attachment" && res.status === 404 && !goneKey)) log("REFUSED", pj.action || rq.url, "->", res.status, out.toString("utf8").slice(0, 300));
     else if (ADMIN_ACTIONS.has(pj.action)) log("admin:", pj.action, "ok");
     {
       const hh = { ...Object.fromEntries(res.headers), "access-control-allow-private-network": "true" };   // Chrome: public page -> localhost
@@ -477,8 +487,8 @@ else {
         where m.mailbox=th.mailbox and m.gmail_thread_id=th.gmail_thread_id and m.direction='in' order by m.sent_at desc limit 1) g
       cross join lateral (select lower(split_part(th.counterpart_email,'@',2)) dom,
         lower(split_part(th.counterpart_email,'@',2)) in ('gmail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com','rediffmail.com') free) d
-      left join lateral (select bm.uid owner_id, 0 n, 0 tot, true pinned from (select (st.value->'pins'->>d.dom)::int uid from public.rm_settings st where st.key='buyer_memory') bm
-          join public.rm_users pu on pu.id=bm.uid and pu.dept_id=tp.id and pu.active and coalesce(pu.on_leave::text,'') not in ('true','t')
+      left join lateral (select pu.id owner_id, 0 n, 0 tot, true pinned from (select (st.value->'pins'->>d.dom) uid from public.rm_settings st where st.key='buyer_memory') bm
+          join public.rm_users pu on pu.id::text=bm.uid and pu.dept_id=tp.id and pu.active and coalesce(pu.on_leave::text,'') not in ('true','t')
         union all
         select o.owner_id, o.n, o.tot, false from (
           select x.owner_id, count(*)::int n, (sum(count(*)) over ())::int tot from public.rm_threads x
@@ -1644,6 +1654,7 @@ async function adminFix(p) {
 /* __selffix:end */
 /* __sec13 helpers (audit S7) */
 const IP_FAILS = new Map(), IP_WIN = 15 * 60000, IP_MAX = 40;
+const ATT_GONE = new Map();   /* __attgone: attachment answers Gmail said 404 for (6 h) */
 function clientIp(rq) {
   const ra = String((rq.socket && rq.socket.remoteAddress) || "").replace(/^::ffff:/, "");
   const cf = String(rq.headers["cf-connecting-ip"] || "").trim();

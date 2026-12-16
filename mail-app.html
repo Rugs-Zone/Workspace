@@ -4112,7 +4112,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-15-5';
+const APP_BUILD='2026-12-16-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13146,17 +13146,17 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  var K='rz-deskslim-1';
  function writing(){try{return !!document.querySelector('#layer [data-send], #layer [contenteditable="true"]')}catch(e){return true}}
  function go(){
-  try{var me=typeof ME!=='undefined'?ME:'';if(!TOKEN||!me||!window.__liveReady)return setTimeout(go,30000);
+  try{var me=typeof ME!=='undefined'?ME:'';if(!TOKEN||!me||!window.__liveReady)return setTimeout(go,5000);
    var done=JSON.parse(localStorage.getItem(K)||'{}');if(done[me])return;
-   if(writing()||document.hidden===false&&Date.now()-(window.__rzLastInput||0)<60000)return setTimeout(go,60000);
+   if(writing())return setTimeout(go,20000); /* 16 Dec: no idle wait - staff never stay idle; only a mail being written holds it */
    api('deskSlimOk').then(function(r){if(!r||!r.ok)return;
     return api('logout',{keep:true}).then(function(x){if(!x||!x.kept)return;done[me]=Date.now();try{localStorage.setItem(K,JSON.stringify(done))}catch(e){logErr(e)}
      try{window.rzDesktop.log('deskslim: PC copy cleared, reloading')}catch(e){logErr(e)}
      try{toast('Freed the space Rugs Email used on this PC - reloading')}catch(e){logErr(e)}
      setTimeout(function(){if(!writing())location.reload()},3000)})
-   }).catch(function(e){logErr(e);setTimeout(go,600000)});
+   }).catch(function(e){logErr(e);setTimeout(go,120000)});
   }catch(e){logErr(e)}}
  ['mousedown','keydown'].forEach(function(t){document.addEventListener(t,function(){window.__rzLastInput=Date.now()},true)});
- setTimeout(go,45000);
+ setTimeout(go,5000);
 }catch(e){logErr(e)}})();
 </script>
