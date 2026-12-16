@@ -15,8 +15,12 @@ function Write-SyncLog($m) { $l = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  
 
 if ($Remove) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $KeyFile -ErrorAction SilentlyContinue; Write-Host 'Automatic sync removed.'; return }
 if ($Setup) {
-  $k = Read-Host 'Paste the sync key from Fair Costing, then press Enter' -AsSecureString
-  $plain = (New-Object Net.NetworkCredential('', $k)).Password.Trim()
+  $plain = ''
+  while (-not $plain) {   # takes the key from the clipboard, so nothing has to be pasted
+    Read-Host 'In Fair Costing > Folder sync click Copy, then come back here and press Enter' | Out-Null
+    $m = [regex]::Match([string](Get-Clipboard -Raw), 'fcs_[A-Za-z0-9_-]{43}')
+    if ($m.Success) { $plain = $m.Value } else { Write-Host 'No sync key is copied yet. Click Copy in Fair Costing first.' -ForegroundColor Yellow }
+  }
   try { $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNames'; sync_key = $plain } | ConvertTo-Json) } catch { Write-Host 'This key was not accepted. Please make a new one in Fair Costing and try again.' -ForegroundColor Red; return }
   (ConvertTo-SecureString $plain -AsPlainText -Force) | Export-Clixml -LiteralPath $KeyFile
   $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
