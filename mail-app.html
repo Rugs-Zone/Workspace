@@ -4112,7 +4112,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-16-2';
+const APP_BUILD='2026-12-16-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -6280,6 +6280,7 @@ const FIXES=[
  ['gapNow','🔎 Check for missing mail now','Compares every mailbox with Gmail (last 24 h) and fetches anything missing. Use when someone says "a mail is in Gmail but not in Rugs Email".',''],
  ['syncNow','📥 Fetch new mail now','Asks Gmail for new mail for every mailbox at once, instead of waiting for the next 30-second round.',''],
  ['reloadAll','🔄 Refresh everyone\'s Rugs Email','Every open app reloads within 2-5 minutes (never while someone is writing). Use after a fix, or when many people see something stale.','Refresh Rugs Email on every PC?'],
+ ['reloadUser','🔄 Refresh this person\'s Rugs Email','For one person still on an old version. Their app reloads to the newest version within 2-4 minutes (it waits only while they write a mail).','Refresh Rugs Email for this person?'],
  ['signOut','🧹 Sign out + clear saved mail on their PC','For one person whose app shows wrong or broken mail (bad PC copy). Their app signs out by itself and deletes the mail saved on that PC; they sign in again with their password.','Sign this person out and clear the mail saved on their PC?'],
  ['signOutNow','⛔ Sign out everywhere NOW','For a lost or stolen PC, or someone who left. Ends every sign-in of that person at once.','End every sign-in of this person right now?'],
  ['unlock','🔓 Unlock sign-in','For someone who typed a wrong password 5 times and is locked for 15 minutes.',''],
@@ -6287,12 +6288,12 @@ const FIXES=[
  ['backupInfo','💾 Backup status','Shows when the database was last backed up and the newest backup files.',''],
  ['backupNow','💾 Take a backup now','Makes a fresh copy of the mail database on the server PC (1-5 minutes). Do this before any big change.','Start a database backup now?'],
  ['restart','♻ Restart the mail server','Last resort when the server is stuck. Everyone waits about 15 seconds; nothing is lost.','Restart the mail server now? Everyone waits about 15 seconds.']];
-const FIXUSER=new Set(['signOut','signOutNow','unlock']);
+const FIXUSER=new Set(['reloadUser','signOut','signOutNow','unlock']);
 function fixHTML(){
  const ppl=(typeof PEOPLE!=='undefined'?PEOPLE:[]).filter(p=>p&&p.id&&p.active!==false&&p.id!==ME).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  let h='<section class="box" id="selffix"><h3>Fix it yourself <span>safe buttons</span></h3>'+
   '<p class="lead">Common problems you can fix here without waiting for a new version. Every press is written to the Log below. None of these deletes mail.</p>'+
-  '<div class="srvbar"><label for="fixwho" class="sub">Person (for sign-out / unlock):</label><select id="fixwho"><option value="">- pick a person -</option>'+
+  '<div class="srvbar"><label for="fixwho" class="sub">Person (for refresh / sign-out / unlock):</label><select id="fixwho"><option value="">- pick a person -</option>'+
   ppl.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===FIXWHO?' selected':'')+'>'+esc(p.name)+' ('+esc(p.login||'')+')</option>').join('')+'</select></div>'+
   (FIXMSG?'<p class="lead" role="status" style="font-weight:700;color:'+(FIXBAD?'var(--bad)':'var(--good)')+'">'+esc(FIXMSG)+'</p>':'')+
   '<div class="fixgrid">'+FIXES.map(f=>'<div class="fixc"><button class="btn'+(f[0]==='restart'||f[0]==='signOutNow'?'':' pri')+'" data-fix="'+f[0]+'"'+(FIXBUSY?' disabled':'')+'>'+esc(f[1])+'</button><span class="sub">'+esc(f[2])+'</span></div>').join('')+'</div>';
@@ -6333,6 +6334,8 @@ function fixPress(kind){
    if(so>base&&so!==doneS){
     if(writing()&&(!waitS||Date.now()-waitS<480000)){waitS=waitS||Date.now();bar('The admin is signing you out of Rugs Email - finish or save your mail in the next few minutes.');return}
     doneS=so;bar('Signed out by the admin - sign in again with your password.');signOut();return}
+   const rm=Number(r.reload_me)||0;   /* __reloaduser: the admin refreshed THIS person - no waiting for a quiet moment, only for a mail being written */
+   if(rm>base&&rm!==doneR&&rm>=ra){if(writing())return;doneR=rm;try{(window.top||window).location.reload()}catch(e){location.reload()}return}
    if(ra>base&&ra!==doneR){
     if(Date.now()-ra<jit)return;
     if(writing()||(!document.hidden&&Date.now()-lastAct<120000))return;

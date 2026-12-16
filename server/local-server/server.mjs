@@ -1573,7 +1573,9 @@ async function pageFlags(p) {
   const me = await sessionUser(p.token);
   if (!me) return { status: 401, body: { error: "Please sign in again" } };
   const pf = await setGet("page_flags");
-  return { status: 200, body: { ok: true, now: Date.now(), reload_at: Number(pf.reload_at) || 0, signout_at: Number((pf.signout || {})[me.id]) || 0 } };
+  /* __reloaduser 16 Dec 2026: "Refresh this person" - their own reload time is sent as reload_at, so pages already open (old builds too) reload */
+  const ru = Number((pf.reload_user || {})[me.id]) || 0;
+  return { status: 200, body: { ok: true, now: Date.now(), reload_at: Math.max(Number(pf.reload_at) || 0, ru), reload_me: ru, signout_at: Number((pf.signout || {})[me.id]) || 0 } };
 }
 function bgRun(kind, fn) {
   if (fixRun[kind] && Date.now() - fixRun[kind] < 300000) return false;
@@ -1607,6 +1609,13 @@ async function adminFix(p) {
     if (kind === "reloadAll") {
       const pf = await setGet("page_flags"); pf.reload_at = Date.now(); pf.reload_by = me.name; await setPut("page_flags", pf);
       return done("every open Rugs Email refreshes within 2-5 minutes (not while someone is writing a mail)");
+    }
+    if (kind === "reloadUser") {
+      const u = await userOf();
+      const pf = await setGet("page_flags"); const ru = pf.reload_user && typeof pf.reload_user === "object" ? pf.reload_user : {};
+      for (const k of Object.keys(ru)) if (Date.now() - Number(ru[k]) > 3 * 86400000) delete ru[k];
+      ru[u.id] = Date.now(); pf.reload_user = ru; await setPut("page_flags", pf);
+      return done(u.name + "'s Rugs Email reloads to the newest version within 2-4 minutes (not while a mail is being written)");
     }
     if (kind === "signOut" || kind === "signOutNow") {
       const u = await userOf();
