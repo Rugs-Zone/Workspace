@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair Costing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Colours, corners and fonts are copied from the Workspace page when it is open inside Rugs Zone (see theme()); these are the fallbacks. */
+:root{--bg:#f5f6f8;--card:#fff;--ink:#14161c;--sub:#5f6570;--line:#e6e8eb;--brand:#0f766e;--brand-ink:#fff;--brand-dark:#115e59;
+--danger-ink:#dc2626;--danger-soft:#fee2e2;--danger-soft-ink:#991b1b;--completed:#dcfce7;--completed-ink:#166534;--pending:#fef3c7;--pending-ink:#92400e;--radius-btn:8px;--radius-card:14px;--font-heading:'Plus Jakarta Sans',sans-serif;
+--soft:color-mix(in srgb,var(--ink) 4%,var(--card));--tint:color-mix(in srgb,var(--brand) 12%,var(--card))}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Plus Jakarta Sans',-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+textarea{width:100%;resize:vertical}
+input:disabled,select:disabled,textarea:disabled{background:var(--soft);opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+::placeholder{color:var(--sub);opacity:.75;font-weight:400}
+h1,h2,h3{font-family:var(--font-heading);letter-spacing:-.01em;margin:0}
+label,.fl{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
+.head{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px 0;display:flex;align-items:flex-end;gap:8px 28px;flex-wrap:wrap}
+.head h1{font-size:20px;font-weight:800;padding-bottom:12px}.head h1 small{font:500 13px 'Plus Jakarta Sans',sans-serif;color:var(--sub);margin-left:8px;letter-spacing:0}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:none;border-bottom:3px solid transparent;padding:8px 14px 11px;font-weight:600;color:var(--sub)}
+.tabs button:hover{color:var(--ink)}.tabs button.on{border-color:var(--brand);color:var(--ink);font-weight:700}
+.tabs i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:1px 7px;font-size:11.5px;margin-left:6px}
+.me{margin-left:auto;color:var(--sub);font-size:13px;padding-bottom:13px}
+main{padding:20px;max-width:1560px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:min(var(--radius-btn),18px);padding:9px 16px;font-weight:600;background:var(--brand);color:var(--brand-ink);white-space:nowrap}
+.btn:hover{opacity:.9}.btn:disabled{opacity:.5;cursor:wait}
+.btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}.btn.sec:hover{border-color:var(--brand);opacity:1}
+.btn.sm{padding:6px 12px;font-size:13px}
+.lnk{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--sub);font-size:12.5px;text-align:left}
+.lnk:hover{text-decoration-color:var(--brand)}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card)}
+.pad{padding:18px}.pad>h2,.ttl{font-size:15.5px;font-weight:700;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.stat{padding:18px;text-align:left;width:100%}
+button.stat:hover{border-color:var(--brand)}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}.stat span{color:var(--sub);font-size:13px;font-weight:600;display:block;margin-top:6px}
+.stat.act{border-color:var(--brand);background:var(--tint)}
+.dash{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.prog{display:grid;gap:2px}
+.prog button{border:0;background:none;display:grid;grid-template-columns:190px minmax(60px,1fr) 70px 120px;gap:14px;align-items:center;padding:9px 8px;border-radius:8px;text-align:left;width:100%}
+.prog button:hover{background:var(--soft)}
+.prog b{display:block;font-weight:600}.prog small{color:var(--sub);display:block;line-height:1.3}
+.meter{height:9px;border-radius:5px;background:var(--line);overflow:hidden;display:block}.meter em{display:block;height:100%;background:var(--brand);border-radius:5px}
+.prog .num{font-variant-numeric:tabular-nums;font-weight:700}.prog .wait{color:var(--sub);font-size:13px}
+.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.tbl th{font-size:12.5px;color:var(--sub);font-weight:600}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl tr:last-child td{border:0}
+.feed{list-style:none;margin:0;padding:0}.feed li{padding:9px 0;border-top:1px solid var(--line)}.feed li:first-child{border:0;padding-top:0}.feed b{font-weight:600}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.bar #q{width:200px}.sp{margin-left:auto}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;font-weight:500}
+.chip:hover{border-color:var(--brand)}.chip.on{border-color:var(--brand);background:var(--tint);font-weight:700}
+.tw{overflow:auto;max-height:calc(100vh - 170px)}
+.main{width:100%;border-collapse:separate;border-spacing:0}
+.main th,.main td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.main tbody tr:last-child td{border-bottom:0}
+.main th{font-size:13px;font-weight:700;background:var(--soft);position:sticky;top:0;z-index:2;min-width:148px}.main th small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.main th:first-child{min-width:250px}
+.art{display:flex;gap:12px;align-items:center}
+.ph{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:0;width:104px;height:78px;overflow:hidden;cursor:zoom-in;flex:none}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.art b{display:block;white-space:nowrap}.art small{color:var(--sub);display:block}
+.lab{display:none}
+.st{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--sub);white-space:nowrap}
+.st.yes{background:var(--completed);color:var(--completed-ink)}.st.no{background:var(--danger-soft);color:var(--danger-soft-ink)}.st.wait{background:var(--pending);color:var(--pending-ink)}
+.who{display:block;color:var(--sub);font-size:12px;margin-top:4px}.amt{display:block;font-size:15px;margin-bottom:3px;white-space:nowrap}
+.acts,.lnks{display:flex;gap:6px;flex-wrap:wrap}.lnks{gap:10px;margin-top:4px}
+.empty{padding:40px 20px;text-align:center;color:var(--sub)}
+/* costing area */
+.work{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.list{position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+.list .flt{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.list .flt input,.list .flt select{width:100%}
+.items{overflow:auto;padding:6px}
+.item{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:7px}
+.item:hover{background:var(--soft)}.item.on{background:var(--tint);border-color:var(--brand)}
+.item img{width:58px;height:46px;object-fit:cover;border-radius:6px;background:var(--soft);display:block}.item b{display:block;font-size:13.5px}.item .st{font-size:11.5px;margin-top:2px}
+.cz{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:22px}.czh{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.czh h2{font-size:18px;font-weight:800;margin:0}
+.cz h3{font-size:14.5px;font-weight:700;margin:24px 0 9px}
+.cardp{width:100%;max-height:280px;object-fit:contain;background:var(--soft);border:1px solid var(--line);border-radius:10px;display:block;margin-bottom:12px}
+.cardb{width:100%;height:auto;margin-bottom:12px}.cardb img{height:auto;max-height:280px;object-fit:contain}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}.cg input,.cg>div>select{width:100%}.cg>div:has(.two){grid-column:span 2}.two{display:grid;grid-template-columns:1fr 1.1fr;gap:6px}
+.xl{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:9px}
+.ct{width:100%;border-collapse:collapse}.ct th{background:var(--soft);font-size:12.5px;font-weight:600;padding:8px;text-align:left;white-space:nowrap}
+.ct td{padding:6px 8px;min-width:84px;border-top:1px solid var(--line);vertical-align:top}.ct td:first-child{min-width:210px}.ct input,.ct select{width:100%;padding:6px 8px}
+.ct .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ct td.n,.ct td:last-child{vertical-align:middle}
+input.chk{border-color:var(--pending-ink);background:var(--pending);color:var(--pending-ink)}
+.cn{display:block;color:var(--pending-ink);background:var(--pending);border-radius:6px;padding:2px 6px;font-size:12px;margin-top:4px}.cn .lnk{color:inherit}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px 20px;margin:16px 0;padding:16px;background:var(--soft);border-radius:10px;max-width:480px}.sum dt,.sum dd{margin:0}.sum dd{text-align:right;font-variant-numeric:tabular-nums}
+.sum .big{font-size:17px;font-weight:800;border-top:1px solid var(--line);padding-top:8px}
+.fin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}.fin label{margin:0}.fin input{width:130px;font-weight:700}
+.foot{position:sticky;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:12px 18px;margin:18px -18px -18px;border-radius:0 0 var(--radius-card) var(--radius-card);z-index:3}.foot .sub{margin-right:auto}
+.note{margin:0 0 14px;padding:10px 14px;border-radius:10px;font-weight:600;background:var(--completed);color:var(--completed-ink)}.note.warn{background:var(--pending);color:var(--pending-ink)}
+.err{color:var(--danger-ink);margin:8px 0 0;font-weight:600}.err:empty{display:none}
+summary{cursor:pointer;font-weight:600;margin-top:14px}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;gap:4px 14px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.hist span:last-child{color:var(--sub)}
+dialog{border:0;border-radius:var(--radius-card);padding:0;width:min(540px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3);color:var(--ink);background:var(--card)}
+dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgba(10,10,20,.5)}
+.hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--card);z-index:3}.hd h2{font-size:16px;overflow-wrap:anywhere}.hd .btn{margin-left:auto}
+.f{margin-bottom:14px}.f input,.f select{width:100%}
+.bigp{width:100%;max-height:60vh;object-fit:contain;background:var(--soft);border-radius:10px;display:block;margin-bottom:14px}
+.pt{width:100%;border-collapse:collapse}.pt th,.pt td{text-align:center;font-size:13px;padding:9px 6px;border-top:1px solid var(--line)}.pt thead th{background:var(--soft);min-width:82px;border:0}.pt th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:140px;padding-left:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14161c;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;display:none;max-width:calc(100vw - 24px)}
+.back{display:none}
+@media(max-width:1180px){.cz{grid-template-columns:minmax(0,1fr)}.cz aside{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.cardp{max-height:200px}}
+@media(max-width:980px){.dash{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}.work{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none}.work.open .list{display:none}.work:not(.open) .pane{display:none}.back{display:inline-flex}}
+@media(max-width:860px){
+ .head{padding:12px 12px 0}.me{display:none}.tabs{width:100%}.tabs button{flex:1;padding:8px 4px 11px}main{padding:12px}.head h1{padding-bottom:4px}
+ .bar #q,.bar .sp{width:100%}.sp{margin-left:0}.prog button{grid-template-columns:1fr 64px;gap:6px 12px}.prog .meter{grid-column:1/-1;order:3}.prog .wait{display:none}
+ .tw{max-height:none;overflow:visible;border:0;background:none}.main thead{display:none}.main,.main tbody,.main tr,.main td{display:block}
+ .main tr{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);margin-bottom:12px;overflow:hidden}
+ .main td:not(:first-child){display:grid;grid-template-columns:42% 1fr;gap:10px}.main tr td:last-child{border-bottom:0}
+ .lab{display:block;font-weight:600;font-size:13px}.lab small{display:block;font-weight:500;color:var(--sub)}
+ .art .ph{width:130px;height:98px}.btn.sm{min-height:40px}.cg>div:has(.two){grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="head"><h1>Fair Costing<small id="fair"></small></h1><nav class="tabs" id="tabs" aria-label="Fair Costing"></nav><div class="me" id="meBox"></div></div>
+<main id="main"><div class="empty">Loading…</div></main>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<datalist id="rates"></datalist>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  "use strict";
+  var SSO = window.__RC_SSO__ || {}, TOKEN = SSO.sessionToken || "";
+  var API = SSO.fairCostingApi || "https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/faircosting-api";
+  var $ = function (id) { return document.getElementById(id); };
+  var STEPS = [
+    { k: "shade", name: "Shade card", yes: "Exists", no: "No shade card", by: "Yes, exists", bn: "No" },
+    { k: "photo", name: "Photos", yes: "Done", no: "Not done", by: "Done", bn: "Not done" },
+    { k: "photowiz", name: "Photo in Sourcewiz", yes: "Added", no: "Not added", by: "Added", bn: "Not added", after: "photo", wait: "After photos are done" },
+    { k: "sheet", name: "Costing sheet", yes: "Made", no: "Not made", by: "Make costing", bn: "Not made" },
+    { k: "price", name: "Price confirmed", yes: "Confirmed and locked", no: "Not OK, sent back", by: "Check price", bn: "Not OK", after: "sheet", wait: "After costing sheet" },
+    { k: "pricewiz", name: "Price in Sourcewiz", yes: "Updated", no: "Not updated", by: "Updated", bn: "Not updated", after: "price", wait: "After price is confirmed" }
+  ];
+  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(iso) { return iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : ""; }
+  function toast(m) { var t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = "none"; }, 3200); }
+  function call(action, body) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action: action, session_token: TOKEN }, body || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No connection. Please try again." }; });
+  }
+  /* Take the day's colours, corners and light/dark from the Workspace page around this frame. */
+  function theme() {
+    try {
+      var p = window.parent; if (!p || p === window) return;
+      var cs = p.getComputedStyle(p.document.documentElement), root = document.documentElement;
+      ["bg", "card", "ink", "sub", "line", "brand", "brand-ink", "brand-dark", "danger-ink", "danger-soft", "danger-soft-ink", "completed", "completed-ink", "pending", "pending-ink", "radius-btn", "radius-card", "font-heading"].forEach(function (k) { var v = cs.getPropertyValue("--" + k).trim(); if (v) root.style.setProperty("--" + k, v); });
+      root.style.colorScheme = p.document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      if (!theme.on) { theme.on = 1; new p.MutationObserver(theme).observe(p.document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-vibe", "class"] }); }
+    } catch (e) { /* opened on its own: the fallbacks stay */ }
+  }
+  theme();
+
+  function stepOf(k) { return STEPS.filter(function (s) { return s.k === k; })[0]; }
+  function art(id) { return S.list.filter(function (a) { return String(a.id) === String(id); })[0]; }
+  function val(a, k) { return (a.steps[k] || {}).v || ""; }
+  function can(k) { return S.me.admin || S.me.steps.indexOf(k) >= 0; }
+  function has(k) { return S.me.steps.indexOf(k) >= 0; }
+  function ready(a, s) { return !s.after || val(a, s.after) === "yes"; }
+  function waiting(a, s) { return val(a, s.k) !== "yes" && ready(a, s); }
+  // Waiting for ME: my own steps with no answer yet, plus a price that was sent back to the costing maker.
+  function forMe(a) { return STEPS.some(function (s) { return has(s.k) && !val(a, s.k) && ready(a, s); }) || (has("sheet") && val(a, "price") === "no"); }
+  function seesCost() { return S.me.admin || S.me.cost || has("sheet") || has("price") || has("pricewiz"); }
+  function locked(a) { return val(a, "price") === "yes"; }
+  function done(a) { return STEPS.every(function (s) { return val(a, s.k) === "yes"; }); }
+  function money(d) { return "$" + Number(d.amt).toFixed(2) + " per " + (d.unit === "sqm" ? "sqm" : "piece"); }
+  function who(s) {
+    var n = S.people.filter(function (p) { return p.steps.indexOf(s.k) >= 0; }).map(function (p) { return p.name; });
+    return n.length ? n.slice(0, 2).join(" / ") + (n.length > 2 ? " +" + (n.length - 2) : "") : "Nobody chosen yet";
+  }
+  function put(a) { var i = S.list.map(function (x) { return x.id; }).indexOf(a.id); if (i >= 0) S.list[i] = a; else S.list.unshift(a); }
+
+  /* ---- frame ---- */
+  function tabs() {
+    var n = S.list.filter(forMe).length, T = [["dash", "Dashboard"], ["list", "Articles"]]; if (seesCost()) T.push(["cost", "Costing"]);
+    $("tabs").innerHTML = T.map(function (t) { return '<button data-a="tab" data-k="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + (t[0] === "list" && n ? '<i title="Waiting for you">' + n + "</i>" : "") + "</button>"; }).join("");
+  }
+  function go(tab, then) { guard(function () { S.tab = tab; S.cur = null; if (then) then(); draw(); window.scrollTo(0, 0); refresh(); }); }
+  function draw() { tabs(); (S.tab === "dash" ? dash : S.tab === "list" ? page : work)(); }
+  function guard(next) {
+    if (!S.dirty) return next();
+    dlg("Leave this costing?", "<p>Your changes to " + esc(S.dirty) + ' are not saved yet.</p><div class="acts"><button class="btn" id="gStay">Stay and save</button><button class="btn sec" id="gGo">Leave without saving</button></div>');
+    $("gStay").onclick = function () { $("dlg").close(); };
+    $("gGo").onclick = function () { S.dirty = false; $("dlg").close(); next(); };
+  }
+  window.addEventListener("beforeunload", function (e) { if (S.dirty) e.preventDefault(); });
+  function refresh() {
+    var n = S.saving;
+    return call("state").then(function (r) {
+      if (!r.ok || n !== S.saving || S.dirty || $("dlg").open) return;
+      var same = JSON.stringify([S.list, S.recent, S.people]) === JSON.stringify([r.articles, r.recent, r.people]);
+      take(r); if (same) return;
+      tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else items();
+    });
+  }
+  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.staff = r.staff || []; S.recent = r.recent || []; $("meBox").textContent = S.me.name; $("fair").textContent = r.fair || ""; }
+  setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000);
+
+  /* ---- dashboard ---- */
+  function dash() {
+    var L = S.list, n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
+    if (!n) { $("main").innerHTML = '<div class="card empty"><h2 class="ttl">No articles yet</h2><p>Add the fair articles to start. You can choose the whole photo folder at once.</p><div class="acts" style="justify-content:center">' + addButtons() + "</div></div>"; return; }
+    function stat(v, l, act, k, hot) { var t = act ? "button" : "div"; return "<" + t + (act ? ' data-a="' + act + '" data-k="' + (k || "") + '"' : "") + ' class="card stat' + (hot ? " act" : "") + '"><b>' + v + "</b><span>" + l + "</span></" + t + ">"; }
+    var sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
+    $("main").innerHTML = '<div class="stats">' + (S.me.steps.length ? stat(mine, "Waiting for you", "mineGo", "", mine > 0) : stat(n - c(done), "Still open", "allGo")) + stat(n, "Articles", "allGo") + stat(sheets - conf - back, "Costings waiting for price approval", "stepGo", "price") + stat(c(done), "Fully finished") + "</div>" +
+      '<div class="dash"><div class="stack"><section class="card pad"><h2>Progress by step</h2><div class="prog">' + STEPS.map(function (s) {
+        var d = c(function (a) { return val(a, s.k) === "yes"; }), w = c(function (a) { return waiting(a, s); });
+        return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
+      }).join("") + '</div></section><section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
+      S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
+      '</tbody></table></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (S.recent.length ? '<ul class="feed">' + S.recent.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
+  }
+
+  /* ---- articles ---- */
+  function shown() {
+    var q = S.q.trim().toLowerCase();
+    return S.list.filter(function (a) { return (!S.cat || a.cat === S.cat) && (!q || a.no.toLowerCase().indexOf(q) >= 0) && (!S.step || waiting(a, stepOf(S.step))) && (!S.mine || forMe(a)); });
+  }
+  function cell(a, s) {
+    var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>";
+    if (d.v) {
+      h = (d.amt ? '<b class="amt">' + esc(money(d)) + "</b>" : "") + '<span class="st ' + d.v + '">' + (d.v === "yes" ? "✓ " + s.yes : "✕ " + s.no) + '</span><span class="who">' + esc(d.by) + " · " + when(d.at) + "</span>";
+      if (s.k === "sheet" && d.v === "yes" && seesCost()) l += openC;
+      if (mine && s.k === "price") l += d.v === "yes" ? '<button class="lnk" data-a="clear"' + id + ' aria-label="Unlock price of ' + esc(a.no) + '">Unlock</button>' : openC;
+      else if (mine && (s.k !== "sheet" || d.v === "no")) l += '<button class="lnk" data-a="clear"' + id + ' aria-label="Change ' + esc(s.name + " for " + a.no) + '">Change</button>';
+      return h + (l ? '<div class="lnks">' + l + "</div>" : "");
+    }
+    if (!ready(a, s)) return '<span class="who">' + s.wait + "</span>";
+    if (s.k === "sheet" && a.draft) return '<span class="st wait">Draft</span>' + (seesCost() ? '<div class="lnks">' + openC + "</div>" : "");
+    if (!mine) return '<span class="st">Waiting</span>';
+    return '<div class="acts"><button class="btn sm" data-a="' + (s.k === "sheet" || s.k === "price" ? "cost" : "yes") + '"' + id + ">" + s.by + '</button><button class="btn sec sm" data-a="no"' + id + ">" + s.bn + "</button></div>";
+  }
+  function row(a) {
+    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small></div></div></td>" +
+      STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + "</div></td>"; }).join("") + "</tr>";
+  }
+  function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from photo folder</button>'; }
+  function body() {
+    if (!$("rows")) return; var L = shown();
+    $("count").textContent = L.length === S.list.length ? L.length + " articles" : L.length + " of " + S.list.length + " articles";
+    $("rows").innerHTML = L.length ? L.map(row).join("") : '<tr><td><div class="empty">' + (S.list.length ? 'No articles match. <button class="lnk" data-a="reset">Show all articles</button>' : "No articles yet. Add the first one.") + "</div></td></tr>";
+  }
+  function page() {
+    $("main").innerHTML = '<div class="bar"><input id="q" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.q) + '">' +
+      '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
+      '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
+      (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
+      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button>' : "") + addButtons() + "</div></div>" +
+      '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
+    $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
+    body();
+  }
+  function save(b, msg) {
+    S.saving++;
+    return call("set", b).then(function (r) {
+      if (!r.ok) { toast(r.error || "Not saved. Please try again."); return r; }
+      put(r.article); tabs();
+      // The row stays where it is after a tap, so the list does not jump under the finger.
+      var q = '[data-row="' + r.article.id + '"]', tr = document.querySelector(q);
+      if (tr) { tr.outerHTML = row(r.article); var n = document.querySelector(q + ' [data-k="' + b.step + '"]'); if (n) n.focus({ preventScroll: true }); }
+      if (msg) toast(msg); return r;
+    });
+  }
+
+  /* ---- dialogs ---- */
+  function dlg(title, html, wide) {
+    var d = $("dlg"); d.className = wide ? "wide" : "";
+    d.innerHTML = '<div class="hd"><h2 id="dlgT">' + esc(title) + '</h2><button class="btn sec sm" data-a="close">Close</button></div><div class="pad">' + html + "</div>";
+    if (!d.open) d.showModal();
+  }
+  function showPhoto(a) {
+    dlg(a.no, '<img class="bigp" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"><ul class="hist">' + STEPS.map(function (s) {
+      var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + " · " + when(d.at) : "Waiting for " + esc(who(s))) + "</span></li>";
+    }).join("") + "</ul>" + (S.me.admin ? '<div class="acts" style="margin-top:14px"><button class="btn sec sm" id="pCh">Change photo</button><button class="btn sec sm" id="pRm">Remove article</button></div><p class="err" id="pErr" role="alert"></p>' : ""));
+    if (!S.me.admin) return;
+    $("pCh").onclick = function () {
+      pickPhoto(1280, function (img) {
+        $("pCh").disabled = true; S.saving++;
+        call("photo", { id: a.id, img: img }).then(function (r) { if (!r.ok) { $("pErr").textContent = r.error; $("pCh").disabled = false; return; } put(r.article); draw(); showPhoto(r.article); toast("Photo changed"); });
+      }, function () { $("pErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
+    };
+    $("pRm").onclick = function () {
+      dlg("Remove " + a.no + "?", '<p>It goes off this list with its answers and costing.</p><div class="acts"><button class="btn sec" data-a="close">Keep it</button><button class="btn" id="rmGo">Remove article</button></div><p class="err" id="rmE" role="alert"></p>');
+      $("rmGo").onclick = function () { this.disabled = true; S.saving++; call("remove", { id: a.id }).then(function (r) { if (!r.ok) { $("rmE").textContent = r.error; return; } S.list = S.list.filter(function (x) { return x.id !== a.id; }); $("dlg").close(); draw(); toast(a.no + " removed"); }); };
+    };
+  }
+  function shrink(file, max) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () { var s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("photo")); }; img.src = url;
+    });
+  }
+  function pickPhoto(max, ok, bad) { var i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = function () { if (i.files[0]) shrink(i.files[0], max).then(ok, bad); }; i.click(); }
+  function addForm() {
+    dlg("Add article", '<form id="addF"><div class="f"><label for="aNo">Article number</label><input id="aNo" required autocomplete="off" placeholder="RC-CAR26-0001"></div><div class="f"><label for="aCat">Category</label><select id="aCat" required><option value="">Choose</option>' + S.cats.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("") + '</select></div><div class="f"><label for="aPh">Photo</label><input id="aPh" type="file" accept="image/*" required></div><button class="btn" id="aGo">Add article</button><p class="err" id="aErr" role="alert"></p></form>');
+    $("aNo").onchange = function () { var g = guess(this.value); if (g && !$("aCat").value) $("aCat").value = g; };
+    $("addF").onsubmit = function (e) {
+      e.preventDefault(); $("aGo").disabled = true; $("aErr").textContent = ""; S.saving++;
+      shrink($("aPh").files[0], 1280).then(function (img) { return call("add", { no: $("aNo").value.trim(), cat: $("aCat").value, img: img }); }, function () { return { ok: false, error: "This photo could not be read. Please use a JPG or PNG." }; })
+        .then(function (r) { if (!r.ok) { $("aErr").textContent = r.error; $("aGo").disabled = false; return; } put(r.article); $("dlg").close(); S.q = S.cat = S.step = ""; S.mine = false; S.tab = "list"; draw(); toast(r.article.no + " added"); });
+    };
+  }
+  function guess(no) { var m = String(no).toUpperCase().match(/^RC-?([A-Z]+)/), t = m ? m[1] : ""; return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : ""; }
+  /* One article per number; its first photo is the lowest numbered .jpg (the .jpeg files in these folders are label photos). */
+  function group(files) {
+    var g = {}, odd = 0;
+    [].forEach.call(files, function (f) {
+      if (!/\.(jpe?g|png)$/i.test(f.name)) return;
+      var m = f.name.match(/^(RC-?[A-Z]+\d*-\d+)(?:\s*\((\d+)\)|\s*_(\d+)|-(\d)|)\.(\w+)$/i); if (!m) { odd++; return; }
+      var no = m[1].toUpperCase(); (g[no] = g[no] || []).push({ f: f, n: +(m[2] || m[3] || m[4] || 0), j: /jpeg/i.test(m[5]) ? 1 : 0 });
+    });
+    return { odd: odd, list: Object.keys(g).sort().reverse().map(function (no) { g[no].sort(function (a, b) { return a.j - b.j || a.n - b.n; }); return { no: no, cat: guess(no), f: g[no][0].f }; }) };
+  }
+  function importForm() {
+    dlg("Add from photo folder", '<p>Choose the fair photo folder. Each article number is added once, with its first photo. Articles already in the list are skipped.</p><div class="f"><label for="iF">Photo folder</label><input id="iF" type="file" webkitdirectory multiple></div><p id="iS" class="sub" role="status"></p><div class="f" id="iM" hidden><span class="meter"><em style="width:0"></em></span></div><button class="btn" id="iGo" disabled>Add articles</button><p class="err" id="iE" role="alert"></p>');
+    var todo = [], has1 = function (no) { return S.list.some(function (a) { return a.no === no; }); };
+    $("iF").onchange = function () {
+      var g = group(this.files), old = g.list.filter(function (x) { return has1(x.no); }).length, nocat = g.list.filter(function (x) { return !x.cat; }).length;
+      todo = g.list.filter(function (x) { return x.cat && !has1(x.no); });
+      $("iS").textContent = todo.length + " new articles found." + (old ? " " + old + " already in the list." : "") + (nocat ? " " + nocat + " of an unknown type: add these one by one." : "") + (g.odd ? " " + g.odd + " photos have no article number and are left out." : "");
+      $("iGo").disabled = !todo.length; $("iGo").textContent = todo.length ? "Add " + todo.length + " articles" : "Add articles"; $("iE").textContent = "";
+    };
+    $("iGo").onclick = function () {
+      var all = todo.length, at = 0, bad = []; this.disabled = true; $("iF").disabled = true; $("iM").hidden = false;
+      function finish() {
+        draw(); toast(at - bad.length + " articles added"); if (!$("iS")) return;
+        $("iS").textContent = at - bad.length + " of " + all + " articles added."; $("iF").disabled = false; $("iF").value = ""; $("iGo").textContent = "Add articles";
+        if (bad.length) $("iE").textContent = "Not added: " + bad.join("; ") + ". Choose the folder again to retry these.";
+      }
+      (function next() {
+        if (!$("iS") || !$("dlg").open || at >= all) return finish();   // window closed: stop after the current one
+        var x = todo[at]; $("iS").textContent = "Adding " + (at + 1) + " of " + all + ": " + x.no + ". Keep this window open."; S.saving++;
+        shrink(x.f, 1280).then(function (img) { return call("add", { no: x.no, cat: x.cat, img: img }); }, function () { return { ok: false, error: "photo could not be read" }; })
+          .then(function (r) { if (r.ok) put(r.article); else bad.push(x.no + ": " + r.error); at++; if ($("iM")) $("iM").querySelector("em").style.width = at / all * 100 + "%"; next(); });
+      })();
+    };
+  }
+  function peopleForm() {
+    var P = JSON.parse(JSON.stringify(S.people)), cols = STEPS.map(function (s) { return [s.k, s.name]; }).concat([["cost", "See costing and price"], ["admin", "Admin"]]);
+    dlg("People and access", '<p class="sub">Only people in this list can open Fair Costing. Everyone here can see progress and add articles. Tick what each person may answer.</p><div class="xl"><table class="pt"><thead><tr><th scope="col">Person</th>' + cols.map(function (c) { return '<th scope="col">' + c[1] + "</th>"; }).join("") + '<th></th></tr></thead><tbody id="pB"></tbody></table></div><div class="bar"><select id="pN" aria-label="Person to add" style="max-width:340px"></select><button class="btn sec" id="pA">Add person</button></div><button class="btn" id="pS">Save access</button><p class="err" id="pE" role="alert"></p>', true);
+    function drawP() {
+      $("pB").innerHTML = P.map(function (p, i) {
+        return '<tr><th scope="row">' + esc(p.name) + "</th>" + cols.map(function (c) { var on = c[0] === "cost" || c[0] === "admin" ? p[c[0]] : p.steps.indexOf(c[0]) >= 0; return '<td><input type="checkbox" data-i="' + i + '" data-c="' + c[0] + '" aria-label="' + esc(p.name + ": " + c[1]) + '"' + (on ? " checked" : "") + (c[0] === "admin" && p.id === S.me.id ? " disabled" : "") + "></td>"; }).join("") +
+          "<td>" + (p.id === S.me.id ? "" : '<button class="lnk" data-x="' + i + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>') + "</td></tr>";
+      }).join("");
+      $("pN").innerHTML = '<option value="">Choose a person</option>' + S.staff.filter(function (s) { return !P.some(function (p) { return p.id === s.id; }); }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>"; }).join("");
+    }
+    $("pB").onchange = function (e) { var c = e.target.dataset.c, p = P[+e.target.dataset.i], on = e.target.checked; if (c === "cost" || c === "admin") p[c] = on; else p.steps = on ? p.steps.concat(c) : p.steps.filter(function (x) { return x !== c; }); };
+    $("pB").onclick = function (e) { var x = e.target.dataset.x; if (x != null) { P.splice(+x, 1); drawP(); } };
+    $("pA").onclick = function () { var s = S.staff.filter(function (x) { return x.id === $("pN").value; })[0]; if (s) { P.push({ id: s.id, name: s.name.split(" · ")[0], steps: [], cost: false, admin: false }); drawP(); } };
+    $("pS").onclick = function () {
+      var b = this; b.disabled = true; S.saving++;
+      call("peopleSave", { people: P }).then(function (r) {
+        if (!r.ok) { $("pE").textContent = r.error; b.disabled = false; return; }
+        $("dlg").close(); toast("Access saved"); call("state").then(function (r) { if (r.ok) { take(r); draw(); } });
+      });
+    };
+    drawP();
+  }
+
+  /* ---- costing area ---- */
+  var CF = [["todo", "To make"], ["draft", "Drafts"], ["back", "Sent back"], ["appr", "Waiting for approval"], ["lock", "Locked"], ["all", "All articles"]];
+  function cstate(a) { return locked(a) ? "lock" : val(a, "price") === "no" ? "back" : val(a, "sheet") === "yes" ? "appr" : a.draft ? "draft" : "todo"; }
+  function citems() { var q = S.cq.trim().toLowerCase(); return S.list.filter(function (a) { return (S.cf === "all" || cstate(a) === S.cf) && (!q || a.no.toLowerCase().indexOf(q) >= 0); }); }
+  function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
+  function items() {
+    if (!$("cI")) return; var L = citems(), top = $("cI").scrollTop;
+    $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? S.list.length : S.list.filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
+    $("cI").innerHTML = L.length ? L.map(function (a) { return '<button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + "</span></button>"; }).join("") : '<div class="empty">Nothing here.</div>';
+    $("cI").scrollTop = top;
+  }
+  function work() {
+    if (!S.cf) S.cf = has("price") ? "appr" : has("sheet") || S.me.admin ? "todo" : "lock";
+    $("main").innerHTML = '<div class="work" id="wk"><section class="card list" aria-label="Articles"><div class="flt"><select id="cFl" aria-label="Show"></select><input id="cQ" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.cq) + '"></div><div class="items" id="cI"></div></section><section class="card pad pane" id="pane"><div class="empty">Choose an article to open its costing.</div></section></div>';
+    $("cFl").onchange = function () { S.cf = this.value; items(); }; $("cQ").oninput = function () { S.cq = this.value; items(); };
+    items(); if (S.cur) costing(art(S.cur));
+  }
+  function openCost(id) {
+    guard(function () {
+      var a = art(id); if (!a) return;
+      if (S.tab !== "cost") { S.tab = "cost"; S.cf = cstate(a); S.cq = ""; S.cur = a.id; draw(); window.scrollTo(0, 0); return; }
+      S.cur = a.id; items(); costing(a); window.scrollTo(0, 0);
+    });
+  }
+
+  /* Same sums as the Excel "Consumption / Costing Sheet"; keep the same as calc() in server/faircosting-api.index.ts. */
+  function num(v) { return v === "" || v == null || isNaN(v) ? 0 : +v; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function calc(c) {
+    var o = { lines: [], procs: [], missing: 0 };
+    o.yarn = c.yarn.reduce(function (t, y) { if (y.rate === "" || y.qty === "") o.missing++; var a = num(y.qty) * (1 + num(y.waste) / 100) * num(y.rate); o.lines.push(a); return t + a; }, 0);
+    o.proc = c.proc.reduce(function (t, p) { if (p.rate === "") o.missing++; var a = num(p.pcs) * num(p.rate); o.procs.push(a); return t + a; }, 0);
+    o.area = num(c.w) * num(c.l) / 10000; if (c.fwd === "") o.missing++;
+    o.fwd = c.fwdBy === "sqm" ? num(c.fwd) * o.area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd);
+    o.procTotal = o.proc + o.fwd; o.base = o.yarn + o.procTotal; o.ohAmt = o.base * num(c.oh) / 100;
+    o.marAmt = (o.base + o.ohAmt) * num(c.margin) / 100; o.total = o.base + o.ohAmt + o.marAmt;
+    o.sqm = o.area ? o.total / o.area : 0; o.usd = num(c.fx) ? (c.unit === "sqm" ? o.sqm : o.total) / num(c.fx) : 0;
+    o.needArea = !o.area && (c.unit === "sqm" || c.fwdBy === "sqm");
+    return o;
+  }
+  /* end calc */
+  function inr(v) { return "₹" + r2(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function blank(a) {
+    var sq = a.cat === "CAR & RUG", th = a.cat === "THROW";
+    return { cat: "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: sq ? "sqm" : "pc", yarn: [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc: [{ n: "", pcs: 1, rate: "" }],
+      fwd: sq ? (a.no.indexOf("RUG") > 0 ? 55 : 65) : a.cat === "CUSHION" ? 1.25 : th ? 55 : "", fwdBy: sq || th ? "sqm" : "usd", oh: 35, margin: 0, fx: 86, final: "", notes: "", chk: {} };
+  }
+  function loadRates() {
+    if (S.rates) return; S.rates = [];
+    call("rates").then(function (r) { if (!r.ok) { S.rates = null; return; } S.rates = r.rates; $("rates").innerHTML = S.rates.map(function (x) { return '<option value="' + esc(x[0]) + '">₹' + x[2] + " per " + x[1] + "</option>"; }).join(""); });
+  }
+  function costing(a) {
+    $("wk").classList.add("open"); $("pane").innerHTML = '<div class="empty">Opening ' + esc(a.no) + "…</div>"; loadRates();
+    call("sheetGet", { id: a.id }).then(function (r) {
+      if (S.cur !== a.id || !$("pane")) return;
+      if (!r.ok) { $("pane").innerHTML = '<div class="empty">' + esc(r.error) + "</div>"; return; }
+      var c = r.sheet || blank(a), lock = locked(a), edit = !lock && (can("sheet") || can("price")), dis = edit ? "" : " disabled", card = r.card || "", warn = "", sent = val(a, "sheet") === "yes";
+      c.chk = c.chk || {};
+      function inp(path, v, o) { var f = c.chk[path]; return '<input data-p="' + path + '" value="' + esc(v) + '"' + (o.t ? "" : ' type="number" inputmode="decimal" step="any" min="0"') + ' aria-label="' + esc(o.a) + '"' + (f ? ' class="chk"' : "") + (o.list ? ' list="rates"' : "") + (o.ph ? ' placeholder="Missing"' : "") + dis + ">" + (f ? '<small class="cn">' + esc(f) + (edit ? ' <button class="lnk" data-ck="' + path + '">Checked</button>' : "") + "</small>" : ""); }
+      function sel(path, v, opts, al) { return '<select data-p="' + path + '" aria-label="' + al + '"' + dis + ">" + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; }
+      function fld(l, h) { return '<div><span class="fl">' + l + "</span>" + h + "</div>"; }
+      function rm(k, i, n) { return "<td>" + (edit ? '<button class="lnk" data-rm="' + k + '" data-i="' + i + '" aria-label="Remove ' + esc(n || "line " + (i + 1)) + '">Remove</button>' : "") + "</td>"; }
+      function drawC() {
+        $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + "</div>" +
+          (lock ? '<p class="note">Locked by ' + esc(a.steps.price.by) + ", " + when(a.steps.price.at) + ". " + (can("price") ? "Unlock it to change anything." : "Only someone who can confirm prices can unlock it.") + "</p>" : "") +
+          (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div class="cz"><div>' +
+          '<div class="cg">' + fld("Product category", inp("cat", c.cat, { t: 1, a: "Product category" })) + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Finished width (cm)", inp("w", c.w, { a: "Finished width in cm" })) + fld("Finished length (cm)", inp("l", c.l, { a: "Finished length in cm" })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + "</div>" +
+          '<h3>Yarn, fabric and accessories</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
+          c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", y.n, { t: 1, a: "Quality", list: 1 }) + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", y.u, [["kg", "kg"], ["mtr", "mtr"], ["sqm", "sqm"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
+          '<h3>Process</h3><div class="xl"><table class="ct"><thead><tr><th>Process</th><th>No of pcs</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
+          c.proc.map(function (q, i) { var p = "proc." + i + "."; return "<tr><td>" + inp(p + "n", q.n, { t: 1, a: "Process" }) + "</td><td>" + inp(p + "pcs", q.pcs, { a: "Number of pieces" }) + "</td><td>" + inp(p + "rate", q.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="procs.' + i + '"></td>' + rm("proc", i, q.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="proc">Add process</button>' : "") +
+          '<h3>Price</h3><div class="cg">' + fld("Forwarding and packaging", '<div class="two"><div>' + inp("fwd", c.fwd, { a: "Forwarding and packaging rate", ph: 1 }) + "</div>" + sel("fwdBy", c.fwdBy, [["sqm", "₹ per sqm"], ["usd", "$ per piece"], ["pc", "₹ per piece"]], "Forwarding charged by") + "</div>") + fld("Overhead %", inp("oh", c.oh, { a: "Overhead percent" })) + fld("Margin %", inp("margin", c.margin, { a: "Margin percent" })) + fld("₹ for 1 $", inp("fx", c.fx, { a: "Rupees for one dollar" })) + fld("Price is for", sel("unit", c.unit, [["sqm", "per sqm"], ["pc", "per piece"]], "Price is for")) + "</div>" +
+          '<dl class="sum"><dt>Materials</dt><dd data-o="yarn"></dd><dt>Process, with forwarding</dt><dd data-o="procTotal"></dd><dt>Overhead</dt><dd data-o="ohAmt"></dd><dt>Margin</dt><dd data-o="marAmt"></dd><dt><b>Cost total per piece</b></dt><dd><b data-o="total"></b></dd><dt>Cost per sqm</dt><dd data-o="sqm"></dd><dt class="big">Calculated price</dt><dd class="big" id="cUsd"></dd></dl>' +
+          '<div class="fin"><label for="cFin">Final price in $</label><input id="cFin" data-p="final" type="number" min="0" step="0.01" value="' + esc(c.final) + '"' + dis + '><span class="sub" id="finN">Leave empty to use the calculated price.</span></div>' +
+          '<label for="cNt">Accessories and remarks</label><textarea id="cNt" data-p="notes" rows="3"' + dis + ">" + esc(c.notes) + "</textarea>" +
+          (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
+          '</div><aside><div><span class="fl">Article</span><img class="cardp" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"></div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
+          (edit ? '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Read another photo" : "Upload shade card photo") + "</button>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span>' +
+          (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Send for approval") + "</button>" : "") +
+          (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && can("price") ? '<button class="btn" data-sv="unlock">Unlock</button>' : "") + "</div>";
+        paint();
+      }
+      function paint() {
+        var o = calc(c);
+        $("pane").querySelectorAll("[data-o]").forEach(function (e) { var k = e.dataset.o.split("."); e.textContent = e.dataset.o === "sqm" && !o.area ? "No size given" : inr(k[1] ? o[k[0]][+k[1]] : o[k[0]]); });
+        $("cUsd").textContent = o.needArea ? "Needs finished size" : "$" + o.usd.toFixed(2) + (c.unit === "sqm" ? " per sqm" : " per piece") + (o.missing ? " so far" : "");
+        $("cFin").placeholder = o.needArea || o.missing ? "" : o.usd.toFixed(2);
+        var k = Object.keys(c.chk).length;
+        $("cMiss").textContent = [o.missing ? o.missing + (o.missing === 1 ? " figure" : " figures") + " missing" : "", k ? k + " to check" : ""].filter(Boolean).join(", ");
+      }
+      function touched() { S.dirty = a.no; }
+      function keep(kind, btn) {
+        var o = calc(c), er = $("cErr"); er.textContent = "";
+        if (kind === "send" || kind === "lock") {
+          if (o.needArea) { er.textContent = "Enter the finished width and length first."; return; }
+          if (o.missing) { er.textContent = "Fill the missing figures first. Use 0 if there is no cost."; return; }
+          if (Object.keys(c.chk).length) { er.textContent = "Please look at the highlighted fields first. Correct each one, or click Checked under it."; return; }
+        }
+        if (kind === "no" && S.dirty) { er.textContent = "You changed some figures. Confirm the price to keep them, or open the costing again to send it back unchanged."; return; }
+        btn.disabled = true; S.saving++;
+        (kind === "unlock" || kind === "no" ? call("set", { id: a.id, step: "price", v: kind === "no" ? "no" : "" }) : call("sheetSave", { id: a.id, sheet: c, rev: r.rev, kind: kind })).then(function (x) {
+          if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; return; }
+          S.dirty = false; put(x.article); tabs();
+          toast(a.no + ": " + { draft: "draft saved", send: "sent for approval", lock: "price confirmed and locked", unlock: "unlocked", no: "sent back" }[kind]);
+          if (S.cur !== a.id || !$("pane")) return;
+          if (kind === "unlock" || kind === "draft") { S.cf = cstate(x.article); items(); costing(x.article); return; }
+          var n = citems().filter(function (z) { return z.id !== a.id; })[0]; S.cur = null; $("wk").classList.remove("open");
+          $("pane").innerHTML = '<div class="empty"><p>' + esc(a.no) + " is saved.</p>" + (n ? '<button class="btn" data-a="cost" data-id="' + n.id + '">Next: ' + esc(n.no) + "</button>" : "<p>Nothing else is in this list.</p>") + "</div>"; items();
+        });
+      }
+      $("pane").oninput = function (e) {
+        var el = e.target, p = el.dataset.p; if (!p) return;
+        var was = calc(c).usd, k = p.split("."), t = c; while (k.length > 1) t = t[k.shift()];
+        t[k[0]] = el.type === "number" && el.value !== "" ? +el.value : el.value; touched();
+        if (c.chk[p]) { delete c.chk[p]; el.classList.remove("chk"); var n = el.nextElementSibling; if (n && n.className === "cn") n.remove(); }
+        if (p !== "final" && c.final !== "" && r2(calc(c).usd) !== r2(was)) { $("finN").textContent = "The typed price $" + c.final + " was cleared because the cost changed."; c.final = ""; $("cFin").value = ""; }
+        paint();
+      };
+      $("pane").onchange = function (e) {
+        var m = (e.target.dataset.p || "").match(/^yarn\.(\d+)\.n$/); if (!m) return;
+        var h = (S.rates || []).filter(function (x) { return x[0] === e.target.value; })[0]; if (!h) return;
+        var y = c.yarn[+m[1]]; y.u = h[1]; y.rate = h[2]; delete c.chk["yarn." + m[1] + ".rate"]; c.final = ""; drawC(); toast("Rate taken from the rate list");
+      };
+      $("pane").onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
+        else if (b.dataset.ad) { var w = b.dataset.ad; c[w].push(w === "yarn" ? { n: "", qty: "", u: "kg", waste: 10, rate: "" } : { n: "", pcs: 1, rate: "" }); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
+        else if (b.dataset.rm) {
+          var k = b.dataset.rm, i = +b.dataset.i, n = {}; c[k].splice(i, 1);
+          Object.keys(c.chk).forEach(function (p) { var q = p.split("."); if (q[0] !== k) n[p] = c.chk[p]; else if (+q[1] !== i) { if (+q[1] > i) q[1] = +q[1] - 1; n[q.join(".")] = c.chk[p]; } });
+          c.chk = n; c.final = ""; touched(); drawC();
+        }
+        else if (b.dataset.sv) keep(b.dataset.sv, b);
+        else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
+        else if (b.id === "cRead") pickPhoto(2200, function (img) {
+          if (S.cur !== a.id || !$("cRead")) return;
+          $("cRead").disabled = true; $("cRead").textContent = "Reading the shade card…"; $("cErr").textContent = "";
+          call("cardRead", { id: a.id, img: img }).then(function (x) {
+            if (S.cur !== a.id || !$("cErr")) return; if (x.card) card = x.card;
+            if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); c = z; warn = x.warn || ""; touched(); }
+            drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
+          });
+        }, function () { $("cErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
+      };
+      drawC();
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-a]"); if (!b) return;
+    var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.step = ""; S.mine = false; };
+    if (act === "tab") go(k);
+    else if (act === "mineGo") { if (S.me.steps.length === 1 && (has("sheet") || has("price"))) go("cost"); else go("list", function () { clear(); S.mine = true; }); }
+    else if (act === "allGo") go("list", clear);
+    else if (act === "stepGo") go("list", function () { clear(); S.step = k; });
+    else if (act === "mine") { S.mine = !S.mine; b.classList.toggle("on", S.mine); b.setAttribute("aria-pressed", S.mine); body(); }
+    else if (act === "reset") { clear(); page(); }
+    else if (act === "add") addForm();
+    else if (act === "import") importForm();
+    else if (act === "people") peopleForm();
+    else if (act === "close") $("dlg").close();
+    else if (act === "photo") showPhoto(art(id));
+    else if (act === "cost") openCost(id);
+    else if (act === "back") guard(function () { S.cur = null; work(); });
+    else if (act === "yes" || act === "no" || act === "clear") {
+      var a = art(id); b.disabled = true;
+      save({ id: a.id, step: k, v: act === "clear" ? "" : act }, a.no + ": " + (act === "clear" ? s.name + (k === "price" ? " unlocked" : " reopened") : act === "yes" ? s.yes : s.no)).then(function () { b.disabled = false; });
+    }
+  });
+
+  if (!TOKEN) { $("main").innerHTML = '<div class="card empty">Open this page from <b>Rugs Zone → Fair Costing</b>. It needs your Rugs Zone sign-in.</div>'; return; }
+  call("state").then(function (r) { if (!r.ok) { $("main").innerHTML = '<div class="card empty">' + esc(r.error) + "</div>"; return; } take(r); draw(); });
+})();
+</script>
+</body>
+</html>
