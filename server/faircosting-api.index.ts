@@ -3,7 +3,7 @@
 // module (fc_people.admin) changes who is in the list; being a Rugs Zone admin alone does not open it, because it holds costings.
 // Costing figures and prices go only to people with cost access (costing sheet / price / price in Sourcewiz / "see costing").
 // Photos: Google Drive only ("Fair Costing Files/<fair>/<article>"), row stores gd:<id>, screens get signed links (GET ?f=&e=&s=).
-// Shade card photo -> Gemini reads it into the costing format (GEMINI_API_KEY); nothing else is sent to Gemini.
+// Shade card photo -> AI reads it into the costing format (key saved in the module, Gemini or OpenRouter); nothing else is sent to the AI.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -130,13 +130,43 @@ function diff(a: any, b: any) {
 /* ---- shade card reading ---- */
 // The key an admin saves in the module (fc_settings.gemini_key) is used first, then the server secret. It is never sent back to a browser.
 async function aiKey() { const { data } = await sb.from("fc_settings").select("value").eq("key", "gemini_key").maybeSingle(); return (data?.value as string) || Deno.env.get("GEMINI_API_KEY") || ""; }
+// Two kinds of key: a Google Gemini key, or an OpenRouter key (starts with sk-or-), which is used only with free models that can see pictures.
+const isOR = (key: string) => key.startsWith("sk-or-");
+async function orModels() {
+  const j = await (await fetch("https://openrouter.ai/api/v1/models")).json().catch(() => ({}));
+  const rank = (id: string) => [/qwen.*vl|gemini/i, /gemma|llama|mistral|qwen/i, /vl|vision|omni/i].findIndex((r) => r.test(id));
+  return (j.data || []).filter((m: any) => /:free$/.test(m.id) && (m.architecture?.input_modalities || []).includes("image") && (m.architecture?.output_modalities || ["text"]).includes("text"))
+    .sort((a: any, b: any) => ((rank(a.id) + 9) % 9) - ((rank(b.id) + 9) % 9) || (b.created || 0) - (a.created || 0)).map((m: any) => m.id as string);
+}
+/** asks the AI about one picture; returns the HTTP status and its text */
+async function ask(key: string, im: { mime: string; b64: string }, prompt: string): Promise<{ status: number; text: string }> {
+  if (isOR(key)) {
+    let status = 404;
+    for (const m of (await orModels()).slice(0, 3)) {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify({ model: m, temperature: 0, messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:${im.mime};base64,${im.b64}` } }] }] }) });
+      const j = await r.json().catch(() => ({})); status = j?.error?.code && r.ok ? Number(j.error.code) || 502 : r.status;
+      const t = j?.choices?.[0]?.message?.content; if (status === 200 && t) return { status, text: String(t) };
+      console.error("openrouter", m, status, j?.error?.message); if (status === 401) break; if (status === 200) status = 502;
+    }
+    return { status, text: "" };
+  }
+  let status = 0;
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: im.mime, data: im.b64 } }, { text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
+    const j = await r.json().catch(() => ({})); status = r.status; if (r.ok) return { status, text: (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("") };
+    console.error("gemini", status, j?.error?.message); if (![500, 503].includes(status)) break; await new Promise((z) => setTimeout(z, 1500 * (i + 1)));
+  }
+  return { status, text: "" };
+}
 async function testKey(key: string) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }] }) }).catch(() => null);
-  if (!r) err("Google could not be reached. Please try again.", 502);
-  if (r!.ok) return; const j = await r!.json().catch(() => ({})); console.error("gemini key test", r!.status, j?.error?.message);
+  const r = await (isOR(key) ? fetch("https://openrouter.ai/api/v1/key", { headers: { Authorization: "Bearer " + key } })
+    : fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }] }) })).catch(() => null);
+  if (!r) err("The AI service could not be reached. Please try again.", 502);
+  if (r!.ok) { if (isOR(key) && !(await orModels()).length) err("OpenRouter has no free model that can read pictures just now. Please use a Gemini key.", 422); return; }
+  console.error("key test", isOR(key) ? "openrouter" : "gemini", r!.status);
   if (r!.status === 429) err("This key is correct, but its limit is used up for now. Please try later or use another key.", 422);
-  if (r!.status >= 500) err("Google is busy just now. Please try again in a minute.", 502);
-  err("Google did not accept this key. Please copy it again from Google AI Studio.", 422);
+  if (r!.status >= 500) err("The AI service is busy just now. Please try again in a minute.", 502);
+  err("This key was not accepted. Please copy it again.", 422);
 }
 async function model(key: string) {
   const fixed = Deno.env.get("GEMINI_MODEL"); if (fixed) return fixed;
@@ -160,17 +190,12 @@ Rules:
 - widthCm and lengthCm: the finished size only when it is flat (width x length); null for three sizes.
 - Set "unsure" to true whenever the handwriting is not clear.`;
 async function readCard(im: { mime: string; b64: string }, no: string) {
-  const key = await aiKey(); if (!key) err("The card photo is saved, but reading is not set up. An admin can add the Gemini key in Articles.", 501);
-  let j: any = null, status = 0;
-  for (let i = 0; i < 3; i++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${await model(key!)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key! }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: im.mime, data: im.b64 } }, { text: PROMPT }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
-    status = r.status; j = await r.json().catch(() => ({})); if (r.ok) break;
-    console.error("gemini", status, j?.error?.message); if (status !== 503 && status !== 429 && status !== 500) break; await new Promise((z) => setTimeout(z, 1500 * (i + 1)));
-  }
-  if ([400, 401, 403].includes(status)) err("The card photo is saved, but the Gemini key is not working. An admin can change it in Articles, Gemini key.", 502);
-  if (status === 429) err("The card photo is saved, but the Gemini limit is used up for now. Please try again later.", 429);
+  const key = await aiKey(); if (!key) err("The card photo is saved, but reading is not set up. An admin can add a key in Articles, Card reading key.", 501);
+  const { status, text } = await ask(key!, im, PROMPT);
+  if ([400, 401, 403].includes(status)) err("The card photo is saved, but the AI key is not working. An admin can change it in Articles, Card reading key.", 502);
+  if (status === 429) err("The card photo is saved, but the free limit is used up for now. Please try again later.", 429);
   if (status !== 200) err("The card photo is saved, but it could not be read just now. Please try again, or fill the costing by hand.", 502);
-  let d: any; try { d = JSON.parse((j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").replace(/^```json|```$/g, "")); } catch { err("The card photo is saved, but it could not be read. Please try a clearer photo.", 422); }
+  let d: any; try { d = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { err("The card photo is saved, but it could not be read. Please try again or use a clearer photo.", 422); }
   if (!d?.isCard) err("This photo does not look like a shade card. Please try a clearer photo.", 422);
   const chk: Record<string, string> = {};
   const yarn = (d.materials || []).map((m: any, i: number) => {
@@ -242,13 +267,13 @@ Deno.serve(async (req) => {
     if (a === "keyGet" || a === "keySave" || a === "keyRemove") {
       if (!me.admin) err("Only an admin can do this.", 403);
       if (a === "keySave") {
-        const k = String(b.key || "").trim(); if (!/^[A-Za-z0-9_.-]{20,200}$/.test(k)) err("This does not look like a Gemini key. Please copy it again.");
+        const k = String(b.key || "").trim(); if (!/^[A-Za-z0-9_.-]{20,200}$/.test(k)) err("This does not look like a Gemini or OpenRouter key. Please copy it again.");
         await testKey(k); const { error } = await sb.from("fc_settings").upsert({ key: "gemini_key", value: k, updated_at: new Date().toISOString() }); if (error) throw error;
         await sb.from("fc_settings").upsert({ key: "gemini_key_by", value: me.name, updated_at: new Date().toISOString() });
       }
       if (a === "keyRemove") await sb.from("fc_settings").delete().in("key", ["gemini_key", "gemini_key_by"]);
       const { data } = await sb.from("fc_settings").select("key,value,updated_at").in("key", ["gemini_key", "gemini_key_by"]), g = (n: string) => (data || []).find((x: any) => x.key === n);
-      return json({ ok: true, saved: !!g("gemini_key"), end: g("gemini_key")?.value.slice(-4) || "", by: g("gemini_key_by")?.value || "", at: g("gemini_key")?.updated_at || "" });
+      return json({ ok: true, saved: !!g("gemini_key"), kind: isOR(g("gemini_key")?.value || "") ? "OpenRouter" : "Gemini", end: g("gemini_key")?.value.slice(-4) || "", by: g("gemini_key_by")?.value || "", at: g("gemini_key")?.updated_at || "" });
     }
     if (a === "peopleSave") {
       if (!me.admin) err("Only an admin can do this.", 403);

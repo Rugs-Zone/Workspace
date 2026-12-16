@@ -259,7 +259,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
       '<select id="cat" aria-label="Category"><option value="">All categories</option>' + S.cats.map(function (c) { return "<option" + (c === S.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
       '<select id="stp" aria-label="Show articles waiting for"><option value="">All steps</option>' + STEPS.map(function (s) { return '<option value="' + s.k + '"' + (s.k === S.step ? " selected" : "") + ">To do: " + s.name + "</option>"; }).join("") + "</select>" +
       (S.me.steps.length ? '<button class="chip' + (S.mine ? " on" : "") + '" data-a="mine" aria-pressed="' + S.mine + '">Waiting for me</button>' : "") + '<span class="sub" id="count"></span><div class="acts sp">' +
-      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Gemini key</button>' : "") + addButtons() + "</div></div>" +
+      (S.me.admin ? '<button class="btn sec" data-a="people">People and access</button><button class="btn sec" data-a="key">Card reading key</button>' : "") + addButtons() + "</div></div>" +
       '<div class="card tw"><table class="main"><thead><tr><th scope="col">Article</th>' + STEPS.map(function (s) { return '<th scope="col">' + s.name + "<small>" + esc(who(s)) + "</small></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody></table></div>';
     $("q").oninput = function () { S.q = this.value; body(); }; $("cat").onchange = function () { S.cat = this.value; body(); }; $("stp").onchange = function () { S.step = this.value; body(); };
     body();
@@ -351,10 +351,10 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     };
   }
   function keyForm() {
-    dlg("Gemini key", '<div class="empty">Loading…</div>');
+    dlg("Card reading key", '<div class="empty">Loading…</div>');
     call("keyGet").then(function show(r) {
-      if (!r.ok) { dlg("Gemini key", '<p class="err">' + esc(r.error) + "</p>"); return; }
-      dlg("Gemini key", "<p>Gemini reads the shade card photos. " + (r.saved ? "A key ending in <b>" + esc(r.end) + "</b> is saved by " + esc(r.by) + ", " + when(r.at) + "." : "No key is saved here yet.") + '</p><ol class="how"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.</li><li>Create an API key and copy it.</li><li>Paste it here. It is tested before it is saved.</li></ol>' +
+      if (!r.ok) { dlg("Card reading key", '<p class="err">' + esc(r.error) + "</p>"); return; }
+      dlg("Card reading key", "<p>This key lets AI read the shade card photos. " + (r.saved ? "A " + r.kind + " key ending in <b>" + esc(r.end) + "</b> is saved by " + esc(r.by) + ", " + when(r.at) + "." : "No key is saved here yet.") + '</p><p>Use either one. Both have a free plan with a daily limit:</p><ul class="how"><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google Gemini key</a></li><li><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter key</a> (only free models are used)</li></ul><p class="sub">Only the card photo is sent, never your costing or prices. On a free plan the AI company may use the photo to improve its service. The key is tested before it is saved.</p>' +
         '<form id="kF"><div class="f"><label for="kI">' + (r.saved ? "New key" : "Key") + '</label><input id="kI" type="password" autocomplete="off" spellcheck="false" required></div><div class="acts"><button class="btn" id="kS">Test and save</button>' + (r.saved ? '<button type="button" class="btn sec" id="kR">Remove key</button>' : "") + '</div><p class="err" id="kE" role="alert"></p></form>');
       function send(act, b, msg) { $("kS").disabled = true; $("kE").textContent = ""; call(act, b).then(function (x) { if (!x.ok) { $("kE").textContent = x.error; $("kS").disabled = false; return; } show(x); toast(msg); }); }
       $("kF").onsubmit = function (e) { e.preventDefault(); $("kS").textContent = "Testing…"; send("keySave", { key: $("kI").value }, "Key works and is saved"); setTimeout(function () { if ($("kS")) $("kS").textContent = "Test and save"; }, 1500); };
