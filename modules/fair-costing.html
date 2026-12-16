@@ -248,7 +248,8 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
   function cell(a, s) {
     var d = a.steps[s.k] || {}, h = "", l = "", mine = can(s.k), id = ' data-id="' + a.id + '" data-k="' + s.k + '"', openC = '<button class="lnk" data-a="cost"' + id + ">Open costing</button>", cardL = s.k !== "shade" ? "" : a.hasCard && (seesCost() || has("shade")) ? '<button class="lnk" data-a="card"' + id + ">View card</button>" : !a.hasCard && (can("shade") || can("sheet") || can("price")) ? '<button class="lnk" data-a="cardAdd"' + id + ">Add card photo</button>" : "";
     if (d.v) {
-      h = (d.amt ? '<b class="amt">' + esc(money(d)) + "</b>" : "") + '<span class="st ' + d.v + '">' + (d.v === "yes" ? "✓ " + s.yes : "✕ " + s.no) + '</span><span class="who">' + esc(d.by) + " · " + when(d.at) + "</span>";
+      h = (d.amt ? '<b class="amt">' + esc(money(d)) + "</b>" : "") + '<span class="st ' + d.v + '">' + (d.v === "yes" ? "✓ " + s.yes : "✕ " + s.no) + '</span><span class="who">' + esc(d.by) + (d.at ? " · " + when(d.at) : "") + "</span>";
+      if (d.auto) return h;
       if (s.k === "sheet" && d.v === "yes" && seesCost()) l += openC;
       l += cardL;
       if (mine && s.k === "price") l += d.v === "yes" ? '<button class="lnk" data-a="clear"' + id + ' aria-label="Unlock price of ' + esc(a.no) + '">Unlock</button>' : openC;
@@ -303,7 +304,7 @@ dialog.wide{width:min(1040px,calc(100vw - 24px))}dialog::backdrop{background:rgb
     var cardOk = can("shade") || can("sheet") || can("price");
     dlg(a.no, '<div class="gal"><button class="btn sec sm" id="gP" aria-label="Previous photo">‹</button><img class="bigp" id="gB" src="' + esc(a.img) + '" alt="' + esc(a.no) + '"><button class="btn sec sm" id="gN" aria-label="Next photo">›</button></div><p class="sub" id="gC" role="status">Loading photos…</p><div class="thumbs" id="gT"></div>' +
       '<div class="acts"><button class="btn sec sm" id="gA">Add photos</button>' + (cardOk ? '<button class="btn sec sm" id="gK" hidden>Use as shade card</button>' : "") + (S.me.admin ? '<button class="btn sec sm" id="gM" hidden>Make main photo</button><button class="btn sec sm" id="gD" hidden>Remove this photo</button><button class="btn sec sm" id="pRm">Remove article</button>' : "") + '</div><p class="err" id="pErr" role="alert"></p><ul class="hist">' + STEPS.map(function (s) {
-        var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + " · " + when(d.at) : "Waiting for " + esc(who(s))) + "</span></li>";
+        var d = a.steps[s.k] || {}; return "<li><span>" + s.name + "</span><span>" + (d.v ? (d.v === "yes" ? s.yes : s.no) + " · " + esc(d.by) + (d.at ? " · " + when(d.at) : "") : "Waiting for " + esc(who(s))) + "</span></li>";
       }).join("") + "</ul>", true);
     var L = [], k = 0, mine = $("gT"), bad = function (m) { if ($("pErr")) $("pErr").textContent = m; };
     function pick(n) {

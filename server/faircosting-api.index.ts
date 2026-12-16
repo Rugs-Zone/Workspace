@@ -231,6 +231,8 @@ async function articles(me: Me, id?: number) {
   return await Promise.all((data || []).map(async (a: any) => {
     const steps: any = {};
     for (const s of a.fc_steps || []) steps[s.step] = { v: s.v, by: s.by_name, at: s.at, ...(money && s.amt != null ? { amt: Number(s.amt), cur: s.cur, unit: s.unit } : {}) };
+    // Photos found in Rugs Connect = this step is done by itself. It is worked out each time, nothing is stored, so it follows Rugs Connect.
+    if (rc.get(code(a.no)) > 0 && steps.photowiz?.v !== "yes") steps.photowiz = { v: "yes", by: "Found in Rugs Connect", at: "", auto: true };
     return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, rc: rc.has(code(a.no)) ? rc.get(code(a.no)) : null, draft: a.draft, steps };
   }));
 }
