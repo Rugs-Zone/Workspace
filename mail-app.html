@@ -880,7 +880,7 @@ function renderFolders(){
  if(app!=='mail'){$('#folders').innerHTML=`<button class="newmail" data-compose>${svg('mail')}<span>New mail</span></button><div class="fgroup"><div class="h4">Mailboxes</div>${DEPTS.filter(d=>canSee(d.id)).map(d=>{const n=inboxUnreadN(d.id);return`<button class="fi" data-box="${d.id}" data-f="inbox"><span class="ddot" style="background:${d.color}"></span><span class="lbl">${esc(d.name)}</span><span class="c">${n}</span></button>`}).join('')}</div>`;return}
  const cur=(t,v)=>view.type===t&&Object.entries(v).every(([k,x])=>view[k]===x);
  const fav=[...(canAssignOut()?[['crit','\u26a0 Critical issues',ico('alert'),cnt(t=>inScope(t)&&t.folder!=='deleted'&&t.status!=='done'&&!!critOf(t).length)]]:[]),
- ['mine','My work',ico('user'),cnt(t=>t.owner===ME&&st(t)!=='done'&&hasRecv(t))],['needs','Needs owner',ico('users'),cnt(t=>inScope(t)&&!t.owner&&t.folder==='inbox'&&t.status!=='done'&&isWork(t))],['late','Late',ico('clock'),cnt(t=>inScope(t)&&st(t)==='late')],['flag','Flagged',ico('flag'),cnt(t=>inScope(t)&&mrFlagOf(t))/*__mr35favn*/]];
+ ['mine','My work',ico('user'),cnt(t=>!(typeof mrGone==='function'&&mrGone(t))&&t.owner===ME&&st(t)!=='done'&&hasRecv(t))],['needs','Needs owner',ico('users'),cnt(t=>!(typeof mrGone==='function'&&mrGone(t))&&inScope(t)&&!t.owner&&t.folder==='inbox'&&t.status!=='done'&&isWork(t))],['late','Late',ico('clock'),cnt(t=>!(typeof mrGone==='function'&&mrGone(t))&&inScope(t)&&st(t)==='late')],['flag','Flagged',ico('flag'),cnt(t=>inScope(t)&&mrFlagOf(t))/*__mr35favn*/]];
  /* __viewbox 9 Dec 2026 (tester P0 follow-up): the top folder group is the mailbox being looked at, not always my own (it said "Merch · Team Alpha" over Marketing mail) */
  const my=(view&&view.type==='box'&&view.dept&&view.dept!==who(ME).dept&&canSee(view.dept))?dept(view.dept):dept(who(ME).dept);
  const box=d=>[['inbox','Inbox',ico('inbox')],['sent','Sent',ico('send')],['drafts','Drafts',ico('draft')],['archive','Archive',ico('archive')],['junk','Junk',ico('junk')],['deleted','Deleted',ico('trash')]];
@@ -4112,7 +4112,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-17-1';
+const APP_BUILD='2026-12-17-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -9790,6 +9790,19 @@ inboxUnreadN = function (deptId) {
     });
     return Math.max(0, n - off);
   } catch (e) { return n; }
+};
+
+/* __mrjatin 17 Dec 2026 (Jatin Munjal ONLY): a mail that one of HIS own rules files into one of HIS folders also leaves his
+   My work, Needs owner, Late, Flagged, Unread and every other list - it stays in his folder (and in Search). Nothing is written to the mail:
+   owner, manager, team and everybody else see it exactly as before. Other people: no change at all. */
+function mrJatin() { try { const p = who(ME) || {}; return /^jatinmunj[a-z]*@/i.test(String(p.login || p.email || '')) || /^jatin\s+munj/i.test(String(p.name || '')); } catch (e) { return false; } }
+function mrGone(t) { try { return mrJatin() && !!mrMove(t); } catch (e) { return false; } }
+const _ivJ = inView;
+inView = function (t) {
+  try {
+    if (mrGone(t) && view.type !== 'folder' && !(view.type === 'box' && view.folder !== 'inbox')) return false;
+  } catch (e) { logErr(e); }
+  return _ivJ.apply(this, arguments);
 };
 
 /* ------------------------------------------------------------- the screen -- */

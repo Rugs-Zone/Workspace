@@ -3,7 +3,7 @@
    (no meta / hideMsg), other folders keep the normal Delete. Run: node server/test-deleted-hide.mjs */
 import { createRequire } from "node:module"; import { fileURLToPath } from "node:url"; import path from "node:path"; import fs from "node:fs";
 const require = createRequire(import.meta.url); const here = path.dirname(fileURLToPath(import.meta.url)); const ROOT = path.resolve(here, "..");
-const PW = ["/opt/npm-tools/node_modules/playwright", path.join(ROOT, "node_modules/playwright"), "playwright"].find(p => { try { require.resolve(p); return true; } catch { return false; } });
+const PW = ["/opt/npm-tools/node_modules/playwright", path.join(ROOT, "node_modules/playwright"), path.join(ROOT, ".tmp/node_modules/playwright-core"), "playwright"].find(p => { try { require.resolve(p); return true; } catch { return false; } });
 const { chromium } = require(PW);
 const CHROME = process.env.CHROME || ["/usr/bin/google-chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(p => fs.existsSync(p));
 const br = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] }); const page = await br.newPage({ viewport: { width: 1500, height: 900 } });
