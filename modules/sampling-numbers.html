@@ -143,6 +143,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}
 .sk .btn,.sk label.btn{min-height:50px;font-size:16px;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .sk label.btn input{position:absolute;opacity:0;width:1px;height:1px}
 .sk label.btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.sk .pick{display:flex;gap:8px}.sk .pick label.btn{flex:1;position:relative;font-size:15px;padding:0 6px;text-align:center}.sk .pick label.btn.alt{background:#eceef2;color:var(--ink)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;background:#eceef2;color:var(--ink)}
 .tag.ok{background:#dcf3e3;color:#0f5c2b}
 .tag.late{background:#fde2e2;color:#9b1c1c}
@@ -282,7 +283,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}
     }
     if (a === 'fmsShade') {
       var f1 = demoDb.fms.filter(function (r) { return r.sku === p.sku_id && r.io === p.io_id; })[0];
-      if (!f1) throw new Error('That article (SKU) was not found.'); if (f1.sc) throw new Error('Shade card is already marked done.');
+      if (!f1) throw new Error('That article (SKU) was not found.'); if (f1.sc && !p.redo) throw new Error('Shade card is already marked done.');
       f1.sc = true; f1.sc_by = 'Preview'; f1.sc_at = new Date().toISOString(); return { done: {} };
     }
     if (a === 'fmsPhoto') {
@@ -440,18 +441,22 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}
         var late = !r.sc && r.done_at && Date.now() - new Date(r.done_at).getTime() > 48 * 36e5;
         h += '<div class="sk" data-io="' + esc(r.io) + '" data-sku="' + esc(r.sku) + '"><div class="t"><b>' + esc(r.sku) + '</b><span>Qty ' + esc(r.qty || '–') + '</span></div><div class="d">' + esc(r.desc || 'No description') + '</div>' +
           '<div class="m"><span class="tag' + (late ? ' late' : '') + '">Handler done</span>' + esc(r.handler || '') + ' · ' + esc(ago(r.done_at)) + '</div>';
-        if (S.seg === 'sc') h += '<label class="btn go">📷 Shade card done – take photo<input type="file" accept="image/*" capture="environment" data-shade="1"></label>';
+        if (S.seg === 'sc') h += shadePick('1', 'Shade card done');
         else if (S.seg === 'ph') {
           h += '<div class="m"><span class="tag ok">Shade card done</span>' + esc(r.sc_by || '') + ' · ' + esc(ago(r.sc_at)) + '</div>' +
             '<input type="text" class="f-fpath" placeholder="e.g. D:\\Photos\\Dec\\' + esc(r.sku) + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Photo folder for ' + esc(r.sku) + '">' +
             '<button class="btn go fsave">Save folder</button>';
-        } else h += '<div class="m"><span class="tag ok">Shade card</span>' + esc(r.sc_by || '') + ' · ' + esc(ago(r.sc_at)) + '</div><div class="path">📁 ' + esc(r.ph_path || '') + '</div><div class="m">' + esc(r.ph_by || '') + ' · ' + esc(ago(r.ph_at)) + '</div>';
+        } else h += '<div class="m"><span class="tag ok">Shade card</span>' + esc(r.sc_by || '') + ' · ' + esc(ago(r.sc_at)) + '</div><div class="path">📁 ' + esc(r.ph_path || '') + '</div><div class="m">' + esc(r.ph_by || '') + ' · ' + esc(ago(r.ph_at)) + '</div>' + (r.sc && S.role !== 'photographer' ? shadePick('redo', 'Re-upload shade card') : '');
         h += '</div>';
       });
       h += '</section>';
     });
     if (list.length > 200) h += '<div class="empty">Showing the first 200 of ' + nf(list.length) + '.</div>';
     $('main').innerHTML = h;
+  }
+  function shadePick(mode, label) {
+    return '<div class="pick"><label class="btn go">📷 ' + label + ' – camera<input type="file" accept="image/*" capture="environment" data-shade="' + mode + '"></label>' +
+      '<label class="btn alt">🖼️ ' + (mode === 'redo' ? 'Pick from gallery' : 'Pick from gallery') + '<input type="file" accept="image/*" data-shade="' + mode + '"></label></div>';
   }
   function compress(file) {
     return new Promise(function (res, rej) {
@@ -473,12 +478,12 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}
     });
   }
   function loadFms() { return call('fmsList').then(function (j) { S.fms = j; render(); }).catch(function (e) { S.fms = S.fms || { rows: [], from: '' }; render(); toast(e.message, true); }); }
-  function askShade(io, sku, name, dataUrl) {
-    sheet('<h3>Shade card done?</h3><div class="big">' + esc(sku) + '</div><p>IO ' + esc(io) + '. This marks the shade card done in Sampling FMS and starts photo and costing.</p><img class="thumb" alt="Shade card photo" src="' + dataUrl + '"><button class="btn go" id="sh-yes">Yes, mark done</button><button class="btn no" id="sh-no">Cancel</button>');
+  function askShade(io, sku, name, dataUrl, redo) {
+    sheet('<h3>' + (redo ? 'Replace shade card photo?' : 'Shade card done?') + '</h3><div class="big">' + esc(sku) + '</div><p>IO ' + esc(io) + '. ' + (redo ? 'The new photo replaces the old shade card photo in Sampling FMS.' : 'This marks the shade card done in Sampling FMS and starts photo and costing.') + '</p><img class="thumb" alt="Shade card photo" src="' + dataUrl + '"><button class="btn go" id="sh-yes">' + (redo ? 'Yes, replace photo' : 'Yes, mark done') + '</button><button class="btn no" id="sh-no">Cancel</button>');
     $('sh-no').onclick = closeSheet;
     $('sh-yes').onclick = function () {
       var y = $('sh-yes'); y.disabled = true; y.textContent = 'Please wait…';
-      call('fmsShade', { io_id: io, sku_id: sku, photo: { name: name, dataUrl: dataUrl } }).then(function () { closeSheet(); toast(sku + ' shade card done.'); return loadFms(); })
+      call('fmsShade', { io_id: io, sku_id: sku, redo: !!redo, photo: { name: name, dataUrl: dataUrl } }).then(function () { closeSheet(); toast(sku + (redo ? ' shade card photo replaced.' : ' shade card done.')); return loadFms(); })
         .catch(function (er) { closeSheet(); toast(er.message, true); loadFms(); });
     };
   }
@@ -607,7 +612,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}
   $('main').addEventListener('change', function (e) {
     var inp = e.target; if (!inp.dataset || !inp.dataset.shade || !inp.files || !inp.files[0]) return;
     var sk = inp.closest('.sk'), file = inp.files[0], io = sk.dataset.io, sku = sk.dataset.sku;
-    compress(file).then(function (u) { askShade(io, sku, file.name || 'shade-card.jpg', u); }).catch(function (er) { toast(er.message, true); });
+    compress(file).then(function (u) { askShade(io, sku, file.name || 'shade-card.jpg', u, inp.dataset.shade === 'redo'); }).catch(function (er) { toast(er.message, true); });
     inp.value = '';
   });
 

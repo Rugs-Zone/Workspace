@@ -292,3 +292,10 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 16 Dec 2026 (app 2026-12-16-3, server 2026-12-16-b): Admin > Server > Fix it yourself > 'Refresh this person's Rugs Email' - one person's app reloads to the newest version in 2-4 min (old pages too, via their own reload_at); for Imran and Gulab.
 - 16 Dec: Buyer Order stages now show N/A when a step has no figures (qty); only steps with figures show Not Started/Running/Completed. erp.ts, needs deploy.
 - 17 Dec 2026 (app 2026-12-17-1): in Deleted, every delete (Delete key, ribbon, row bin, right-click, ticked mails) only hides the mail from MY Deleted (personal, prefs.hidDel) - others unaffected, Gmail untouched; Undo/Recover brings it back. server/patch-deleted-hide.js, test-deleted-hide 8.
+
+- 17 Dec 2026: Sampling Numbers shade card now has Camera + Gallery pick and Re-upload for done cards (sampling_fms_shade p_redo, sampling-api v7).
+
+- 17 Dec 2026: WhatsApp task messages now show the latest task comments (follow-up to assignee; done/revision/proof updates to task giver). wa-webhook v13.
+
+- 17 Dec 2026 (app 2026-12-17-1, NOT pushed yet): Jatin Munjal only - a mail his own My rules file into his folder now also leaves his My work, Needs owner, Late and other lists (view only, nothing written to the mail). patch-jatin in mail-app.html.
+- 17 Dec 2026: gate B3 failed only because Playwright was not found on this PC; real-user test now also looks in .tmp/node_modules/playwright-core. Gate: ALL BARRIERS PASSED for build 2026-12-17-1.
