@@ -4112,7 +4112,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-16-3';
+const APP_BUILD='2026-12-17-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13176,5 +13176,26 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   try{PASS++}catch(e){logErr(e)}if(x.ids.some(vis))return false;window.__pollSkipped=(window.__pollSkipped||0)+1;return true}catch(e){logErr(e);return false}};
  var _io=isOtp,OC=new Map();
  isOtp=function(t){if(!t)return false;var k=String(t.sub||'')+'\u0001'+String(t.pre||t.snippet||'');var v=OC.get(k);if(v===undefined){v=_io(t);if(OC.size>30000)OC.clear();OC.set(k,v)}return v};
+}catch(e){logErr(e)}})();
+</script>
+<script>/* __delhide 17 Dec 2026: see server/patch-deleted-hide.js */
+(function(){try{
+ var CMT=null;
+ function inDel(){try{return view&&view.type==='box'&&view.folder==='deleted'}catch(e){return false}}
+ function delT(id){try{var t=id&&T_(id);return t&&t.folder==='deleted'?t:null}catch(e){return null}}
+ function hide(list){list=list.filter(Boolean);var seen={};list=list.filter(function(t){if(seen[t.id])return false;seen[t.id]=1;return true});if(!list.length)return false;
+  phHide(list);try{SEL.clear()}catch(e){logErr(e)}if(openId&&list.some(function(t){return t.id===openId}))openId=null;render();
+  var n=list.length;undoToast((n>1?n+' mails':'Mail')+' removed from your Deleted - only for you, others still see '+(n>1?'them':'it'),function(){phUnhide(list.map(function(t){return t.id}));render()});return true}
+ function current(){var L=[];try{if(SEL&&SEL.size)SEL.forEach(function(id){L.push(delT(id))})}catch(e){logErr(e)}
+  if(!L.filter(Boolean).length){var a=document.activeElement,r=a&&a.closest&&a.closest('.list .m[data-open]');L=[delT(r?r.dataset.open:openId)]}return L}
+ window.addEventListener('keydown',function(e){if(!(e.key==='Delete'||e.key==='#')||!inDel())return;
+  var tg=e.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName||'')))return;
+  if(hide(current())){e.preventDefault();e.stopImmediatePropagation()}},true);
+ document.addEventListener('contextmenu',function(e){var r=e.target.closest&&e.target.closest('.list .m[data-open]');CMT=r?r.dataset.open:null},true);
+ window.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-qdel],[data-cm="del"],[data-cm="delmsg"],[data-bk="delete"]');if(!b)return;
+  var L=b.dataset.bk==='delete'?current():b.dataset.qdel?[delT(b.dataset.qdel)]:[delT(CMT)];
+  if(!L.filter(Boolean).length)return;
+  if(hide(L)){e.preventDefault();e.stopImmediatePropagation();try{var m=document.querySelector('.cmenu');if(m)m.remove()}catch(er){logErr(er)}}},true);
+ window.rzDelHide=1;
 }catch(e){logErr(e)}})();
 </script>
