@@ -305,3 +305,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 17 Dec: Egress fix 2: Sampling FMS IO files (23 MB of PDFs inside the list) moved to Google Drive 'Sampling FMS Files' (mis@); list 27 MB -> 3 MB for old tabs too; View opens file from Drive on click (sampling-sync v4, trigger sampling_move_blobs, cron sampling-blobs-to-drive). Reload tabs.
 
 - 17 Dec 2026 (app 2026-12-17-4, NOT pushed yet): Jatin Munjal only - inside his own folders only the buyer mails show as rows, not the mails he sent (view only). __jfoldrecv in explode().
+
+- 17 Dec 2026 (app 2026-12-17-5, NOT pushed yet): Jatin folders - a teammate mail (Ashok, merchandiser5@) no longer shows as a row either; only outside buyer mail does. __jfoldrecv2.

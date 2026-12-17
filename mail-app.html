@@ -4130,7 +4130,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-17-4';
+const APP_BUILD='2026-12-17-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4206,7 +4206,7 @@ function explode(rows){const sent=view.type==='box'&&view.folder==='sent',inb=vi
   /* 30 Nov 2026 (R15): a colleague's mail to the team box (designer@ -> Team Pulse) is "our side" but it is THEIR sent mail,
      so it must not be a row in a member's Sent. Only mine, or mail nobody can be named for, is. */
   const mine=m=>sentByUs(m,t)&&(_pv||(()=>{const ok=id=>m.by?m.by===id:(()=>{const w=sentWho(m,t);return !w||w===id})();const mid=(typeof mirrorId==='function')?mirrorId():'';return ok(ME)||(!!mid&&ok(mid))||rzHandedIds().some(ok)})());   /* __sentmine; 3 Dec 2026: a mirrored person (Jatin -> Ashok) also gets the mail of the person he mirrors as ROWS of its own, so a colleague's mail inside Ashok's thread is not shown as a Sent row */   /* what WE sent, as the Sent folder counts it */
-  const ms=t.msgs.filter(m=>sent?mine(m):inb?recvMsg(m,t):true);const lastIn=[...t.msgs].reverse().find(m=>recvMsg(m,t));
+  const ms=t.msgs.filter(m=>sent?mine(m):inb?(recvMsg(m,t)&&!(view.type==='folder'&&/@rugscreation\.com\s*>?\s*$/i.test(String(m.email||'')))/*__jfoldrecv2 17 Dec 2026: in Jatin's folder a teammate's mail (Ashok, merchandiser5@) is not buyer mail either*/):true);const lastIn=[...t.msgs].reverse().find(m=>recvMsg(m,t));
   if(!ms.length){out.push(t);return}
   ms.forEach(m=>{const p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=rzPreOf(m);p.unread=!!t.unread&&m===lastIn;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=t.msgs.indexOf(m);out.push(p)})});
  return out}
