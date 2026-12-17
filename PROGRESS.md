@@ -302,3 +302,6 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 17 Dec 2026 (app 2026-12-17-2): a stuck auto-upload rebase had dropped the Jatin My-rules change (__mrjatin) when the Deleted-folder build landed; both are now in one build.
 
 - 17 Dec 2026 (app 2026-12-17-3, NOT pushed yet): Forward in a long conversation (over 10 mails) now fetches every folded mail first, so the whole trail is quoted, not only the newest 3 (Jagjit to audit@/accounts@). withAll in mail-app.html.
+- 17 Dec: Egress fix 2: Sampling FMS IO files (23 MB of PDFs inside the list) moved to Google Drive 'Sampling FMS Files' (mis@); list 27 MB -> 3 MB for old tabs too; View opens file from Drive on click (sampling-sync v4, trigger sampling_move_blobs, cron sampling-blobs-to-drive). Reload tabs.
+
+- 17 Dec 2026 (app 2026-12-17-4, NOT pushed yet): Jatin Munjal only - inside his own folders only the buyer mails show as rows, not the mails he sent (view only). __jfoldrecv in explode().
