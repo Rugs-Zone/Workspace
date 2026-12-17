@@ -1398,7 +1398,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if('back'in d){openId=null;render();return}
  if(d.fullretry){const _t=T_(d.fullretry);if(_t){const L=ld(_t);L.err='';L.gave=false;liveOpen(_t,{force:true})}return}
  if(d.reply){const _t=T_(d.reply),_all=('all'in d);withFull(_t,()=>compose({t:_t,all:_all}));return}
- if(d.fwd){const _t=T_(d.fwd);withFull(_t,()=>compose({t:_t,fwd:true}));return}
+ if(d.fwd){const _t=T_(d.fwd);withAll(_t,()=>compose({t:_t,fwd:true}));return}/*__fwdall*/
  if(d.fwdatt){const _t=T_(d.fwdatt);withFull(_t,()=>fwdAsAtt(_t));return}
  if(d.done){done1(T_(d.done));return}   /* 24 Nov 2026: warns + Undo when nobody answered */
  if(d.reopen){const t=T_(d.reopen);t.status='open';hist(t,'a','Reopened by '+who(ME).name);save();render();return}
@@ -2208,6 +2208,24 @@ function withFull(t,fn){
  setTimeout(()=>_go(false),9000)
 }
 
+/* __fwdall 17 Dec 2026 (Jagjit: a forward to audit@ / accounts@ carried only 3 mails): in a conversation of more than 10 mails only the newest
+   3 are fetched in full, the rest stay one-line summaries (heavy-thread rule). A forward quotes the mails it holds, so the older ones went out
+   as empty or one-line quotes. Forward now fetches every folded mail first (waits up to 25 s), then opens. Reply is unchanged. */
+function withAll(t,fn){
+ withFull(t,()=>{
+  try{
+   const lights=(t&&!t._local&&t.msgs||[]).filter(m=>m&&m.light&&m.gid);
+   if(!lights.length){fn();return}
+   toast('Getting all '+t.msgs.length+' mails of the conversation for your forward\u2026');
+   try{openLight(t,lights)}catch(e){logErr(e)}
+   let n=0,done=0;const go=()=>{if(done)return;done=1;clearInterval(iv);
+    const left=t.msgs.filter(m=>m&&m.light&&m.gid).length;
+    if(left)toast(left+' older mail'+(left>1?'s':'')+' could not be loaded - open them in the conversation and forward again to include them');
+    fn()};
+   const iv=setInterval(()=>{n++;if(!t.msgs.some(m=>m&&m.light&&m.gid&&(m.loading||!m.lfail))||n>50)go()},500);
+  }catch(e){logErr(e);fn()}
+ });
+}
 function outgoingHTML(m){const _inBody=/data-sig=/.test(m.html||'');const sig=m.sig&&!_inBody?(isHtmlSig(m.sig)?`<div style="margin-top:16px">${m.sig}</div>`:`<div style="margin-top:14px;color:#444;white-space:pre-wrap;font-size:13px">${esc(m.sig)}</div>`):'';
  const tr=(m.trail||[]).map((q,i)=>trailBlock(q,i)).reverse().join('');   // same blocks as the editor, newest first
  const bodyHTML=m.html||esc(m.body).replace(/\n/g,'<br>');
@@ -3602,7 +3620,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(!t)return;const ro=canSee(t.dept)==='view';
  if(k==='r'&&!ro){e.preventDefault();compose({t});return}
  if(k==='R'&&!ro){e.preventDefault();compose({t,all:true});return}
- if(k==='f'){e.preventDefault();compose({t,fwd:true});return}
+ if(k==='f'){e.preventDefault();withAll(t,()=>compose({t,fwd:true}));return}/*__fwdall*/
  if(k==='p'){e.preventDefault();printThread(t);return}
  if(ro)return;
  if(k==='x'){SEL.has(t.id)?SEL.delete(t.id):SEL.add(t.id);renderListKeep();return}
@@ -4112,7 +4130,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-17-2';
+const APP_BUILD='2026-12-17-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4282,7 +4300,7 @@ document.addEventListener('click',e=>{const m=document.querySelector('.cmenu');i
  if(a==='move'){m.querySelector('.cmsub').classList.toggle('open');return}
  cmClose();
  if(a==='report'){repDlg(t);return}   /* 24 Nov 2026 */
- if(a==='reply')compose({t});else if(a==='replyall')compose({t,all:true});else if(a==='fwd')compose({t,fwd:true});else if(a==='fwdatt')fwdAsAtt(t);
+ if(a==='reply')compose({t});else if(a==='replyall')compose({t,all:true});else if(a==='fwd')withAll(t,()=>compose({t,fwd:true}));/*__fwdall*/else if(a==='fwdatt')fwdAsAtt(t);
  else if(a==='mine'){assign(t,ME);toast('Assigned to you');render()}
  else if(a==='flag'){t.flag=!t.flag;save();render()}
  else if(a==='unread'){t.unread=!t.unread;save();render()}

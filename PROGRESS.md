@@ -300,3 +300,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 17 Dec 2026 (app 2026-12-17-1, NOT pushed yet): Jatin Munjal only - a mail his own My rules file into his folder now also leaves his My work, Needs owner, Late and other lists (view only, nothing written to the mail). patch-jatin in mail-app.html.
 - 17 Dec 2026: gate B3 failed only because Playwright was not found on this PC; real-user test now also looks in .tmp/node_modules/playwright-core. Gate: ALL BARRIERS PASSED for build 2026-12-17-1.
 - 17 Dec 2026 (app 2026-12-17-2): a stuck auto-upload rebase had dropped the Jatin My-rules change (__mrjatin) when the Deleted-folder build landed; both are now in one build.
+
+- 17 Dec 2026 (app 2026-12-17-3, NOT pushed yet): Forward in a long conversation (over 10 mails) now fetches every folded mail first, so the whole trail is quoted, not only the newest 3 (Jagjit to audit@/accounts@). withAll in mail-app.html.
