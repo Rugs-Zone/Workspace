@@ -2243,6 +2243,14 @@ const _ogCid=outgoingHTML;outgoingHTML=function(m){let h=_ogCid.apply(this,argum
  if(h&&h.indexOf('data-rmcid')>=0)h=h.replace(/<img\b[^>]*\bdata-rmcid="[^"]*"[^>]*>/gi,'')
   .replace(/<span\b[^>]*\bdata-rmcid="[^"]*"[^>]*>[\s\S]*?<\/span>/gi,'');
  return h};
+/* __ljparts 18 Dec 2026: light-living.com refuses any mail with more than 100 MIME parts ("550 Too many MIME parts: 108 > 100").
+   ONLY for a mail that goes to @light-living.com (To, Cc or Bcc): pictures pasted or quoted inside the mail (cid: / data: images)
+   are taken out so the mail stays under the limit. Normal attachments, text, links and all other domains are not touched. */
+function ljSlim(p){try{var all=[p.to,p.cc,p.bcc].join(' ');if(!/@(?:[a-z0-9-]+\.)*light-living\.com\b/i.test(all))return p.html;
+ var h=String(p.html||''),n0=h.length;
+ h=h.replace(/<img\b[^>]*\bsrc\s*=\s*["']?(?:cid:|data:)[^>]*>/gi,'');
+ if(h.length!==n0){try{toast('Pictures inside the mail were removed for light-living.com (their server allows max 100 parts)')}catch(e){}}
+ return h}catch(e){try{logErr(e,'ljSlim')}catch(_){}return p.html}}
 function liveSend(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id;m.sending=true;
  api('send',{mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd})
  .then(async r=>{m.sending=false;m.gid=r.messageId;toast('Delivered ✓');
@@ -2641,6 +2649,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   /* 9 Dec 2026 (audit P1-1): one id per mail, kept on Try again - the server sends a mail with the same id only once */
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,replyTo:o.replyTo||'',files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
+  payload.html=ljSlim(payload);
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
    /*__sentsafe*/const nid=isNew?boxDept()[box.toLowerCase()]+':'+r.threadId:'';const swap=()=>{if(isNew){S.threads=S.threads.filter(x=>x!==t);if(openId===localId)openId=nid}};try{await loadList(false);swap()}catch(e){logErr(e,'list after send');setTimeout(()=>{loadList(false).then(()=>{swap();render()}).catch(er=>logErr(er,'list after send 2'))},8000)}render()})
@@ -4130,7 +4139,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-17-5';
+const APP_BUILD='2026-12-18-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
