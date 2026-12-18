@@ -4139,7 +4139,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-18-3';
+const APP_BUILD='2026-12-18-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13270,4 +13270,67 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   var r=im.getBoundingClientRect();if(r.width<70||r.height<50)return;e.preventDefault();e.stopImmediatePropagation();if(btn)btn.style.display='none';cmShow(im,e.clientX,e.clientY)}catch(er){logErr(er,'imgdl')}},true);
  window.addEventListener('click',cmHide,true);window.addEventListener('keydown',function(e){if(e.key==='Escape')cmHide()},true);window.addEventListener('blur',cmHide);
 }catch(e){try{logErr(e,'imgdl')}catch(_){console.error(_)}}})();
+</script>
+<script>/* __inboxsent 18 Dec 2026: a mail we SENT to a colleague (@rugscreation.com address other than this mailbox) is also shown in the Inbox
+   (and All inboxes), like Gmail does. Same people who see it in Sent; view only, nothing written to any mail. */
+(function(){try{
+ var _ivSI=inView;
+ function sentInt(t){try{var b=String(t.box||'').toLowerCase();return t.msgs.some(function(m){if(!sentByUs(m,t))return false;
+   var a=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase().match(/[^\s<>,;"'()\[\]]+@rugscreation\.com/g)||[];return a.some(function(x){return x!==b})})}catch(e){logErr(e,'sentInt');return false}}
+ inView=function(t){var r=_ivSI.apply(this,arguments);if(r||!t||t.folder!=='inbox')return r;
+  if(view.type==='box'&&t.dept===view.dept&&view.folder==='inbox'&&sentInt(t))return true;
+  if(view.type==='all'&&inScope(t)&&sentInt(t))return true;
+  return r};
+ window.rzSentInt=sentInt;
+ /* 18 Dec 2026 (build -5): mail between colleagues that ANOTHER person sent (all recipients @rugscreation.com) lives in the Inbox only, not in Sent.
+    What I sent myself stays in my Sent. View only; no team rule, owner or status is changed. */
+ function intOnly(m){var a=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase().match(/[^\s<>,;"'()\[\]]+@[^\s<>,;"'()\[\]]+/g)||[];return a.length>0&&a.every(function(x){return /@rugscreation\.com$/.test(x.replace(/[.]+$/,''))})}
+ function mineM(m,t){try{if(m.by)return m.by===ME;var w=sentWho(m,t);return !!w&&w===ME}catch(e){logErr(e,'mineM');return true}}
+ var _ivSI2=inView;
+ inView=function(t){var r=_ivSI2.apply(this,arguments);if(!r||!t)return r;
+  if(view.type==='box'&&t.dept===view.dept&&view.folder==='sent'){try{return t.msgs.some(function(m){return sentByUs(m,t)&&(!intOnly(m)||mineM(m,t))})}catch(e){logErr(e,'sentfilter');return r}}
+  return r};
+}catch(e){try{logErr(e,'inboxsent')}catch(_){console.error(_)}}})();
+</script>
+<script>/* __spell 18 Dec 2026: spelling suggestions on right-click, like Outlook. Own English (UK + US) dictionary in /vendor/spell, loaded
+   only the first time someone right-clicks a word in a box they type in. Works in the desktop app too. Nothing is sent anywhere. */
+(function(){try{
+ var SP=null,SPW=null,loading=null,menu=null,PK='rz-spell-words',ign={},BASE='/vendor/spell/';
+ var BIZ='Rugs Creation Rugscreation Karnal Panipat Heimtextil Frankfurt EPCH IGF IHGF Noida Gurgaon Faridabad merchandiser merchandisers tufted handloom handknotted shadecard shadecards artwork PO POs FCL LCL BL ETD ETA HSN GST IEC CFR FOB CIF Incoterms Jatin Ashok Preeti Shubham Priyanshu Munjal Tomar Aneja Hinglish Wizone Tappr kindly'.split(' ');
+ function mine(){try{return JSON.parse(localStorage.getItem(PK)||'[]')}catch(e){logErr(e,'spell');return []}}
+ function addMine(w){try{var a=mine();if(a.indexOf(w)<0){a.push(w);localStorage.setItem(PK,JSON.stringify(a.slice(-2000)))}}catch(e){logErr(e,'spell')}if(SP)SP.forEach(function(s){s.add(w)})}
+ function txt(u){return fetch(u,{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r.text()})}
+ function load(){if(SP)return Promise.resolve(SP);if(loading)return loading;
+  loading=new Promise(function(ok,no){var s=document.createElement('script');s.src=BASE+'nspell.min.js';s.onload=ok;s.onerror=function(){no(new Error('spell lib'))};document.head.appendChild(s)})
+   .then(function(){return Promise.all([txt(BASE+'en-gb.aff'),txt(BASE+'en-gb.dic'),txt(BASE+'en-us.aff'),txt(BASE+'en-us.dic')])})
+   .then(function(a){var N=window.RZSpellLib.default||window.RZSpellLib;SP=[N(a[0],a[1]),N(a[2],a[3])];var extra=BIZ.concat(mine());SP.forEach(function(s){extra.forEach(function(w){s.add(w)})});return SP})
+   .catch(function(e){loading=null;throw e});return loading}
+ function ok(w){return SP.some(function(s){return s.correct(w)})}
+ function sugg(w){var o=[];SP.forEach(function(s){s.suggest(w).forEach(function(x){if(o.indexOf(x)<0)o.push(x)})});return o.slice(0,6)}
+ function wordAt(e){var t=e.target;
+  if(!t||!t.closest||!t.closest('[contenteditable="true"],[contenteditable=""]'))return null;
+  var r=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;if(!r||r.startContainer.nodeType!==3)return null;
+  var n=r.startContainer,v2=n.nodeValue,o=r.startOffset,a2=o,b2=o,re2=/[A-Za-z\u2019']/;while(a2>0&&re2.test(v2[a2-1]))a2--;while(b2<v2.length&&re2.test(v2[b2]))b2++;if(b2<=a2)return null;
+  var rg=document.createRange();rg.setStart(n,a2);rg.setEnd(n,b2);return{w:v2.slice(a2,b2),rg:rg}}
+ function close(){if(menu){menu.remove();menu=null}}
+ function replace(h,s){try{if(h.el){h.el.focus();h.el.setRangeText(s,h.a,h.b,'end');h.el.dispatchEvent(new Event('input',{bubbles:true}))}
+   else{var sel=getSelection();sel.removeAllRanges();sel.addRange(h.rg);document.execCommand('insertText',false,s)}}catch(e){logErr(e,'spell')}}
+ function show(h,x,y,list,good){close();menu=document.createElement('div');menu.setAttribute('role','menu');
+  menu.style.cssText='position:fixed;z-index:100001;min-width:190px;max-width:300px;padding:4px;background:#fff;color:#222;border:1px solid #ddd;border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.25);font:13px system-ui,Segoe UI,Arial;left:'+Math.max(4,Math.min(x,innerWidth-310))+'px;top:'+Math.max(4,Math.min(y,innerHeight-60-34*(list.length+5)))+'px';
+  function item(label,fn,bold){var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;b.style.cssText='display:block;width:100%;text-align:left;padding:7px 10px;border:0;background:none;border-radius:5px;cursor:pointer;font:inherit;color:inherit;'+(bold?'font-weight:700':'');
+   b.onmouseenter=function(){b.style.background='#f1f1f1'};b.onmouseleave=function(){b.style.background='none'};b.onmousedown=function(e){e.preventDefault()};b.onclick=function(e){e.stopPropagation();close();fn()};menu.appendChild(b)}
+  function sep(){var d=document.createElement('div');d.style.cssText='height:1px;background:#e6e6e6;margin:4px 2px';menu.appendChild(d)}
+  if(!good){if(list.length)list.forEach(function(s){item(s,function(){replace(h,s)},true)});else item('(no suggestions)',function(){},false);
+  sep();item('Ignore all',function(){ign[h.w.toLowerCase()]=1});item('Add to dictionary',function(){addMine(h.w);try{toast('"'+h.w+'" added to your dictionary')}catch(e){logErr(e,'spell')}});sep()}
+  item('Cut',function(){document.execCommand('cut')});item('Copy',function(){document.execCommand('copy')});
+  item('Paste',function(){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){document.execCommand('insertText',false,t)}).catch(function(e){logErr(e,'spell');document.execCommand('paste')});else document.execCommand('paste')});
+  document.body.appendChild(menu)}
+ window.addEventListener('contextmenu',function(e){try{var h=wordAt(e);if(!h)return;var w=h.w.replace(/^['\u2019]+|['\u2019]+$/g,'');
+  if(w.length<3||/^[A-Z]{2,}$/.test(w)||ign[w.toLowerCase()])return;
+  var x=e.clientX,y=e.clientY,sel=getSelection();if(sel&&!sel.isCollapsed&&!h.el)return;
+  load().then(function(){h.w=w;if(ok(w))show(h,x,y,[],true);else show(h,x,y,sugg(w),false)}).catch(function(er){logErr(er,'spell load');show(h,x,y,[],true)});
+  e.preventDefault();e.stopImmediatePropagation();
+ }catch(er){logErr(er,'spell')}},true);
+ window.addEventListener('click',close,true);window.addEventListener('keydown',function(e){if(e.key==='Escape')close()},true);window.addEventListener('blur',close);window.addEventListener('scroll',close,true);
+}catch(e){try{logErr(e,'spell')}catch(_){console.error(_)}}})();
 </script>

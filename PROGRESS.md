@@ -315,3 +315,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 18 Dec 2026: Courier - International invoice sent after 6:30 pm IST is approved by its maker (not Preeti); invoice shows 'Invoice approved by <maker>' + Preeti gate stamp/sign, gate pass names Preeti. cd_inv_submit + rz_courier_notify; setting cd_after_hours_self_approve {enabled,from}. CD_BUILD 2026-12-18-1.
 - 18 Dec 2026 build 2026-12-18-2: Rugs Email - hover Download button on pictures inside a mail (saves the picture; read-only, nothing sent).
 - 18 Dec 2026 build 2026-12-18-3: Rugs Email - right-click on a picture inside a mail gives Save picture as / Open picture.
+- 18 Dec 2026 build 2026-12-18-4: Rugs Email - right-click spelling suggestions in the compose box (own UK+US dictionary in vendor/spell, loaded on first use); mail we sent to a colleague (@rugscreation.com) also shows in Inbox / All inboxes (view only).
+- 18 Dec 2026 build 2026-12-18-5: Rugs Email - team mail (all recipients @rugscreation.com) sent by ANOTHER person shows in Inbox only, not in Sent; my own stays in my Sent (view only).
