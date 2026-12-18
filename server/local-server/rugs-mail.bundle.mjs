@@ -1710,6 +1710,34 @@ async function handle(a, p, t0) {
     if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
     return await gapCheck(t0);
   }
+  if (a === "reconcile") {
+    /* 18 Dec 2026 __reconcile: compare Gmail with Rugs Email for the last few hours and import what is missing (cron key only); can also send ONE alert mail to marketing@ */
+    const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
+    if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
+    if (p.alert && p.alert.subject) {
+      const tok = await gToken("marketing@rugscreation.com", SEND);
+      const raw = mime({ from: '"Rugs Email watch" <marketing@rugscreation.com>', to: "marketing@rugscreation.com", subject: String(p.alert.subject).slice(0, 200), html: String(p.alert.html || "").slice(0, 60000), files: [] });
+      await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw) }) });
+      return { alert: "sent" };
+    }
+    if (!await takeLock()) return [{ skipped: "another sync is still running" }];
+    try {
+      const nowS = Math.floor(Date.now() / 1e3), hrs = Math.min(Math.max(Number(p.hours) || 3, 1), 24), out = [];
+      const { data: bx } = await sb.from("rm_mailboxes").select("mailbox");
+      for (const x of bx || []) {
+        try {
+          const tok = await gToken(x.mailbox, READ);
+          const r = await syncWindow(x.mailbox, tok, nowS - hrs * 3600, nowS + 60, 60, Date.now());
+          out.push({ mailbox: x.mailbox, scanned: r.scanned, saved: r.saved });
+        } catch (e) {
+          out.push({ mailbox: x.mailbox, error: String(e.message).slice(0, 160) });
+        }
+      }
+      return out;
+    } finally {
+      await freeLock();
+    }
+  }
   if (a === "cron") {
     const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
     if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);

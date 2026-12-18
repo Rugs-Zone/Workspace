@@ -567,7 +567,7 @@ else {
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));
   /* 18 Dec 2026 __mailwatch: delivery trace + stalled-sync watchdog; isolated so it can never stop the server */
-  try { const w = await import("./mail-watch.mjs"); w.start({ pool, log, cronCall }); } catch (e) { log("mail-watch is off:", e.message); }
+  try { const w = await import("./mail-watch.mjs"); w.start({ pool, log, cronCall, handler }); } catch (e) { log("mail-watch is off:", e.message); }
 }
 
 /* ---- 23 Nov 2026: put back any primary key this database is missing ----
