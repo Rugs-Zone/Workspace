@@ -309,3 +309,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 17 Dec 2026 (app 2026-12-17-5, NOT pushed yet): Jatin folders - a teammate mail (Ashok, merchandiser5@) no longer shows as a row either; only outside buyer mail does. __jfoldrecv2.
 
 - 18 Dec 2026 (NOT pushed yet): HRMS module (key hrms) - read-only sync of employees/attendance/punches from hr.jet66.cloud. hrms-api v1, hr_* tables, cron hrms-sync-tick; server/hrms.view.js + patch-hrms.js (run it, then add the key in HRMS > Connect).
+- 18 Dec 2026: HRMS module pushed to GitHub (check-scripts: 160 scripts, 0 failed). Still to do: add the key in HRMS > Connect.
