@@ -312,3 +312,6 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 18 Dec 2026: HRMS module pushed to GitHub (check-scripts: 160 scripts, 0 failed). Still to do: add the key in HRMS > Connect.
 - 18 Dec 2026 (NOT pushed yet): HRMS v2 - attendance path /attendance/daily, 7-day windows, punches matched by code/enroll_id; Attendance tile = "My Attendance" from HRMS for everyone; old Punch In/Out switched off (window.HRMS_ATT). hrms-api v3.
 - 18 Dec 2026 build 2026-12-18-1: Rugs Email - mail to @light-living.com only: pictures inside the mail (cid:/data:) are removed (their server refuses more than 100 MIME parts, bounce 550). Also server 2026-12-18-a: mail-watch.mjs (delivery trace to rm_trace_msgs/rm_trace_events + stalled-sync watchdog), trace-mail.mjs tool.
+- 18 Dec 2026: Courier - International invoice sent after 6:30 pm IST is approved by its maker (not Preeti); invoice shows 'Invoice approved by <maker>' + Preeti gate stamp/sign, gate pass names Preeti. cd_inv_submit + rz_courier_notify; setting cd_after_hours_self_approve {enabled,from}. CD_BUILD 2026-12-18-1.
+- 18 Dec 2026 build 2026-12-18-2: Rugs Email - hover Download button on pictures inside a mail (saves the picture; read-only, nothing sent).
+- 18 Dec 2026 build 2026-12-18-3: Rugs Email - right-click on a picture inside a mail gives Save picture as / Open picture.

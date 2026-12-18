@@ -4139,7 +4139,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-18-1';
+const APP_BUILD='2026-12-18-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13238,4 +13238,36 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   if(hide(L)){e.preventDefault();e.stopImmediatePropagation();try{var m=document.querySelector('.cmenu');if(m)m.remove()}catch(er){logErr(er)}}},true);
  window.rzDelHide=1;
 }catch(e){logErr(e)}})();
+</script>
+<script>/* __imgdl 18 Dec 2026: pictures inside a mail get a small "Download" button when the mouse is over them. Only reads the picture already on screen. */
+(function(){try{
+ var btn=null,cur=null,hideT=0;
+ function mk(){if(btn)return btn;btn=document.createElement('button');btn.type='button';btn.textContent='\u2B07 Download';btn.setAttribute('aria-label','Download this picture');
+  btn.style.cssText='position:fixed;z-index:99999;display:none;padding:5px 10px;font:600 12px system-ui,Segoe UI,Arial;color:#fff;background:rgba(20,20,20,.86);border:0;border-radius:6px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+  btn.addEventListener('mouseenter',function(){clearTimeout(hideT)});btn.addEventListener('mouseleave',hide);btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dl(cur)});
+  document.body.appendChild(btn);return btn}
+ function hide(){clearTimeout(hideT);hideT=setTimeout(function(){if(btn)btn.style.display='none'},350)}
+ function nameOf(im){var s=String(im.currentSrc||im.src||''),n='';try{if(!/^(data|blob):/i.test(s))n=decodeURIComponent(new URL(s,location.href).pathname.split('/').pop()||'')}catch(e){logErr(e,'imgdl')}
+  n=n.replace(/[\\\/:*?"<>|]+/g,'_');if(!/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)){var ext=(/^data:image\/(\w+)/i.exec(s)||[])[1]||'png';n=(n||'picture')+'.'+ext.replace('jpeg','jpg')}return n}
+ function save(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);try{toast('Picture saved: '+name)}catch(e){logErr(e,'imgdl')}}
+ function dl(im){if(!im)return;var s=String(im.currentSrc||im.src||''),name=nameOf(im);
+  fetch(s).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.blob()}).then(function(b){save(b,name)}).catch(function(){
+   try{var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(function(b){if(b)save(b,name.replace(/\.\w+$/,'')+'.png');else throw new Error('canvas')},'image/png')}
+   catch(e){try{window.open(s,'_blank','noopener')}catch(x){logErr(x,'imgdl')}}})}
+ document.addEventListener('mouseover',function(e){try{var im=e.target;if(!im||im.tagName!=='IMG'||!im.closest||!im.closest('.mbody,.rich'))return;
+  var r=im.getBoundingClientRect();if(r.width<70||r.height<50)return;cur=im;clearTimeout(hideT);var b=mk();b.style.display='block';b.style.left=Math.max(4,Math.min(innerWidth-110,r.right-108))+'px';b.style.top=Math.max(4,r.top+6)+'px'}catch(er){logErr(er,'imgdl')}},true);
+ document.addEventListener('mouseout',function(e){try{if(e.target&&e.target.tagName==='IMG')hide()}catch(er){logErr(er,'imgdl')}},true);
+ document.addEventListener('scroll',function(){if(btn)btn.style.display='none'},true); 
+ /* right-click on a picture inside a mail: small menu with Save picture / Open picture */
+ var cm=null;function cmHide(){if(cm){cm.remove();cm=null}}
+ function cmShow(im,x,y){cmHide();cm=document.createElement('div');cm.setAttribute('role','menu');
+  cm.style.cssText='position:fixed;z-index:100000;min-width:170px;padding:4px;background:#fff;color:#222;border:1px solid #ddd;border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.25);font:13px system-ui,Segoe UI,Arial;left:'+Math.min(x,innerWidth-190)+'px;top:'+Math.min(y,innerHeight-90)+'px';
+  [['\u2B07 Save picture as\u2026',function(){dl(im)}],['\u2197 Open picture in new tab',function(){try{window.open(im.currentSrc||im.src,'_blank','noopener')}catch(e){logErr(e,'imgdl')}}]].forEach(function(o){
+   var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=o[0];b.style.cssText='display:block;width:100%;text-align:left;padding:7px 10px;border:0;background:none;border-radius:5px;cursor:pointer;font:inherit;color:inherit';
+   b.onmouseenter=function(){b.style.background='#f1f1f1'};b.onmouseleave=function(){b.style.background='none'};b.onclick=function(e){e.stopPropagation();cmHide();o[1]()};cm.appendChild(b)});
+  document.body.appendChild(cm)}
+ window.addEventListener('contextmenu',function(e){try{var im=e.target;if(!im||im.tagName!=='IMG'||!im.closest||!im.closest('.mbody,.rich'))return;
+  var r=im.getBoundingClientRect();if(r.width<70||r.height<50)return;e.preventDefault();e.stopImmediatePropagation();if(btn)btn.style.display='none';cmShow(im,e.clientX,e.clientY)}catch(er){logErr(er,'imgdl')}},true);
+ window.addEventListener('click',cmHide,true);window.addEventListener('keydown',function(e){if(e.key==='Escape')cmHide()},true);window.addEventListener('blur',cmHide);
+}catch(e){try{logErr(e,'imgdl')}catch(_){console.error(_)}}})();
 </script>
