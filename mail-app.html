@@ -2249,7 +2249,7 @@ const _ogCid=outgoingHTML;outgoingHTML=function(m){let h=_ogCid.apply(this,argum
 function ljSlim(p){try{var all=[p.to,p.cc,p.bcc].join(' ');if(!/@(?:[a-z0-9-]+\.)*light-living\.com\b/i.test(all))return p.html;
  var h=String(p.html||''),n0=h.length;
  h=h.replace(/<img\b[^>]*\bsrc\s*=\s*["']?(?:cid:|data:)[^>]*>/gi,'');
- if(h.length!==n0){try{toast('Pictures inside the mail were removed for light-living.com (their server allows max 100 parts)')}catch(e){}}
+ if(h.length!==n0){try{toast('Pictures inside the mail were removed for light-living.com (their server allows max 100 parts)')}catch(e){logErr(e,'ljSlim toast')}}
  return h}catch(e){try{logErr(e,'ljSlim')}catch(_){}return p.html}}
 function liveSend(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id;m.sending=true;
  api('send',{mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd})
