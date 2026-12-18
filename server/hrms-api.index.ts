@@ -84,7 +84,8 @@ function ts(v: any): string | null {
 }
 const ID = ["id", "employee_id", "emp_id", "employeeid", "uuid"];
 const CODE = ["emp_code", "employee_code", "empcode", "code", "employee_no", "emp_no", "employee_number", "card_no", "staff_code"];
-const REF = [...CODE, ...ID];
+const REF = [...CODE, "enroll_id", "enrollid", "emp_id", "employee_id"];
+const strip0 = (v: any) => String(v ?? "").trim().replace(/^0+/, "");
 
 function mapEmployee(o: any) {
   const code = S(pick(o, CODE)); const id = S(pick(o, ID));
@@ -104,15 +105,21 @@ function mapEmployee(o: any) {
 async function keyMap() {
   const m: Record<string, string> = {};
   const { data } = await sb.from("hr_employees").select("emp_key,emp_code,raw").limit(20000);
-  for (const e of data || []) { m[e.emp_key] = e.emp_key; if (e.emp_code) m[e.emp_code] = e.emp_key; const i = S(pick(e.raw, ID)); if (i) m[i] = e.emp_key; }
+  for (const e of data || []) {
+    m[e.emp_key] = e.emp_key; m[strip0(e.emp_key)] = e.emp_key;
+    if (e.emp_code) { m[e.emp_code] = e.emp_key; m[strip0(e.emp_code)] = e.emp_key; }
+    const en = S(pick(e.raw, ["enroll_id", "enrollid"])); if (en) { m[en] = e.emp_key; m[strip0(en)] = e.emp_key; }
+    const i = S(pick(e.raw, ID)); if (i) m[i] = e.emp_key;
+  }
   return m;
 }
+const resolveKey = (km: Record<string, string>, ref: string) => km[ref] || km[strip0(ref)] || ref;
 function mapAttendance(o: any, km: Record<string, string>) {
   const ref = S(pick(o, REF)); if (!ref) return null;
   const date = ymd(pick(o, ["date", "att_date", "attendance_date", "day", "work_date"])); if (!date) return null;
   const h = pick(o, ["hours", "work_hours", "total_hours", "working_hours", "duration"]);
   return {
-    emp_key: km[ref] || ref, att_date: date, status: S(pick(o, ["status", "attendance_status", "final_status", "day_status"])),
+    emp_key: resolveKey(km, ref), att_date: date, status: S(pick(o, ["status", "attendance_status", "final_status", "day_status"])),
     in_time: S(pick(o, ["in_time", "first_in", "check_in", "in", "punch_in", "intime"])), out_time: S(pick(o, ["out_time", "last_out", "check_out", "out", "punch_out", "outtime"])),
     hours: h !== undefined && !isNaN(Number(h)) ? Number(h) : null, raw: o, synced_at: new Date().toISOString(),
   };
@@ -120,9 +127,9 @@ function mapAttendance(o: any, km: Record<string, string>) {
 async function mapPunch(o: any, km: Record<string, string>) {
   const ref = S(pick(o, REF)); const at = ts(pick(o, ["punch_time", "punched_at", "timestamp", "datetime", "date_time", "punch_datetime", "time", "log_time"]));
   if (!ref || !at) return null;
-  const emp_key = km[ref] || ref; const dir = S(pick(o, ["direction", "type", "punch_type", "in_out", "io", "state"]));
+  const emp_key = resolveKey(km, ref); const dir = S(pick(o, ["direction", "type", "punch_type", "in_out", "io", "state"]));
   const pid = S(pick(o, ["punch_id", "log_id"])) || S(pick(o, ["id"])) || (await sha256(emp_key + "|" + at + "|" + (dir || ""))).slice(0, 32);
-  return { punch_id: pid, emp_key, punched_at: at, direction: dir, device: S(pick(o, ["device", "device_id", "machine", "location", "terminal"])), raw: o, synced_at: new Date().toISOString() };
+  return { punch_id: pid, emp_key, punched_at: at, direction: dir, device: S(pick(o, ["device", "device_id", "machine", "location", "terminal", "reader"])), raw: o, synced_at: new Date().toISOString() };
 }
 
 /* ---------- sync ---------- */
@@ -138,7 +145,21 @@ async function upsertChunks(table: string, rows: any[], onConflict: string) {
 async function log(by: string, what: string, r: { ok: boolean; fetched?: number; upserted?: number; pages?: number; ms: number; error?: string }) {
   await sb.from("hr_sync_log").insert({ by, what, ok: r.ok, fetched: r.fetched ?? 0, upserted: r.upserted ?? 0, pages: r.pages ?? 0, ms: r.ms, error: r.error?.slice(0, 500) || null });
 }
-async function syncOne(what: "employees" | "attendance" | "punches", c: any, k: any, days: number, by: string) {
+const windows = (from: string, to: string, n = 7) => { const out: [string, string][] = []; let a = from; while (a <= to) { const b = addDays(a, n - 1) > to ? to : addDays(a, n - 1); out.push([a, b]); a = addDays(b, 1); } return out; };
+async function fetchRange(c: any, k: any, path: string, from: string, to: string, daily: boolean) {
+  const rows: any[] = []; let pages = 0;
+  const run = async (params: Record<string, string>) => { const r = await hrAll(c, k, path, params); rows.push(...r.rows); pages += r.pages; };
+  if (!daily) { for (const [a, b] of windows(from, to)) await run({ from: a, to: b }); return { rows, pages }; }
+  /* attendance/daily: try a from/to window first; if the HRMS wants one day at a time, go day by day */
+  try { for (const [a, b] of windows(from, to)) await run({ from: a, to: b }); }
+  catch (e) {
+    if (!/answered 400/.test(String((e as Error).message))) throw e;
+    rows.length = 0; pages = 0;
+    for (let d = from; d <= to; d = addDays(d, 1)) await run({ date: d });
+  }
+  return { rows, pages };
+}
+async function syncOne(what: "employees" | "attendance" | "punches", c: any, k: any, days: number, by: string, endOffset = 0) {
   const t0 = Date.now();
   try {
     let fetched = 0, upserted = 0, pages = 0;
@@ -147,17 +168,19 @@ async function syncOne(what: "employees" | "attendance" | "punches", c: any, k: 
       const rows = r.rows.map(mapEmployee).filter(Boolean).map((x: any) => { delete x._id; return x; });
       upserted = await upsertChunks("hr_employees", rows, "emp_key");
     } else {
-      const to = istDate(), from = addDays(to, -days);
+      const to = addDays(istDate(), -endOffset), from = addDays(to, -days);
       const km = await keyMap();
       const path = what === "attendance" ? c.att_path : c.punch_path;
-      const r = await hrAll(c, k, path, { from, to, from_date: from, to_date: to });
+      const r = await fetchRange(c, k, path, from, to, what === "attendance");
       pages = r.pages; fetched = r.rows.length;
       if (what === "attendance") {
         const rows = r.rows.map((o) => mapAttendance(o, km)).filter(Boolean) as any[];
+        if (fetched && !rows.length) throw new Error(`${fetched} attendance rows came back but none could be read. Fields seen: ${Object.keys(r.rows[0] || {}).join(", ")}`);
         const seen = new Map<string, any>(); for (const x of rows) seen.set(x.emp_key + "|" + x.att_date, x);
         upserted = await upsertChunks("hr_attendance", [...seen.values()], "emp_key,att_date");
       } else {
         const rows = (await Promise.all(r.rows.map((o) => mapPunch(o, km)))).filter(Boolean) as any[];
+        if (fetched && !rows.length) throw new Error(`${fetched} punches came back but none could be read. Fields seen: ${Object.keys(r.rows[0] || {}).join(", ")}`);
         const seen = new Map<string, any>(); for (const x of rows) seen.set(x.punch_id, x);
         upserted = await upsertChunks("hr_punches", [...seen.values()], "punch_id");
       }
@@ -170,11 +193,11 @@ async function syncOne(what: "employees" | "attendance" | "punches", c: any, k: 
     return { what, ok: false, error };
   }
 }
-async function syncAll(what: string, days: number, by: string) {
+async function syncAll(what: string, days: number, by: string, endOffset = 0) {
   const c = await cfg(); const k = await creds();
   const list = (what === "all" ? ["employees", "attendance", "punches"] : [what]) as ("employees" | "attendance" | "punches")[];
   const out = [];
-  for (const w of list) out.push(await syncOne(w, c, k, days, by));
+  for (const w of list) out.push(await syncOne(w, c, k, days, by, endOffset));
   const allOk = out.every((x) => x.ok);
   await sb.from("hr_config").update({ last_sync_at: new Date().toISOString(), ...(allOk ? { last_ok_at: new Date().toISOString(), last_error: null } : { last_error: out.filter((x: any) => !x.ok).map((x: any) => x.what + ": " + x.error).join(" | ").slice(0, 500) }) }).eq("id", 1);
   return out;
@@ -190,6 +213,50 @@ async function who(token: string) {
   const admin = d.is_admin === true;
   const reader = admin || JSON.stringify(d.visible_modules || "").includes("hrms");
   return reader ? { ...d, admin } : null;
+}
+
+/* ---------- "my attendance": any signed-in Rugs Zone user, own data only ---------- */
+async function whoAny(token: string) {
+  if (!token) return null;
+  const { data: s } = await sb.from("deleg_sessions").select("doc_id,expires_at,revoked_at").eq("token_hash", await sha256(token)).maybeSingle();
+  if (!s || s.revoked_at || new Date(s.expires_at) < new Date()) return null;
+  const { data: d } = await sb.from("deleg_doers").select("doc_id,name,phone,emp_code,is_admin,is_deleted").eq("doc_id", s.doc_id).maybeSingle();
+  return !d || d.is_deleted ? null : d;
+}
+const last10 = (v: any) => String(v || "").replace(/\D/g, "").slice(-10);
+async function myEmp(d: any) {
+  const sel = "emp_key,emp_code,name,department,designation,mobile,active";
+  const { data: link } = await sb.from("hr_emp_link").select("emp_key").eq("doc_id", d.doc_id).maybeSingle();
+  const { data: all } = await sb.from("hr_employees").select(sel).limit(5000);
+  const emps = (all || []) as any[];
+  if (link) { const e = emps.find((x) => x.emp_key === link.emp_key); if (e) return e; }
+  if (d.emp_code && strip0(d.emp_code)) { const e = emps.find((x) => strip0(x.emp_code || x.emp_key) === strip0(d.emp_code)); if (e) return e; }
+  if (last10(d.phone).length === 10) { const m = emps.filter((x) => last10(x.mobile) === last10(d.phone)); const e = m.find((x) => x.active) || m[0]; if (e) return e; }
+  const nm = String(d.name || "").trim().toUpperCase();
+  if (nm) { const m = emps.filter((x) => String(x.name || "").trim().toUpperCase() === nm); if (m.length === 1) return m[0]; }
+  return null;
+}
+const hhmm = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(11, 16);
+async function mine(d: any, from: string, to: string) {
+  const e = await myEmp(d);
+  if (!e) return { linked: false };
+  const { data: att } = await sb.from("hr_attendance").select("att_date,status,in_time,out_time,hours").eq("emp_key", e.emp_key).gte("att_date", from).lte("att_date", to);
+  const { data: pun } = await sb.from("hr_punches").select("punched_at,direction").eq("emp_key", e.emp_key)
+    .gte("punched_at", new Date(Date.parse(from + "T00:00:00Z") - 5.5 * 3600e3).toISOString()).lt("punched_at", new Date(Date.parse(addDays(to, 1) + "T00:00:00Z") - 5.5 * 3600e3).toISOString()).order("punched_at");
+  const days: Record<string, any> = {};
+  const day = (k: string) => (days[k] ||= { date: k, status: null, in: null, out: null, hours: null, punches: [] as string[] });
+  for (const r of att || []) { const x = day(r.att_date); x.status = r.status; x.in = r.in_time; x.out = r.out_time; x.hours = r.hours; }
+  for (const p of pun || []) { const k = new Date(new Date(p.punched_at).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10); day(k).punches.push(p.punched_at); }
+  for (const x of Object.values(days) as any[]) {
+    if (x.punches.length) {
+      if (!x.in) x.in = hhmm(x.punches[0]);
+      if (!x.out && x.punches.length > 1) x.out = hhmm(x.punches[x.punches.length - 1]);
+      if (x.hours == null && x.punches.length > 1) x.hours = Math.round(((Date.parse(x.punches[x.punches.length - 1]) - Date.parse(x.punches[0])) / 3600e3) * 100) / 100;
+      x.punches = x.punches.map(hhmm);
+    }
+  }
+  const { data: cfgRow } = await sb.from("hr_config").select("last_ok_at").eq("id", 1).single();
+  return { linked: true, employee: { name: e.name, emp_code: e.emp_code || e.emp_key, department: e.department, designation: e.designation }, from, to, days: Object.values(days).sort((a: any, b: any) => (a.date < b.date ? 1 : -1)), synced_at: cfgRow?.last_ok_at || null };
 }
 const clip = (v: any, d = 0): any => {
   if (typeof v === "string") return v.length > 80 ? v.slice(0, 80) + "…" : v;
@@ -209,6 +276,13 @@ Deno.serve(async (req) => {
       const k = await creds(); if (!k?.client_id || !k?.client_secret) return ok({ skipped: "no key" });
       if (c.last_sync_at && Date.now() - Date.parse(c.last_sync_at) < (c.interval_min || 30) * 60000 - 30000) return ok({ skipped: "not due" });
       return ok({ synced: await syncAll("all", 2, "cron") });
+    }
+    if (a === "hrMine") {
+      const d = await whoAny(b.session_token); if (!d) return fail("Not allowed", 401);
+      const re = /^\d{4}-\d{2}-\d{2}$/; const today = istDate();
+      let from = re.test(b.from || "") ? b.from : today.slice(0, 8) + "01"; let to = re.test(b.to || "") ? b.to : today;
+      if (to < from) to = from; if (Date.parse(to) - Date.parse(from) > 62 * 864e5) from = addDays(to, -62);
+      return ok(await mine(d, from, to));
     }
     const me: any = await who(b.session_token); if (!me) return fail("Not allowed", 401);
     const adminOnly = () => { if (!me.admin) throw new Error("Only admins can do this."); };
@@ -279,10 +353,25 @@ Deno.serve(async (req) => {
       const rows = rowsOf(j);
       return ok({ path, top_level: Array.isArray(j) ? "array" : Object.keys(j || {}), count: rows.length, sample: clip(rows.slice(0, 2)), raw_sample: rows.length ? undefined : clip(j) });
     }
+    if (a === "hrUnmatched") {
+      const { data: doers } = await sb.from("deleg_doers").select("doc_id,name,phone,emp_code,is_deleted").limit(3000);
+      const out: any[] = [];
+      for (const d of (doers || []).filter((x: any) => !x.is_deleted)) if (!(await myEmp(d))) out.push({ doc_id: d.doc_id, name: d.name, phone: d.phone, emp_code: d.emp_code });
+      return ok({ rows: out });
+    }
+    if (a === "hrLink") {
+      const code = String(b.emp_code || "").trim(); if (!b.doc_id || !code) return fail("Give the person and the HRMS code.");
+      const { data: all } = await sb.from("hr_employees").select("emp_key,emp_code,name").limit(5000);
+      const e = (all || []).find((x: any) => strip0(x.emp_code || x.emp_key) === strip0(code));
+      if (!e) return fail("No HRMS employee has that code.");
+      await sb.from("hr_emp_link").upsert({ doc_id: String(b.doc_id), emp_key: e.emp_key, set_by: me.name || me.doc_id, updated_at: new Date().toISOString() });
+      return ok({ name: e.name });
+    }
     if (a === "hrSync") {
       const what = ["all", "employees", "attendance", "punches"].includes(b.what) ? b.what : "all";
-      const days = Math.max(1, Math.min(Number(b.days) || 2, 62));
-      return ok({ synced: await syncAll(what, days, me.name || me.doc_id) });
+      const days = Math.max(1, Math.min(Number(b.days) || 2, 14));
+      const off = Math.max(0, Math.min(Number(b.end_offset) || 0, 120));
+      return ok({ synced: await syncAll(what, days, me.name || me.doc_id, off) });
     }
     return fail("Unknown action");
   } catch (e) { return fail(String((e as Error).message || e), 500); }

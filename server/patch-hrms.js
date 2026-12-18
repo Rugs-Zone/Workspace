@@ -4,6 +4,7 @@
  * between the markers is replaced, never doubled). Backend: edge function hrms-api, tables
  * hr_* and pg_cron job hrms-sync-tick are already live and are not touched here.
  *
+ * Also (step 8) switches the old Punch In/Out off — see the note there.
  * Same places every native Workspace screen uses (see patch-fx-rates.js):
  *   1 markup · 2 code · 3 tile · 4 ALL_VIEWS · 5 render call · 6 access check · 7 tile for admins
  * Access: admins always; everybody else when "HRMS" is ticked in Manage Visibility
@@ -102,6 +103,41 @@ if (!already('m.key !== "hrms"', 'tile for admins')) {
       if (canSeeHrms()) { var hrmsDef = allModuleDefs.find(function (m) { return m.key === "hrms"; }); if (hrmsDef) modules.push(hrmsDef); }
       // Spare Parts: admins + people given it in Module access.`,
     'tile for admins'
+  );
+}
+
+/* ---- 8. attendance now comes from the HRMS: the old Punch In / Punch Out goes quiet ----
+ * Nothing is deleted. window.HRMS_ATT (set in hrms.view.js) turns off: the punch widget, the
+ * "punch out before leaving?" question at log-out, the start-of-session nudges and the old
+ * Attendance page, which becomes "My Attendance" (renderMyAttendance). The old deleg_attendance
+ * rows and the attendancePunchIn/Out server actions stay untouched, so this can be switched back
+ * by setting window.HRMS_ATT = false. */
+if (!already('if (window.HRMS_ATT) { renderMyAttendance(); return; }', 'attendance page')) {
+  one(
+'  function renderAttendancePage() {\n    if (!state.doer) return;',
+'  function renderAttendancePage() {\n    if (!state.doer) return;\n    if (window.HRMS_ATT) { renderMyAttendance(); return; }',
+    'attendance page'
+  );
+}
+if (!already('if (window.HRMS_ATT) { var aw = document.getElementById("attendWidget");', 'punch widget')) {
+  one(
+'  function renderAttendanceWidget() {\n    var wrap = document.getElementById("attendWidget");',
+'  function renderAttendanceWidget() {\n    if (window.HRMS_ATT) { var aw = document.getElementById("attendWidget"); if (aw) aw.classList.add("hidden"); return; }\n    var wrap = document.getElementById("attendWidget");',
+    'punch widget'
+  );
+}
+if (!already('!window.HRMS_ATT && today && today.punch_in_at', 'logout question')) {
+  one(
+'    if (today && today.punch_in_at && !today.punch_out_at) {\n      openModal(\n        "<h3>🕒 Punch out before leaving?</h3>"',
+'    if (!window.HRMS_ATT && today && today.punch_in_at && !today.punch_out_at) {\n      openModal(\n        "<h3>🕒 Punch out before leaving?</h3>"',
+    'logout question'
+  );
+}
+if (!already('if (window.HRMS_ATT) return;', 'session nudges')) {
+  one(
+'  function initAttendanceForSession() {\n    if (!state.doer) return;',
+'  function initAttendanceForSession() {\n    if (!state.doer) return;\n    if (window.HRMS_ATT) return;',
+    'session nudges'
   );
 }
 

@@ -566,6 +566,8 @@ else {
   every(300000, sql("rm-keyword-topics", "select public.rm_keyword_topics(300, false)"));
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));
+  /* 18 Dec 2026 __mailwatch: delivery trace + stalled-sync watchdog; isolated so it can never stop the server */
+  try { const w = await import("./mail-watch.mjs"); w.start({ pool, log, cronCall }); } catch (e) { log("mail-watch is off:", e.message); }
 }
 
 /* ---- 23 Nov 2026: put back any primary key this database is missing ----
@@ -1679,7 +1681,7 @@ function ipBlocked(ip) { const now = Date.now(); return (IP_FAILS.get(ip) || [])
 
 /* ---- 23 Nov 2026: the server keeps itself up to date (no more copying by hand) ---- */
 const UPD_BASE = (process.env.UPDATE_BASE || "https://raw.githubusercontent.com/Rugs-Zone/Workspace/main/server/local-server/").replace(/[/]+$/, "") + "/";
-const UPD_FILES = ["server.mjs", "sbshim.mjs", "backup.mjs", "rugs-mail.bundle.mjs", "rugs-mail-list.bundle.mjs", "rugs-mail-task.bundle.mjs", "rugs-mail-switch.bundle.mjs", "rugs-mail-cal.bundle.mjs", "rugs-mail-push.bundle.mjs"];
+const UPD_FILES = ["server.mjs", "sbshim.mjs", "backup.mjs", "rugs-mail.bundle.mjs", "rugs-mail-list.bundle.mjs", "rugs-mail-task.bundle.mjs", "rugs-mail-switch.bundle.mjs", "rugs-mail-cal.bundle.mjs", "rugs-mail-push.bundle.mjs", "mail-watch.mjs"];
 const verFile = path.join(here, "version.txt");
 const myVer = () => { try { return fs.readFileSync(verFile, "utf8").trim(); } catch { return ""; } };
 async function selfUpdate() {

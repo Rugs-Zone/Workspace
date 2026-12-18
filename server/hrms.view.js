@@ -150,6 +150,7 @@ function paintHrmsConnect() {
     logs.map(function (l) {
       return "<tr><td>" + esc(hrmsDt(l.at)) + "</td><td>" + esc(l.what) + "</td><td>" + esc(l.by || "") + '</td><td><span class="hrms-pill ' + (l.ok ? "ok" : "bad") + '">' + (l.ok ? "OK" : "Failed") + "</span>" + (l.error ? " " + esc(l.error) : "") + "</td><td>" + (l.upserted || 0) + " / " + (l.fetched || 0) + "</td><td>" + (l.pages || 0) + "</td><td>" + Math.round((l.ms || 0) / 100) / 10 + "s</td></tr>";
     }).join("") + "</tbody></table></div>" : '<div class="empty">No sync has run yet.</div>') + "</div>";
+  out += edit ? hrmsUnmatchedCard() : "";
   body.innerHTML = out;
 }
 
@@ -221,9 +222,30 @@ function hrmsClick(e) {
   }
   if (a === "probe") { hrmsProbe([hrmsVal("hrmsProbe") || "/companies"], b); return; }
   if (a === "probe3") { hrmsProbe([c.emp_path, c.att_path, c.punch_path], b); return; }
+  if (a === "unmatched") { hrmsShowUnmatched(b); return; }
+  if (a === "link") {
+    var doc = b.getAttribute("data-doc"), inp = document.querySelector('[data-code-for="' + doc + '"]');
+    var code = inp ? inp.value.trim() : ""; if (!code) { toast("Type the HRMS code first.", true); return; }
+    hrmsBusy(b, true);
+    hrmsApi("hrLink", { doc_id: doc, emp_code: code }).then(function (r) { toast("Linked to " + r.name + "."); b.closest("tr").remove(); })
+      .catch(function (er) { toast(er.message, true); }).then(function () { hrmsBusy(b, false); });
+    return;
+  }
   if (a === "sync") {
     var what = b.getAttribute("data-what"), days = 2;
-    if (what === "backfill") { what = "all"; days = 30; if (!confirm("Load the last 30 days of attendance and punches? This can take a minute.")) return; }
+    if (what === "backfill") {
+      if (!confirm("Load the last 35 days of attendance and punches? It runs in 7-day steps and takes a minute or two.")) return;
+      b.disabled = true; var step = 0, steps = [];
+      for (var wk = 0; wk < 5; wk++) { steps.push(["attendance", wk * 7]); steps.push(["punches", wk * 7]); }
+      var failed = 0;
+      var runStep = function () {
+        if (step >= steps.length) { b.disabled = false; b.textContent = "Load last 30 days"; toast(failed ? "Done, but " + failed + " step(s) failed — see the log." : "Last 35 days loaded."); state.hrms = null; renderHrms(); return; }
+        var st = steps[step++]; b.textContent = "Loading… " + step + "/" + steps.length;
+        hrmsApi("hrSync", { what: st[0], days: 6, end_offset: st[1] }).then(function (r) { if ((r.synced || []).some(function (x) { return !x.ok; })) failed++; })
+          .catch(function () { failed++; }).then(runStep);
+      };
+      runStep(); return;
+    }
     hrmsBusy(b, true);
     hrmsApi("hrSync", { what: what, days: days }).then(function (r) {
       var bad = (r.synced || []).filter(function (x) { return !x.ok; });
@@ -231,4 +253,102 @@ function hrmsClick(e) {
       state.hrms = null; renderHrms();
     }).catch(function (er) { toast(er.message, true); }).then(function () { hrmsBusy(b, false); });
   }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Attendance now comes from the HRMS, not from the old Punch In / Punch Out.
+   window.HRMS_ATT = true switches the old punch widget, the log-out question,
+   the reminders and the old Attendance page off (patch-hrms.js wires that),
+   and the Attendance tile shows renderMyAttendance() below instead.
+   Every signed-in person sees only their own days (hrMine on the server).
+   --------------------------------------------------------------------------- */
+window.HRMS_ATT = true;
+
+function hrmsMonthRange(ym) {
+  var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { from: ym + "-01", to: ym + "-" + (last < 10 ? "0" : "") + last };
+}
+function hrmsIstMonth() { return new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 7); }
+function hrmsShiftMonth(ym, n) { var d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+function hrmsMonthName(ym) { try { return new Date(ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); } catch (e) { return ym; } }
+function hrmsDayLabel(d) { try { return new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" }); } catch (e) { return d; } }
+function hrmsKind(x) {
+  var st = String(x.status || "").trim();
+  if (/^(p|pr|present)\b/i.test(st)) return "ok";
+  if (/^(a|ab|absent)\b/i.test(st)) return "bad";
+  if (!st && x.punches && x.punches.length) return "ok";
+  return "";
+}
+
+function renderMyAttendance() {
+  hrmsCss();
+  var view = document.getElementById("view-attendance"); if (!view) return;
+  var host = document.getElementById("attendHrms");
+  if (!host) {
+    host = document.createElement("div"); host.id = "attendHrms";
+    var head = view.querySelector(".page-head");
+    if (head && head.nextSibling) view.insertBefore(host, head.nextSibling); else view.appendChild(host);
+    host.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-myatt]") : null; if (!b) return;
+      var a = b.getAttribute("data-myatt");
+      if (a === "prev") state.myAttMonth = hrmsShiftMonth(state.myAttMonth || hrmsIstMonth(), -1);
+      else if (a === "next") state.myAttMonth = hrmsShiftMonth(state.myAttMonth || hrmsIstMonth(), 1);
+      else if (a === "team") { switchView("hrms"); return; }
+      else if (a === "reload") { /* fall through to reload */ }
+      renderMyAttendance();
+    });
+  }
+  /* the old punch page: everything except the heading and our block is hidden */
+  Array.prototype.forEach.call(view.children, function (c) { if (c !== host && !c.classList.contains("page-head")) c.classList.add("hidden"); });
+  var qr = document.getElementById("attendQrBtn"); if (qr) qr.classList.add("hidden");
+  var h2 = view.querySelector(".page-head h2"); if (h2) h2.textContent = "My Attendance";
+  var ym = state.myAttMonth || (state.myAttMonth = hrmsIstMonth());
+  var rg = hrmsMonthRange(ym);
+  host.innerHTML = '<div class="empty">Loading your attendance…</div>';
+  hrmsApi("hrMine", { from: rg.from, to: rg.to }).then(function (r) {
+    if (state.myAttMonth !== ym) return;
+    if (!r.linked) {
+      host.innerHTML = '<div class="hrms-card"><h3>We couldn\'t find you in the HRMS yet</h3><div class="sub">Your Rugs Zone login isn\'t matched to an employee in the attendance system. Please tell HR or an admin — they can link you with your employee code in HRMS → Connect.</div></div>';
+      return;
+    }
+    var e = r.employee || {}, days = r.days || [];
+    var present = 0, absent = 0, hrs = 0, hrsN = 0;
+    days.forEach(function (x) { var k = hrmsKind(x); if (k === "ok") present++; else if (k === "bad") absent++; if (x.hours != null && Number(x.hours) > 0) { hrs += Number(x.hours); hrsN++; } });
+    var isCur = ym >= hrmsIstMonth();
+    var html = '<div class="hrms-card" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between">' +
+      '<div><h3 style="margin:0">' + esc(e.name || "") + '</h3><div class="sub" style="margin:2px 0 0">' + esc([e.emp_code ? "Code " + e.emp_code : "", e.department, e.designation].filter(Boolean).join(" · ")) + '</div></div>' +
+      '<div class="hrms-row" style="margin:0"><button class="btn secondary" data-myatt="prev" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center">' + esc(hrmsMonthName(ym)) + '</b><button class="btn secondary" data-myatt="next" aria-label="Next month"' + (isCur ? " disabled" : "") + '>›</button>' +
+      (canSeeHrms() ? '<button class="btn secondary" data-myatt="team">Team attendance</button>' : "") + '</div></div>';
+    html += '<div class="hrms-tiles"><div class="hrms-tile"><b>' + present + '</b><span>Days present</span></div><div class="hrms-tile"><b>' + absent + '</b><span>Days absent</span></div><div class="hrms-tile"><b>' + (hrsN ? (Math.round(hrs / hrsN * 10) / 10) : "—") + '</b><span>Average hours a day</span></div></div>';
+    if (!days.length) {
+      html += '<div class="empty"><p>No attendance for ' + esc(hrmsMonthName(ym)) + ' yet.</p><p class="sub">Punches from the machines arrive here within a few minutes.</p></div>';
+    } else {
+      html += '<div class="hrms-box"><table><thead><tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Hours</th><th>Punch times</th></tr></thead><tbody>' +
+        days.map(function (x) {
+          var k = hrmsKind(x), st = x.status || (x.punches && x.punches.length ? "Present" : "—");
+          return "<tr><td>" + esc(hrmsDayLabel(x.date)) + '</td><td><span class="hrms-pill ' + k + '">' + esc(st) + "</span></td><td>" + esc(x.in || "—") + "</td><td>" + esc(x.out || "—") + "</td><td>" + (x.hours != null ? esc(x.hours) : "—") + "</td><td>" + esc((x.punches || []).join("  ·  ") || "—") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }
+    html += '<div class="sub" style="margin-top:8px;color:var(--sub);font-size:12.5px">Times are from the punching machines (India time)' + (r.synced_at ? ". Last updated " + esc(hrmsDt(r.synced_at)) : "") + ".</div>";
+    host.innerHTML = html;
+  }).catch(function (er) {
+    host.innerHTML = '<div class="empty"><p>' + esc(er.message) + '</p><button class="btn" data-myatt="reload">Try again</button></div>';
+  });
+}
+
+/* admin: staff whose login can't be matched to an HRMS employee */
+function hrmsUnmatchedCard() {
+  return '<div class="hrms-card"><h3>4 · Staff not matched yet</h3><div class="sub">A person is matched by employee code, then mobile number, then exact name. Anyone left over can be linked here with their HRMS code.</div>' +
+    '<div class="hrms-row" style="margin-top:0"><button class="btn secondary" data-hrms="unmatched">Show unmatched staff</button></div><div id="hrmsUnm"></div></div>';
+}
+function hrmsShowUnmatched(b) {
+  hrmsBusy(b, true);
+  hrmsApi("hrUnmatched").then(function (r) {
+    var box = document.getElementById("hrmsUnm"); if (!box) return;
+    if (!r.rows.length) { box.innerHTML = '<div class="empty">Everyone is matched.</div>'; return; }
+    box.innerHTML = '<div class="hrms-box" style="margin-top:10px"><table><thead><tr><th>Name</th><th>Mobile</th><th>HRMS code</th><th></th></tr></thead><tbody>' +
+      r.rows.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + esc(x.phone || "—") + '</td><td><input data-code-for="' + esc(x.doc_id) + '" style="width:110px" placeholder="e.g. 6735" value="' + esc(x.emp_code || "") + '"></td><td><button class="btn secondary" data-hrms="link" data-doc="' + esc(x.doc_id) + '">Link</button></td></tr>'; }).join("") + "</tbody></table></div>";
+  }).catch(function (er) { toast(er.message, true); }).then(function () { hrmsBusy(b, false); });
 }

@@ -310,3 +310,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 
 - 18 Dec 2026 (NOT pushed yet): HRMS module (key hrms) - read-only sync of employees/attendance/punches from hr.jet66.cloud. hrms-api v1, hr_* tables, cron hrms-sync-tick; server/hrms.view.js + patch-hrms.js (run it, then add the key in HRMS > Connect).
 - 18 Dec 2026: HRMS module pushed to GitHub (check-scripts: 160 scripts, 0 failed). Still to do: add the key in HRMS > Connect.
+- 18 Dec 2026 (NOT pushed yet): HRMS v2 - attendance path /attendance/daily, 7-day windows, punches matched by code/enroll_id; Attendance tile = "My Attendance" from HRMS for everyone; old Punch In/Out switched off (window.HRMS_ATT). hrms-api v3.
