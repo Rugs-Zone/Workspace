@@ -317,3 +317,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 18 Dec 2026 build 2026-12-18-3: Rugs Email - right-click on a picture inside a mail gives Save picture as / Open picture.
 - 18 Dec 2026 build 2026-12-18-4: Rugs Email - right-click spelling suggestions in the compose box (own UK+US dictionary in vendor/spell, loaded on first use); mail we sent to a colleague (@rugscreation.com) also shows in Inbox / All inboxes (view only).
 - 18 Dec 2026 build 2026-12-18-5: Rugs Email - team mail (all recipients @rugscreation.com) sent by ANOTHER person shows in Inbox only, not in Sent; my own stays in my Sent (view only).
+
+- 19 Dec 2026: Buyer Order ERP sync now daily 1 PM IST (15-min tick off); "Sync every" has Manual only (0) - push from Claude terminal via boErpTick force. buyer-orders-api v37.- 21 Dec 2026: fixed a broken quote in index.html (Buyer Order ERP 'Sync now' text from 19 Dec) that stopped one Workspace script from loading; gate ALL BARRIERS PASSED.
