@@ -328,3 +328,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 21 Dec 2026 (app 2026-12-21-3): bug #26 - a Forward could go to the wrong person while files were still being read (a second forward of the same conversation overwrote To/Cc); To, Cc, Bcc and Replies-go-to are now taken at the Send click and kept on the mail, so Try again uses them too. server/patch-send-addr-26.js, test-send-addr-26 11 checks. NOT pushed.
 21 Dec 2026: Fair Costing yarn rows - Quality input wider, new Color field (saved with the quality name as "Quality | Color").
 21 Dec 2026: Fair Costing yarn Unit now has gram and gsm (kept in the quality name as a 3rd part, so no server change).
+21 Dec 2026: Fair Costing - material table fits without side scroll (wider page), sqft unit added, Process "Rate per" has same units as materials.
