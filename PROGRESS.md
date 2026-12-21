@@ -320,3 +320,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 
 - 19 Dec 2026: Buyer Order ERP sync now daily 1 PM IST (15-min tick off); "Sync every" has Manual only (0) - push from Claude terminal via boErpTick force. buyer-orders-api v37.- 21 Dec 2026: fixed a broken quote in index.html (Buyer Order ERP 'Sync now' text from 19 Dec) that stopped one Workspace script from loading; gate ALL BARRIERS PASSED.
 - 21 Dec 2026: server/check-scripts.js now also parses every other base64 module in index.html (202 scripts pass); tested with a broken quote. Not yet pushed.
+- 21 Dec 2026: bug #24 done - 7 risky allow entries removed from settings.local.json (not in git). Stop hook now only commits locally, no auto push; CLAUDE.md updated: push only after user yes, list unpushed commits first.
