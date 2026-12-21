@@ -329,3 +329,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 21 Dec 2026: Fair Costing yarn rows - Quality input wider, new Color field (saved with the quality name as "Quality | Color").
 21 Dec 2026: Fair Costing yarn Unit now has gram and gsm (kept in the quality name as a 3rd part, so no server change).
 21 Dec 2026: Fair Costing - material table fits without side scroll (wider page), sqft unit added, Process "Rate per" has same units as materials.
+21 Dec 2026: Fair Costing - g and gsm now change the amount (rate per kg; gsm uses finished size), same sums in page and faircosting-api v32.
