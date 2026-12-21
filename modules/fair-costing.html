@@ -131,6 +131,11 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
 .irow{display:flex;gap:4px;align-items:center}.irow .item{flex:1;min-width:0;width:auto}.irow .btn{min-height:32px;padding:4px 9px;font-size:12.5px}
 .dcount{font-style:normal;background:var(--pending);color:var(--pending-ink);border-radius:10px;padding:1px 9px;font-size:13px;margin-left:8px}
 .hint{font-weight:500}
+.pchip{border:1px solid #c9a400;background:#fff4b8;color:#3d3000;border-radius:14px;padding:3px 10px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.35}.pchip:hover{background:#ffeb85}
+.pchips{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.foot .pchips{max-height:84px;overflow:auto}
+.hl{background:#fff3a3!important;color:#1a1a1a!important;outline:2px solid #e6b800;outline-offset:1px}
+.pnd{display:block;font-size:12px;color:var(--sub);margin-top:3px}.pb{display:block;height:5px;background:var(--line);border-radius:3px;margin:4px 0 2px;overflow:hidden}.pb em{display:block;height:100%;background:var(--brand)}
+.pcount{color:var(--pending-ink);background:var(--pending);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;margin:0 6px}
 #prt{display:none}
 @media print{
  @page{size:A4;margin:12mm}
@@ -166,7 +171,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     { k: "price", name: "Price confirmed", yes: "Confirmed and locked", no: "Not OK, sent back", by: "Check price", bn: "Not OK", after: "sheet", wait: "After costing sheet" },
     { k: "pricewiz", name: "Price in Sourcewiz", yes: "Updated", no: "Not updated", by: "Updated", bn: "Not updated", after: "price", wait: "After price is confirmed" }
   ];
-  var S = { me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", lot: null, q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
+  var S = { pc: {}, pcl: {}, csort: "", live: null, me: null, list: [], cats: [], people: [], staff: [], recent: [], rates: null, tab: "dash", step: "", cat: "", lot: null, q: "", mine: false, cf: "", cq: "", cur: null, dirty: false, saving: 0 };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function when(iso) { return iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : ""; }
@@ -243,11 +248,17 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000);
 
   /* ---- dashboard ---- */
+  function draftsBox(drs) {
+    loadPend(); var tot = 0, known = 0, W = drs.map(function (a) { var P = pcOf(a); if (P) { tot += P.list.length; known++; } return [a, P]; });
+    W.sort(function (x, y) { return (y[1] ? y[1].list.length : -1) - (x[1] ? x[1].list.length : -1); });
+    return '<section class="card pad"><h2>Drafts<i class="dcount">' + drs.length + "</i>" + (known ? '<span class="pcount">' + tot + " pending in all</span>" : "") + '</h2><p class="sub">Not counted as finished costings until they are sent for approval.</p>' +
+      (drs.length ? '<ul class="feed">' + W.slice(0, 8).map(function (w) { var a = w[0], P = w[1]; return "<li><b>" + esc(a.no) + "</b>" + (P ? '<span class="pcount">' + (P.list.length ? P.list.length + " pending" : "Ready to finalise") + "</span>" : '<span class="sub"> checking…</span>') + ' <button class="lnk" data-a="cost" data-id="' + a.id + '">Open draft</button></li>'; }).join("") + "</ul>" + (drs.length > 8 ? '<p class="sub">and ' + (drs.length - 8) + " more under Costing, Drafts.</p>" : "") : '<p class="sub">No drafts.</p>') + "</section>";
+  }
   function dash() {
     var R = S.recent.filter(function (r) { return !S.lot || r.lot === S.lot; }).slice(0, 12), L = all(), n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
     if (!n) { $("main").innerHTML = '<div class="card empty"><h2 class="ttl">No articles yet</h2><p>Add the fair articles to start. You can choose the whole photo folder at once.</p><div class="acts" style="justify-content:center">' + addButtons() + "</div></div>"; return; }
     function stat(v, l, act, k, hot) { var t = act ? "button" : "div"; return "<" + t + (act ? ' data-a="' + act + '" data-k="' + (k || "") + '"' : "") + ' class="card stat' + (hot ? " act" : "") + '"><b>' + v + "</b><span>" + l + "</span></" + t + ">"; }
-    var drs = seesCost() ? L.filter(function (a) { return cstate(a) === "draft"; }) : null, dbox = drs ? '<section class="card pad"><h2>Drafts<i class="dcount">' + drs.length + '</i></h2><p class="sub">Not counted as finished costings until they are sent for approval.</p>' + (drs.length ? '<ul class="feed">' + drs.slice(0, 8).map(function (a) { return "<li><b>" + esc(a.no) + '</b> <button class="lnk" data-a="cost" data-id="' + a.id + '">Open draft</button></li>'; }).join("") + "</ul>" + (drs.length > 8 ? '<p class="sub">and ' + (drs.length - 8) + " more under Costing, Drafts.</p>" : "") : '<p class="sub">No drafts.</p>') + "</section>" : "",
+    var drs = seesCost() ? L.filter(function (a) { return cstate(a) === "draft"; }) : null, dbox = drs ? draftsBox(drs) : "",
       sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
     $("main").innerHTML = '<div class="stats">' + (S.me.steps.length ? stat(mine, "Waiting for you", "mineGo", "", mine > 0) : stat(n - c(done), "Still open", "allGo")) + stat(n, "Articles", "allGo") + stat(sheets - conf - back, "Costings waiting for price approval", "stepGo", "price") + stat(c(done), "Fully finished") + "</div>" +
       '<div class="dash"><div class="stack"><section class="card pad"><h2>Progress by step</h2><div class="prog">' + STEPS.map(function (s) {
@@ -523,18 +534,22 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   /* ---- costing area ---- */
   var CF = [["todo", "To make"], ["draft", "Drafts"], ["back", "Sent back"], ["appr", "Waiting for approval"], ["lock", "Locked"], ["all", "All articles"]];
   function cstate(a) { return locked(a) ? "lock" : val(a, "price") === "no" ? "back" : val(a, "sheet") === "yes" ? "appr" : a.draft ? "draft" : "todo"; }
-  function citems() { var q = S.cq.trim().toLowerCase(); return all().filter(function (a) { return (S.cf === "all" || cstate(a) === S.cf) && (!q || a.no.toLowerCase().indexOf(q) >= 0); }); }
+  function citems() {
+    var q = S.cq.trim().toLowerCase(), L = all().filter(function (a) { return (S.cf === "all" || cstate(a) === S.cf) && (!q || a.no.toLowerCase().indexOf(q) >= 0); });
+    if (S.cf === "draft" && S.csort === "pend") { var n = function (a) { var P = pcOf(a); return P ? P.list.length : -1; }; L = L.map(function (a, i) { return [a, i]; }).sort(function (x, y) { return n(y[0]) - n(x[0]) || x[1] - y[1]; }).map(function (x) { return x[0]; }); }
+    return L;
+  }
   function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
   function items() {
-    if (!$("cI")) return; var L = citems(), top = $("cI").scrollTop;
+    if (!$("cI")) return; loadPend(); $("cSo").hidden = S.cf !== "draft"; $("cSo").value = S.csort; var L = citems(), top = $("cI").scrollTop;
     $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? all().length : all().filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
-    $("cI").innerHTML = L.length ? L.map(function (a) { return '<div class="irow"><button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + '</span></button><button class="btn sec sm" data-a="cprint" data-id="' + a.id + '" aria-label="Print costing of ' + esc(a.no) + '">Print</button></div>'; }).join("") : '<div class="empty">Nothing here.</div>';
+    $("cI").innerHTML = L.length ? L.map(function (a) { return '<div class="irow"><button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + (cstate(a) === "draft" ? pndHtml(a) : "") + '</span></button><button class="btn sec sm" data-a="cprint" data-id="' + a.id + '" aria-label="Print costing of ' + esc(a.no) + '">Print</button></div>'; }).join("") : '<div class="empty">Nothing here.</div>';
     $("cI").scrollTop = top;
   }
   function work() {
     if (!S.cf) S.cf = has("price") ? "appr" : has("sheet") || S.me.admin ? "todo" : "lock";
-    $("main").innerHTML = '<div class="work" id="wk"><section class="card list" aria-label="Articles"><div class="flt"><select id="cFl" aria-label="Show"></select><input id="cQ" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.cq) + '"></div><div class="items" id="cI"></div></section><section class="card pad pane" id="pane"><div class="empty">Choose an article to open its costing.</div></section></div>';
-    $("cFl").onchange = function () { S.cf = this.value; items(); }; $("cQ").oninput = function () { S.cq = this.value; items(); };
+    $("main").innerHTML = '<div class="work" id="wk"><section class="card list" aria-label="Articles"><div class="flt"><select id="cFl" aria-label="Show"></select><select id="cSo" aria-label="Sort drafts" hidden><option value="">Drafts: newest first</option><option value="pend">Most pending first</option></select><input id="cQ" type="search" placeholder="Search article no." aria-label="Search article number" value="' + esc(S.cq) + '"></div><div class="items" id="cI"></div></section><section class="card pad pane" id="pane"><div class="empty">Choose an article to open its costing.</div></section></div>';
+    $("cFl").onchange = function () { S.cf = this.value; items(); }; $("cSo").onchange = function () { S.csort = this.value; items(); }; $("cQ").oninput = function () { S.cq = this.value; items(); };
     items(); if (S.cur) costing(art(S.cur));
   }
   function openCost(id) {
@@ -600,6 +615,48 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   function bindRow() { return { n: "BINDING | pft", pcs: 1, u: "pc", rate: 3.4 }; }
   var AW = new WeakMap(); /* yarn row -> the wastage we filled in ourselves; a typed value is never overwritten by a name change */
   function setAuto(y, t) { var w = y.u === "pc" ? 0 : wasteFor(t, y.n); y.waste = w; AW.set(y, w); }
+  /* ---- what is still pending in a costing: worked out from the current values, nothing is stored ---- */
+  function pend(a, c) {
+    var L = [], tot = 0, emp = function (v) { return v === "" || v == null; }, pos = function (v) { return !emp(v) && num(v) > 0; };
+    function chk(ok, t, sel) { tot++; if (!ok) L.push({ t: t, s: sel }); }
+    chk(PT.some(function (x) { return x.n === c.cat; }), "Product type: not chosen", "select[data-pt]");
+    chk(!emp(String(c.designer || "").trim()), "Designer: missing", '[data-p="designer"]');
+    chk(!emp(String(c.size || "").trim()), "Sample size: missing", '[data-p="size"]');
+    chk(pos(c.w), "Finished width: missing", '[data-p="w"]'); chk(pos(c.l), "Finished length: missing", '[data-p="l"]'); chk(pos(c.wt), "Piece weight: missing", '[data-p="wt"]');
+    (c.yarn || []).forEach(function (y, i) {
+      var n = String(y.n || "").split(" | ")[0].trim(), lb = n || "Material " + (i + 1), p = '[data-p="yarn.' + i + ".";
+      chk(!!n, "Material " + (i + 1) + ": quality missing", p + 'n"]'); chk(pos(y.qty), lb + ": quantity missing", p + 'qty"]'); chk(!emp(y.rate), lb + ": rate missing", p + 'rate"]');
+    });
+    (c.proc || []).forEach(function (q, i) {
+      var n = String(q.n || "").split(" | ")[0].trim(), lb = n || "Process " + (i + 1), p = '[data-p="proc.' + i + ".";
+      chk(pos(q.pcs), lb + ": no of pcs missing", p + 'pcs"]'); chk(!emp(q.rate), lb + ": rate missing", p + 'rate"]');
+    });
+    chk(!emp(c.fwd), "Forwarding rate: missing", '[data-p="fwd"]'); chk(!emp(c.oh), "Overhead %: missing", '[data-p="oh"]'); chk(pos(c.fx), "USD rate: missing", '[data-p="fx"]');
+    chk(a.n > 0, "Article photo: missing", '[data-a="photo"]'); chk(!!a.hasCard, "Shade card: missing", "#cRead");
+    return { list: L, total: tot, done: tot - L.length };
+  }
+  function chipsHtml(P) {
+    return P.list.length ? '<span class="pchips">' + P.list.map(function (x) { return '<button type="button" class="pchip" data-sel="' + esc(x.s) + '" aria-label="Go to: ' + esc(x.t) + '">' + esc(x.t) + "</button>"; }).join("") + "</span>" : '<span class="st yes">Ready to finalise</span>';
+  }
+  function pcOf(a) { if (S.live && S.live.id === a.id) return S.live.P; var e = S.pc[a.id]; return e ? pend(a, e) : null; }
+  function pndInner(P) { return '<span class="pb"><em style="width:' + Math.round(P.done / P.total * 100) + '%"></em></span>' + P.done + "/" + P.total + " done · " + (P.list.length ? P.list.length + " pending" : "Ready to finalise"); }
+  function pndHtml(a) { var P = pcOf(a); return P ? '<span class="pnd" data-pid="' + a.id + '">' + pndInner(P) + "</span>" : '<span class="pnd" data-pid="' + a.id + '">checking…</span>'; }
+  /* the sheets of the drafts are read once (3 at a time) so the list and the dashboard can show what is pending */
+  function loadPend() {
+    var Q = all().filter(function (a) { return a.draft && !S.pc[a.id] && !S.pcl[a.id]; }); if (!Q.length || !S.me || !seesCost()) return;
+    Q.forEach(function (a) { S.pcl[a.id] = 1; });
+    var i = 0, again = function () {
+      var a = Q[i++]; if (!a) return;
+      call("sheetGet", { id: a.id }).then(function (r) { S.pcl[a.id] = 0; if (r.ok) S.pc[a.id] = JSON.parse(JSON.stringify(r.sheet || blank(a))); clearTimeout(loadPend.t); loadPend.t = setTimeout(function () { if ($("cI")) items(); else if (S.tab === "dash" && $("main").querySelector(".stats")) dash(); }, 200); again(); });
+    };
+    again(); again(); again();
+  }
+  function jump(sel) {
+    var el = $("pane") && $("pane").querySelector(sel); if (!el) { toast("That box is not on this screen."); return; }
+    el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hl"); if (el.focus) el.focus({ preventScroll: true });
+    clearTimeout(jump.t); jump.t = setTimeout(function () { el.classList.remove("hl"); }, 3500);
+    el.addEventListener("input", function () { el.classList.remove("hl"); }, { once: true });
+  }
   /* A4 sheet like the Sourcewiz one. Built in #prt; the print CSS hides everything else. */
   function printCosting(a, c, isDraft) {
     var o = calc(c), t = ptGuess(c.cat, a), un = function (y) { var u = String(y.n || "").split(" | ")[2]; return u || y.u; }, nm = function (x) { return esc(String(x.n || "").split(" | ")[0]); };
@@ -630,12 +687,14 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     call("rates").then(function (r) { if (!r.ok) { S.rates = null; return; } S.rates = r.rates; $("rates").innerHTML = S.rates.map(function (x) { return '<option value="' + esc(x[0]) + '">₹' + x[2] + " per " + x[1] + "</option>"; }).join(""); });
   }
   function costing(a) {
-    $("wk").classList.add("open"); $("pane").innerHTML = '<div class="empty">Opening ' + esc(a.no) + "…</div>"; loadRates();
+    S.live = null; $("wk").classList.add("open"); $("pane").innerHTML = '<div class="empty">Opening ' + esc(a.no) + "…</div>"; loadRates();
     call("sheetGet", { id: a.id }).then(function (r) {
       if (S.cur !== a.id || !$("pane")) return;
       if (!r.ok) { $("pane").innerHTML = '<div class="empty">' + esc(r.error) + "</div>"; return; }
       var c = r.sheet || blank(a), lock = locked(a), edit = !lock && (can("sheet") || can("price")), dis = edit ? "" : " disabled", card = r.card || "", warn = "", sent = val(a, "sheet") === "yes";
       c.chk = c.chk || {};
+      c.proc.forEach(function (q) { var pp = String(q.n || "").split(" | "), f = fixBind(pp[0]); if (f !== pp[0]) { pp[0] = f; q.n = pp.join(" | "); } }); /* saved typo BINIDING shows as BINDING; kept on the next save */
+      S.pc[a.id] = JSON.parse(JSON.stringify(c));
       var su = "cm"; /* size unit shown; the costing always stores centimetres */
       function sv(v) { return su === "in" && v !== "" && v != null ? Math.round(num(v) / 2.54 * 100) / 100 : v; }
       function curT() { return ptGuess(c.cat, a); }
@@ -645,7 +704,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       function fld(l, h) { return '<div><span class="fl">' + l + "</span>" + h + "</div>"; }
       function rm(k, i, n) { return "<td>" + (edit ? '<button class="lnk" data-rm="' + k + '" data-i="' + i + '" aria-label="Remove ' + esc(n || "line " + (i + 1)) + '">Remove</button>' : "") + "</td>"; }
       function drawC() {
-        $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + "</div>" +
+        $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + (!sent && !lock ? '<span id="cPendTop" class="pchips"></span>' : "") + "</div>" +
           (lock ? '<p class="note">Locked by ' + esc(a.steps.price.by) + ", " + when(a.steps.price.at) + ". " + (can("price") ? "Unlock it to change anything." : "Only someone who can confirm prices can unlock it.") + "</p>" : "") +
           (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div class="cz"><div>' +
           '<div class="cg">' + fld("Product type", '<select data-pt="1" aria-label="Product type"' + dis + ">" + (curT() ? "" : '<option value="">Choose…</option>') + PT.map(function (x) { return '<option value="' + x.k + '"' + (curT() === x ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("") + "</select>") + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Size unit", '<select data-su="1" aria-label="Size unit"' + dis + '><option value="cm"' + (su === "cm" ? " selected" : "") + '>cm</option><option value="in"' + (su === "in" ? " selected" : "") + ">inch</option></select>") + fld("Finished width (" + (su === "in" ? "inch" : "cm") + ")", inp("w", sv(c.w), { a: "Finished width in " + (su === "in" ? "inches" : "cm") })) + fld("Finished length (" + (su === "in" ? "inch" : "cm") + ")", inp("l", sv(c.l), { a: "Finished length in " + (su === "in" ? "inches" : "cm") })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + fld("Total sqm", '<input id="cSq" readonly aria-label="Total sqm">') + fld("GSM", '<input id="cGsm" readonly aria-label="GSM">') + "</div>" +
@@ -660,7 +719,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
           (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
           '</div><aside><div><span class="fl">Article</span><button class="ph cardb" data-a="photo" data-id="' + a.id + '" aria-label="Open photos of ' + esc(a.no) + '"><img src="' + esc(a.img) + '" alt=""></button>' + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">See all ' + a.n + " photos</button>" : "") + '</div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
           (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span><button class="btn sec" id="cPrint">Print</button>' +
-          (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Send for approval") + "</button>" : "") +
+          (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Finalise (send for approval)") + "</button>" : "") +
           (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && can("price") ? '<button class="btn" data-sv="unlock">Unlock</button>' : "") + "</div>";
         paint();
       }
@@ -679,7 +738,13 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         var v = t && t.area ? o.sqm : o.total, rs = function (x) { return "₹" + Math.round(x).toLocaleString("en-IN"); };
         if (t && !o.missing && !o.needArea && v > 0 && (!t.area || o.area) && (v < t.lo || v > t.hi)) { hint.hidden = false; hint.textContent = "The usual cost for " + t.n.split(" (")[0] + " is about " + rs(t.lo) + " to " + rs(t.hi) + (t.area ? " per sqm" : " per piece") + ". This one is " + rs(v) + ". Just a hint: please check the quantities and rates if it looks wrong."; } else hint.hidden = true;
         var k = Object.keys(c.chk).length;
-        $("cMiss").textContent = [o.missing ? o.missing + (o.missing === 1 ? " figure" : " figures") + " missing" : "", k ? k + " to check" : ""].filter(Boolean).join(", ");
+        var P = pend(a, c), live = !sent && !lock, kt = k ? '<span class="sub">' + k + " to check</span>" : "";
+        S.live = { id: a.id, P: P };
+        if (live) {
+          var ch = chipsHtml(P); $("cMiss").innerHTML = ch + (kt ? " " + kt : ""); if ($("cPendTop")) $("cPendTop").innerHTML = ch;
+          var fb = $("pane").querySelector("[data-sv=send]"); if (fb && !sent) { fb.disabled = P.list.length > 0; fb.title = P.list.length ? P.list.length + " still pending. Click a yellow label to go to it." : ""; }
+          var pn = document.querySelector('#cI .pnd[data-pid="' + a.id + '"]'); if (pn) pn.innerHTML = pndInner(P);
+        } else $("cMiss").innerHTML = [o.missing ? o.missing + (o.missing === 1 ? " figure" : " figures") + " missing" : "", k ? k + " to check" : ""].filter(Boolean).join(", ");
       }
       function touched() { S.dirty = a.no; }
       function keep(kind, btn) {
@@ -692,8 +757,8 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         if (kind === "no" && S.dirty) { er.textContent = "You changed some figures. Confirm the price to keep them, or open the costing again to send it back unchanged."; return; }
         btn.disabled = true; S.saving++;
         (kind === "unlock" || kind === "no" ? call("set", { id: a.id, step: "price", v: kind === "no" ? "no" : "" }) : call("sheetSave", { id: a.id, sheet: c, rev: r.rev, kind: kind })).then(function (x) {
-          if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; return; }
-          S.dirty = false; put(x.article); tabs();
+          if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; paint(); return; }
+          S.dirty = false; S.pc[a.id] = JSON.parse(JSON.stringify(c)); put(x.article); tabs();
           toast(a.no + ": " + { draft: "draft saved", send: "sent for approval", lock: "price confirmed and locked", unlock: "unlocked", no: "sent back" }[kind]);
           if (S.cur !== a.id || !$("pane")) return;
           if (kind === "unlock" || kind === "draft") { S.cf = cstate(x.article); items(); costing(x.article); return; }
@@ -725,7 +790,8 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       };
       $("pane").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
-        if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
+        if (b.dataset.sel) jump(b.dataset.sel);
+        else if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
         else if (b.dataset.ad) { var w = b.dataset.ad, nr = w === "yarn" ? { n: "", qty: "", u: "kg", waste: ptDef(a, curT()).waste, rate: "" } : { n: "", pcs: 1, u: "pc", rate: "" }; c[w].push(nr); if (w === "yarn") AW.set(nr, nr.waste); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
         else if (b.dataset.rm) {
           var k = b.dataset.rm, i = +b.dataset.i, n = {}; c[k].splice(i, 1);
