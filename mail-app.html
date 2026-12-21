@@ -1806,7 +1806,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    .catch(e=>{if(!own.isConnected)return;stat(cb,'could not be fetched');cb.checked=false;toast(a.name+' could not be fetched from Gmail — '+((e&&e.message)||'try again'));after&&after(false)})};
   const drop=a=>{const inp=own.querySelector('#cat');if(!inp||!inp._olk)return;
    const j=inp._olk.findIndex(x=>x.name===a.name&&(!a.file||x.size===a.file.size));
-   if(j>=0){inp._olk.splice(j,1);cfSync(inp);cfRender(own);toast('Removed '+a.name)}};
+   if(j>=0){const rf=inp._olk[j];inp._olk.splice(j,1);preDrop(rf);cfSync(inp);cfRender(own);toast('Removed '+a.name)}};
   const boxes=[...L.querySelectorAll('[data-oatt]')];
   boxes.forEach(cb=>{cb.onchange=()=>{const a=OA[+cb.dataset.oatt];if(!a)return;
    if(cb.checked)pull(+cb.dataset.oatt,cb);else drop(a)}});
@@ -4141,7 +4141,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-21-1';
+const APP_BUILD='2026-12-21-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4475,7 +4475,9 @@ const MAIL_MAX = 15 * 1024 * 1024;
    Send only has to upload them. Kept by name+size+date, not by object, because the file picker
    hands back new File objects each time. */
 const PRE_B64 = new Map();
-const preKey = f => (f && f.name) + '|' + (f && f.size) + '|' + (f && f.lastModified || 0);
+const PRE_ID = new WeakMap(); let PRE_N = 0; /* __att80 */
+const preKey = f => { let id = 0; try { if (f && typeof f === 'object') { id = PRE_ID.get(f); if (!id) { id = ++PRE_N; PRE_ID.set(f, id) } } } catch (e) { logErr(e) } return id + '|' + (f && f.name) + '|' + (f && f.size) + '|' + (f && f.lastModified || 0) };
+function preDrop(f) { try { PRE_B64.delete(preKey(f)) } catch (e) { logErr(e) } }
 function preRead(f){ const k = preKey(f); if(!PRE_B64.has(k)) PRE_B64.set(k, fileB64(f).then(r=>{try{const p=PRE_B64.get(k);if(p)p.__len=String((r&&(r.b64||r))||'').length}catch(e){logErr(e)}return r}).catch(()=>null)); return PRE_B64.get(k); }
 const preDone = f => { const p = PRE_B64.get(preKey(f)); return !!(p && p.__done); };
 function preWatch(f, after){ const p = preRead(f); p.then(v=>{ p.__done = v != null; if(after) after(); }); }
@@ -4526,7 +4528,7 @@ function cfSetup(){const L=$('#layer'),inp=L&&L.querySelector('#cat');if(!inp||i
  inp.onchange=()=>{const have=new Set((inp._olk||[]).map(x=>x.name+'|'+x.size));[...inp.files].forEach(x=>{if(!have.has(x.name+'|'+x.size)){inp._olk.push(x);have.add(x.name+'|'+x.size);preWatch(x,()=>cfRender(L))}});cfSync(inp);cfRender(L)};
  list.addEventListener('click',e=>{const v=e.target.closest('[data-cfv]'),r=e.target.closest('[data-cfr]');
   if(v){const x=inp._olk[+v.dataset.cfv];if(x)cfView(x)}
-  if(r){const i=+r.dataset.cfr,x=inp._olk[i];inp._olk.splice(i,1);cfSync(inp);cfRender(L);if(x)toast('Removed '+x.name);const n=list.querySelector('[data-cfr]');if(n)n.focus()}});
+  if(r){const i=+r.dataset.cfr,x=inp._olk[i];inp._olk.splice(i,1);if(x)preDrop(x);cfSync(inp);cfRender(L);if(x)toast('Removed '+x.name);const n=list.querySelector('[data-cfr]');if(n)n.focus()}});
  cfRender(L)}
 const _cmpF=compose;compose=function(o){const r=_cmpF.apply(this,arguments);try{cfSetup()}catch(e){console.log('cfSetup',e)}return r};
 (function(){const st=document.createElement('style');st.textContent=[
