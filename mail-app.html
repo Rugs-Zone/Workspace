@@ -2635,6 +2635,8 @@ function rzSentPop(ok,p){document.querySelectorAll('dialog.rzsent').forEach(x=>x
  d.addEventListener('close',()=>d.remove());document.body.appendChild(d);d.showModal()}
 /* send / reply / forward — with Bcc, importance, read receipt, files and Send later */
 liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id,o=NEXT_OPTS||{};NEXT_OPTS=null;m.sending=true;if(isNew)m.wasNew=true;m.imp=!!o.important;
+ /* __addr26: the people it goes to are taken NOW (the click), not after the files are read */
+ if(m._to==null){m._to=normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t)));m._cc=normRcpt(t.cc);m._bcc=normRcpt(o.bcc);m._rt=o.replyTo||''}
  const go=async()=>{
   // Reading + base64-encoding several attachments (then the actual upload)
   // can take a real few seconds with NOTHING else on screen to show it's
@@ -2650,7 +2652,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   files=files.concat(o.extraFiles||[]);
   /* 9 Dec 2026 (audit P1-1): one id per mail, kept on Try again - the server sends a mail with the same id only once */
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
-  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t))),cc:normRcpt(t.cc),bcc:normRcpt(o.bcc),important:!!o.important,receipt:!!o.receipt,replyTo:o.replyTo||'',files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
+  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:m._to,cc:m._cc,bcc:m._bcc,important:!!o.important,receipt:!!o.receipt,replyTo:m._rt,files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   payload.html=ljSlim(payload);
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
@@ -4141,7 +4143,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-21-2';
+const APP_BUILD='2026-12-21-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
