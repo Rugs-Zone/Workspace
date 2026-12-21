@@ -1,5 +1,9 @@
-/* Parse every inline <script> of index.html (and the mail app / courier module that live inside it
-   as base64), so a bad edit is caught before it reaches the live site.
+/* Parse every inline <script> so a bad edit is caught before it reaches the live site.
+   Checks: index.html and the base64 modules inside it (courier etc.); the Rugs Email app (mail-app.html,
+   its own file since 28 Nov 2026); the root pages (courier_dashboard, mail, help, privacy, unsubscribe,
+   birthday-photo, mail2.html); and every source file under modules/ (any depth).
+   NOT checked (21 Dec 2026, on purpose): the folders mail2/ and desk/ - separate projects with their own gate.
+   Old copies such as "index (11).html" are skipped.
    Usage: node server/check-scripts.js                                                            */
 const fs = require('fs'), vm = require('vm');
 
@@ -46,8 +50,24 @@ for (const [name, re] of [['courier module', /var COURIER_HTML_B64 = "([A-Za-z0-
   console.log(name + ': ' + (n - before) + ' scripts, ' + (bad - bb) + ' failed');
 }
 
-for (const f of ['mail-app.html', 'courier_dashboard.html', 'mail.html']) {
+for (const f of ['mail-app.html', 'courier_dashboard.html', 'mail.html', 'help.html', 'privacy.html', 'unsubscribe.html', 'birthday-photo.html', 'mail2.html']) {
   if (!fs.existsSync(f)) continue;
+  const before = n, bb = bad;
+  run(fs.readFileSync(f, 'utf8'), f);
+  console.log(f + ': ' + (n - before) + ' scripts, ' + (bad - bb) + ' failed');
+}
+
+// 21 Dec 2026: source files in modules/ (any depth); old copies like "index (11).html" are skipped.
+function walk(d) {
+  let r = [];
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = d + '/' + e.name;
+    if (e.isDirectory()) r = r.concat(walk(p));
+    else if (/\.html$/i.test(e.name) && !/^index \(\d+\)\.html$/i.test(e.name)) r.push(p);
+  }
+  return r;
+}
+if (fs.existsSync('modules')) for (const f of walk('modules')) {
   const before = n, bb = bad;
   run(fs.readFileSync(f, 'utf8'), f);
   console.log(f + ': ' + (n - before) + ' scripts, ' + (bad - bb) + ' failed');
