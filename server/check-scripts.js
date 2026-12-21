@@ -67,7 +67,11 @@ function walk(d) {
   }
   return r;
 }
+// Skipped on purpose (21 Dec 2026): modules/Maintenance/index.html is an old Google Apps Script template
+// (window.MODE=<?!= ... ?> is not JavaScript) and is unused; the live module is module.html.
+const SKIP = ['modules/Maintenance/index.html'];
 if (fs.existsSync('modules')) for (const f of walk('modules')) {
+  if (SKIP.includes(f)) continue;
   const before = n, bb = bad;
   run(fs.readFileSync(f, 'utf8'), f);
   console.log(f + ': ' + (n - before) + ' scripts, ' + (bad - bb) + ' failed');
