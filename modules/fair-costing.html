@@ -30,7 +30,7 @@ label,.fl{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
 .tabs button:hover{color:var(--ink)}.tabs button.on{border-color:var(--brand);color:var(--ink);font-weight:700}
 .tabs i{font-style:normal;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:1px 7px;font-size:11.5px;margin-left:6px}
 .me{margin-left:auto;color:var(--sub);font-size:13px;padding-bottom:13px}
-main{padding:20px;max-width:1560px;margin:0 auto}
+main{padding:20px;max-width:1900px;margin:0 auto}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:min(var(--radius-btn),18px);padding:9px 16px;font-weight:600;background:var(--brand);color:var(--brand-ink);white-space:nowrap}
 .btn:hover{opacity:.9}.btn:disabled{opacity:.5;cursor:wait}
@@ -90,8 +90,8 @@ button.stat:hover{border-color:var(--brand)}
 .cardb{width:100%;height:auto;margin-bottom:12px}.cardb img{height:auto;max-height:280px;object-fit:contain}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}.cg input,.cg>div>select{width:100%}.cg>div:has(.two){grid-column:span 2}.two{display:grid;grid-template-columns:1fr 1.1fr;gap:6px}
 .xl{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:9px}
-.ct{width:100%;border-collapse:collapse}.ct th{background:var(--soft);font-size:12.5px;font-weight:600;padding:8px;text-align:left;white-space:nowrap}
-.ct td{padding:6px 8px;min-width:84px;border-top:1px solid var(--line);vertical-align:top}.ct td:first-child{min-width:210px}.ct input,.ct select{width:100%;padding:6px 8px}
+.ct{width:100%;border-collapse:collapse}.ct th{background:var(--soft);font-size:12.5px;font-weight:600;padding:8px 6px;text-align:left;white-space:nowrap}
+.ct td{padding:6px 6px;min-width:62px;border-top:1px solid var(--line);vertical-align:top}.ct td:first-child{min-width:230px}.ct td:nth-child(2){min-width:105px}.ct input,.ct select{width:100%;padding:6px 8px}
 .ct .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ct td.n,.ct td:last-child{vertical-align:middle}
 input.chk{border-color:var(--pending-ink);background:var(--pending);color:var(--pending-ink)}
 .cn{display:block;color:var(--pending-ink);background:var(--pending);border-radius:6px;padding:2px 6px;font-size:12px;margin-top:4px}.cn .lnk{color:inherit}
@@ -127,6 +127,22 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
  .main td:not(:first-child){display:grid;grid-template-columns:42% 1fr;gap:10px}.main tr td:last-child{border-bottom:0}
  .lab{display:block;font-weight:600;font-size:13px}.lab small{display:block;font-weight:500;color:var(--sub)}
  .art .ph{width:130px;height:98px}.btn.sm{min-height:40px}.cg>div:has(.two){grid-column:1/-1}
+}
+.irow{display:flex;gap:4px;align-items:center}.irow .item{flex:1;min-width:0;width:auto}.irow .btn{min-height:32px;padding:4px 9px;font-size:12.5px}
+.dcount{font-style:normal;background:var(--pending);color:var(--pending-ink);border-radius:10px;padding:1px 9px;font-size:13px;margin-left:8px}
+.hint{font-weight:500}
+#prt{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ html,body{background:#fff!important}
+ body>*:not(#prt){display:none!important}
+ #prt{display:block;color:#000;font:12px/1.4 'Plus Jakarta Sans',Arial,sans-serif}
+ #prt h1{font-size:18px;margin:0 0 2px}#prt h2{font-size:13px;margin:12px 0 4px}
+ #prt .meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin:8px 0}
+ #prt table{width:100%;border-collapse:collapse;margin:4px 0 8px}
+ #prt th,#prt td{border:1px solid #888;padding:3px 6px;text-align:left}#prt th{background:#eee}#prt .n{text-align:right}
+ #prt .tot td{font-weight:700}#prt .dr{font-weight:700;border:2px solid #000;display:inline-block;padding:1px 10px;margin-left:10px}
+ #prt .fine{font-size:11px;color:#333;margin-top:10px}
 }
 </style>
 </head>
@@ -231,12 +247,13 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     var R = S.recent.filter(function (r) { return !S.lot || r.lot === S.lot; }).slice(0, 12), L = all(), n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
     if (!n) { $("main").innerHTML = '<div class="card empty"><h2 class="ttl">No articles yet</h2><p>Add the fair articles to start. You can choose the whole photo folder at once.</p><div class="acts" style="justify-content:center">' + addButtons() + "</div></div>"; return; }
     function stat(v, l, act, k, hot) { var t = act ? "button" : "div"; return "<" + t + (act ? ' data-a="' + act + '" data-k="' + (k || "") + '"' : "") + ' class="card stat' + (hot ? " act" : "") + '"><b>' + v + "</b><span>" + l + "</span></" + t + ">"; }
-    var sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
+    var drs = seesCost() ? L.filter(function (a) { return cstate(a) === "draft"; }) : null, dbox = drs ? '<section class="card pad"><h2>Drafts<i class="dcount">' + drs.length + '</i></h2><p class="sub">Not counted as finished costings until they are sent for approval.</p>' + (drs.length ? '<ul class="feed">' + drs.slice(0, 8).map(function (a) { return "<li><b>" + esc(a.no) + '</b> <button class="lnk" data-a="cost" data-id="' + a.id + '">Open draft</button></li>'; }).join("") + "</ul>" + (drs.length > 8 ? '<p class="sub">and ' + (drs.length - 8) + " more under Costing, Drafts.</p>" : "") : '<p class="sub">No drafts.</p>') + "</section>" : "",
+      sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
     $("main").innerHTML = '<div class="stats">' + (S.me.steps.length ? stat(mine, "Waiting for you", "mineGo", "", mine > 0) : stat(n - c(done), "Still open", "allGo")) + stat(n, "Articles", "allGo") + stat(sheets - conf - back, "Costings waiting for price approval", "stepGo", "price") + stat(c(done), "Fully finished") + "</div>" +
       '<div class="dash"><div class="stack"><section class="card pad"><h2>Progress by step</h2><div class="prog">' + STEPS.map(function (s) {
         var d = c(function (a) { return val(a, s.k) === "yes"; }), w = c(function (a) { return waiting(a, s); });
         return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
-      }).join("") + (S.rcOn ? (function () { var d = c(function (a) { return a.rc > 0; }); return '<button data-a="rcList"><span><b>Photos in Rugs Connect</b><small>Checked by itself</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (n - d ? n - d + " not there" : "Finished") + "</span></button>"; })() : "") + '</div></section><section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
+      }).join("") + (S.rcOn ? (function () { var d = c(function (a) { return a.rc > 0; }); return '<button data-a="rcList"><span><b>Photos in Rugs Connect</b><small>Checked by itself</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (n - d ? n - d + " not there" : "Finished") + "</span></button>"; })() : "") + '</div></section>' + dbox + '<section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
       S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
       '</tbody></table></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
   }
@@ -511,7 +528,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   function items() {
     if (!$("cI")) return; var L = citems(), top = $("cI").scrollTop;
     $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? all().length : all().filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
-    $("cI").innerHTML = L.length ? L.map(function (a) { return '<button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + "</span></button>"; }).join("") : '<div class="empty">Nothing here.</div>';
+    $("cI").innerHTML = L.length ? L.map(function (a) { return '<div class="irow"><button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + '</span></button><button class="btn sec sm" data-a="cprint" data-id="' + a.id + '" aria-label="Print costing of ' + esc(a.no) + '">Print</button></div>'; }).join("") : '<div class="empty">Nothing here.</div>';
     $("cI").scrollTop = top;
   }
   function work() {
@@ -533,23 +550,74 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   function r2(v) { return Math.round(v * 100) / 100; }
   function calc(c) {
     var o = { lines: [], procs: [], missing: 0 };
-    o.yarn = c.yarn.reduce(function (t, y) { if (y.rate === "" || y.qty === "") o.missing++; var a = num(y.qty) * (1 + num(y.waste) / 100) * num(y.rate); o.lines.push(a); return t + a; }, 0);
     o.area = num(c.w) * num(c.l) / 10000;
+    /* unit tag = 3rd part of the quality name ("Quality | Color | g"); rate is per kg for g and gsm; gsm x area (sqm) / 1000 = kg. Same as calc() in faircosting-api. */
+    function uf(y) { var u = String(y.n || "").split(" | ")[2]; return u === "g" ? 0.001 : u === "gsm" ? o.area * 0.001 : 1; }
+    o.yarn = c.yarn.reduce(function (t, y) { if (y.rate === "" || y.qty === "") o.missing++; var a = num(y.qty) * uf(y) * (1 + num(y.waste) / 100) * num(y.rate); o.lines.push(a); return t + a; }, 0);
     o.proc = c.proc.reduce(function (t, p) { if (p.rate === "") o.missing++; var a = num(p.pcs) * num(p.rate) * (p.u === "sqm" ? o.area : 1); o.procs.push(a); return t + a; }, 0);
     if (c.fwd === "") o.missing++;
     o.fwd = c.fwdBy === "sqm" ? num(c.fwd) * o.area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd);
     o.procTotal = o.proc + o.fwd; o.base = o.yarn + o.procTotal; o.ohAmt = o.base * num(c.oh) / 100;
     o.marAmt = (o.base + o.ohAmt) * num(c.margin) / 100; o.total = o.base + o.ohAmt + o.marAmt;
     o.sqm = o.area ? o.total / o.area : 0; o.usd = num(c.fx) ? (c.unit === "sqm" ? o.sqm : o.total) / num(c.fx) : 0;
-    o.needArea = !o.area && (c.unit === "sqm" || c.fwdBy === "sqm" || c.proc.some(function (p) { return p.u === "sqm"; }));
+    o.needArea = !o.area && (c.unit === "sqm" || c.yarn.some(function (y) { return String(y.n || "").split(" | ")[2] === "gsm"; }) || c.fwdBy === "sqm" || c.proc.some(function (p) { return p.u === "sqm"; }));
     return o;
   }
   /* end calc */
   function inr(v) { return "₹" + r2(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /* ---- product types: defaults only, every figure stays editable. lo/hi = usual cost total per sqm (cushion: per piece) in rupees, a soft hint. ---- */
+  var PT = [
+    { k: "carpet", n: "Carpet / Rug (pitloom, handloom)", area: 1, rug: 1, fwd: 65, unit: "sqm", lo: 700, hi: 2200, ww: 10, lines: "Weaving, Binding" },
+    { k: "tufted", n: "Hand-tufted", area: 1, rug: 1, fwd: 65, unit: "sqm", lo: 1000, hi: 2200, ww: 10, lines: "Tufting (weaving is about 150 per sqm), Latex backing, Binding, Clipping" },
+    { k: "scatter", n: "Scatter carpet", area: 1, rug: 1, fwd: 55, unit: "sqm", lo: 600, hi: 1100, ww: 10, lines: "Weaving, Binding" },
+    { k: "bathmat", n: "Bathmat", area: 1, fwd: 55, unit: "pc", lo: 300, hi: 750, ww: 10, lines: "Weaving, Stitching, Clipping" },
+    { k: "throw", n: "Throw", area: 1, fwd: 65, unit: "pc", lo: 230, hi: 500, ww: 10, lines: "Weaving, Tassel, Stitching, Clipping, Handwork" },
+    { k: "cushion", n: "Cushion", area: 0, fwd: 1.3, fwdBy: "usd", unit: "pc", lo: 230, hi: 550, ww: 5, lines: "Weaving, Stitching, Zipper, Clipping and finishing" }
+  ];
+  function ptGet(k) { return PT.filter(function (x) { return x.k === k; })[0] || null; }
+  function ptGuess(cat, a) {
+    var x = PT.filter(function (t) { return t.n === cat; })[0]; if (x) return x;
+    var s = String(cat || ""), r = String(a ? a.cat + " " + a.no : "");
+    return /tuft/i.test(s) ? ptGet("tufted") : /scatter/i.test(s) ? ptGet("scatter") : /bath/i.test(s) ? ptGet("bathmat") : /throw|frameloom/i.test(s) ? ptGet("throw") : /cushion|pouf/i.test(s) ? ptGet("cushion")
+      : /bath|BTH/i.test(r) ? ptGet("bathmat") : /THR|throw/i.test(r) ? ptGet("throw") : /CUS|cushion|pouf/i.test(r) ? ptGet("cushion") : /CAR|RUG/i.test(r) ? ptGet("carpet") : null;
+  }
+  function ptDef(a, t) {
+    if (!t) return { fwd: "", fwdBy: "usd", unit: "pc", waste: 10 };
+    return { fwd: t.rug && a && a.no.indexOf("RUG") > 0 ? 55 : t.fwd, fwdBy: t.fwdBy || "sqm", unit: t.unit, waste: t.ww };
+  }
+  /* wastage per yarn row: latex 0, cotton warp 3, cushion fabric/zip/filler 0 and cushion yarn 5, bathmat and throw 10, rugs 10 */
+  function wasteFor(t, name) {
+    var s = String(name || "").split(" | ")[0].toLowerCase();
+    if (/latex/.test(s)) return 0; if (/warp/.test(s)) return 3; if (!t) return 10;
+    if (t.k === "cushion") return /fabric|cloth|canvas|duck|lining|zip|filler|filling|label|carton/.test(s) ? 0 : 5;
+    return t.ww;
+  }
+  var AW = new WeakMap(); /* yarn row -> the wastage we filled in ourselves; a typed value is never overwritten by a name change */
+  function setAuto(y, t) { var w = y.u === "pc" ? 0 : wasteFor(t, y.n); y.waste = w; AW.set(y, w); }
+  /* A4 sheet like the Sourcewiz one. Built in #prt; the print CSS hides everything else. */
+  function printCosting(a, c, isDraft) {
+    var o = calc(c), t = ptGuess(c.cat, a), un = function (y) { var u = String(y.n || "").split(" | ")[2]; return u || y.u; }, nm = function (x) { return esc(String(x.n || "").split(" | ")[0]); };
+    var area = o.area ? r2(o.area) + " sqm" : "";
+    var h = '<h1>Consumption / Costing Sheet' + (isDraft ? '<span class="dr">DRAFT</span>' : "") + "</h1>" +
+      '<div class="meta"><div><b>Article no:</b> ' + esc(a.no) + "</div><div><b>Product type:</b> " + esc(t ? t.n : c.cat) + "</div><div><b>Designer:</b> " + esc(c.designer) + "</div><div><b>Date:</b> " + esc(c.date) + "</div>" +
+      "<div><b>Sample size:</b> " + esc(c.size) + "</div><div><b>Finished size:</b> " + (c.w && c.l ? esc(c.w) + " x " + esc(c.l) + " cm (" + r2(c.w / 2.54) + " x " + r2(c.l / 2.54) + " in)" + (area ? " = " + area : "") : "") + "</div><div><b>Piece weight:</b> " + (c.wt === "" ? "" : esc(c.wt) + " kg") + "</div></div>" +
+      "<h2>Yarn, fabric and accessories</h2><table><thead><tr><th>Quality</th><th>Color</th><th>Quantity</th><th>Wastage %</th><th>Rate</th><th class=\"n\">Amount</th></tr></thead><tbody>" +
+      c.yarn.map(function (y, i) { return "<tr><td>" + nm(y) + "</td><td>" + esc(String(y.n || "").split(" | ")[1] || "") + "</td><td>" + esc(y.qty) + " " + esc(un(y)) + "</td><td>" + esc(y.waste) + '</td><td>' + esc(y.rate) + '</td><td class="n">' + inr(o.lines[i]) + "</td></tr>"; }).join("") + "</tbody></table>" +
+      "<h2>Process</h2><table><thead><tr><th>Process</th><th>No of pcs</th><th>Rate</th><th>Rate per</th><th class=\"n\">Amount</th></tr></thead><tbody>" +
+      c.proc.map(function (q, i) { var u = String(q.n || "").split(" | ")[1] || (q.u === "sqm" ? "sqm" : "piece"); return "<tr><td>" + nm(q) + "</td><td>" + esc(q.pcs) + "</td><td>" + esc(q.rate) + "</td><td>" + esc(u) + '</td><td class="n">' + inr(o.procs[i]) + "</td></tr>"; }).join("") + "</tbody></table>" +
+      '<table><tbody><tr><td>Materials</td><td class="n">' + inr(o.yarn) + "</td></tr><tr><td>Process</td><td class=\"n\">" + inr(o.proc) + "</td></tr><tr><td>Forwarding and packaging (" + esc(c.fwd) + (c.fwdBy === "sqm" ? " per sqm" : c.fwdBy === "usd" ? " $ per piece" : " per piece") + ')</td><td class="n">' + inr(o.fwd) + '</td></tr><tr><td>Yarn + process + forwarding</td><td class="n">' + inr(o.base) + "</td></tr>" +
+      "<tr><td>Overhead " + esc(c.oh) + '%</td><td class="n">' + inr(o.ohAmt) + "</td></tr><tr><td>Margin " + esc(c.margin) + '%</td><td class="n">' + inr(o.marAmt) + '</td></tr><tr class="tot"><td>Cost total per piece</td><td class="n">' + inr(o.total) + "</td></tr>" +
+      (!t || t.area ? '<tr class="tot"><td>Per sqm, rupees</td><td class="n">' + (o.area ? inr(o.sqm) : "needs size") + '</td></tr><tr class="tot"><td>Per sqm, dollars (at ' + esc(c.fx) + ' for 1 $)</td><td class="n">' + (o.area && num(c.fx) ? "$" + (o.sqm / num(c.fx)).toFixed(2) : "needs size") + "</td></tr>" : "") +
+      (!t || !t.area ? '<tr class="tot"><td>Per piece, dollars (at ' + esc(c.fx) + ' for 1 $)</td><td class="n">' + (num(c.fx) ? "$" + (o.total / num(c.fx)).toFixed(2) : "") + "</td></tr>" : "") +
+      (c.final !== "" && c.final != null ? '<tr class="tot"><td>Final price</td><td class="n">$' + esc(c.final) + (c.unit === "sqm" ? " per sqm" : " per piece") + "</td></tr>" : "") + "</tbody></table>" +
+      (c.notes ? '<div class="fine"><b>Accessories and remarks:</b> ' + esc(c.notes) + "</div>" : "") + '<div class="fine">Printed ' + new Date().toLocaleString("en-IN") + "</div>";
+    var d = $("prt"); if (!d) { d = document.createElement("div"); d.id = "prt"; document.body.appendChild(d); }
+    d.innerHTML = h; window.print();
+  }
   function blank(a) {
-    var sq = a.cat === "CAR & RUG", th = a.cat === "THROW";
-    return { cat: "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: sq ? "sqm" : "pc", yarn: [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc: [{ n: "", pcs: 1, u: "pc", rate: "" }],
-      fwd: sq ? (a.no.indexOf("RUG") > 0 ? 55 : 65) : a.cat === "CUSHION" ? 1.25 : th ? 55 : "", fwdBy: sq || th ? "sqm" : "usd", oh: 35, margin: 0, fx: 86, final: "", notes: "", chk: {} };
+    var t = ptGuess("", a), d = ptDef(a, t);
+    return { cat: t ? t.n : "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: d.unit, yarn: [{ n: "", qty: "", u: "kg", waste: d.waste, rate: "" }], proc: [{ n: "", pcs: 1, u: "pc", rate: "" }],
+      fwd: d.fwd, fwdBy: d.fwdBy, oh: 35, margin: 0, fx: 95, final: "", notes: "", chk: {} };
   }
   function loadRates() {
     if (S.rates) return; S.rates = [];
@@ -562,6 +630,10 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       if (!r.ok) { $("pane").innerHTML = '<div class="empty">' + esc(r.error) + "</div>"; return; }
       var c = r.sheet || blank(a), lock = locked(a), edit = !lock && (can("sheet") || can("price")), dis = edit ? "" : " disabled", card = r.card || "", warn = "", sent = val(a, "sheet") === "yes";
       c.chk = c.chk || {};
+      var su = "cm"; /* size unit shown; the costing always stores centimetres */
+      function sv(v) { return su === "in" && v !== "" && v != null ? Math.round(num(v) / 2.54 * 100) / 100 : v; }
+      function curT() { return ptGuess(c.cat, a); }
+      c.yarn.forEach(function (y) { if (y.waste === "" && !AW.has(y)) setAuto(y, curT()); });
       function inp(path, v, o) { var f = c.chk[path]; return '<input data-p="' + path + '" value="' + esc(v) + '"' + (o.t ? "" : ' type="number" inputmode="decimal" step="any" min="0"') + ' aria-label="' + esc(o.a) + '"' + (f ? ' class="chk"' : "") + (o.list ? ' list="rates"' : "") + (o.ph ? ' placeholder="Missing"' : "") + dis + ">" + (f ? '<small class="cn">' + esc(f) + (edit ? ' <button class="lnk" data-ck="' + path + '">Checked</button>' : "") + "</small>" : ""); }
       function sel(path, v, opts, al) { return '<select data-p="' + path + '" aria-label="' + al + '"' + dis + ">" + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; }
       function fld(l, h) { return '<div><span class="fl">' + l + "</span>" + h + "</div>"; }
@@ -570,18 +642,18 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + "</div>" +
           (lock ? '<p class="note">Locked by ' + esc(a.steps.price.by) + ", " + when(a.steps.price.at) + ". " + (can("price") ? "Unlock it to change anything." : "Only someone who can confirm prices can unlock it.") + "</p>" : "") +
           (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div class="cz"><div>' +
-          '<div class="cg">' + fld("Product category", inp("cat", c.cat, { t: 1, a: "Product category" })) + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Finished width (cm)", inp("w", c.w, { a: "Finished width in cm" })) + fld("Finished length (cm)", inp("l", c.l, { a: "Finished length in cm" })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + "</div>" +
-          '<h3>Yarn, fabric and accessories</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
-          c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", y.n, { t: 1, a: "Quality", list: 1 }) + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", y.u, [["kg", "kg"], ["mtr", "mtr"], ["sqm", "sqm"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
+          '<div class="cg">' + fld("Product type", '<select data-pt="1" aria-label="Product type"' + dis + ">" + (curT() ? "" : '<option value="">Choose…</option>') + PT.map(function (x) { return '<option value="' + x.k + '"' + (curT() === x ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("") + "</select>") + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Size unit", '<select data-su="1" aria-label="Size unit"' + dis + '><option value="cm"' + (su === "cm" ? " selected" : "") + '>cm</option><option value="in"' + (su === "in" ? " selected" : "") + ">inch</option></select>") + fld("Finished width (" + (su === "in" ? "inch" : "cm") + ")", inp("w", sv(c.w), { a: "Finished width in " + (su === "in" ? "inches" : "cm") })) + fld("Finished length (" + (su === "in" ? "inch" : "cm") + ")", inp("l", sv(c.l), { a: "Finished length in " + (su === "in" ? "inches" : "cm") })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + "</div>" +
+          '<h3>Yarn, fabric and accessories</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Color</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
+          c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", String(y.n || "").split(" | ")[0], { t: 1, a: "Quality", list: 1 }) + "</td><td>" + '<input data-c="1" value="' + esc(String(y.n || "").split(" | ")[1] || "") + '" aria-label="Color" placeholder="e.g. Brown"' + dis + ">" + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", String(y.n || "").split(" | ")[2] || y.u, [["kg", "kg"], ["g", "gram"], ["gsm", "gsm"], ["mtr", "mtr"], ["sqm", "sqm"], ["sqft", "sqft"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
           '<h3>Process</h3><div class="xl"><table class="ct"><thead><tr><th>Process</th><th>No of pcs</th><th>Rate ₹</th><th>Rate per</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
-          c.proc.map(function (q, i) { var p = "proc." + i + "."; return "<tr><td>" + inp(p + "n", q.n, { t: 1, a: "Process" }) + "</td><td>" + inp(p + "pcs", q.pcs, { a: "Number of pieces" }) + "</td><td>" + inp(p + "rate", q.rate, { a: "Rate", ph: 1 }) + "</td><td>" + sel(p + "u", q.u || "pc", [["pc", "piece"], ["sqm", "sqm"]], "Rate per") + '</td><td class="n" data-o="procs.' + i + '"></td>' + rm("proc", i, q.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="proc">Add process</button>' : "") +
+          c.proc.map(function (q, i) { var p = "proc." + i + "."; return "<tr><td>" + inp(p + "n", String(q.n || "").split(" | ")[0], { t: 1, a: "Process" }) + "</td><td>" + inp(p + "pcs", q.pcs, { a: "Number of pieces" }) + "</td><td>" + inp(p + "rate", q.rate, { a: "Rate", ph: 1 }) + "</td><td>" + sel(p + "u", String(q.n || "").split(" | ")[1] || q.u || "pc", [["pc", "piece"], ["sqm", "sqm"], ["kg", "kg"], ["g", "gram"], ["gsm", "gsm"], ["mtr", "mtr"], ["sqft", "sqft"]], "Rate per") + '</td><td class="n" data-o="procs.' + i + '"></td>' + rm("proc", i, String(q.n || "").split(" | ")[0]) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="proc">Add process</button>' : "") +
           '<h3>Price</h3><div class="cg">' + fld("Forwarding and packaging", '<div class="two"><div>' + inp("fwd", c.fwd, { a: "Forwarding and packaging rate", ph: 1 }) + "</div>" + sel("fwdBy", c.fwdBy, [["sqm", "₹ per sqm"], ["usd", "$ per piece"], ["pc", "₹ per piece"]], "Forwarding charged by") + "</div>") + fld("Overhead %", inp("oh", c.oh, { a: "Overhead percent" })) + fld("Margin %", inp("margin", c.margin, { a: "Margin percent" })) + fld("₹ for 1 $", inp("fx", c.fx, { a: "Rupees for one dollar" })) + fld("Price is for", sel("unit", c.unit, [["sqm", "per sqm"], ["pc", "per piece"]], "Price is for")) + "</div>" +
-          '<dl class="sum"><dt>Materials</dt><dd data-o="yarn"></dd><dt>Process, with forwarding</dt><dd data-o="procTotal"></dd><dt>Overhead</dt><dd data-o="ohAmt"></dd><dt>Margin</dt><dd data-o="marAmt"></dd><dt><b>Cost total per piece</b></dt><dd><b data-o="total"></b></dd><dt>Cost per sqm</dt><dd data-o="sqm"></dd><dt class="big">Calculated price</dt><dd class="big" id="cUsd"></dd></dl>' +
+          '<dl class="sum"><dt>Materials</dt><dd data-o="yarn"></dd><dt>Process, with forwarding</dt><dd data-o="procTotal"></dd><dt>Overhead</dt><dd data-o="ohAmt"></dd><dt>Margin</dt><dd data-o="marAmt"></dd><dt><b>Cost total per piece</b></dt><dd><b data-o="total"></b></dd><dt data-r="sqm">Cost per sqm</dt><dd data-r="sqm" data-o="sqm"></dd><dt data-r="sqm">Cost per sqm in $</dt><dd data-r="sqm" id="cSqU"></dd><dt data-r="pc">Cost per piece in $</dt><dd data-r="pc" id="cPcU"></dd><dt class="big">Calculated price</dt><dd class="big" id="cUsd"></dd></dl><p class="note warn hint" id="cHint" hidden></p>' +
           '<div class="fin"><label for="cFin">Final price in $</label><input id="cFin" data-p="final" type="number" min="0" step="0.01" value="' + esc(c.final) + '"' + dis + '><span class="sub" id="finN">Leave empty to use the calculated price.</span></div>' +
           '<label for="cNt">Accessories and remarks</label><textarea id="cNt" data-p="notes" rows="3"' + dis + ">" + esc(c.notes) + "</textarea>" +
           (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
           '</div><aside><div><span class="fl">Article</span><button class="ph cardb" data-a="photo" data-id="' + a.id + '" aria-label="Open photos of ' + esc(a.no) + '"><img src="' + esc(a.img) + '" alt=""></button>' + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">See all ' + a.n + " photos</button>" : "") + '</div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
-          (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span>' +
+          (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span><button class="btn sec" id="cPrint">Print</button>' +
           (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Send for approval") + "</button>" : "") +
           (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && can("price") ? '<button class="btn" data-sv="unlock">Unlock</button>' : "") + "</div>";
         paint();
@@ -591,6 +663,13 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         $("pane").querySelectorAll("[data-o]").forEach(function (e) { var k = e.dataset.o.split("."); e.textContent = e.dataset.o === "sqm" && !o.area ? "No size given" : inr(k[1] ? o[k[0]][+k[1]] : o[k[0]]); });
         $("cUsd").textContent = o.needArea ? "Needs finished size" : "$" + o.usd.toFixed(2) + (c.unit === "sqm" ? " per sqm" : " per piece") + (o.missing ? " so far" : "");
         $("cFin").placeholder = o.needArea || o.missing ? "" : o.usd.toFixed(2);
+        var t = curT(), isA = !t || t.area, fxv = num(c.fx), hint = $("cHint");
+        $("pane").querySelectorAll('[data-r="sqm"]').forEach(function (e) { e.style.display = isA ? "" : "none"; });
+        $("pane").querySelectorAll('[data-r="pc"]').forEach(function (e) { e.style.display = isA && t ? "none" : ""; });
+        $("cSqU").textContent = !o.area ? "No size given" : fxv ? "$" + (o.sqm / fxv).toFixed(2) : "";
+        $("cPcU").textContent = fxv ? "$" + (o.total / fxv).toFixed(2) : "";
+        var v = t && t.area ? o.sqm : o.total, rs = function (x) { return "₹" + Math.round(x).toLocaleString("en-IN"); };
+        if (t && !o.missing && !o.needArea && v > 0 && (!t.area || o.area) && (v < t.lo || v > t.hi)) { hint.hidden = false; hint.textContent = "The usual cost for " + t.n.split(" (")[0] + " is about " + rs(t.lo) + " to " + rs(t.hi) + (t.area ? " per sqm" : " per piece") + ". This one is " + rs(v) + ". Just a hint: please check the quantities and rates if it looks wrong."; } else hint.hidden = true;
         var k = Object.keys(c.chk).length;
         $("cMiss").textContent = [o.missing ? o.missing + (o.missing === 1 ? " figure" : " figures") + " missing" : "", k ? k + " to check" : ""].filter(Boolean).join(", ");
       }
@@ -615,14 +694,22 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         });
       }
       $("pane").oninput = function (e) {
-        var el = e.target, p = el.dataset.p; if (!p) return;
+        var el = e.target, p = el.dataset.p;
+        if (el.dataset.c || /^yarn\.\d+\.[nu]$/.test(p || "")) { var rw = el.closest("tr"), qi = rw.querySelector('[data-p$=".n"]'), ci = rw.querySelector("[data-c]"), ui = rw.querySelector('[data-p$=".u"]'), yy = c.yarn[+qi.dataset.p.split(".")[1]], ux = ui.value === "g" || ui.value === "gsm" || ui.value === "sqft" ? ui.value : ""; if (!ux) yy.u = ui.value; else yy.u = "kg"; yy.n = qi.value + (ci.value.trim() || ux ? " | " + ci.value.trim() : "") + (ux ? " | " + ux : ""); delete c.chk[qi.dataset.p]; if (el === qi && AW.has(yy) && num(yy.waste) === AW.get(yy)) { setAuto(yy, curT()); var wi = rw.querySelector('[data-p$=".waste"]'); if (wi) wi.value = yy.waste; } touched(); paint(); return; }
+        if (/^proc\.\d+\.[nu]$/.test(p || "")) { var pr = el.closest("tr"), pn = pr.querySelector('[data-p$=".n"]'), pu = pr.querySelector('[data-p$=".u"]'), qq = c.proc[+pn.dataset.p.split(".")[1]], px = ["kg", "g", "gsm", "mtr", "sqft"].indexOf(pu.value) >= 0 ? pu.value : ""; qq.u = px ? "pc" : pu.value; qq.n = pn.value + (px ? " | " + px : ""); touched(); paint(); return; }
+        if (!p) return;
         var was = calc(c).usd, k = p.split("."), t = c; while (k.length > 1) t = t[k.shift()];
-        t[k[0]] = el.type === "number" && el.value !== "" ? +el.value : el.value; touched();
+        var nv = el.type === "number" && el.value !== "" ? +el.value : el.value; if ((p === "w" || p === "l") && su === "in" && nv !== "") nv = Math.round(nv * 2.54 * 100) / 100; t[k[0]] = nv; if (/^yarn\.\d+\.waste$/.test(p)) AW.delete(c.yarn[+p.split(".")[1]]); touched();
         if (c.chk[p]) { delete c.chk[p]; el.classList.remove("chk"); var n = el.nextElementSibling; if (n && n.className === "cn") n.remove(); }
         if (p !== "final" && c.final !== "" && r2(calc(c).usd) !== r2(was)) { $("finN").textContent = "The typed price $" + c.final + " was cleared because the cost changed."; c.final = ""; $("cFin").value = ""; }
         paint();
       };
       $("pane").onchange = function (e) {
+        if (e.target.dataset.su) { su = e.target.value === "in" ? "in" : "cm"; drawC(); return; }
+        if (e.target.dataset.pt) {
+          var nt = ptGet(e.target.value); if (!nt) return; var d = ptDef(a, nt);
+          c.cat = nt.n; c.fwd = d.fwd; c.fwdBy = d.fwdBy; c.unit = d.unit; c.oh = 35; c.margin = 0; c.fx = 95; c.final = ""; c.yarn.forEach(function (y) { setAuto(y, nt); }); touched(); drawC(); toast("Usual figures for " + nt.n.split(" (")[0] + " filled in. You can still change every one."); return;
+        }
         var m = (e.target.dataset.p || "").match(/^yarn\.(\d+)\.n$/); if (!m) return;
         var h = (S.rates || []).filter(function (x) { return x[0] === e.target.value; })[0]; if (!h) return;
         var y = c.yarn[+m[1]]; y.u = h[1]; y.rate = h[2]; delete c.chk["yarn." + m[1] + ".rate"]; c.final = ""; drawC(); toast("Rate taken from the rate list");
@@ -630,12 +717,13 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       $("pane").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
         if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
-        else if (b.dataset.ad) { var w = b.dataset.ad; c[w].push(w === "yarn" ? { n: "", qty: "", u: "kg", waste: 10, rate: "" } : { n: "", pcs: 1, u: "pc", rate: "" }); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
+        else if (b.dataset.ad) { var w = b.dataset.ad, nr = w === "yarn" ? { n: "", qty: "", u: "kg", waste: ptDef(a, curT()).waste, rate: "" } : { n: "", pcs: 1, u: "pc", rate: "" }; c[w].push(nr); if (w === "yarn") AW.set(nr, nr.waste); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
         else if (b.dataset.rm) {
           var k = b.dataset.rm, i = +b.dataset.i, n = {}; c[k].splice(i, 1);
           Object.keys(c.chk).forEach(function (p) { var q = p.split("."); if (q[0] !== k) n[p] = c.chk[p]; else if (+q[1] !== i) { if (+q[1] > i) q[1] = +q[1] - 1; n[q.join(".")] = c.chk[p]; } });
           c.chk = n; c.final = ""; touched(); drawC();
         }
+        else if (b.id === "cPrint") printCosting(a, c, cstate(a) === "draft" || (!sent && !lock));
         else if (b.dataset.sv) keep(b.dataset.sv, b);
         else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
         else if (b.id === "cSaved") { if (S.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Replace what is typed?"; return; } read({ id: a.id, saved: true }, b); }
@@ -643,9 +731,10 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       };
       function read(body, btn) {
           $("cRead").disabled = true; if ($("cSaved")) $("cSaved").disabled = true; btn.textContent = "Reading, 1 to 2 minutes…"; $("cErr").textContent = "";
+          var rt = curT(); if (rt) body.type = rt.k;
           call("cardRead", body).then(function (x) {
             if (S.cur !== a.id || !$("cErr")) return; if (x.card) card = x.card;
-            if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); c = z; warn = x.warn || ""; touched(); }
+            if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); if (rt) z.cat = rt.n; c = z; c.yarn.forEach(function (y) { setAuto(y, rt); }); warn = x.warn || ""; touched(); }
             if (x.card) a.hasCard = true; drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
           });
       }
@@ -660,6 +749,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     else if (act === "lot") guard(function () { S.lot = k; S.cur = null; try { localStorage.setItem("fc-lot", k); } catch (x) { /* not saved */ } draw(); window.scrollTo(0, 0); });
     else if (act === "mineGo") { if (S.me.steps.length === 1 && (has("sheet") || has("price"))) go("cost"); else go("list", function () { clear(); S.mine = true; }); }
     else if (act === "allGo") go("list", clear);
+    else if (act === "cprint") { var pa = art(id); if (pa) call("sheetGet", { id: pa.id }).then(function (r) { if (!r.ok) { toast(r.error || "Could not open the costing."); return; } printCosting(pa, r.sheet || blank(pa), cstate(pa) === "draft"); }); }
     else if (act === "stepGo") go("list", function () { clear(); S.step = k; });
     else if (act === "mine") { S.mine = !S.mine; b.classList.toggle("on", S.mine); b.setAttribute("aria-pressed", S.mine); body(); }
     else if (act === "reset") { clear(); page(); }

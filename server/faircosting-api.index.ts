@@ -97,21 +97,23 @@ async function serve(u: URL) {
 const num = (v: any) => (v === "" || v == null || isNaN(v) ? 0 : +v), r2 = (v: number) => Math.round(v * 100) / 100;
 function calc(c: any) {
   let missing = 0;
-  const yarn = c.yarn.reduce((t: number, y: any) => { if (y.rate === "" || y.qty === "") missing++; return t + num(y.qty) * (1 + num(y.waste) / 100) * num(y.rate); }, 0);
   const area = num(c.w) * num(c.l) / 10000;
+  // unit tag kept as 3rd part of the quality name ("Quality | Color | g"): rate is per kg for g and gsm; gsm x finished area (sqm) / 1000 = kg
+  const uf = (y: any) => { const u = String(y?.n ?? "").split(" | ")[2]; return u === "g" ? 0.001 : u === "gsm" ? area * 0.001 : 1; };
+  const yarn = c.yarn.reduce((t: number, y: any) => { if (y.rate === "" || y.qty === "") missing++; return t + num(y.qty) * uf(y) * (1 + num(y.waste) / 100) * num(y.rate); }, 0);
   const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * (p.u === "sqm" ? area : 1); }, 0);
   if (c.fwd === "") missing++;
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
   const usd = num(c.fx) ? (c.unit === "sqm" ? (area ? total / area : 0) : total) / num(c.fx) : 0;
-  return { missing, needArea: !area && (c.unit === "sqm" || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm")), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
+  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm")), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
 }
 const txt = (v: any, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const nm = (v: any) => { if (v === "" || v == null) return ""; const x = Number(v); return isFinite(x) && x >= 0 && x < 1e9 ? x : ""; };
 const pick = (v: any, a: string[], d: string) => (a.includes(v) ? v : d);
 function clean(s: any) {
   const o: any = { cat: txt(s?.cat), designer: txt(s?.designer), date: txt(s?.date, 10), size: txt(s?.size), w: nm(s?.w), l: nm(s?.l), wt: nm(s?.wt), unit: pick(s?.unit, ["sqm", "pc"], "pc"),
-    yarn: (Array.isArray(s?.yarn) ? s.yarn : []).slice(0, 60).map((y: any) => ({ n: txt(y?.n), qty: nm(y?.qty), u: pick(y?.u, ["kg", "mtr", "sqm", "pc"], "kg"), waste: nm(y?.waste), rate: nm(y?.rate) })),
+    yarn: (Array.isArray(s?.yarn) ? s.yarn : []).slice(0, 60).map((y: any) => ({ n: txt(y?.n), qty: nm(y?.qty), u: pick(y?.u, ["kg", "g", "gsm", "mtr", "sqm", "sqft", "pc"], "kg"), waste: nm(y?.waste), rate: nm(y?.rate) })),
     proc: (Array.isArray(s?.proc) ? s.proc : []).slice(0, 60).map((p: any) => ({ n: txt(p?.n), pcs: nm(p?.pcs), u: pick(p?.u, ["pc", "sqm"], "pc"), rate: nm(p?.rate) })),
     fwd: nm(s?.fwd), fwdBy: pick(s?.fwdBy, ["sqm", "usd", "pc"], "usd"), oh: nm(s?.oh), margin: nm(s?.margin), fx: nm(s?.fx), final: nm(s?.final), notes: String(s?.notes ?? "").slice(0, 4000), chk: {} };
   for (const k of Object.keys(s?.chk || {}).slice(0, 200)) if (/^[a-z]+(\.\d+\.[a-z]+)?$/i.test(k)) o.chk[k] = txt(s.chk[k], 200);
@@ -197,10 +199,20 @@ Rules:
 - "processes": the card has a printed process list on the right, numbered 1 to 22. Go through it row by row, from 1 to 22. Include EVERY row that has a tick mark on or near its number, or a rate written beside it (for example Fabric Dye, Panel Cutting, Stitching, Final Clipping & Finishing). "2 Rs/Pc" means ratePerPiece 2. Leave out zipper and filling rows already listed as materials. ratePerPiece is null when no rate is written.
 - widthCm and lengthCm: the finished size only when it is flat (width x length); null for three sizes.
 - Set "unsure" to true whenever the handwriting is not clear.`;
-async function readCard(im: { mime: string; b64: string }, no: string) {
+/* 21 Dec 2026: the page sends the product type; the usual process lines of that type go to the reader as a hint (the card still wins) */
+const TYPES: Record<string, string> = {
+  carpet: "Carpet / Rug (pitloom or handloom). Usual process lines: Weaving, Binding.",
+  tufted: "Hand-tufted carpet. Usual process lines: Tufting (weaving is about 150 rupees per sqm), Latex backing, Binding, Clipping. A Latex row is normally a material of about 3 to 4 kg per piece.",
+  scatter: "Scatter carpet (small rug). Usual process lines: Weaving, Binding.",
+  bathmat: "Bathmat. Usual process lines: Weaving, Stitching, Clipping.",
+  throw: "Throw. Usual process lines: Weaving, Tassel, Stitching, Clipping, Handwork.",
+  cushion: "Cushion. Usual process lines: Weaving, Stitching, Zipper, Clipping and finishing. Cushion fabric is counted by pieces or sqm.",
+};
+async function readCard(im: { mime: string; b64: string }, no: string, type = "") {
   const keys = await aiKeys(); if (!keys.length) err("The card photo is saved, but reading is not set up. An admin can add a key in Articles, Card reading keys.", 501);
   let status = 0, text = "", first = 0; const t0 = Date.now();
-  for (const key of keys) { ({ status, text } = await ask(key, im, PROMPT)); if (status === 200) break; first = first || status; if (Date.now() - t0 > 60000) break; } // the server stops a request after 150 s
+  for (const key of keys) { ({ status, text } = await ask(key, im, TYPES[type] ? PROMPT + `
+Product type of this article: ${TYPES[type]} Use this only to know what to look for. Write only what is on the card, and never add a row that is not written there.` : PROMPT)); if (status === 200) break; first = first || status; if (Date.now() - t0 > 60000) break; } // the server stops a request after 150 s
   if (status !== 200 && keys.length > 1 && first === 429) status = 429;
   if ([400, 401, 403].includes(status)) err("The card photo is saved, but the AI key is not working. An admin can change it in Articles, Card reading keys.", 502);
   if (status === 429) err("The card photo is saved, but the free limit is used up for now. Please try again later.", 429);
@@ -508,7 +520,7 @@ Deno.serve(async (req) => {
       if (b.saved) { if (!card) err("No shade card photo is saved yet."); im = await readFile(card); }
       else { const up = image(b.img); im = up; card = await saveImage(r.fair, r.no, "shade card", up); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo added", me, true); }
       const url = await link(card);
-      try { return json({ ok: true, card: url, ...(await readCard(im, r.no)) }); } catch (e) { if (e instanceof UErr) return json({ ok: false, card: url, error: e.message }); throw e; }
+      try { return json({ ok: true, card: url, ...(await readCard(im, r.no, pick(b.type, Object.keys(TYPES), ""))) }); } catch (e) { if (e instanceof UErr) return json({ ok: false, card: url, error: e.message }); throw e; }
     }
     return err("Unknown action.");
   } catch (e) {
