@@ -93,7 +93,7 @@ near("cost total vs sheet", n(rows["Cost total per piece"]), 7000.40);
 near("per sqm vs sheet", n(rows["Cost per sqm"]), 1861.81);
 near("per sqm in $ (at fx 86)", n(rows["Cost per sqm in $"]), 21.65);
 ckT("no range hint: 1,862 is inside 700-2,200 for a carpet", await page.$eval("#cHint", (e) => e.hidden));
-ck("product type shown is Hand-tufted (from 'Tufted Carpet')", await page.$eval("select[data-pt] option:checked", (o) => o.textContent), "Hand-tufted");
+ck("a saved free-text category ('Tufted Carpet') is only a suggestion: Hand-tufted, not chosen for you", [await page.$eval("select[data-pt] option:checked", (o) => o.textContent), /Suggested product type: Hand-tufted/.test(await txt(".note.hint"))], ["Choose…", true]);
 ckT("Print inside the costing builds the sheet with yarn + process + per sqm", await (async () => { await page.click("#cPrint"); const p = await page.evaluate(() => window.__print); return /Wool/.test(p) && /WEAVING/.test(p) && /Per sqm, rupees/.test(p) && /Per sqm, dollars/.test(p) && /Overhead 35%/.test(p); })());
 
 console.log("\nThrow sheet RC-THR25-0326 (sheet 606.06 used inches as cm; maths done properly)");
@@ -243,7 +243,7 @@ const topChips = await page.$$eval("#cPendTop .pchip", (b) => b.map((x) => x.tex
 const footChips = await page.$$eval("#cMiss .pchip", (b) => b.map((x) => x.textContent));
 ck("top chips: quantity and rate on the POLYESTER row, sample size, product type", topChips.sort(), ["POLYESTER: quantity missing", "POLYESTER: rate missing", "Product type: not chosen", "Sample size: missing"]);
 ck("the bottom text is the same list", footChips.sort(), topChips);
-ck("the saved typo BINIDING is shown as BINDING (the unit tag sqft is kept)", [await val("[data-p='proc.0.n']"), await val("[data-p='proc.0.u']")], ["BINDING", "sqft"]);
+ck("opening a saved costing changes nothing: the typo BINIDING and the sqft tag stay as saved", [await val("[data-p='proc.0.n']"), await val("[data-p='proc.0.u']")], ["BINIDING", "sqft"]);
 ckT("Finalise is disabled while anything is pending", await page.$eval("[data-sv=send]", (b) => b.disabled));
 ckT("Save draft still works", !(await page.$eval("[data-sv=draft]", (b) => b.disabled)));
 ckT("the left list card says 12/16 done and 4 pending", /12\/16 done · 4 pending/.test(await txt("#cI .pnd[data-pid='9']")));

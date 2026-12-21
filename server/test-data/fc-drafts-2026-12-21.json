@@ -1,0 +1,15 @@
+{
+  "_note": "Three real draft costings as they were in the database on 21 Dec 2026 (fc_articles.sheet), used by server/test-fair-costing-drafts.mjs to prove that opening, editing and saving a draft never changes a saved value on its own.",
+  "269": {
+    "no": "RC-CAR26-0443", "cat": "CAR & RUG",
+    "sheet": {"l":230,"w":160,"fx":86,"oh":35,"wt":5.745,"cat":"VDW","chk":{},"fwd":65,"date":"2026-12-21","proc":[{"n":"BINIDING | sqft","u":"pc","pcs":1,"rate":3.5}],"size":"","unit":"sqm","yarn":[{"n":"POLYESTER | GREEN","u":"kg","qty":"","rate":"","waste":10}],"final":"","fwdBy":"sqm","notes":"","margin":0,"designer":"MALA"}
+  },
+  "227": {
+    "no": "RC-RUG26-0389", "cat": "CAR & RUG",
+    "sheet": {"l":122,"w":72,"fx":86,"oh":35,"wt":1.52,"cat":"JACQUARD PRINT","chk":{},"fwd":55,"date":"2026-12-18","proc":[{"n":"Printing","u":"pc","pcs":1,"rate":5},{"n":"PASTING","u":"pc","pcs":1,"rate":""},{"n":"Panel Cutting","u":"pc","pcs":1,"rate":2},{"n":"Stitching","u":"pc","pcs":1,"rate":10},{"n":"Final Clipping & Finishing","u":"pc","pcs":1,"rate":""}],"size":"72X122 CM","unit":"sqm","yarn":[{"n":"150 DENIER WHITE","u":"kg","qty":0.79,"rate":"","waste":10},{"n":"0.25 NM POLY CHENILLE WHITE","u":"kg","qty":1.163,"rate":"","waste":10},{"n":"216 COTTON NAT. NON UV","u":"kg","qty":1.465,"rate":"","waste":10},{"n":"COTTON FABRIC 2/2 MATT NAT.","u":"kg","qty":0.606,"rate":"","waste":10}],"final":"","fwdBy":"sqm","notes":"CHENILLE FABRIC PURCHASE 102\" WIDTH @ 228 RS/MTR RUNING","margin":0,"designer":"MALA"}
+  },
+  "240": {
+    "no": "RC-CAR26-0330", "cat": "CAR & RUG",
+    "sheet": {"l":231,"w":162,"fx":95,"oh":35,"wt":12.745,"cat":"HANDTUFT ED","chk":{},"fwd":65,"date":"2026-12-21","proc":[{"n":"TUFTING","u":"sqm","pcs":1,"rate":150},{"n":"LATEXING","u":"sqm","pcs":1,"rate":135}],"size":"162X231 CM","unit":"sqm","yarn":[{"n":"BUKLE  POLYESTER | BROWN","u":"kg","qty":2.2,"rate":"","waste":10},{"n":"1200/2 MICRO | BROWN","u":"kg","qty":3.4,"rate":185,"waste":10},{"n":"2/4 PET BINDING | BROWN","u":"kg","qty":"","rate":"","waste":10},{"n":"TUFTING CLOTH | NATURAL | g","u":"kg","qty":938,"rate":"","waste":10}],"final":"","fwdBy":"sqm","notes":"","margin":0,"designer":"MALA"}
+  }
+}

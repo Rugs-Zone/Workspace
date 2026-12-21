@@ -539,6 +539,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     if (S.cf === "draft" && S.csort === "pend") { var n = function (a) { var P = pcOf(a); return P ? P.list.length : -1; }; L = L.map(function (a, i) { return [a, i]; }).sort(function (x, y) { return n(y[0]) - n(x[0]) || x[1] - y[1]; }).map(function (x) { return x[0]; }); }
     return L;
   }
+  function draftLike(a) { var k = cstate(a); return k === "draft" || k === "todo" || k === "back"; }
   function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
   function items() {
     if (!$("cI")) return; loadPend(); $("cSo").hidden = S.cf !== "draft"; $("cSo").value = S.csort; var L = citems(), top = $("cI").scrollTop;
@@ -640,14 +641,14 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
   }
   function pcOf(a) { if (S.live && S.live.id === a.id) return S.live.P; var e = S.pc[a.id]; return e ? pend(a, e) : null; }
   function pndInner(P) { return '<span class="pb"><em style="width:' + Math.round(P.done / P.total * 100) + '%"></em></span>' + P.done + "/" + P.total + " done · " + (P.list.length ? P.list.length + " pending" : "Ready to finalise"); }
-  function pndHtml(a) { var P = pcOf(a); return P ? '<span class="pnd" data-pid="' + a.id + '">' + pndInner(P) + "</span>" : '<span class="pnd" data-pid="' + a.id + '">checking…</span>'; }
+  function pndHtml(a) { var P = pcOf(a); return P ? '<span class="pnd" data-pid="' + a.id + '">' + pndInner(P) + "</span>" : '<span class="pnd" data-pid="' + a.id + '">' + (S.pcl[a.id] === 2 ? "could not read it" : "checking…") + "</span>"; }
   /* the sheets of the drafts are read once (3 at a time) so the list and the dashboard can show what is pending */
   function loadPend() {
     var Q = all().filter(function (a) { return a.draft && !S.pc[a.id] && !S.pcl[a.id]; }); if (!Q.length || !S.me || !seesCost()) return;
     Q.forEach(function (a) { S.pcl[a.id] = 1; });
     var i = 0, again = function () {
       var a = Q[i++]; if (!a) return;
-      call("sheetGet", { id: a.id }).then(function (r) { S.pcl[a.id] = 0; if (r.ok) S.pc[a.id] = JSON.parse(JSON.stringify(r.sheet || blank(a))); clearTimeout(loadPend.t); loadPend.t = setTimeout(function () { if ($("cI")) items(); else if (S.tab === "dash" && $("main").querySelector(".stats")) dash(); }, 200); again(); });
+      call("sheetGet", { id: a.id }).then(function (r) { S.pcl[a.id] = r.ok ? 0 : 2; if (r.ok) S.pc[a.id] = JSON.parse(JSON.stringify(r.sheet || blank(a))); clearTimeout(loadPend.t); loadPend.t = setTimeout(function () { if ($("cI")) items(); else if (S.tab === "dash" && $("main").querySelector(".stats")) dash(); }, 200); again(); });
     };
     again(); again(); again();
   }
@@ -673,7 +674,8 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       (!t || t.area ? '<tr class="tot"><td>Per sqm, rupees</td><td class="n">' + (o.area ? inr(o.sqm) : "needs size") + '</td></tr><tr class="tot"><td>Per sqm, dollars (at ' + esc(c.fx) + ' for 1 $)</td><td class="n">' + (o.area && num(c.fx) ? "$" + (o.sqm / num(c.fx)).toFixed(2) : "needs size") + "</td></tr>" : "") +
       (!t || !t.area ? '<tr class="tot"><td>Per piece, dollars (at ' + esc(c.fx) + ' for 1 $)</td><td class="n">' + (num(c.fx) ? "$" + (o.total / num(c.fx)).toFixed(2) : "") + "</td></tr>" : "") +
       (c.final !== "" && c.final != null ? '<tr class="tot"><td>Final price</td><td class="n">$' + esc(c.final) + (c.unit === "sqm" ? " per sqm" : " per piece") + "</td></tr>" : "") + "</tbody></table>" +
-      (c.notes ? '<div class="fine"><b>Accessories and remarks:</b> ' + esc(c.notes) + "</div>" : "") + '<div class="fine">Printed ' + new Date().toLocaleString("en-IN") + "</div>";
+      (c.notes ? '<div class="fine"><b>Accessories and remarks:</b> ' + esc(c.notes) + "</div>" : "") +
+      (isDraft ? (function () { var P = pend(a, c); return "<h2>Still pending</h2>" + (P.list.length ? "<ul>" + P.list.map(function (x) { return "<li>" + esc(x.t) + "</li>"; }).join("") + "</ul>" : "<p>Nothing is pending. Ready to finalise.</p>"); })() : "") + '<div class="fine">Printed ' + new Date().toLocaleString("en-IN") + "</div>";
     var d = $("prt"); if (!d) { d = document.createElement("div"); d.id = "prt"; document.body.appendChild(d); }
     d.innerHTML = h; window.print();
   }
@@ -693,12 +695,24 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       if (!r.ok) { $("pane").innerHTML = '<div class="empty">' + esc(r.error) + "</div>"; return; }
       var c = r.sheet || blank(a), lock = locked(a), edit = !lock && (can("sheet") || can("price")), dis = edit ? "" : " disabled", card = r.card || "", warn = "", sent = val(a, "sheet") === "yes";
       c.chk = c.chk || {};
-      c.proc.forEach(function (q) { var pp = String(q.n || "").split(" | "), f = fixBind(pp[0]); if (f !== pp[0]) { pp[0] = f; q.n = pp.join(" | "); } }); /* saved typo BINIDING shows as BINDING; kept on the next save */
       S.pc[a.id] = JSON.parse(JSON.stringify(c));
-      var su = "cm"; /* size unit shown; the costing always stores centimetres */
+      var su = c.su === "in" ? "in" : "cm"; /* size unit shown; the costing always stores centimetres */
       function sv(v) { return su === "in" && v !== "" && v != null ? Math.round(num(v) / 2.54 * 100) / 100 : v; }
       function curT() { return ptGuess(c.cat, a); }
-      c.yarn.forEach(function (y) { if (y.waste === "" && !AW.has(y)) setAuto(y, curT()); });
+      function exT() { return PT.filter(function (x) { return x.n === c.cat; })[0] || null; }
+      var saved = !!r.sheet, offer = ""; /* a costing that was saved before keeps its figures: choosing a type only sets the type, the usual figures are offered */
+      function applyType(nt) {
+        var d = ptDef(a, nt);
+        c.cat = nt.n; c.fwd = d.fwd; c.fwdBy = d.fwdBy; c.unit = d.unit; c.oh = 35; c.margin = 0; c.fx = 95; c.final = ""; c.yarn.forEach(function (y) { setAuto(y, nt); });
+        if (nt.rug && !c.proc.some(function (q) { return BIND.test(String(q.n || "").split(" | ")[0].trim()); })) c.proc.push(bindRow());
+        offer = ""; touched(); drawC(); toast("Usual figures for " + nt.n.split(" (")[0] + " filled in. You can still change every one.");
+      }
+      function typeNote() {
+        var g = ptGuess(c.cat, a);
+        if (!exT() && g && edit) return '<p class="note hint">Suggested product type: <b>' + esc(g.n.split(" (")[0]) + '</b>, guessed from the article number or category. It is not saved until you confirm. <button class="lnk" data-conf="' + g.k + '">Confirm</button></p>';
+        if (offer && edit && ptGet(offer)) return '<p class="note hint">Product type set to <b>' + esc(ptGet(offer).n.split(" (")[0]) + '</b>. <button class="lnk" data-apply="' + offer + '">Fill in the usual figures for it</button> (forwarding, overhead, margin, USD rate, wastage). Your own figures stay as they are unless you click.</p>';
+        return "";
+      }
       function inp(path, v, o) { var f = c.chk[path]; return '<input data-p="' + path + '" value="' + esc(v) + '"' + (o.t ? "" : ' type="number" inputmode="decimal" step="any" min="0"') + ' aria-label="' + esc(o.a) + '"' + (f ? ' class="chk"' : "") + (o.list ? ' list="rates"' : "") + (o.ph ? ' placeholder="Missing"' : "") + dis + ">" + (f ? '<small class="cn">' + esc(f) + (edit ? ' <button class="lnk" data-ck="' + path + '">Checked</button>' : "") + "</small>" : ""); }
       function sel(path, v, opts, al) { return '<select data-p="' + path + '" aria-label="' + al + '"' + dis + ">" + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; }
       function fld(l, h) { return '<div><span class="fl">' + l + "</span>" + h + "</div>"; }
@@ -707,7 +721,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + (!sent && !lock ? '<span id="cPendTop" class="pchips"></span>' : "") + "</div>" +
           (lock ? '<p class="note">Locked by ' + esc(a.steps.price.by) + ", " + when(a.steps.price.at) + ". " + (can("price") ? "Unlock it to change anything." : "Only someone who can confirm prices can unlock it.") + "</p>" : "") +
           (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div class="cz"><div>' +
-          '<div class="cg">' + fld("Product type", '<select data-pt="1" aria-label="Product type"' + dis + ">" + (curT() ? "" : '<option value="">Choose…</option>') + PT.map(function (x) { return '<option value="' + x.k + '"' + (curT() === x ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("") + "</select>") + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Size unit", '<select data-su="1" aria-label="Size unit"' + dis + '><option value="cm"' + (su === "cm" ? " selected" : "") + '>cm</option><option value="in"' + (su === "in" ? " selected" : "") + ">inch</option></select>") + fld("Finished width (" + (su === "in" ? "inch" : "cm") + ")", inp("w", sv(c.w), { a: "Finished width in " + (su === "in" ? "inches" : "cm") })) + fld("Finished length (" + (su === "in" ? "inch" : "cm") + ")", inp("l", sv(c.l), { a: "Finished length in " + (su === "in" ? "inches" : "cm") })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + fld("Total sqm", '<input id="cSq" readonly aria-label="Total sqm">') + fld("GSM", '<input id="cGsm" readonly aria-label="GSM">') + "</div>" +
+          '<div class="cg">' + fld("Product type", '<select data-pt="1" aria-label="Product type"' + dis + ">" + (exT() ? "" : '<option value="">Choose…</option>') + PT.map(function (x) { return '<option value="' + x.k + '"' + (exT() === x ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("") + "</select>") + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Size unit", '<select data-su="1" aria-label="Size unit"' + dis + '><option value="cm"' + (su === "cm" ? " selected" : "") + '>cm</option><option value="in"' + (su === "in" ? " selected" : "") + ">inch</option></select>") + fld("Finished width (" + (su === "in" ? "inch" : "cm") + ")", inp("w", sv(c.w), { a: "Finished width in " + (su === "in" ? "inches" : "cm") })) + fld("Finished length (" + (su === "in" ? "inch" : "cm") + ")", inp("l", sv(c.l), { a: "Finished length in " + (su === "in" ? "inches" : "cm") })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + fld("Total sqm", '<input id="cSq" readonly aria-label="Total sqm">') + fld("GSM", '<input id="cGsm" readonly aria-label="GSM">') + "</div>" + typeNote() +
           '<h3>Yarn, fabric and accessories</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Color</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
           c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", String(y.n || "").split(" | ")[0], { t: 1, a: "Quality", list: 1 }) + "</td><td>" + '<input data-c="1" value="' + esc(String(y.n || "").split(" | ")[1] || "") + '" aria-label="Color" placeholder="e.g. Brown"' + dis + ">" + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", String(y.n || "").split(" | ")[2] || y.u, [["kg", "kg"], ["g", "gram"], ["gsm", "gsm"], ["mtr", "mtr"], ["sqm", "sqm"], ["sqft", "sqft"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
           '<h3>Process</h3><div class="xl"><table class="ct"><thead><tr><th>Process</th><th>No of pcs</th><th>Rate ₹</th><th>Rate per</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
@@ -779,10 +793,11 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
         paint();
       };
       $("pane").onchange = function (e) {
-        if (e.target.dataset.su) { su = e.target.value === "in" ? "in" : "cm"; drawC(); return; }
+        if (e.target.dataset.su) { su = e.target.value === "in" ? "in" : "cm"; if (su === "in") c.su = "in"; else delete c.su; touched(); drawC(); return; }
         if (e.target.dataset.pt) {
-          var nt = ptGet(e.target.value); if (!nt) return; var d = ptDef(a, nt);
-          c.cat = nt.n; c.fwd = d.fwd; c.fwdBy = d.fwdBy; c.unit = d.unit; c.oh = 35; c.margin = 0; c.fx = 95; c.final = ""; c.yarn.forEach(function (y) { setAuto(y, nt); }); if (nt.rug && !c.proc.some(function (q) { return BIND.test(String(q.n || "").split(" | ")[0].trim()); })) c.proc.push(bindRow()); touched(); drawC(); toast("Usual figures for " + nt.n.split(" (")[0] + " filled in. You can still change every one."); return;
+          var nt = ptGet(e.target.value); if (!nt) return;
+          if (saved) { c.cat = nt.n; offer = nt.k; touched(); drawC(); return; }
+          applyType(nt); return;
         }
         var m = (e.target.dataset.p || "").match(/^yarn\.(\d+)\.n$/); if (!m) return;
         var h = (S.rates || []).filter(function (x) { return x[0] === e.target.value; })[0]; if (!h) return;
@@ -791,6 +806,8 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       $("pane").onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
         if (b.dataset.sel) jump(b.dataset.sel);
+        else if (b.dataset.conf) { var ct = ptGet(b.dataset.conf); if (ct) { c.cat = ct.n; offer = saved ? ct.k : ""; touched(); drawC(); } }
+        else if (b.dataset.apply) { var at = ptGet(b.dataset.apply); if (at) applyType(at); }
         else if (b.dataset.ck) { delete c.chk[b.dataset.ck]; touched(); drawC(); }
         else if (b.dataset.ad) { var w = b.dataset.ad, nr = w === "yarn" ? { n: "", qty: "", u: "kg", waste: ptDef(a, curT()).waste, rate: "" } : { n: "", pcs: 1, u: "pc", rate: "" }; c[w].push(nr); if (w === "yarn") AW.set(nr, nr.waste); touched(); drawC(); var f = $("pane").querySelector('[data-p="' + w + "." + (c[w].length - 1) + '.n"]'); if (f) f.focus(); }
         else if (b.dataset.rm) {
@@ -798,7 +815,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
           Object.keys(c.chk).forEach(function (p) { var q = p.split("."); if (q[0] !== k) n[p] = c.chk[p]; else if (+q[1] !== i) { if (+q[1] > i) q[1] = +q[1] - 1; n[q.join(".")] = c.chk[p]; } });
           c.chk = n; c.final = ""; touched(); drawC();
         }
-        else if (b.id === "cPrint") printCosting(a, c, cstate(a) === "draft" || (!sent && !lock));
+        else if (b.id === "cPrint") printCosting(a, c, draftLike(a));
         else if (b.dataset.sv) keep(b.dataset.sv, b);
         else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
         else if (b.id === "cSaved") { if (S.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Replace what is typed?"; return; } read({ id: a.id, saved: true }, b); }
@@ -806,10 +823,21 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
       };
       function read(body, btn) {
           $("cRead").disabled = true; if ($("cSaved")) $("cSaved").disabled = true; btn.textContent = "Reading, 1 to 2 minutes…"; $("cErr").textContent = "";
-          var rt = curT(); if (rt) body.type = rt.k;
+          var rt = exT() || curT(); if (rt) body.type = rt.k;
           call("cardRead", body).then(function (x) {
             if (S.cur !== a.id || !$("cErr")) return; if (x.card) card = x.card;
-            if (x.ok) { var z = blank(a), old = c; Object.keys(x.read).forEach(function (k) { if (x.read[k] !== "") z[k] = x.read[k]; }); ["fwd", "fwdBy", "oh", "margin", "fx", "unit"].forEach(function (k) { z[k] = old[k]; }); if (rt) z.cat = rt.n; c = z; c.yarn.forEach(function (y) { setAuto(y, rt); }); c.proc.forEach(function (q) { q.n = fixBind(q.n); }); warn = x.warn || ""; touched(); }
+            if (x.ok) {
+              var old = c, z = JSON.parse(JSON.stringify(old)), R = x.read;
+              Object.keys(R).forEach(function (k) {
+                if (k === "ptype" || R[k] === "") return;
+                if (k === "yarn") { if (R.yarn.some(function (y) { return String(y.n || "").trim(); })) z.yarn = R.yarn; return; }
+                if (k === "proc") { if (R.proc.length) z.proc = R.proc; return; }
+                z[k] = R[k];
+              });
+              var et = exT() || ptGet(R.ptype); if (et) z.cat = et.n;
+              c = z; if (z.yarn === R.yarn) c.yarn.forEach(function (y) { setAuto(y, et || curT()); }); if (z.proc === R.proc) c.proc.forEach(function (q) { q.n = fixBind(q.n); });
+              warn = x.warn || ""; touched();
+            }
             if (x.card) a.hasCard = true; drawC(); if (!x.ok) $("cErr").textContent = x.error; else toast("Shade card read. Please check it.");
           });
       }
@@ -824,7 +852,7 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
     else if (act === "lot") guard(function () { S.lot = k; S.cur = null; try { localStorage.setItem("fc-lot", k); } catch (x) { /* not saved */ } draw(); window.scrollTo(0, 0); });
     else if (act === "mineGo") { if (S.me.steps.length === 1 && (has("sheet") || has("price"))) go("cost"); else go("list", function () { clear(); S.mine = true; }); }
     else if (act === "allGo") go("list", clear);
-    else if (act === "cprint") { var pa = art(id); if (pa) call("sheetGet", { id: pa.id }).then(function (r) { if (!r.ok) { toast(r.error || "Could not open the costing."); return; } printCosting(pa, r.sheet || blank(pa), cstate(pa) === "draft"); }); }
+    else if (act === "cprint") { var pa = art(id); if (pa) call("sheetGet", { id: pa.id }).then(function (r) { if (!r.ok) { toast(r.error || "Could not open the costing."); return; } printCosting(pa, r.sheet || blank(pa), draftLike(pa)); }); }
     else if (act === "stepGo") go("list", function () { clear(); S.step = k; });
     else if (act === "mine") { S.mine = !S.mine; b.classList.toggle("on", S.mine); b.setAttribute("aria-pressed", S.mine); body(); }
     else if (act === "reset") { clear(); page(); }
