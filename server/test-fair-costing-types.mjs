@@ -34,11 +34,17 @@ const SHEETS = {
     yarn: [{ n: "2/40 Cotton Nat", qty: 0.029, u: "kg", waste: 5, rate: 317 }, { n: "Cotton Flowe Boucle Nat", qty: 0.344, u: "kg", waste: 5, rate: 265 }, { n: "0.25mm Viscose ChenilleMarron", qty: 0.171, u: "kg", waste: 5, rate: 320 }],
     proc: [{ n: "Weaving", pcs: 1, u: "pc", rate: 38 }, { n: "Stitching", pcs: 1, u: "pc", rate: 15 }, { n: "Cliping & Finishing", pcs: 1, u: "pc", rate: 1.5 }, { n: "Zipper", pcs: 1, u: "pc", rate: 5 }], fwd: 1.3, fwdBy: "usd", oh: 35, margin: 0, fx: 86, final: "", notes: "", chk: {} },
 };
+ARTS.push(mk(6, "RC-CAR25-0600", "CAR & RUG", { hasCard: true }), mk(7, "RC-CAR25-0700", "CAR & RUG"), mk(8, "RC-CAR25-0800", "CAR & RUG"));
+const mkSheet = (o) => Object.assign({ cat: "Carpet / Rug (pitloom, handloom)", designer: "", date: "2026-12-21", size: "", w: 160, l: 230, wt: 5.745, unit: "pc", yarn: [{ n: "Wool", qty: 1, u: "kg", waste: 0, rate: 100 }], proc: [], fwd: 65, fwdBy: "sqm", oh: 35, margin: 0, fx: 1, final: "", notes: "", chk: {} }, o);
+SHEETS[6] = mkSheet({ proc: [{ n: "BINDING | pft", pcs: 1, u: "pc", rate: 3.4 }, { n: "BINDING | pmtr", pcs: 1, u: "pc", rate: 11.15 }, { n: "HEMMING | pmtr", pcs: 1, u: "pc", rate: 35 }, { n: "OLD SQM", pcs: 1, u: "sqm", rate: 10 }, { n: "OLD PIECE", pcs: 2, u: "pc", rate: 5 }, { n: "KG ROW | kg", pcs: 2, u: "pc", rate: 7 }] });
+SHEETS[7] = mkSheet({ w: "", l: "", wt: "", proc: [{ n: "BINDING | pft", pcs: 1, u: "pc", rate: 3.4 }] });
+SHEETS[8] = null;
 const saves = [];
 const reply = (b) => {
   switch (b.action) {
     case "state": return { ok: true, me: { name: "Tester", admin: true, cost: true, steps: ["shade", "photo", "photowiz", "sheet", "price", "pricewiz"] }, articles: ARTS, cats: ["CAR & RUG", "THROW", "CUSHION"], people: [], rcOn: false, staff: [], recent: [], fair: "HTX27" };
-    case "sheetGet": return { ok: true, sheet: SHEETS[b.id] || null, rev: 1, card: "", log: [] };
+    case "sheetGet": return { ok: true, sheet: SHEETS[b.id] || null, rev: 1, card: b.id === 6 ? "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" : "", log: [] };
+    case "cardRead": return { ok: true, card: "", read: { cat: "", designer: "", size: "", w: 160, l: 230, wt: 5.745, notes: "", yarn: [{ n: "Wool", qty: 1, u: "kg", waste: 10, rate: 240 }], proc: [{ n: "Binidng", pcs: 1, u: "pc", rate: 84 }, { n: "Weaving", pcs: 1, u: "pc", rate: 515 }], chk: {} } };
     case "rates": return { ok: true, rates: [] };
     case "sheetSave": { saves.push(b); const a = ARTS.find((x) => x.id === b.id); a.draft = b.kind === "draft"; if (b.kind === "send") a.steps.sheet = { v: "yes", by: "x" }; return { ok: true, article: a }; }
     default: return { ok: true };
@@ -67,7 +73,7 @@ console.log("\nCosting list: Print button on every item and Drafts filter");
 await page.click("[data-a=tab][data-k=cost]");
 await page.waitForSelector("#cI");
 await page.selectOption("#cFl", "all");
-ck("a Print button per article in the list", await page.$$eval("[data-a=cprint]", (b) => b.length), 5);
+ck("a Print button per article in the list", await page.$$eval("[data-a=cprint]", (b) => b.length), 8);
 ckT("Drafts filter lists the draft", (await page.$$eval("#cFl option", (o) => o.map((x) => x.textContent))).some((t) => /Drafts \(1\)/.test(t)));
 await page.click("[data-a=cprint][data-id='1']");
 await page.waitForFunction(() => window.__print);
@@ -157,6 +163,71 @@ await page.waitForFunction(() => /draft saved/.test(document.getElementById("toa
 ck("sheetSave was sent with kind draft", saves.at(-1).kind, "draft");
 ckT("saved sheet carries the product type in cat", /Carpet/.test(saves.at(-1).sheet.cat));
 ckT("saved sheet carries nothing extra the server would drop (no private fields)", !JSON.stringify(saves.at(-1).sheet).includes("_aw"));
+
+console.log("\nPerimeter units, Total sqm and GSM (160 x 230 cm, 5.745 kg)");
+await open(6);
+ck("Total sqm box 3.68", await val("#cSq"), "3.68");
+ck("GSM box about 1561", await val("#cGsm"), "1561");
+ckT("both boxes are read-only", (await page.$eval("#cSq", (e) => e.readOnly)) && (await page.$eval("#cGsm", (e) => e.readOnly)));
+const amts = await page.$$eval("[data-o^='procs.']", (e) => e.map((x) => parseFloat(x.textContent.replace(/[^0-9.]/g, ""))));
+near("Binding Rs 3.4 per ft = Rs 87", amts[0], 87, 0.5);
+near("Binding Rs 11.15 per mtr = Rs 87", amts[1], 87, 0.5);
+near("Hemming Rs 35 per mtr = Rs 273", amts[2], 273, 0.01);
+near("old 'sqm' unit still area x rate (3.68 x 10)", amts[3], 36.8, 0.01);
+near("old 'piece' unit still pcs x rate (2 x 5)", amts[4], 10, 0.01);
+near("old 'kg' tag still pcs x rate (2 x 7)", amts[5], 14, 0.01);
+ck("new units are named in the select", await page.$$eval("[data-p='proc.0.u'] option", (o) => o.map((x) => x.textContent).slice(-2)), ["mtr (perimeter)", "ft (perimeter)"]);
+await page.fill("[data-p=w]", "320");
+near("area changes live: Total sqm", parseFloat(await val("#cSq")), 7.36, 0.001);
+await page.fill("[data-p=wt]", "");
+ck("GSM blank when weight is missing", await val("#cGsm"), "");
+await page.fill("[data-p=w]", "160"); await page.fill("[data-p=wt]", "5.745");
+
+// client total == server total: the server calc() is cut out of the TS file and run as it ships
+const serverCalc = (() => {
+  const src = fs.readFileSync(path.join(__dirname, "faircosting-api.index.ts"), "utf8");
+  const i = src.indexOf("function calc(c: any) {"), j = src.indexOf("const txt = ");
+  const body = src.slice(i, j).replace(/:\s*(any|number)\b/g, "");
+  return new Function("const num = (v) => (v === '' || v == null || isNaN(v) ? 0 : +v), r2 = (v) => Math.round(v * 100) / 100;\n" + body + "\nreturn calc;")();
+})();
+const clientTxt = await txt("#cUsd");
+const cUsd = parseFloat(clientTxt.replace(/[^0-9.]/g, ""));
+const sv = serverCalc(SHEETS[6]);
+near("client price == server price for the same costing (fx 1, per piece)", cUsd, sv.final, 0.005);
+console.log("      client " + clientTxt + " | server " + sv.final);
+for (const [name, sh] of [["carpet", SHEETS[1]], ["throw", SHEETS[2]], ["cushion", SHEETS[3]]]) {
+  ckT("server calc runs for " + name, typeof serverCalc(Object.assign({}, sh, { fx: 1, unit: "pc" })).final === "number");
+}
+ckT("server says needs size when a perimeter row has no size", serverCalc(SHEETS[7]).needArea === true);
+const perimOnly = (w, l, rate, tag) => serverCalc(mkSheet({ w, l, yarn: [{ n: "", qty: 0, u: "kg", waste: 0, rate: 0 }], proc: [{ n: "B | " + tag, pcs: 1, u: "pc", rate }], fwd: 0, fwdBy: "pc", oh: 0 })).final;
+near("server: 160x230, Rs 3.4 per ft = 87", perimOnly(160, 230, 3.4, "pft"), 87, 0.1);
+near("server: 160x230, Rs 11.15 per mtr = 87", perimOnly(160, 230, 11.15, "pmtr"), 87, 0.1);
+near("server: 160x230, Rs 35 per mtr = 273", perimOnly(160, 230, 35, "pmtr"), 273, 0.01);
+
+console.log("\nNo size: perimeter row shows 0 and 'enter size'");
+await open(7);
+ckT("amount cell says enter size", /enter size/.test(await txt("[data-o='procs.0']")));
+
+console.log("\nNew carpet costing has a BINDING row (ft perimeter, 3.4)");
+await open(8);
+ck("second process row is BINDING", await val("[data-p='proc.1.n']"), "BINDING");
+ck("its unit is ft (perimeter)", await val("[data-p='proc.1.u']"), "pft");
+ck("its rate is 3.4", await val("[data-p='proc.1.rate']"), "3.4");
+await page.click("[data-ad=proc]");
+await page.fill("[data-p='proc.2.n']", "Hemming");
+ck("typing Hemming on a rug preselects ft (perimeter)", await val("[data-p='proc.2.u']"), "pft");
+ck("and the default rate 3.4", await val("[data-p='proc.2.rate']"), "3.4");
+await page.selectOption("select[data-pt]", "throw");
+await page.click("[data-ad=proc]");
+await page.fill("[data-p='proc.3.n']", "Hemming");
+ck("on a throw nothing is preselected (rugs only)", await val("[data-p='proc.3.u']"), "pc");
+
+console.log("\nCard read fixes the BINIDING typo");
+await open(6);
+await page.click("#cSaved");
+await page.waitForFunction(() => /Shade card read/.test(document.getElementById("toast").textContent));
+ck("Binidng is shown as BINDING", await val("[data-p='proc.0.n']"), "BINDING");
+ck("other rows keep their names", await val("[data-p='proc.1.n']"), "Weaving");
 
 console.log("\nNo page errors");
 ck("page errors", errs, []);

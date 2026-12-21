@@ -331,3 +331,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 21 Dec 2026: Fair Costing - material table fits without side scroll (wider page), sqft unit added, Process "Rate per" has same units as materials.
 21 Dec 2026: Fair Costing - g and gsm now change the amount (rate per kg; gsm uses finished size), same sums in page and faircosting-api v32.
 - 21 Dec 2026: Fair Costing - Product type (6 types) sets forwarding/overhead 35/margin 0/USD 95, wastage per yarn row, cm/inch size, per sqm in INR+USD, soft range hint, Print (A4) in list and costing, Drafts on dashboard. Server prompt gets type (not deployed). test-fair-costing-types 47.
+- 21 Dec 2026: Fair Costing - Total sqm + GSM boxes; process Rate per adds mtr/ft (perimeter), BINDING default 3.4/ft on rugs, BINIDING typo fixed; faircosting-api v33 DEPLOYED (client=server calc). test-fair-costing-types 76. Page not pushed.

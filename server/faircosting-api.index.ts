@@ -93,7 +93,7 @@ async function serve(u: URL) {
   if (!r.ok) return new Response("File not found", { status: 404, headers: CORS });
   return new Response(r.body, { headers: { ...CORS, "Content-Type": r.headers.get("content-type") || "image/jpeg", "Cache-Control": "private, max-age=86400" } });
 }
-/* ---- costing sums: keep the same as calc() in modules/fair-costing.html ---- */
+/* ---- costing sums: keep the same as calc() in modules/fair-costing.html (21 Dec 2026 b: perimeter units pmtr / pft) ---- */
 const num = (v: any) => (v === "" || v == null || isNaN(v) ? 0 : +v), r2 = (v: number) => Math.round(v * 100) / 100;
 function calc(c: any) {
   let missing = 0;
@@ -101,12 +101,15 @@ function calc(c: any) {
   // unit tag kept as 3rd part of the quality name ("Quality | Color | g"): rate is per kg for g and gsm; gsm x finished area (sqm) / 1000 = kg
   const uf = (y: any) => { const u = String(y?.n ?? "").split(" | ")[2]; return u === "g" ? 0.001 : u === "gsm" ? area * 0.001 : 1; };
   const yarn = c.yarn.reduce((t: number, y: any) => { if (y.rate === "" || y.qty === "") missing++; return t + num(y.qty) * uf(y) * (1 + num(y.waste) / 100) * num(y.rate); }, 0);
-  const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * (p.u === "sqm" ? area : 1); }, 0);
+  // perimeter units: tag "pmtr" or "pft" on the process name ("BINDING | pft"); perimeter = 2 x (width + length) in metres, 1 mtr = 3.28084 ft; no size = 0
+  const perim = num(c.w) > 0 && num(c.l) > 0 ? 2 * (num(c.w) + num(c.l)) / 100 : 0;
+  const pf = (p: any) => { const u = String(p?.n ?? "").split(" | ")[1]; return u === "pmtr" ? perim : u === "pft" ? perim * 3.28084 : p.u === "sqm" ? area : 1; };
+  const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * pf(p); }, 0);
   if (c.fwd === "") missing++;
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
   const usd = num(c.fx) ? (c.unit === "sqm" ? (area ? total / area : 0) : total) / num(c.fx) : 0;
-  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm")), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
+  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm" || /^(pmtr|pft)$/.test(String(p?.n ?? "").split(" | ")[1]))), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
 }
 const txt = (v: any, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const nm = (v: any) => { if (v === "" || v == null) return ""; const x = Number(v); return isFinite(x) && x >= 0 && x < 1e9 ? x : ""; };
@@ -227,7 +230,7 @@ Product type of this article: ${TYPES[type]} Use this only to know what to look 
     if (rate !== "") chk[`yarn.${i}.rate`] = "Rate read from the card";
     return { n: txt(m.name), qty: q, u, waste: u === "pc" ? 0 : 10, rate };
   });
-  const proc = (d.processes || []).map((p: any, i: number) => { if (p.unsure) chk[`proc.${i}.rate`] = "Handwriting not clear"; return { n: txt(p.name), pcs: 1, u: "pc", rate: nm(p.ratePerPiece) }; });
+  const proc = (d.processes || []).map((p: any, i: number) => { if (p.unsure) chk[`proc.${i}.rate`] = "Handwriting not clear"; return { n: txt(p.name).replace(/^bin\w{0,3}d\w{0,2}g$/i, "BINDING"), pcs: 1, u: "pc", rate: nm(p.ratePerPiece) }; });
   const on = txt(d.articleNo, 40).toUpperCase();
   const read: any = { cat: txt(d.category), designer: txt(d.designer), size: txt(d.sampleSize), w: nm(d.widthCm), l: nm(d.lengthCm), wt: nm(d.pieceWeightKg), notes: String(d.remarks || "").slice(0, 2000), yarn: yarn.length ? yarn : [{ n: "", qty: "", u: "kg", waste: 10, rate: "" }], proc, chk };
   if (/^\d{4}-\d\d-\d\d$/.test(d.date || "")) read.date = d.date;
