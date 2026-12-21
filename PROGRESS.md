@@ -319,3 +319,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 18 Dec 2026 build 2026-12-18-5: Rugs Email - team mail (all recipients @rugscreation.com) sent by ANOTHER person shows in Inbox only, not in Sent; my own stays in my Sent (view only).
 
 - 19 Dec 2026: Buyer Order ERP sync now daily 1 PM IST (15-min tick off); "Sync every" has Manual only (0) - push from Claude terminal via boErpTick force. buyer-orders-api v37.- 21 Dec 2026: fixed a broken quote in index.html (Buyer Order ERP 'Sync now' text from 19 Dec) that stopped one Workspace script from loading; gate ALL BARRIERS PASSED.
+- 21 Dec 2026: server/check-scripts.js now also parses every other base64 module in index.html (202 scripts pass); tested with a broken quote. Not yet pushed.
