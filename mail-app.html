@@ -1695,7 +1695,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn" style="cursor:pointer">${ico('clip')} Attach files<input type="file" id="cat" multiple hidden></label><span id="catn" style="font-size:12px;color:var(--muted)"></span></div>
  ${t?`<div class="promise" style="padding:8px 10px"><span>🤝</span><input type="text" id="cp" placeholder="Promise in this reply? (optional)" style="flex:1 1 160px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--pane)"><input type="date" id="cpd" style="flex:0 1 150px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--pane)"></div>`:''}`,
  `<button class="btn" data-dr>Save draft</button><button class="btn pri" data-send>Send ${ico('send')}</button>`,true);
- const ed=L.querySelector('#cb'),q=x=>L.querySelector(x);
+ const ed=L.querySelector('#cb'),q=x=>L.querySelector(x),own=L.querySelector('.dlg')/* __fwd79 */;
  adrSuggest(q('#ct'));adrSuggest(q('#cc'));
  try{document.execCommand('styleWithCSS',false,true);document.execCommand('defaultParagraphSeparator',false,'div')}catch(e){logErr(e)}
  let range=null;const keep=()=>{const sl=getSelection();if(sl.rangeCount&&ed.contains(sl.anchorNode))range=sl.getRangeAt(0).cloneRange()};
@@ -1721,7 +1721,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
     list (the same _olk list the Attach button fills), so a PDF / Excel / Word / zip no longer
     disappears. Pictures still go inline into the text. */
  const addFiles=files=>{const list=[...files];if(!list.length)return 0;
-  const inp=q('#cat');if(!inp){toast('Attach is not ready yet - use the Attach button');return 0}
+  const inp=own.querySelector('#cat');if(!inp){toast('Attach is not ready yet - use the Attach button');return 0}
   if(!inp._olkOn&&typeof cfSetup==='function'){try{cfSetup()}catch(e){logErr(e)}}
   if(!inp._olk)inp._olk=[...(inp.files||[])];
   const have=new Set(inp._olk.map(x=>x.name+'|'+x.size)),added=[];
@@ -1729,9 +1729,9 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    if(have.has(k)){toast(f.name+' is already attached');return}
    if(inp._olk.length>=20){toast('A mail can carry 20 files at most - '+f.name+' was left out');return}
    inp._olk.push(f);have.add(k);added.push(f);
-   if(typeof preWatch==='function')preWatch(f,()=>cfRender(L))});
+   if(typeof preWatch==='function')preWatch(f,()=>cfRender(own))});
   if(!added.length)return 0;
-  cfSync(inp);cfRender(L);
+  cfSync(inp);cfRender(own);
   const tot=inp._olk.reduce((a,x)=>a+x.size,0);
   toast('Attached '+added.map(f=>f.name).slice(0,3).join(', ')+(added.length>3?' and '+(added.length-3)+' more':'')+' \u00b7 '+fsize(tot)+' in all');
   if(tot>MAIL_MAX)toast(fsize(tot)+' of files is too much for one mail (about '+fsize(MAIL_MAX)+' fits, because files grow by a third on the way). Remove one, or send a Google Drive link.');
@@ -1796,15 +1796,17 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
  if(t&&o.fwd&&!o.asAtt){const OA=origAtts(t);
   const stat=(cb,s)=>{const el=cb.closest('label')&&cb.closest('label').querySelector('.ost');if(el)el.textContent=s||''};
   const pull=(i,cb,after)=>{const a=OA[i];if(!a){after&&after(false);return}
+   if(!own.isConnected)return;
    stat(cb,'getting it…');
    api('attachment',attDupSz(t.msgs[a.mi],a)?{mailbox:t.box,gmailId:a.gid,name:a.name,size:a.size}:{mailbox:t.box,gmailId:a.gid,name:a.name}).then(r=>{
+    if(!own.isConnected)return;
     const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
     a.file=new File([u8],a.name,{type:r.mime||a.mime||'application/octet-stream'});
     stat(cb,'');addFiles([a.file]);after&&after(true)})
-   .catch(e=>{stat(cb,'could not be fetched');cb.checked=false;toast(a.name+' could not be fetched from Gmail — '+((e&&e.message)||'try again'));after&&after(false)})};
-  const drop=a=>{const inp=q('#cat');if(!inp||!inp._olk)return;
+   .catch(e=>{if(!own.isConnected)return;stat(cb,'could not be fetched');cb.checked=false;toast(a.name+' could not be fetched from Gmail — '+((e&&e.message)||'try again'));after&&after(false)})};
+  const drop=a=>{const inp=own.querySelector('#cat');if(!inp||!inp._olk)return;
    const j=inp._olk.findIndex(x=>x.name===a.name&&(!a.file||x.size===a.file.size));
-   if(j>=0){inp._olk.splice(j,1);cfSync(inp);cfRender(L);toast('Removed '+a.name)}};
+   if(j>=0){inp._olk.splice(j,1);cfSync(inp);cfRender(own);toast('Removed '+a.name)}};
   const boxes=[...L.querySelectorAll('[data-oatt]')];
   boxes.forEach(cb=>{cb.onchange=()=>{const a=OA[+cb.dataset.oatt];if(!a)return;
    if(cb.checked)pull(+cb.dataset.oatt,cb);else drop(a)}});
@@ -4139,7 +4141,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-18-5';
+const APP_BUILD='2026-12-21-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
