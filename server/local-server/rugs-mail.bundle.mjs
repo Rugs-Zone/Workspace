@@ -1264,7 +1264,10 @@ async function sendScheduled(t0) {
   let n = 0;
   for (const j of due || []) {
     if (Date.now() - t0 > DEADLINE_MS) break;
-    await sb.from("rm_scheduled").update({ status: "sending" }).eq("id", j.id).eq("status", "waiting");
+    /* __sched1: send only a mail we really took while it was still waiting (not one just cancelled) */
+    const claim = await sb.from("rm_scheduled").update({ status: "sending" }).eq("id", j.id).eq("status", "waiting").select("id");
+    if (claim.error) console.log("scheduled claim failed", j.id, claim.error.message);
+    if (claim.error || !claim.data?.length) continue;
     try {
       const { data: u } = await sb.from("rm_users").select("*").eq("id", j.user_id).maybeSingle();
       if (!u || !u.active) throw new E("The person who scheduled it is deactivated");
@@ -1930,8 +1933,14 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { items: data || [] };
     }
     case "scheduledCancel": {
-      await sb.from("rm_scheduled").update({ status: "cancelled" }).eq("id", p.id).eq("user_id", u.id).eq("status", "waiting");
-      return { ok: true };
+      /* __sched1: say "ok" only if it really is cancelled */
+      const done = await sb.from("rm_scheduled").update({ status: "cancelled" }).eq("id", p.id).eq("user_id", u.id).eq("status", "waiting").select("id");
+      if (done.error) throw new E("Could not cancel it - please try again");
+      if (done.data?.length) return { ok: true };
+      const { data: cur } = await sb.from("rm_scheduled").select("status").eq("id", p.id).eq("user_id", u.id).maybeSingle();
+      if (cur?.status === "cancelled") return { ok: true };
+      if (!cur) throw new E("That scheduled mail was not found");
+      throw new E(cur.status === "failed" ? "It had already failed - it will not be sent" : "Too late - it is already being sent or was sent");
     }
     case "inlineImg": {
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);   /* __sec13 (audit S12) */

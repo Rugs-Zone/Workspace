@@ -2785,7 +2785,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
 /* scheduled mail list */
 function scheduledDlg(){const L=dlg('🕒 Scheduled mail','<p class="lead" style="margin:0">Loading…</p>','<button class="btn" data-c>Close</button>',true);L.querySelector('[data-c]').onclick=()=>L.innerHTML='';
  const draw=()=>api('scheduledList').then(r=>{const it=r.items||[];L.querySelector('.body').innerHTML=it.length?`<div class="schl">${it.map(x=>`<div class="schr"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.subject||'(no subject)')}</b><span>To ${esc(x.to||'')} · from ${esc(x.mailbox)}</span><span>${x.status==='waiting'?'🕒 Goes out '+tLong(Date.parse(x.send_at)):x.status==='sent'?'✓ Sent '+tLong(Date.parse(x.sent_at||x.send_at)):x.status==='failed'?'⚠ Failed — '+esc(x.error||''):x.status==='cancelled'?'Cancelled':'Sending…'}</span></div>${x.status==='waiting'?`<button class="btn" data-cx="${x.id}">Cancel</button>`:''}</div>`).join('')}</div>`:'<div class="empty"><b>Nothing scheduled</b><span>Use 🕒 Send later in a new mail or reply.</span></div>';
-  L.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>api('scheduledCancel',{id:+b.dataset.cx}).then(()=>{toast('Cancelled — it will not be sent');draw()}).catch(e=>toast(e.message)))}).catch(e=>{L.querySelector('.body').innerHTML='<p>'+esc(e.message)+'</p>'});draw()}
+  L.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>api('scheduledCancel',{id:+b.dataset.cx}).then(()=>{toast('Cancelled — it will not be sent');draw()}).catch(e=>{toast(e.message);draw()/* __sched1 */}))}).catch(e=>{L.querySelector('.body').innerHTML='<p>'+esc(e.message)+'</p>'});draw()}
 /* extra signatures (e.g. a short one for replies) */
 function moreSigsDlg(){let list=extraSigs().map(x=>({...x}));const L=dlg('More signatures',`<p class="lead" style="margin:0">Your main signature stays in ✎ My signature. Add others here — for example a short one for replies — and pick which one is used by default.</p><div id="msL"></div><button class="btn" id="msAdd">＋ Add a signature</button>
  <div class="dgr" style="grid-template-columns:1fr 1fr"><div class="fld"><label for="msN">Default for new mail</label><select id="msN"></select></div><div class="fld"><label for="msR">Default for replies</label><select id="msR"></select></div></div>`,`<button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Save</button>`,true);
@@ -4179,7 +4179,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-7';
+const APP_BUILD='2026-12-22-8';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
