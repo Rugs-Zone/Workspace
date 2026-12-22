@@ -1090,7 +1090,7 @@ function _renderRead(){const el=$('#read');if(!el)return;const t=S.threads.find(
  ${priv?'<p style="color:var(--muted);margin:0">This is a password email. Rugs Email keeps it hidden from the team and shows it only to the account owner.</p>':`
  ${t.promise&&s!=='done'?`<div class="promise ${s==='late'?'late':''}"><span>${s==='late'?ico('clock'):ico('promise')}</span><b>${esc(t.promise)}<br><span class="sub">${esc(who(t.owner)?.name||'')} · ${dueTxt(t)}</span></b><button class="btn" data-promise="${t.id}">Edit</button></div>`:s!=='done'?`<button class="btn" style="width:fit-content" data-promise="${t.id}">${ico('promise')} Add a promise + due date</button>`:''}
  ${t.msgs.map((m,mi)=>({m,mi})).reverse().map(({m,mi})=>`<article class="mail ${os.has(mi)?'':'collapsed'}" id="msg-${t.id}-${mi}" data-mtog="${mi}"><header>${av(m.from)}<div class="w"><b>${esc(m.from)}${m.by?`<span class="via">via ${esc(m.email.split('@')[0])}@</span>`:''}</b><span>${m.by?esc(m.email)+' → '+esc(t.email):esc(m.email)+' → '+esc(d.box)+'rugscreation.com'}</span></div><time>${tLong(m.at)}</time></header><div class="msnip">${esc(pvClean(m.body||String(m.html||'').replace(/<(style|script)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ')).slice(0,140))||(m.light?'Click to read this mail':((m.files&&m.files.length)||/<img/i.test(m.html||'')?'(picture / file only - no words)':'Click to read this mail'))}</div>${m.failed?`<div class="notsent"><b>\u26a0 Not sent</b> \u2014 this mail is still only on your screen.${m.failErr?` <span class="sub">${esc(m.failErr)}</span>`:''}${m.hadFiles?' Write it again and attach the files, they are not kept here.':''}<span class="sp"></span>${m.hadFiles?'':`<button class="btn" data-resend="${t.id}|${mi}">\u21bb Try again</button>`}<button class="btn" data-dropmsg="${t.id}|${mi}">Remove</button></div>`:m.sending?'<div class="notsent snd">\u23f3 Sending\u2026</div>':''}<div class="mbody">${os.has(mi)&&m.saved?`<div class="rawnote" style="margin:0 0 6px">\u26a0 ${esc(m.savedWhy||'Google Mail no longer has the original of this mail, so this is the copy Rugs Email saved.')} Pictures and the exact layout are not in it.</div>`:''}${!os.has(mi)?'':m.light?`${pvClean(m.body)?`<p style="white-space:pre-wrap">${esc(pvClean(m.body).slice(0,1200))}</p>`:''}${m.lfail&&!m.loading?`<p style="color:var(--muted)">\u26a0 Couldn\u2019t load \u2014 <button class="btn" data-lretry="${mi}">\u21bb Retry</button></p>`:`<p style="color:var(--muted)">\u23f3 Opening this mail\u2026</p>`}`:(!t._local&&!t.full&&!m.raw&&!m.html&&m.gid&&!m.failed&&!m.sending&&!m.by&&!m.ours&&!(LD[t.id]||{}).gave)?'<p class="mwait" style="color:var(--muted)">Loading mail\u2026</p>':(!m.by&&!isInternal(m.email))||m.raw?`${inviteBar(m,mi,t)}${picBar(m,mi)}<div class="raw"><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Original email from ${esc(m.from)}" data-pics="${picsOk(m)?1:0}" srcdoc="${esc(picHTML(m,m.raw||originalHTML(m)))}"></iframe></div>${m.privPics?`<span class="rawnote">\ud83d\uddbc ${m.privPics>1?m.privPics+' pictures':'A picture'} in this mail (a Gmail signature logo) cannot be shown \u2014 Google keeps it inside the sender\u2019s own account</span>`:''}${m.saved?'':`<span class="rawnote">${ico('mail')} Shown exactly as received — formatting, logo, signature and banners untouched</span>`}${attHTML(m,t)}`:`${m.html?`<div class="rich">${rzSafe(noPriv(m.html))}</div>`:`<p>${esc(m.body)}</p>`}${m.sig&&!/data-sig=/.test(m.html||'')?`<div class="sig ${m.by?'ours':''}"><small>${m.by?'Signature · '+esc(who(m.by).name.split(' ')[0]):'Signature'}</small>${sigView(m.sig)}</div>`:''}${trailHTML(m.trail)}${attHTML(m,t)}`}</div></article>`).join('')}
- ${ro?'':`<div class="inline"><div class="to">Quick reply to ${esc(t.email)}</div><textarea id="qr" placeholder="Write a reply…" aria-label="Quick reply"></textarea><footer><input type="text" id="qrP" placeholder="Promise (optional)" aria-label="Promise"><input type="date" id="qrD" aria-label="Due date"><span class="grow"></span><button class="btn" data-full="${t.id}" title="Open the full editor with fonts, colours, pictures">⤢ Full editor</button><button class="btn pri" data-qsend="${t.id}">Send</button></footer></div>`}
+ ${ro?'':`<div class="inline"><div class="to">${normRcpt(replyTo(t))?'Quick reply to '+esc(normRcpt(replyTo(t))):'No address found to reply to - use the full editor'}</div><textarea id="qr" placeholder="Write a reply…" aria-label="Quick reply"></textarea><footer><input type="text" id="qrP" placeholder="Promise (optional)" aria-label="Promise"><input type="date" id="qrD" aria-label="Due date"><span class="grow"></span><button class="btn" data-full="${t.id}" title="Open the full editor with fonts, colours, pictures">⤢ Full editor</button><button class="btn pri" data-qsend="${t.id}" data-qto="${esc(normRcpt(replyTo(t)))}">Send</button></footer></div>`}
  ${atrailHTML(t)}`}
  </div>`}
 
@@ -1394,7 +1394,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if(d.qarch){e.stopPropagation();const t=T_(d.qarch);t.folder='archive';save();if(openId==t.id)openId=null;toast('Archived');render();return}
  if(d.xfer){e.stopPropagation();transfer(T_(d.xfer));return}
  if(d.open){open(idv(d.open));return}
- if(d.draft!==undefined){const x=S.drafts[+d.draft];compose({to:x.to,sub:x.sub,body:x.body,html:x.html,draft:+d.draft});return}
+ if(d.draft!==undefined){const x=S.drafts[+d.draft];if(x.im){window.rzInternalMail(x,+d.draft);return}compose({to:x.to,sub:x.sub,body:x.body,html:x.html,draft:+d.draft});return}
  if('back'in d){openId=null;render();return}
  if(d.fullretry){const _t=T_(d.fullretry);if(_t){const L=ld(_t);L.err='';L.gave=false;liveOpen(_t,{force:true})}return}
  if(d.reply){const _t=T_(d.reply),_all=('all'in d);withFull(_t,()=>compose({t:_t,all:_all}));return}
@@ -1407,7 +1407,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if(d.goto){const t=T_(d.goto);app='mail';view={type:'box',dept:t.dept,folder:t.folder};tab=t.other?'other':'focused';open(t.id);return}
  if(d.qsend){const t=T_(d.qsend),txt=$('#qr').value.trim(),p=$('#qrP').value.trim(),dv=$('#qrD').value;if(!txt){toast('Write a reply first');return}
   if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
-  sendReply(t,txt,p,dv);return}
+  if(!d.qto){toast('No address found to reply to - open the full editor and type it');return}
+  sendReply(t,txt,p,dv,false,false,'',true,{to:d.qto,cc:''});return}   /* __qr27: only the address on the screen */
  if('newcirc'in d){circDlg();return}
  if(b.id==='bell'){bell();return}
  if(b.id==='meBtn'){meMenu();return}
@@ -1532,8 +1533,8 @@ function fixRcpt(raw){const ok=[],bad=[];
     else{const f=PEOPLE.filter(p=>p.active!==false&&p.login&&String(p.name||'').toLowerCase()===tok.toLowerCase());if(f.length===1)hit=f[0].login}}}catch(e){logErr(e)}
   if(hit)ok.push(hit);else bad.push(tok)})}catch(e){logErr(e)}
  return {v:normRcpt(ok.join(', ')),bad}}
-function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true){
- const tr=noTrail?[]:trailOf(t);t.msgs.push({from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd});t.last=Date.now();
+function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
+ const tr=noTrail?[]:trailOf(t);t.msgs.push({from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd,...(adr?{_to:normRcpt(adr.to),_cc:normRcpt(adr.cc)}:{})});t.last=Date.now();
  /* __noautotake:start 26 Nov 2026: REPLYING NEVER CHANGES THE OWNER. This line used to take an
     unassigned conversation - but it judged "unassigned" from the copy in THIS browser, so a
     stale copy (loaded before a colleague took it) silently wrote the replier's name over the
@@ -1660,6 +1661,8 @@ function replyTo(t){try{const box=String(t.box||mailOf(dept(t.dept))||'').toLowe
   else if(m.email&&String(m.email).toLowerCase()!==box)return m.email}
  for(let i=ms.length-1;i>=0;i--){const m=ms[i];if(m&&(m.ours||m.by)){const a=(String(m.cc||'').match(/[^\s<>,;"']+@[^\s<>,;"']+/g)||[]).filter(x=>x.toLowerCase()!==box);if(a.length)return [...new Set(a.map(x=>x.toLowerCase()))].join(', ')}}
  return (t.email&&String(t.email).toLowerCase()!==box)?t.email:''}catch(e){return ''}}
+/* __im28: is the open window an internal mail? */
+function isImWin(){return !!document.querySelector('#layer .dlg[data-im]')}
 function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+cleanSub(t.sub):'');const to=o.to??(t&&!o.fwd?replyTo(t):'');
  const myBox=dept(t?t.dept:who(ME).dept);
  SIG_BOX=mailOf(myBox);   // the notice under the signature follows the mailbox, not the person
@@ -1783,14 +1786,15 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    else if(el)el.remove();
    if(ctr)ctr.checked=!!(trailBox()&&trailBox().querySelector('[data-qm]'));
    keep()}})}
- q('[data-dr]').onclick=()=>{const s=q('#cs').value.trim(),b=text();if(!s&&!b&&!ed.querySelector('img')){toast('Nothing to save');return}const d={to:q('#ct').value,sub:s,body:b,html:html(),at:Date.now()};draftId(o);d.id=o.did;DRAFT_GONE.delete(o.did);{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}save();L.innerHTML='';toast('Draft saved');render()};
- q('[data-send]').onclick=()=>{const toRaw=q('#ct').value.trim(),_fxT=fixRcpt(toRaw),toV=_fxT.v;if(_fxT.bad.length){toast('"'+_fxT.bad[0].slice(0,40)+'" is not an email address - type the full address, like name@rugscreation.com');return}if(!toV){toast(toRaw?'That address does not look right - check the To box':'Add who it goes to');return}
+ q('[data-dr]').onclick=()=>{const s=q('#cs').value.trim(),b=text();if(!s&&!b&&!ed.querySelector('img')){toast('Nothing to save');return}const d={to:q('#ct').value,sub:s,body:b,html:html(),at:Date.now()};if(isImWin())d.im=1;draftId(o);d.id=o.did;DRAFT_GONE.delete(o.did);{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}save();L.innerHTML='';toast('Draft saved');render()};
+ q('[data-send]').onclick=()=>{if(isImWin()){toast('Not sent - internal mail stays inside Rugs Zone. Press Send to send it there');return}
+  const toRaw=q('#ct').value.trim(),_fxT=fixRcpt(toRaw),toV=_fxT.v;if(_fxT.bad.length){toast('"'+_fxT.bad[0].slice(0,40)+'" is not an email address - type the full address, like name@rugscreation.com');return}if(!toV){toast(toRaw?'That address does not look right - check the To box':'Add who it goes to');return}
   {const ccRaw=q('#cc').value.trim();if(ccRaw){const _fxC=fixRcpt(ccRaw);if(_fxC.bad.length||!_fxC.v){toast('"'+(_fxC.bad[0]||ccRaw).slice(0,40)+'" is not an email address - check the Cc box');return}}}
   if(!text()&&!ed.querySelector('img,table')){toast('Write something first');return}
   const p=q('#cp')?.value.trim(),dv=q('#cpd')?.value;if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
   {const k=o.did?S.drafts.findIndex(x=>x.id===o.did):(o.draft!=null?o.draft:-1);if(k>=0)S.drafts.splice(k,1);if(o.did)DRAFT_GONE.add(o.did)}
   const subV=q('#cs').value.trim(),bodyV=text(),htmlV=html(),withSig=!!q('#cSig').value,ccV=fixRcpt(q('#cc').value).v,q0={cf:q('#cf').value};L.innerHTML='';
-  if(t){t.cc=ccV;if(o.fwd)t._fwdTo=toV;else t._replyTo=toV;sendReply(t,bodyV||'(picture)',p,dv,o.fwd,true,htmlV,withSig)}else{const dId=q0.cf,nid=Math.max(0,...S.threads.map(x=>+x.id||0))+1;const nt=T(nid,dId,toV,toV,subV||'(no subject)',bodyV.slice(0,160),0,{owner:ME,status:'open'});nt.msgs=[{from:who(ME).name,by:ME,email:mailOf(dept(dId)),at:Date.now(),body:bodyV,html:htmlV,sig:withSig?pickSig():'',trail:[]}];nt.last=Date.now();nt.hist=[{t:'s',txt:`New mail sent by ${who(ME).name} from ${mailOf(dept(dId))}`,at:Date.now()}];nt.cc=ccV;nt._local=true;nt.box=mailOf(dept(dId));S.threads.push(nt);ensureLabels();save();liveSend(nt,nt.msgs[0],false,true);toast('Sent ✓ — it is in Sent');app='mail';view={type:'box',dept:dId,folder:'sent'};openId=nid;render()}};
+  if(t){sendReply(t,bodyV||'(picture)',p,dv,o.fwd,true,htmlV,withSig,{to:toV,cc:ccV})}else{const dId=q0.cf,nid=Math.max(0,...S.threads.map(x=>+x.id||0))+1;const nt=T(nid,dId,toV,toV,subV||'(no subject)',bodyV.slice(0,160),0,{owner:ME,status:'open'});nt.msgs=[{from:who(ME).name,by:ME,email:mailOf(dept(dId)),at:Date.now(),body:bodyV,html:htmlV,sig:withSig?pickSig():'',trail:[]}];nt.last=Date.now();nt.hist=[{t:'s',txt:`New mail sent by ${who(ME).name} from ${mailOf(dept(dId))}`,at:Date.now()}];nt.cc=ccV;nt._local=true;nt.box=mailOf(dept(dId));S.threads.push(nt);ensureLabels();save();liveSend(nt,nt.msgs[0],false,true);toast('Sent ✓ — it is in Sent');app='mail';view={type:'box',dept:dId,folder:'sent'};openId=nid;render()}};
  if(o.files&&o.files.length)try{addFiles(o.files)}catch(e){toast('The file could not be attached')}
  /* 17 Nov 2026: the original mail's files, fetched only when they are actually wanted */
  if(t&&o.fwd&&!o.asAtt){const OA=origAtts(t);
@@ -2642,7 +2646,8 @@ function rzSentPop(ok,p){document.querySelectorAll('dialog.rzsent').forEach(x=>x
 /* send / reply / forward — with Bcc, importance, read receipt, files and Send later */
 liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,localId=t.id,o=NEXT_OPTS||{};NEXT_OPTS=null;m.sending=true;if(isNew)m.wasNew=true;m.imp=!!o.important;
  /* __addr26: the people it goes to are taken NOW (the click), not after the files are read */
- if(m._to==null){m._to=normRcpt(fwd?(t._fwdTo||''):(t._replyTo||replyTo(t)));m._cc=normRcpt(t.cc);m._bcc=normRcpt(o.bcc);m._rt=o.replyTo||''}
+ if(m._to==null){m._to=fwd?'':normRcpt(replyTo(t));m._cc=isNew?normRcpt(t.cc):''}
+ if(m._bcc==null){m._bcc=normRcpt(o.bcc);m._rt=o.replyTo||''}
  const go=async()=>{
   // Reading + base64-encoding several attachments (then the actual upload)
   // can take a real few seconds with NOTHING else on screen to show it's
@@ -2693,7 +2698,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
  const showSig=()=>{const v=sel.value,pv=q('#sigPrev');pv.hidden=!v;if(v)pv.innerHTML=`<small>Signature</small>${sigView(sigText(v))}`};sel.onchange=showSig;showSig();
  /* autosave draft every 5 seconds */
  draftId(o);let _dirty=false;/* __snapdirty 10 Dec 2026: save the draft only when something was typed or changed (it was re-saved every 5 s, 0.3 s each on slow PCs) */{const md=()=>{_dirty=true};try{new MutationObserver(md).observe(ed,{childList:true,subtree:true,characterData:true})}catch(e){logErr(e)}ed.addEventListener('input',md);['#cs','#ct','#ccc','#cbcc'].forEach(x=>{const el=q(x);if(el){el.addEventListener('input',md);el.addEventListener('change',md)}})}
- const snap=()=>{if(DRAFT_GONE.has(o.did))return;if(!_dirty)return;_dirty=false;const sb=q('#cs')?.value.trim()||'',b=ed.innerText.trim();if(!sb&&!b)return;const d={to:q('#ct').value,sub:sb,body:b,html:cleanHTML(ed.innerHTML),at:Date.now(),auto:true};
+ const snap=()=>{if(DRAFT_GONE.has(o.did))return;if(!_dirty)return;_dirty=false;const sb=q('#cs')?.value.trim()||'',b=ed.innerText.trim();if(!sb&&!b)return;const d={to:q('#ct').value,sub:sb,body:b,html:cleanHTML(ed.innerHTML),at:Date.now(),auto:true};if(isImWin())d.im=1;
   d.id=o.did;{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}const n=q('#asv');if(n)n.textContent='Draft saved '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
  const iv=setInterval(()=>{if(!document.body.contains(ed)){clearInterval(iv);return}snap()},window.LITE?8000:5000);
  /* footer: Send later + autosave note */
@@ -4149,7 +4154,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-1';
+const APP_BUILD='2026-12-22-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -11656,13 +11661,16 @@ function resolve(txt){var out=[],bad=[];String(txt||'').split(/[,;\n]+/).forEach
   return (em&&e&&e===em)||n===v||(!em&&n.indexOf(v)===0)||(!em&&e&&e.split('@')[0]===v)});
  if(hit.length>=1){if(out.indexOf(hit[0].id)<0)out.push(hit[0].id)}else bad.push(raw.trim())});
  return {ids:out,bad:bad}}
-window.rzInternalMail=function(){
- try{compose({})}catch(e){toast('Could not open the window');return}
+window.rzInternalMail=function(dr,ix){
+ var o=dr?{to:dr.to,sub:dr.sub,body:dr.body,html:dr.html,draft:ix}:{};
+ try{compose(o)}catch(e){toast('Could not open the window');return}
+ /* marked at once, so there is no moment in which it is a normal mail */
+ var d0=document.querySelector('#layer .dlg');if(d0){d0.setAttribute('data-im','1');d0._imO=o;var lt=d0.querySelector('#cLater');if(lt)lt.remove()}
  var go=function(){var L=document.querySelector('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||!L.querySelector('#cb'))return;
   dl.setAttribute('data-im','1');var h=dl.querySelector('header h3');if(h)h.textContent='New internal mail \u00b7 Rugs Zone people only';
   ['#cf','#cc','#cai'].forEach(function(q){var e=L.querySelector(q);var r=e&&(e.closest('.fld')||e.closest('.ai'));if(r)r.style.display='none'});
   var ct=L.querySelector('#ct');if(ct){ct.placeholder='Type a Rugs Zone person\u2019s name';ct.setAttribute('data-imto','1')}
-  var cb=L.querySelector('#cb');if(cb&&!cb.getAttribute('data-imclr')){cb.setAttribute('data-imclr','1');cb.innerHTML='<br>'}};
+  var cb=L.querySelector('#cb');if(cb&&!cb.getAttribute('data-imclr')){cb.setAttribute('data-imclr','1');cb.innerHTML=dr?(dr.html||esc(dr.body||'').replace(/\n/g,'<br>')||'<br>'):'<br>'}};   /* a draft gets its own text back, without a signature */
  [0,120,500,1200].forEach(function(ms){setTimeout(go,ms)});
  setTimeout(function(){var t=document.querySelector('#layer #ct');if(t)t.focus()},200)};
 var busy=false;
@@ -11677,7 +11685,7 @@ document.addEventListener('click',function(e){
  if(!body){toast('Write a message first');return}
  busy=true;b.disabled=true;
  api('imSend',{to:to.ids,subject:((L.querySelector('#cs')||{}).value||'').slice(0,200),body:body,threadId:null})
- .then(function(){busy=false;L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){logErr(e)}})
+ .then(function(){busy=false;var o=dl._imO;if(o&&o.did){DRAFT_GONE.add(o.did);S.drafts=S.drafts.filter(function(x){return x.id!==o.did});save()}L.innerHTML='';toast('Sent');try{if(window.__imLoad)window.__imLoad()}catch(e){logErr(e)}})
  .catch(function(er){busy=false;b.disabled=false;toast(er.message||'Not sent')})},true);
 })();/* __imcompose:end */</script>
 

@@ -505,3 +505,9 @@ the Order group under it then reads Newest/Oldest first.
 **Files:** `server/mail-search.view.js` (marker `__srchdate`), `server/patch-search-date-first.js`
 (marker `__srchmatchmenu`, the View-menu half), `server/test-search-date-first.mjs` (31 checks).
 `server/test-search-rank.mjs` now picks Best match before its ranking checks (62 checks).
+
+## New bugs found
+
+| Found | Bug | Who | Status | How to fix |
+|-------|-----|-----|--------|------------|
+| 22 Dec 2026 | "New internal mail" still shows Attach, Bcc, High importance, read receipt and "Replies go to", but only To, subject and plain text are sent. An attached file or a picture in the text is dropped without a warning. Found while fixing bug 28; read in the code, not reproduced yet | everyone | **open** | First hide what does not work and warn before sending; real attachments need a server change |
