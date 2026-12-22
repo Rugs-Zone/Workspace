@@ -1657,9 +1657,12 @@ function emlText(t,m){
  s+='X-Forwarded-By: Rugs Email\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n';
  s+=btoa(unescape(encodeURIComponent(body))).replace(/(.{76})/g,'$1\r\n');
  return s}
-function fwdAsAtt(t){
+function fwdAsAtt(t,want){
  if(!t||!(t.msgs||[]).length){toast('Nothing to forward yet');return}
- const m=t.msgs[t.msgs.length-1];
+ let m=t.msgs[t.msgs.length-1];
+ if(want){m=t.msgs.find(x=>x===want||(!!want.gid&&x.gid===want.gid));
+  if(!m){toast('That mail is no longer here - nothing was attached');return}
+  if(m.light&&m.gid){toast('The full mail could not be loaded - nothing was attached. Try again.');return}}
  let f;
  try{const name=((cleanSub(t.sub)||'mail').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'mail')+'.eml';
   f=new File([emlText(t,m)],name,{type:'message/rfc822'})}
@@ -4176,7 +4179,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-6';
+const APP_BUILD='2026-12-22-7';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4320,7 +4323,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-allbox]');
 /* --- right-click menu on a mail --- */
 let _cmT=null,_cmBack=null;
 function cmClose(back){const m=document.querySelector('.cmenu');if(m)m.remove();if(back&&_cmBack&&_cmBack.isConnected)_cmBack.focus();_cmT=null}
-function cmOpen(t,x,y,row){cmClose();_cmT=t;_cmBack=row;const full=canSee(t.dept)==='full',ign=(t.cats||[]).includes('ignored');
+let _cmM=null;/* __att82: the mail the menu was opened on */
+function cmMail(t,row){try{if(!row)return null;let mi=row.getAttribute('data-mi');if(mi==null){const a=row.closest&&row.closest('article.mail');if(a)mi=String(a.id).split('-').pop()}return mi==null||mi===''?null:(t.msgs||[])[+mi]||null}catch(e){logErr(e);return null}}
+function cmOpen(t,x,y,row){cmClose();_cmT=t;_cmBack=row;_cmM=cmMail(t,row);const full=canSee(t.dept)==='full',ign=(t.cats||[]).includes('ignored');
  const it=(a,l,dis)=>'<button type="button" role="menuitem" data-cm="'+a+'"'+(dis?' disabled title="'+esc(dis)+'"':'')+'>'+l+'</button>';
  const mv=[['inbox','Inbox'],['archive','Archive'],['junk','Junk'],...myFolders().map(f=>[f,f])].filter(([k])=>k!==t.folder);
  const m=document.createElement('div');m.className='cmenu';m.setAttribute('role','menu');m.setAttribute('aria-label','Actions for '+cleanSub(t.sub));
@@ -4346,7 +4351,7 @@ document.addEventListener('click',e=>{const m=document.querySelector('.cmenu');i
  if(a==='move'){m.querySelector('.cmsub').classList.toggle('open');return}
  cmClose();
  if(a==='report'){repDlg(t);return}   /* 24 Nov 2026 */
- if(a==='reply')compose({t});else if(a==='replyall')compose({t,all:true});else if(a==='fwd')withAll(t,()=>compose({t,fwd:true}));/*__fwdall*/else if(a==='fwdatt')fwdAsAtt(t);
+ if(a==='reply')compose({t});else if(a==='replyall')compose({t,all:true});else if(a==='fwd')withAll(t,()=>compose({t,fwd:true}));/*__fwdall*/else if(a==='fwdatt'){const w=_cmM;if(w)withAll(t,()=>fwdAsAtt(T_(t.id)||t,w));else fwdAsAtt(t)}
  else if(a==='mine'){assign(t,ME);toast('Assigned to you');render()}
  else if(a==='flag'){t.flag=!t.flag;save();render()}
  else if(a==='unread'){t.unread=!t.unread;save();render()}
