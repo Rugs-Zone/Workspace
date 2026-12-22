@@ -302,11 +302,21 @@ async function rcProducts(s: Record<string, string>) {
   }
   return err("Rugs Connect did not keep the sign-in. Please sign in again.", 422);
 }
+/** one product as plain text fields (nested objects one level, lists joined), so the label sheet can pick what it needs */
+function slim(x: any) {
+  const o: Record<string, string> = {}, add = (k: string, v: any, d: number) => {
+    if (v == null || v === "") return; if (Array.isArray(v)) v = v.every((y) => typeof y !== "object") ? v.join("; ") : JSON.stringify(v);
+    if (typeof v === "object") { if (d < 2) for (const [a, b] of Object.entries(v)) add(k + "." + a, b, d + 1); return; }
+    o[k] = String(v).slice(0, k.toLowerCase().includes("qr") ? 20000 : 600);
+  };
+  for (const [k, v] of Object.entries(x || {})) add(k, v, 0); return o;
+}
 async function rcSyncUser(s: Record<string, string>) {
   const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
   for (const x of L) { const c = code(x.product_id); if (!ours.has(c)) continue; const n = Number(x.image_count ?? String(x.image_urls || "").split(/;\s+/).filter(Boolean).length) || 0, o = rows.get(c); if (!o || n > o.n) rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n, seen_at: start }); }
   if (L.length && rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; await sb.from("fc_rc").delete().lt("seen_at", start); } // an empty answer never clears the marks
+  const ex = L.find((x: any) => ours.has(code(x.product_id))); if (ex) await put({ rc_sample: JSON.stringify(slim(ex)).slice(0, 6000) }); // field names, for the label sheet
   await put({ rc_last: new Date().toISOString(), rc_count: String(L.length), rc_error: "" });
 }
 async function rcSync(key: string) {
@@ -420,6 +430,12 @@ Deno.serve(async (req) => {
       if (error) { if (error.code === "23505") err(no + " is already in the list.", 409); throw error; }
       await addPhoto(data, pname(b.name, no + ".jpg"), photo, me);
       await log(data.id, "Article added", me); return json({ ok: true, article: await one(me, data.id) });
+    }
+    if (a === "labels") { // product details and QR from Rugs Connect for the label sheet (read only)
+      const want = new Set((Array.isArray(b.nos) ? b.nos : []).slice(0, 400).map((x: any) => code(String(x)))), st = await rcState();
+      if (!st.rc_user) err("Rugs Connect is not signed in. An admin can do this in Articles, Rugs Connect.", 422);
+      const out: Record<string, Record<string, string>> = {}; for (const x of await rcProducts(st)) { const c = code(x.product_id); if (want.has(c) && !out[c]) out[c] = slim(x); }
+      return json({ ok: true, products: out });
     }
     if (a === "photoNames") { // which files are already here, so a folder can be added again without doubles
       return json({ ok: true, names: await photoNames() });
