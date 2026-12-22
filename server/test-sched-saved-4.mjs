@@ -28,7 +28,7 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true, 
 const errs = []; let page;
 const wait = (ms = 700) => page.waitForTimeout(ms);
 /* write a forward, Send later "In 1 hour"; the server answers with `answer` */
-async function schedule(answer) {
+async function schedule(answer, isNew) {
   if (page) await page.close();
   page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
   page.on("pageerror", e => errs.push(String(e))); page.on("dialog", d => d.accept());
@@ -47,8 +47,8 @@ async function schedule(answer) {
     window.api = api = a => { if (a === "schedule") { window.__calls++; return Promise.resolve(window.__answer); }
       return Promise.resolve({ ok: true, value: null, threads: [], messages: [], msgs: [], activity: [], n: 0 }); };
   }, answer);
-  await page.evaluate(() => compose({ t: S.threads[0], fwd: true })); await wait();
-  await page.evaluate(() => { const L = document.getElementById("layer"); L.querySelector("#ct").value = "x@buyer.com"; const ed = L.querySelector("#cb"); ed.innerHTML = "FYI"; ed.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.evaluate(isNew => compose(isNew ? {} : { t: S.threads[0], fwd: true }), !!isNew); await wait();
+  await page.evaluate(() => { const L = document.getElementById("layer"); L.querySelector("#ct").value = "x@buyer.com"; const sub = L.querySelector("#cs"); if (sub && !sub.value) sub.value = "New PO"; const ed = L.querySelector("#cb"); ed.innerHTML = "FYI"; ed.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.evaluate(() => document.querySelector("#layer #cLater").click()); await wait(300);
   await page.evaluate(() => document.querySelector(".scrim [data-at]").click()); await wait(1200);
   await page.evaluate(() => { openId = "tp:1"; render(); }); await wait(400);
@@ -64,5 +64,9 @@ await page.evaluate(() => { window.__answer = { id: 9 }; window.__toasts = []; d
 ok("Try again then schedules it", s.calls === 2 && /Scheduled for/.test(s.toasts) && s.mails === 1, j(s));
 await schedule({ id: 3 }); s = await st();
 ok("saved: says Scheduled and leaves the screen", /Scheduled for/.test(s.toasts) && s.mails === 1, j(s));
+const popups = [];
+for (const [name, answer, isNew] of [["forward, saved", { id: 3 }], ["forward, not saved", {}], ["new mail, saved", { id: 4 }, true], ["new mail, not saved", {}, true]]) {
+  await schedule(answer, isNew); s = await st(); popups.push({ name, asked: s.calls, toasts: s.toasts }); }
+ok('no "Sent ✓" pop-up for a scheduled mail (forward and new mail)', popups.every(p => p.asked === 1 && !/Sent ✓|Sent ·/.test(p.toasts)), j(popups));
 ok("no page errors", errs.length === 0, errs[0]);
 await browser.close(); console.log(pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

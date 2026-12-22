@@ -23,4 +23,7 @@ patch(bundle, [
 patch(app, [
   ["payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;",
    "payload}).then(r=>{if(!(r&&r.id))throw new Error('the server did not save it. Press Try again.')/* __sched4 */;toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;m.failErr='Not scheduled: '+(e.message||'');"],
+  // no "Sent" pop-up for a mail that is only scheduled
+  ["toast(p?'Sent · reminder set 🤝':'Sent ✓');render()}", "if(!t.msgs[t.msgs.length-1].schedAt/* __sched4: not sent yet */)toast(p?'Sent · reminder set 🤝':'Sent ✓');render()}"],
+  ["liveSend(nt,nt.msgs[0],false,true);toast('Sent ✓ — it is in Sent');", "liveSend(nt,nt.msgs[0],false,true);if(!nt.msgs[0].schedAt)toast('Sent ✓ — it is in Sent');"],
 ]);
