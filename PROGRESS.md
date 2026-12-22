@@ -206,3 +206,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (server 2026-12-22-n pushed; waits for the office PC): bug #52 - a mail that failed to download was counted as received; now retried (5 tries, then a loud warning). test-sync-count-52 5.
 - 22 Dec 2026 (server 2026-12-22-o pushed; waits for the office PC): bug #53 - after a long outage a period Gmail could not list was marked done and skipped; now it stays and is retried. test-outage-53 4.
 - 22 Dec 2026 (server 2026-12-22-p pushed; waits for the office PC): bug #51 - a database error while saving was ignored, so a mail could be stored but never show; every result is now checked, retried, and missing conversations are built. test-db-save-51 7.
+- 22 Dec 2026 (server 2026-12-22-q pushed; waits for the office PC): bug #54 - the repair after an outage forgot missing mail once it looked back only 24 h; the IDs are now kept until the mail is saved. test-repair-keep-54 7.

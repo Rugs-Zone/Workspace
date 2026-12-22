@@ -1652,11 +1652,21 @@ async function gapCheck(t0) {
           (data || []).forEach((x) => have.add(x.gmail_id));
         }
         const miss = list.filter((x) => !have.has(x.id));
-        rec.gmail = ids.length; rec.stored = have.size; rec.missing = miss.length;
+        rec.gmail = ids.length; rec.stored = have.size;
+        /* __keep54: a mail once found missing stays on the list until it is saved, even after the look-back shrinks */
+        const listed = new Set(ids);
+        const carry = (Array.isArray(was.pending) ? was.pending : []).filter((id) => !listed.has(id) && (Number(was.tries?.[id]) || 0) < GAP_TRIES);
+        for (let i = 0; i < carry.length; i += 300) {
+          const part = carry.slice(i, i + 300);
+          const got = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", part);
+          const there = new Set((got.data || []).map((x) => x.gmail_id));
+          for (const id of part) if (!there.has(id)) miss.push({ id });
+        }
+        rec.missing = miss.length;
         const seen = new Set(Array.isArray(was.pending) ? was.pending : []);
         const tries = was.tries && typeof was.tries === "object" ? was.tries : {};
         const ready = miss.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).slice(0, GAP_FIX_MAX);
-        const done = /* @__PURE__ */ new Set();
+        const done = /* @__PURE__ */ new Set(), done404 = /* @__PURE__ */ new Set();
         if (ready.length && !locked) { locked = await takeLock(); lockAt = Date.now(); }
         if (ready.length && !locked) rec.note = "the normal sync was busy - fixing on the next check";
         if (ready.length && locked) {
@@ -1669,6 +1679,7 @@ async function gapCheck(t0) {
                 done.add(x.id);
                 touched.set(m.threadId, touched.get(m.threadId) || r.direction === "in" || (!r.sent_by && String(r.from_email || "").toLowerCase() !== String(box).toLowerCase() && isOwn(String(r.from_email || "").toLowerCase())));
               } catch (e) {
+                if (e && e.code === 404) { done404.add(x.id); return; }   /* gone from Gmail: nothing to wait for */
                 tries[x.id] = (Number(tries[x.id]) || 0) + 1;
                 rec.failed++;
                 console.log("gap check: could not fetch", box, x.id, String(e.message).slice(0, 120));
@@ -1679,8 +1690,8 @@ async function gapCheck(t0) {
         }
         rec.fixed = done.size; rec.fixed_ids = [...done];   /* __onegap 22 Dec 2026: mail-watch.mjs reports these */
         if (rec.fixed) { rec.fixed_today += rec.fixed; rec.fixed_total += rec.fixed; rec.last_fixed_at = rec.checked_at; console.log("gap check:", box, "fetched", rec.fixed, "missing mail(s) from Gmail"); }
-        const left = miss.filter((x) => !done.has(x.id));
-        rec.pending = left.slice(0, 500).map((x) => x.id);
+        const left = miss.filter((x) => !done.has(x.id) && !done404.has(x.id));
+        rec.pending = left.slice(0, 5e3).map((x) => x.id);
         for (const id of rec.pending) if (tries[id]) rec.tries[id] = tries[id];
         rec.left = left.length;
         /* old = missing on two checks in a row and still not stored after this round */
