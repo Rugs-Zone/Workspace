@@ -552,8 +552,13 @@ async function depts() {
 }
 var access = (u, deptId) => u.role === "Admin" ? "full" : u.dept_id === deptId ? "full" : (u.access || {})[deptId] || "";
 var can = (u, k) => u.role === "Admin" || !!(u.perm || {})[k];
+/* __db39: a database hiccup is "try again", never "not found" */
+function dbUp(r) {
+  if (r.error) throw Object.assign(new E("The database did not answer - try again", 503), { temp: true });
+  return r;
+}
 async function deptOfBox(box) {
-  const { data } = await sb.from("rm_departments").select("*").eq("mailbox", box).maybeSingle();
+  const { data } = dbUp(await sb.from("rm_departments").select("*").eq("mailbox", box).maybeSingle());
   if (!data) throw new E("Unknown mailbox");
   return data;
 }
@@ -563,7 +568,7 @@ async function needBox(u, box, level) {
   return d;
 }
 async function threadAccess(u, box, tid, level) {
-  const { data: t } = await sb.from("rm_threads").select("dept_id").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle();
+  const { data: t } = dbUp(await sb.from("rm_threads").select("dept_id").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle());
   if (!t) throw new E("Conversation not found", 404);
   const home = await deptOfBox(box);
   const ok2 = (id) => {
@@ -906,7 +911,7 @@ ${String(f.b64).replace(/\s/g, "").replace(/(.{76})/g, "$1\r\n")}`;
   }
   return s;
 }
-async function send(u, p, msgId) {
+async function send(u, p, msgId, st = {}) {
   const box = p.mailbox;
   if (p.threadId) await threadAccess(u, box, p.threadId, "full");
   else await needBox(u, box, "full");
@@ -914,7 +919,7 @@ async function send(u, p, msgId) {
   if (!to) throw new E("Add who it goes to");
   let threadId, inReplyTo, refs, subject = p.subject || "(no subject)";
   if (p.threadId) {
-    const { data: ms } = await sb.from("rm_messages").select("rfc_message_id,subject").eq("mailbox", box).eq("gmail_thread_id", p.threadId).order("sent_at");
+    const { data: ms } = dbUp(await sb.from("rm_messages").select("rfc_message_id,subject").eq("mailbox", box).eq("gmail_thread_id", p.threadId).order("sent_at"));
     if (ms && ms.length && !p.forward) {
       threadId = p.threadId;
       inReplyTo = ms[ms.length - 1].rfc_message_id || void 0;
@@ -933,7 +938,9 @@ async function send(u, p, msgId) {
   if (files.reduce((a, f) => a + f.b64.length * 0.75, 0) > 16 * 1024 * 1024) throw new E("Those files are too big to send \u2014 a mail carries about 15 MB. Remove one, or put it in Google Drive and send the link.");
   const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files, msgId });
   const tok = await gToken(box, SEND);
+  st.started = true;
   const sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
+  st.done = true;
   let row = null;
   try {
     /* __sendretry 8 Dec 2026: Gmail often cannot read a mail the second it is sent - ask up to 4 times, 1.5 s apart, before using the saved-text fallback, and say why in the log */
@@ -1273,14 +1280,17 @@ async function sendScheduled(t0) {
       const claim = await sb.from("rm_scheduled").update({ status: "sending" }).eq("id", j.id).eq("status", "waiting").select("id");
       if (claim.error) console.log("scheduled claim failed", j.id, claim.error.message);
       if (claim.error || !claim.data?.length) continue;
+      const st = {};
       try {
-        const { data: u } = await sb.from("rm_users").select("*").eq("id", j.user_id).maybeSingle();
+        const { data: u, error: ue } = await sb.from("rm_users").select("*").eq("id", j.user_id).maybeSingle();
+        if (ue) throw Object.assign(new E("The database did not answer - try again", 503), { temp: true });
         if (!u || !u.active) throw new E("The person who scheduled it is deactivated");
-        await send(u, { ...j.payload, scheduled: true }, schedMsgId(j));
+        await send(u, { ...j.payload, scheduled: true }, schedMsgId(j), st);
         await schedMark(j.id, schedSent(j));
         n++;
       } catch (e) {
-        await schedMark(j.id, { status: "failed", error: String(e.message).slice(0, 300) });
+        /* __db39: accepted by Gmail = sent; database down before sending = try again next run */
+        await schedMark(j.id, st.done ? schedSent(j) : e.temp && !st.started ? { status: "waiting" } : { status: "failed", error: String(e.message).slice(0, 300) });
       }
     } finally {
       SCHED_BUSY.delete(j.id);

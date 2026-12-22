@@ -472,3 +472,35 @@
 - 8 Dec 2026 (app 2026-12-08-9): mail card - removed Give-to picker, fixed squashed buttons and overlapping cards, no false 'Given to you' cards after Switch ID or bulk loads. server/patch-mail-popup.js
 - 8 Dec 2026: full audit written to docs/AUDIT-2026-12-08.md (measured counts, open problems, 2-hour fix order). No code change.
 - 8 Dec 2026 (server 2026-12-08-f): sent mail with no saved words is now re-read from Gmail whether text is empty or missing (was empty only), retried every 10 min, failures logged. server/patch-repair-widen.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-10): mail ⋯ menu now has 'Save this mail as a file (.eml)' and 'Attach this mail to a new mail' (proof, opens in Outlook). server/patch-save-mail-file.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-11): new R15a - a mail a colleague wrote TO me (Vinay -> Shubham) no longer shows in my Sent, only my Inbox. server/patch-sent-not-to-me.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-12): no text under 12 px in the app (59 places raised); rule lines R29b, R48-R50 added to docs/MAIL-RULES-LIVE.md. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-13): 'Click to read this mail' - an open conversation now reads any mail stored with no words from Gmail by itself (once per mail), so it fills without clicking. server/patch-empty-body-fetch.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-14): empty-body fetch also retries mails marked full, and if Gmail still returns no words the card says so instead of 'Click to read'. Not live-tested.
+- 8 Dec 2026 (server 2026-12-08-g): ROOT CAUSE of 'Click to read this mail' - Gmail leaves a very large mail body as an attachment id, partOf() found no words; now fetched (saveMessage + thread read), repair job re-saves old ones. server/patch-big-body.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-15): new-mail card moved up so it no longer covers the Switch ID bar / its own Hide all, Mute, Sound links; bigger (440 px wide, larger text, 3-line preview). server/patch-mail-popup.js
+- 8 Dec 2026 (app 2026-12-08-16): new-mail card option C chosen - smaller (340 px), 1-line preview, no Hide all/Mute/Sound links, sits above the Switch ID bar. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-17): scrolling bulletin under the header (complaint/suggestion = Feedback, ticket number, solved in 2 h), new Feedback item under Activity in the left bar, ticket number shown after sending. server/patch-feedback-ticker.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-18): Outlook-style command bar under the header (New mail, Delete, Archive, Done, Reply, Reply all, Forward, Flag, Unread, Snooze) - presses the app's own shortcuts so all rules stay. Reading header already matched. server/patch-command-bar.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-19): folder pane - fold arrows now drawn on every group (Team Pulse, Favourites, Topics, Organise) and the Favourite folders / Saved searches groups fold too; choice remembered. server/patch-folder-arrows.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-20): Inbox Focused / Other chips (view only, nothing moves; Other = no-reply, newsletter, unsubscribe senders), counts on chips, 'Move to Other/Focused' button in the command bar remembered per sender in this browser. server/patch-focused-other.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-21): Home / View / Help tabs above the command bar (View: text size, light/dark, Topics bar, folder pane; Help: Feedback, shortcuts, what is new, My rules); reading pane bottom + compact list left for later. server/patch-tabs.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-22, desktop 1.6.0): signature pictures no longer listed as attachments (server/patch-sig-not-att.js); .exe: double-click / New window opens a mail in its own read-only window. Save as .eml already in the mail's ⋯ menu. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-23, desktop 1.7.0): all attachments open in one in-app viewer (+video, audio, zip); .exe self repair, update check, speed check. server/patch-viewer-all.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-24): Files page opens files inside the app (not Drive) and hides signature pictures (ATT/image00N). server/patch-files-open.js. Not live-tested.
+- 8 Dec 2026 (app 2026-12-08-25): Focused / Other tabs now change the list (speed cache was skipping the redraw); chips stay after pressing Inbox. server/patch-focused-redraw.js. Tested headless.
+- 8 Dec 2026 (app 2026-12-08-26, server 2026-12-08-h, desktop 1.7.1): viewer close button no longer hidden in .exe; text/HTML files never run; 60 MB upload cap; app deletes saved mail on sign-out/401; buyers sheet removed from repo (still in history). Not tested on Windows.
+- 8 Dec 2026 (desktop 1.7.2): auto-update now looks at releases of Rugs-Zone/rugs-email-app (repo to be created by Priyanshu; release NOT yet published). Installer in Downloads\Rugs Email App.
+- 8 Dec 2026: desktop 1.7.2 release published at Rugs-Zone/rugs-email-app (setup + latest.yml verified). PCs need 1.7.2 installed once; auto-update to a newer version not yet tested on Windows.
+- 8 Dec 2026 (app 2026-12-08-27): login-code/OTP mails now open for the mailbox team (Priyanshu's choice); password mails stay locked. server/patch-otp-team.js
+- 8 Dec 2026 (app 2026-12-08-28): password mails unlocked too, after Priyanshu confirmed; no mail is locked as private now. server/patch-unlock-all.js
+- 8 Dec 2026 (server 2026-12-08-i): 5:30 pm Mon-Sat Rugs Zone task for Team Alpha/Pulse with each person's pending mails (before 4 pm, not Done; ownerless -> manager; due next day 11 am). Edge fn mail-pending-task + cron; first run sent to 9 people.
+- 9 Dec 2026 (app 2026-12-09-1): Send goes at once (8 s Undo removed), checked in Gmail, then 'Mail has been sent' pop-up.
+- 2026-12-09-2: Delete no longer shows the 10-second Undo wait (row, toolbar, keyboard, drag, bulk); move/archive Undo kept; send already instant.
+- 2026-12-09-2: Removed 9 unused files + 5 private docs from repo (backup in Downloads\Rugs Email App\repo-backup); Delete has no Undo wait.
+- 2026-12-09-3: Try again on a failed NEW mail no longer says 'Conversation not found' (retry now sends it as a new mail).
+- 9 Dec 2026 (server 2026-12-09-a): audit P0-3 part 1: server update now runs node --check on every new file before swapping it in. Rollback guard + signed updates (P0-2) still open. Not tested on Windows.
+- 2026-12-09-4: audit P1-18: password kept in memory only when a forced password change needs it, cleared on sign-out.
+- 9 Dec 2026 (desktop source 1.7.3, NOT built or published): damaged saved-mail file kept as .corrupt; PST export removes the store from Outlook when done. Source zip in Downloads\Rugs Email App.
+- 9 Dec 2026 (server 2026-12-09-b): audit P0-2: signed updates ready (server/sign-release.mjs, UPDATE_PUBKEY in server .env); off until Priyanshu sets the key. Tested keygen/sign/verify locally, not on Windows.
+- 9 Dec 2026 (server 2026-12-09-c): audit P0-3 done: update backs up all files first; cut-off swap or 3 crash restarts in 5 min put the old files back and skip that version (update-state.json). Simulated locally, not on Windows.
