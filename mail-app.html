@@ -1557,6 +1557,8 @@ function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
     real owner on the server, with no history line to show for it. That is how Gulab's
     conversation became Jagjit's. The owner now changes only when a person assigns, transfers
     or presses Take; replying makes you a participant, which already keeps it in My work. */
+ /* __after34: what a reply changes is applied only once it has really been sent */
+ const fx=t=>{
  if(t.status==='new'&&!t.owner)t.status='open';   /* answered - a status, not an owner */
  /* __rulesR27: rule R27 on Admin -> Mail rules, OFF as shipped. ON, answering mail nobody
     has taken makes it yours - and it ALWAYS writes a history line, which is what was missing
@@ -1568,6 +1570,8 @@ function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
  try{t.parts=Array.isArray(t.parts)?t.parts:[];if(t.parts.indexOf(ME)<0)t.parts.push(ME)}catch(e){logErr(e)}
  /* __noautotake:end */
  if(p&&dv){t.promise=p;t.due=new Date(dv+'T17:00').getTime();t.status='promised';hist(t,'p',`Promise: ${p} — ${dShort(t.due)}`)}
+ };Object.defineProperty(t.msgs[t.msgs.length-1],'_after',{value:[fx],writable:true,configurable:true});
+ if(typeof liveSend!=='function')fx(t);
  (openMsgs[t.id]=openMsgs[t.id]||new Set()).add(t.msgs.length-1);save();if(typeof liveSend==='function')liveSend(t,t.msgs[t.msgs.length-1],fwd);if(!t.msgs[t.msgs.length-1].schedAt/* __sched4: not sent yet */)toast(p?'Sent · reminder set 🤝':'Sent ✓');render()}
 
 /* ---------- dialogs ---------- */
@@ -2698,8 +2702,8 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:m._to,cc:m._cc,bcc:m._bcc,important:!!o.important,receipt:!!o.receipt,replyTo:m._rt,files,subject:m._sub||t.sub,...(m._sub?{subjectEdited:true}:{}),html:outgoingHTML(m),text:m.body,forward:!!fwd};
   payload.html=ljSlim(payload);
-  if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(r=>{if(!(r&&r.id))throw new Error('the server did not save it. Press Try again.')/* __sched4 */;toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;m.failErr='Not scheduled: '+(e.message||'');toast('Not scheduled: '+e.message);render()});return}
-  api('send',payload).then(async r=>{m.sending=false;m._opts=null;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
+  if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(r=>{if(!(r&&r.id))throw new Error('the server did not save it. Press Try again.')/* __sched4 */;toast('🕒 Scheduled for '+tLong(o.sendAt)+(m._after&&m._after.length?'. Promise, owner and folder are not changed — set them after it goes':''));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;m.failErr='Not scheduled: '+(e.message||'');toast('Not scheduled: '+e.message);render()});return}
+  api('send',payload).then(async r=>{m.sending=false;m._opts=null;m.gid=r.messageId;rzAfterSent(localId,t,m);sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
    /*__sentsafe*/const nid=isNew?boxDept()[box.toLowerCase()]+':'+r.threadId:'';const swap=()=>{if(isNew){S.threads=S.threads.filter(x=>x!==t);if(openId===localId)openId=nid}else if(m._sub&&r.threadId&&r.threadId!==gidOf(t)){const i=t.msgs.indexOf(m);if(i>=0)t.msgs.splice(i,1)/* __sub7: it lives in its own new conversation */}};try{await loadList(false);swap()}catch(e){logErr(e,'list after send');setTimeout(()=>{loadList(false).then(()=>{swap();render()}).catch(er=>logErr(er,'list after send 2'))},8000)}render()})
   .catch(e=>{sbar.remove();m.sending=false;m.failed=true;m.failErr=String(e.message||'');m.hadFiles=(o.fileList||[]).length>0;
    const _big=(o.fileList||[]).length&&/546|resource|too large|payload|busy for a moment|Failed to fetch/i.test(String(e.message||''));
@@ -2708,6 +2712,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
  if(o.sendAt){go();return}
  /* 9 Dec 2026: no Undo wait - the mail goes at once */
  go()};
+function rzAfterSent(id,t,m){const f=m&&m._after;if(!f||!f.length)return;const tt=T_(id)||t;f.splice(0).forEach(g=>{try{g(tt)}catch(e){logErr(e)}});save();render()}
 /* compose: add Bcc, options, templates, more signatures, autosave and Send later */
 const _compose=compose;
 compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q('#cb');if(!ed)return;
@@ -4202,7 +4207,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-17';
+const APP_BUILD='2026-12-22-18';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -11553,12 +11558,13 @@ try{var _cpS=compose;compose=function(o){window.RZ_HIDE_TEAM=false;var r=_cpS.ap
     setTimeout(function(){document.addEventListener('click',function c(x){if(!m.contains(x.target)){m.remove();document.removeEventListener('click',c,true)}},true)},0)}}}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 try{var _srS=sendReply;sendReply=function(t,txt,p,dv,fwd){var me=who(ME),mgr=!!(me&&['Manager','Lead'].indexOf(me.role)>=0),was=t&&t.owner;var r=_srS.apply(this,arguments);
  try{var hid=window.RZ_HIDE_TEAM;window.RZ_HIDE_TEAM=false;
-  if(!fwd&&t&&mgr){var bp=buyerPerson(t),to=null;
+  var run=function(t){if(!fwd&&t&&mgr){var bp=buyerPerson(t),to=null;
    /* the buyer's person owns it, even when the manager answered (R57); a colleague's ownership is never taken away */
    if(hid&&(!was||was===ME)){if(!was){t.owner=ME;if(t.status==='new')t.status='open';hist(t,'a','Kept by '+me.name+' - replied and hid it from the team');save()}}
    else if(bp&&bp.id!==ME&&(!was||was===ME)){t.owner=bp.id;if(t.status==='new')t.status='open';hist(t,'a','Given to '+bp.name+' - buyer\'s person (R57); '+me.name+' replied');save();to=bp.id}
    else if(was&&was!==ME)to=was;
-   if(!hid&&to)setTimeout(function(){autoShare(t,to)},600)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+   if(!hid&&to)setTimeout(function(){autoShare(t,to)},600)}};
+  var m=t&&t.msgs[t.msgs.length-1];if(m&&m._after)m._after.push(run);else run(t)}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 window.rzShareAsk=ask;
 })();
 </script>
@@ -12485,7 +12491,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
     try{rec.start();b.setAttribute('aria-pressed','true');b.textContent='\u23F9 Stop dictation';toast('Listening\u2026 speak now')}catch(er){logErr(er);rec=null}}});
  }catch(e){logErr(e)}return r}}catch(e){logErr(e)}
  /* after a reply is sent: move the conversation where "Save sent item to" said */
- try{var _sr=sendReply;sendReply=function(t){var r=_sr.apply(this,arguments);try{var f=SAVETO;SAVETO=null;if(f&&t){setTimeout(function(){try{t.folder=f;hist(t,'n','Moved to '+(f==='archive'?'Archive':f)+' after sending by '+who(ME).name);save();render();toast('Moved to '+(f==='archive'?'Archive':f))}catch(e){logErr(e)}},2500)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
+ try{var _sr=sendReply;sendReply=function(t){var r=_sr.apply(this,arguments);try{var f=SAVETO;SAVETO=null;if(f&&t){var run=function(t){t.folder=f;hist(t,'n','Moved to '+(f==='archive'?'Archive':f)+' after sending by '+who(ME).name);save();render();toast('Moved to '+(f==='archive'?'Archive':f))},m=t.msgs[t.msgs.length-1];if(m&&m._after)m._after.push(run)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}
 })();
 </script>
 <style id="olk-b7">/* __olkb7 9 Dec 2026 - VIEW spec 2026-12-09: design tokens, Outlook type sizes, ribbon group labels, status-bar pane buttons */
