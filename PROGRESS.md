@@ -197,3 +197,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (server 2026-12-22-j pushed; waits for the office PC): bug #31 - a temporary Gmail error made the server send again (buyer got it twice); now Gmail is checked, never re-sent blindly. test-send-twice-31 8.
 - 22 Dec 2026: Fair Costing QR labels - QR now built from the Rugs Connect product link (rugsconnect.com/p/id); faircosting-api v36 deployed.
 - 22 Dec 2026 (app 2026-12-22-16 pushed, live; server 2026-12-22-k waits for the office PC): bug #33 - a wrong Bcc or Replies-go-to vanished without warning; now Send is blocked and it is named. test-bcc-33 9.
+- 22 Dec 2026 (app 2026-12-22-17 pushed, live; server 2026-12-22-l waits for the office PC): bug #32 - addresses after the 40th were silently dropped (also internal mail); now blocked with the limit shown. test-rcpt-40-32 9.

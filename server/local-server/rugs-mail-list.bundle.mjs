@@ -589,7 +589,8 @@ Deno.serve(async (req) => {
           if (!part.has(me)) return out({ error: "You are not part of this conversation" }, 403);
           to = [...part].filter((x) => x !== me); subject = th.rows[0].subject || subject;
         }
-        to = [...new Set(to)].filter((x) => x !== me).slice(0, 40);
+        to = [...new Set(to)].filter((x) => x !== me);
+        if (to.length > 40) return out({ error: "40 people is the most in one internal mail. Choose fewer, or send it twice." }, 400);
         if (!to.length) return out({ error: "Choose who it is for" }, 400);
         const ok = await pool.query("select id::text id from public.rm_users where id::text = any($1) and active is not false", [to]);
         if (ok.rows.length !== to.length) return out({ error: "One of those people is not an active user" }, 400);

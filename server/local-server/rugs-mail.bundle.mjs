@@ -954,6 +954,7 @@ async function send(u, p, msgId, st = {}) {
   const __rt = String(p.replyTo || "").trim();
   if (__rt && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(__rt)) throw new E('The "Replies go to" address is not right. Correct it or clear it.');
   if (bcc && bcc.split(/[,;]/).some((x) => !/[^\s<>,;"]+@[^\s<>,;"]+\.[^\s<>,;"]+/.test(x))) throw new E("One Bcc address is not right. Check the Bcc box.");
+  if ([to, cc, bcc].some((v) => (String(v || "").match(/@/g) || []).length > 40)) throw new E("40 addresses is the most in one box (To, Cc or Bcc). Split it into two mails.");   /* __rcpt32 */
   const fromName = oneLine(`${u.name} \u2013 Rugs Creation`.replace(/"/g, ""));
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
   /* __att3: never drop a file quietly */
