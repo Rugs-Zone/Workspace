@@ -758,15 +758,21 @@ async function syncWindow(box, tok, from, to, left, t0, size = 200) {
         const m = await gmail(tok, `messages/${id}?format=full`);
         const r = await saveMessage(box, m);
         touched.set(m.threadId, touched.get(m.threadId) || false || r.direction === "in" || (!r.sent_by && String(r.from_email || "").toLowerCase() !== String(box).toLowerCase() && isOwn(String(r.from_email || "").toLowerCase())));
+        saved++;   /* __count52: only what was really saved is counted */
+        SYNC_FAILS.delete(box + "|" + id);
       } catch (e) {
-        console.log("skip message", box, id, String(e.message).slice(0, 120));
+        if (e && e.code === 404) return;   /* gone from Gmail: nothing to wait for */
+        const k = box + "|" + id, n = (SYNC_FAILS.get(k) || 0) + 1;
+        SYNC_FAILS.set(k, n);
+        if (n < 5) complete = false;   /* try again: the period is not finished */
+        console.log(n < 5 ? "could not fetch, will retry" : "!!! WARNING - gave up after 5 tries, open this mail in Gmail", box, id, String(e.message).slice(0, 120));
       }
-      saved++;
     }));
     for (const [tid, newIn] of touched) await rebuildThread(box, tid, newIn);
   }
   return { scanned: ids.length, saved, complete };
 }
+var SYNC_FAILS = /* @__PURE__ */ new Map();
 async function historyDays() {
   const { data } = await sb.from("rm_settings").select("value").eq("key", "history_days").maybeSingle();
   const n = Number(data?.value);

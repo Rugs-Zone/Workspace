@@ -203,3 +203,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026: Fair Costing QR labels - printed mark and warning before printing again (table fc_label_prints, faircosting-api labelMark).
 - 22 Dec 2026 (app 2026-12-22-19 pushed, live; server 2026-12-22-m waits for the office PC): bug #35 - a failed reply was hidden when a sent mail had the same first words; now only when the message ID matches. test-failed-view-35 8.
 - 22 Dec 2026: Fair Costing QR labels - QR from RC product link, photos preloaded, printed mark + warning (table fc_label_prints, faircosting-api labelMark), one label per page at exact label size.
+- 22 Dec 2026 (server 2026-12-22-n pushed; waits for the office PC): bug #52 - a mail that failed to download was counted as received; now retried (5 tries, then a loud warning). test-sync-count-52 5.
