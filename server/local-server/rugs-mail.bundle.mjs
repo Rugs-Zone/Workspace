@@ -950,6 +950,10 @@ async function send(u, p, msgId, st = {}) {
   /* __sysaddr 8 Dec 2026 */ const __sys = (x) => /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?[+\-_a-z0-9]*|abuse)@/i.test(x) || /@(shadow\.outlook\.com|googlemail\.com)$/i.test(x) && /^(mailer-daemon|postmaster)@/i.test(x);
   const __clean = (s) => String(s || "").split(/[,;]/).map((x) => x.trim()).filter((x) => x && !__sys((x.match(/[^\s<>"]+@[^\s<>"]+/) || [x])[0])).join(", ");
   const cc = oneLine(__clean(p.cc)), bcc = oneLine(__clean(p.bcc));
+  /* __addr33: never drop or bounce a mistyped hidden address quietly */
+  const __rt = String(p.replyTo || "").trim();
+  if (__rt && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(__rt)) throw new E('The "Replies go to" address is not right. Correct it or clear it.');
+  if (bcc && bcc.split(/[,;]/).some((x) => !/[^\s<>,;"]+@[^\s<>,;"]+\.[^\s<>,;"]+/.test(x))) throw new E("One Bcc address is not right. Check the Bcc box.");
   const fromName = oneLine(`${u.name} \u2013 Rugs Creation`.replace(/"/g, ""));
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
   /* __att3: never drop a file quietly */

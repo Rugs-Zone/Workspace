@@ -2739,7 +2739,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
  foot.insertAdjacentHTML('afterbegin','<span id="asv" class="asv"></span>');
  send.insertAdjacentHTML('beforebegin',`<button class="btn" id="cLater" title="Choose when it goes out">🕒 Send later</button>`);
  const origSend=send.onclick;
- const opts=extra=>{NEXT_OPTS={bcc:q('#bccW').hidden?'':q('#cbcc').value.trim(),important:q('#cImp').checked,receipt:q('#cRr').checked,replyTo:(q('#cRt')&&/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(q('#cRt').value.trim()))?q('#cRt').value.trim():'',sig:sigText(sel.value),fileList:[...(q('#cat')?.files||[])],...extra};clearInterval(iv)};
+ const opts=extra=>{NEXT_OPTS={bcc:q('#bccW').hidden?'':fixRcpt(q('#cbcc').value).v,important:q('#cImp').checked,receipt:q('#cRr').checked,replyTo:(q('#cRt')&&/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(q('#cRt').value.trim()))?q('#cRt').value.trim():'',sig:sigText(sel.value),fileList:[...(q('#cat')?.files||[])],...extra};clearInterval(iv)};
  /* 16 Nov 2026 FIX: this used to end with "if (slot != null && o.draft == null) o.draft = slot".
     "slot" stopped existing on 14 Nov (drafts moved to a fixed id: draftId / o.did / DRAFT_GONE),
     so reading it threw ReferenceError and killed every Send / Reply / Forward click before
@@ -2782,8 +2782,14 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
  const _badFiles=fl=>{if(fl.length>20){toast('Not sent — one mail can carry 20 files at most. You attached '+fl.length+'; remove some or send a Google Drive link.');return true}
   const b=fl.find(f=>{const p=PRE_B64.get(preKey(f));return !f.size||(p&&p.__done===false)});
   if(b){toast('Not sent — "'+b.name+'" is empty or could not be read. Remove it and attach it again.');return true}return false};
+ /* __addr33: a mistyped Bcc or Replies-go-to is shown, never dropped quietly */
+ const _badAddr=()=>{const rt=(q('#cRt')?.value||'').trim();
+  if(rt&&!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(rt)){toast('Not sent — the "Replies go to" address is not right: "'+rt.slice(0,40)+'". Type one full address, or clear it.');return true}
+  const box=q('#bccW').hidden?null:q('#cbcc'),v=(box?.value||'').trim();if(!v)return false;
+  if(askRcpt([box],()=>toast('Check the names, then press Send')))return true;
+  const r=fixRcpt(v);if(r.bad.length||!r.v){toast('Not sent — check the Bcc box: "'+String(r.bad[0]||v).slice(0,40)+'" is not an email address.');return true}return false};
  send.onclick=()=>{const _fl=[...(q('#cat')&&q('#cat')._olk||[])],_tot=_fl.reduce((a,x)=>a+x.size,0);
-  if(_badFiles(_fl))return;
+  if(_badFiles(_fl)||_badAddr())return;
   if(_tot>MAIL_MAX){toast('Not sent — '+fsize(_tot)+' of files is too much. A mail carries about '+fsize(MAIL_MAX)+'; remove one or send a Google Drive link.');return}
   let _w=_weigh();if(_w.total>WIRE_MAX&&_w.quote&&window.slimQuoteEl){const _k=window.slimQuoteEl(ed);_w=_weigh();if(_k&&_w.total<=WIRE_MAX)toast(_k+' big picture'+(_k>1?'s':'')+' in the quoted mails left out so the mail can go - your text and the quoted words are kept')}if(_w.total>WIRE_MAX){_tooBig(_w);return}
   opts({});origSend();if(L.innerHTML)NEXT_OPTS=null};
@@ -2791,7 +2797,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
   const pre=[['In 1 hour',Date.now()+36e5],['Tomorrow 9:00 AM',+tm],['Monday 9:00 AM',(()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));d.setHours(9,0,0,0);return+d})()]];
   host.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="Send later" style="width:min(400px,100%)"><header><h3>🕒 Send later</h3></header><div class="body">${pre.map(([l,v])=>`<button class="btn" data-at="${v}" style="justify-content:space-between;width:100%"><span>${l}</span><small>${tLong(v)}</small></button>`).join('')}<div class="fld"><label for="slAt">Or pick date and time</label><input type="datetime-local" id="slAt" value="${toLocalInput(+tm)}"></div><p style="margin:0;font-size:12px;color:var(--muted)">It goes out from the server even if your computer is off. Change your mind any time in ☰ → 🕒 Scheduled mail.</p></div><footer><button class="btn" data-c>Cancel</button><button class="btn pri" data-ok>Schedule</button></footer></div>`;
   document.body.appendChild(host);const done=at=>{host.remove();if(!at||at<Date.now()+60000){toast('Pick a time at least one minute from now');return}
-   if(_badFiles([...(q('#cat')&&q('#cat')._olk||[])]))return;
+   if(_badFiles([...(q('#cat')&&q('#cat')._olk||[])])||_badAddr())return;
    let _w=_weigh();if(_w.total>WIRE_MAX&&_w.quote&&window.slimQuoteEl){const _k=window.slimQuoteEl(ed);_w=_weigh();if(_k&&_w.total<=WIRE_MAX)toast(_k+' big picture'+(_k>1?'s':'')+' in the quoted mails left out so the mail can go - your text and the quoted words are kept')}if(_w.total>WIRE_MAX){_tooBig(_w);return}
    opts({sendAt:at});origSend();if(L.innerHTML)NEXT_OPTS=null};
   host.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>done(+b.dataset.at));host.querySelector('[data-c]').onclick=()=>host.remove();host.querySelector('[data-ok]').onclick=()=>done(Date.parse(host.querySelector('#slAt').value))};
@@ -4193,7 +4199,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-15';
+const APP_BUILD='2026-12-22-16';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
