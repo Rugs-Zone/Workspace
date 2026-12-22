@@ -531,6 +531,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + s) + " " + (r + s) + "h1v1h-1z";
     return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + N + " " + N + '" shape-rendering="crispEdges"><rect width="' + N + '" height="' + N + '" fill="#fff"/><path d="' + d + '" fill="#111"/><rect x="' + x + '" y="' + x + '" width="' + t + '" height="' + t + '" rx="' + t * 0.18 + '" fill="#fff"/><image x="' + (x + t * 0.22) + '" y="' + (x + t * 0.1) + '" width="' + t * 0.56 + '" height="' + t * 0.8 + '" preserveAspectRatio="xMidYMid meet" xlink:href="' + LB_IMG.m + '" href="' + LB_IMG.m + '"/></svg>');
   }
+  var LB_W = {};
+  function lbWarm(keys) { // load the photos in the background so a preview opens at once
+    var q = keys.slice(), n = 0; function next() { var k = q.shift(), u, im; if (!k) return; u = lbImg((lbS().P || {})[k] || {}); if (!u || LB_W[u]) return next(); LB_W[u] = 1; im = new Image(); im.onload = im.onerror = next; im.src = u; }
+    for (n = 0; n < 4; n++) next();
+  }
   function lbImg(p) { var v = String(lbPick(p, ["imageurls", "images", "image", "imageurl", "photo", "photos"]) || "").split(/;\s*/)[0].trim(); return /^\/[^\/]/.test(v) ? "https://rugsconnect.com" + v : /^(https?:\/\/|data:image\/)/.test(v) ? v : ""; }
   function lbCss(t, th) {
     var A = th === "A", B = th === "B", C = th === "C", D = th === "D", sm = t.k === "sm", l3 = t.k === "l3", br = "#ff5a0a";
@@ -588,7 +593,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function load() {
       if (L.P || L.busy) return; L.busy = true; L.err = ""; view();
       call("labels", { nos: A.map(function (a) { return a.no; }) }).then(function (r) {
-        L.busy = false; if (!r.ok) { L.err = r.error || "Rugs Connect could not be read."; } else { L.P = {}; Object.keys(r.products || {}).forEach(function (k) { L.P[lbCk(k)] = r.products[k]; }); }
+        L.busy = false; if (!r.ok) { L.err = r.error || "Rugs Connect could not be read."; } else { L.P = {}; Object.keys(r.products || {}).forEach(function (k) { L.P[lbCk(k)] = r.products[k]; }); lbWarm(Object.keys(L.P)); }
         if (S.tab === "lbl") view();
       });
     }
