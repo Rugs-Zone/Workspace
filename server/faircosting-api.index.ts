@@ -311,6 +311,11 @@ function slim(x: any) {
   };
   for (const [k, v] of Object.entries(x || {})) add(k, v, 0); return o;
 }
+async function labelPrints() { // last print of each label: who, when, how many times
+  const { data } = await sb.from("fc_label_prints").select("code,by_name,at").order("at", { ascending: false }).limit(5000), out: Record<string, { by: string; at: string; n: number }> = {};
+  for (const r of data || []) { const o = out[r.code]; if (o) o.n++; else out[r.code] = { by: r.by_name || "", at: r.at, n: 1 }; }
+  return out;
+}
 async function rcSyncUser(s: Record<string, string>) {
   const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
@@ -435,7 +440,12 @@ Deno.serve(async (req) => {
       const want = new Set((Array.isArray(b.nos) ? b.nos : []).slice(0, 400).map((x: any) => code(String(x)))), st = await rcState();
       if (!st.rc_user) err("Rugs Connect is not signed in. An admin can do this in Articles, Rugs Connect.", 422);
       const out: Record<string, Record<string, string>> = {}; for (const x of await rcProducts(st)) { const c = code(x.product_id); if (want.has(c) && !out[c]) out[c] = slim(x); }
-      return json({ ok: true, products: out });
+      return json({ ok: true, products: out, prints: await labelPrints() });
+    }
+    if (a === "labelMark") { // remember that these labels were printed, so nobody prints them twice by mistake
+      const rows = (Array.isArray(b.nos) ? b.nos : []).slice(0, 400).map((x: any) => ({ code: code(String(x)), article_no: String(x).slice(0, 60), by_doc: me.id, by_name: me.name, size: String(b.size || "").slice(0, 30), look: String(b.look || "").slice(0, 10) }));
+      if (rows.length) { const { error } = await sb.from("fc_label_prints").insert(rows); if (error) throw error; }
+      return json({ ok: true, prints: await labelPrints() });
     }
     if (a === "photoNames") { // which files are already here, so a folder can be added again without doubles
       return json({ ok: true, names: await photoNames() });
