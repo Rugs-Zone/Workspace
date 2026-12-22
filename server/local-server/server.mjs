@@ -1512,7 +1512,7 @@ async function serverStatus(p) {
     const g = (await pool.query("select value, updated_at from public.rm_settings where key = 'gap_check'")).rows[0];
     if (g && g.value) {
       const bx = {};
-      for (const [b, r] of Object.entries(g.value.boxes || {})) { const { pending, tries, ...keep } = r || {}; bx[b] = keep; }
+      for (const [b, r] of Object.entries(g.value.boxes || {})) { const { pending, tries, fixed_ids, ...keep } = r || {};   /* __onegap */ bx[b] = keep; }
       out.gap = { at: g.updated_at, hours: g.value.hours, every_min: g.value.every_min, behind: g.value.behind || [], boxes: bx,
         off: process.env.GAPCHECK_OFF === "1" || process.env.DISABLE_TIMERS === "1" };
     } else out.gap = { at: null, off: process.env.GAPCHECK_OFF === "1" || process.env.DISABLE_TIMERS === "1", boxes: {} };
@@ -1688,7 +1688,9 @@ async function selfUpdate() {
   const r = await fetch(UPD_BASE + "version.txt", { cache: "no-store" });
   if (!r.ok) return log("update check: the update address answered", r.status);
   const want = (await r.text()).trim();
-  if (!want || want === myVer()) return;
+  const lacking = UPD_FILES.filter((f) => !fs.existsSync(path.join(here, f)));   /* 22 Dec 2026 __updnewfile: a file added by the last release is fetched too */
+  if (!want || (want === myVer() && !lacking.length)) return;
+  if (lacking.length) log("update: missing on this PC:", lacking.join(", "));
   if (readState().bad === want) return;   /* this version was rolled back before: wait for a newer one */
   log("update available:", myVer() || "(none)", "->", want, "- downloading");
   /* 9 Dec 2026 (audit P0-2): if UPDATE_PUBKEY is set in .env, only a release signed with the matching private key is installed */
@@ -1725,7 +1727,7 @@ async function selfUpdate() {
     }
   } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch {} }
   const names = got.map((x) => x[0]), prevVer = myVer();
-  for (const f of names) { const p = path.join(here, f); fs.copyFileSync(p, p + ".bak"); }   /* back up ALL files first */
+  for (const f of names) { const p = path.join(here, f); if (fs.existsSync(p)) fs.copyFileSync(p, p + ".bak"); }   /* back up ALL files first */
   writeState({ phase: "swapping", from: prevVer, to: want, files: names });
   for (const [f, txt] of got) {
     const p = path.join(here, f);

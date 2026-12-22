@@ -1957,6 +1957,11 @@ const metaOf=t=>{const o={dept_id:t.dept,owner_id:t.owner||null,status:t.status,
 
 /* load threads: full = everything, otherwise only what changed since the last call */
 /* __chunkfull 10 Dec 2026: a full list load (15 s after start, thousands of mails) froze weak PCs for up to 9 s in one go. Now it is built in small steps (40 ms each, the screen stays clickable) and swapped in at the end; other list loads wait for it. */
+/* __readmark 22 Dec 2026: is a change of mine to t still being saved? Read / unread does not count: it is per person (R51) */
+const _noUr=s=>String(s||'').replace(/"unread":(true|false),?/,'');
+const myPending=t=>!metaSaved[t.id]||_noUr(metaSaved[t.id])!==_noUr(JSON.stringify(metaOf(t)));
+/* a short fingerprint of what the server sent plus what is saved, so the same answer twice is not drawn twice */
+function rowSig(row,ms,ac,id){const s=JSON.stringify([{...row,updated_at:0},ms,ac])+_noUr(metaSaved[id]);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)|0;b=(b*31+c)|0}return s.length+':'+a+':'+b}
 let _fullP=null;
 async function loadList(full){if(_fullP){try{await _fullP}catch(e){logErr(e)}}if(full){let ok,no;_fullP=new Promise((y,n)=>{ok=y;no=n});try{const x=await loadList2(true);ok(x);return x}catch(e){no(e);throw e}finally{_fullP=null}}return loadList2(false)}
 async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk?{}:{limit:300}):{since:lastList});lastList=r.now;if(r.history_days)HIST_DAYS=r.history_days;S.boxes=r.mailboxes||[];
@@ -1968,12 +1973,13 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
    const t=mapRow(row,by[k]||[],ac[k]||[],null,home);if(!t.msgs.length)continue;
    if(seen.has(id))out[seen.get(id)]=t;else{seen.set(id,out.length);out.push(t)}ms[id]=JSON.stringify(metaOf(t));changed++}
   /* a change I made while this was being built is kept (it is still saving) */
-  for(let i=0;i<out.length;i++){const t=out[i],o=prev.get(t.id);if(o&&o!==t&&!o._local&&!o._cache&&((o.hist.length>(o._hn||0))||(metaSaved[t.id]&&metaSaved[t.id]!==JSON.stringify(metaOf(o))))){out[i]=o;delete ms[t.id]}}
+  for(let i=0;i<out.length;i++){const t=out[i],o=prev.get(t.id);if(o&&o!==t&&!o._local&&!o._cache&&((o.hist.length>(o._hn||0))||(metaSaved[t.id]&&myPending(o)))){out[i]=o;delete ms[t.id]}}
   Object.assign(metaSaved,ms);S.threads=out;return{newMail,changed,n:rows.length}}
  r.threads.forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;
   const ex=S.threads.findIndex(t=>t.id===id),old=ex>=0?S.threads[ex]:null;
-  if(old&&(metaSaved[id]!==JSON.stringify(metaOf(old))||(old.hist.length>(old._hn||0))))return;   // my change is still saving
-  const k=row.mailbox+'|'+row.gmail_thread_id,t=mapRow(row,by[k]||[],ac[k]||[],old,home);if(!t.msgs.length)return;
+  if(old&&(myPending(old)||(old.hist.length>(old._hn||0))))return;   // my change is still saving
+  const k=row.mailbox+'|'+row.gmail_thread_id;if(old&&old._rs&&!old._cache&&old._rs===rowSig(row,by[k]||[],ac[k]||[],id))return;   // nothing new in it
+  const t=mapRow(row,by[k]||[],ac[k]||[],old,home);if(!t.msgs.length)return;
   const ins=x=>x?x.msgs.filter(m=>typeof recvMsg==='function'?recvMsg(m,x):!m.ours).length:0;   /* 24 Nov 2026: a colleague's mail is mail we received */
   if(!full&&ins(t)>ins(old))newMail++;
   if(old){S.threads[ex]=t;
@@ -1981,7 +1987,7 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
      them, not only the newest, or the ones in between stay folded with no sign of it. */
   if(openMsgs[id]&&t.msgs.length>old.msgs.length)for(let _i=old.msgs.length;_i<t.msgs.length;_i++)openMsgs[id].add(_i);
  }else S.threads.push(t);
-  metaSaved[id]=JSON.stringify(metaOf(t));changed++});
+  metaSaved[id]=JSON.stringify(metaOf(t));t._rs=rowSig(row,by[k]||[],ac[k]||[],id);changed++});
  return{newMail,changed,n:(r.threads||[]).length}}
 
 /* save tracking changes (owner, status, promise, topic, folder, flag, read, transfer) + new activity */
@@ -3699,7 +3705,7 @@ const _rlA=renderList;renderList=function(){_rlA();if(!(view.type==='fav'&&(view
 const MORE={};
 function mergeList(r){const by={},ac={};(r.messages||[]).forEach(m=>{const k=m.mailbox+'|'+m.gmail_thread_id;(by[k]=by[k]||[]).push(m)});(r.activity||[]).forEach(a=>{const k=a.mailbox+'|'+a.gmail_thread_id;(ac[k]=ac[k]||[]).push(a)});
  const bd=boxDept(),have=new Map(S.threads.map((t,i)=>[t.id,i]));let n=0;
- (r.threads||[]).forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;if(have.has(id)){const o=S.threads[have.get(id)];const nl=Date.parse(row.last_msg_at)||0;if(!o||o._local||nl<=o.last||metaSaved[id]!==JSON.stringify(metaOf(o)))return;const k0=row.mailbox+'|'+row.gmail_thread_id,t0=mapRow(row,by[k0]||[],ac[k0]||[],o,home);if(t0.msgs.length>=o.msgs.length){S.threads[have.get(id)]=t0;metaSaved[id]=JSON.stringify(metaOf(t0));n++;
+ (r.threads||[]).forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;if(have.has(id)){const o=S.threads[have.get(id)];const nl=Date.parse(row.last_msg_at)||0;if(!o||o._local||nl<=o.last||myPending(o))return;const k0=row.mailbox+'|'+row.gmail_thread_id,t0=mapRow(row,by[k0]||[],ac[k0]||[],o,home);if(t0.msgs.length>=o.msgs.length){S.threads[have.get(id)]=t0;metaSaved[id]=JSON.stringify(metaOf(t0));n++;
    /* __newmsgs2: same as the poll - if this conversation is open, open the new mails too */
    if(openMsgs[id]&&t0.msgs.length>o.msgs.length)for(let _j=o.msgs.length;_j<t0.msgs.length;_j++)openMsgs[id].add(_j)}return}const k=row.mailbox+'|'+row.gmail_thread_id,t=mapRow(row,by[k]||[],ac[k]||[],null,home);if(!t.msgs.length)return;S.threads.push(t);metaSaved[id]=JSON.stringify(metaOf(t));n++});return n}
 /* 19 Nov 2026: phase "recent" = the newest RECENT_DAYS days (the sign-in screen waits for this, so
@@ -4143,7 +4149,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-21-3';
+const APP_BUILD='2026-12-22-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

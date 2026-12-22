@@ -7,7 +7,7 @@
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const flag = path.join(here, ".watch-restart");
-let L = console.log, pool = null, H = null, lastAlertAt = 0, lastRec = 0, stallSince = 0, lastErrAt = 0;
+let L = console.log, pool = null, H = null, lastAlertAt = 0, lastGap = "", waiting = [], stallSince = 0, lastErrAt = 0;
 
 async function ensureLocal() {
   await pool.query(`create table if not exists public.rm_msg_seen (mailbox text not null, gmail_id text not null, saved_at timestamptz not null default now(), primary key (mailbox, gmail_id))`);
@@ -57,8 +57,9 @@ async function tick() {
   if (a.length) await push("rm_trace_events", a.map((r) => ({ ...r, mailbox: r.mailbox || "", thread_id: r.thread_id || "" })), "kind,mailbox,thread_id,user_id,at");
 }
 
-/* every 5 minutes: ask Gmail what arrived in the last 3 hours and import anything Rugs Email does not have (the "reconcile" action).
-   A mail that had to be imported late is written to rm_trace_events as "gmail_gap" and ONE alert mail (at most every 30 min) goes to marketing@. */
+/* __onegap 22 Dec 2026: the missing-mail check itself is gapCheck (every 5 min, see rugs-mail.bundle.mjs). Here its result is only REPORTED:
+   a mail it had to fetch is written to rm_trace_events as "gmail_gap" and goes into an alert mail to marketing@ (at most one every 30 min;
+   what is found in between waits for the next one). */
 async function call(body) {
   const k = (await pool.query("select value#>>'{}' as v from public.rm_settings where key='cron_key'")).rows[0]?.v;
   if (!k || !H) return null;
@@ -67,37 +68,47 @@ async function call(body) {
   if (res.status !== 200) throw new Error("reconcile -> " + res.status + " " + txt.slice(0, 160));
   try { return JSON.parse(txt); } catch { return null; }
 }
-async function reconcile() {
-  const start = new Date();
-  const r = await call({ action: "reconcile", hours: 3 });
-  if (!Array.isArray(r)) return;
-  const errs = r.filter((x) => x.error);
-  const late = (await pool.query(`select m.mailbox, m.from_email, left(m.subject,100) subject, m.sent_at, s.saved_at
-      from public.rm_messages m join public.rm_msg_seen s on s.mailbox=m.mailbox and s.gmail_id=m.gmail_id
-      where s.saved_at >= $1 and m.sent_at < $1::timestamptz - interval '8 minutes' and m.direction='in' order by m.sent_at limit 50`, [start])).rows;
-  const evs = late.map((x) => ({ kind: "gmail_gap", mailbox: x.mailbox, thread_id: "", user_id: String(x.from_email || "").slice(0, 80), user_name: "reconcile", at: new Date(x.sent_at).toISOString(),
-    text: `${x.from_email} | ${x.subject} | arrived in Gmail ${new Date(x.sent_at).toISOString()}, imported ${new Date(x.saved_at).toISOString()}` }));
-  errs.forEach((x) => evs.push({ kind: "reconcile_error", mailbox: x.mailbox, thread_id: "", user_id: "", user_name: "reconcile", at: new Date().toISOString(), text: x.error }));
-  if (evs.length) await push("rm_trace_events", evs, "kind,mailbox,thread_id,user_id,at").catch(() => {});
-  if (late.length) {
-    L("mail-watch: imported", late.length, "mail(s) that Rugs Email had missed");
-    if (Date.now() - lastAlertAt > 30 * 60000) {
-      lastAlertAt = Date.now();
-      const esc = (s) => String(s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-      const rows = late.map((x) => `<tr><td>${esc(x.mailbox)}</td><td>${esc(x.from_email)}</td><td>${esc(x.subject)}</td><td>${new Date(x.sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td><td>${new Date(x.saved_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td></tr>`).join("");
-      await call({ action: "reconcile", alert: { subject: `Rugs Email: ${late.length} mail(s) were in Gmail but missing - now imported`,
-        html: `<p>These mails reached Gmail but were not in Rugs Email. They have been imported now.</p><table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Mailbox</th><th>From</th><th>Subject</th><th>In Gmail at</th><th>Imported at</th></tr>${rows}</table>` } }).catch((e) => L("mail-watch alert mail failed:", e.message));
+export async function reportGap(now = Date.now()) {
+  const g = (await pool.query("select value from public.rm_settings where key='gap_check'")).rows[0]?.value;
+  if (g && g.at && g.at !== lastGap) {
+    const boxes = Object.entries(g.boxes || {}).filter(([, r]) => r && !r.skipped);   /* a skipped mailbox carries last round's numbers */
+    const ids = boxes.flatMap(([b, r]) => (r.fixed_ids || []).map((id) => [b, id]));
+    const evs = boxes.filter(([, r]) => r.error).map(([b, r]) => ({ kind: "reconcile_error", mailbox: b, thread_id: "", user_id: "", user_name: "gapcheck", at: r.checked_at || g.at, text: r.error }));
+    if (ids.length) {
+      const late = (await pool.query(`select m.mailbox, m.from_email, left(m.subject,100) subject, m.sent_at, s.saved_at
+        from unnest($1::text[], $2::text[]) x(mailbox, gmail_id) join public.rm_messages m on m.mailbox=x.mailbox and m.gmail_id=x.gmail_id
+        left join public.rm_msg_seen s on s.mailbox=m.mailbox and s.gmail_id=m.gmail_id
+        where m.direction='in' order by m.sent_at`, [ids.map((x) => x[0]), ids.map((x) => x[1])])).rows.map((x) => ({ ...x, saved_at: x.saved_at || g.at }));
+      late.forEach((x) => evs.push({ kind: "gmail_gap", mailbox: x.mailbox, thread_id: "", user_id: String(x.from_email || "").slice(0, 80), user_name: "gapcheck", at: new Date(x.sent_at).toISOString(),
+        text: `${x.from_email} | ${x.subject} | arrived in Gmail ${new Date(x.sent_at).toISOString()}, imported ${new Date(x.saved_at).toISOString()}` }));
+      waiting.push(...late);
+      if (late.length) L("mail-watch: the missing-mail check fetched", late.length, "mail(s) that Rugs Email had missed");
     }
+    lastGap = g.at;
+    if (evs.length) await push("rm_trace_events", evs, "kind,mailbox,thread_id,user_id,at").catch((e) => L("mail-watch: trace lines not saved:", e.message));
   }
+  if (!waiting.length || now - lastAlertAt <= 30 * 60000) return;
+  lastAlertAt = now;   /* also after a failure: try again in 30 min, not every minute */
+  const list = waiting.slice();
+  const esc = (s) => String(s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const ist = (d) => new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const rows = list.slice(0, 200).map((x) => `<tr><td>${esc(x.mailbox)}</td><td>${esc(x.from_email)}</td><td>${esc(x.subject)}</td><td>${ist(x.sent_at)}</td><td>${ist(x.saved_at)}</td></tr>`).join("");
+  try {
+    await call({ action: "reconcile", alert: { subject: `Rugs Email: ${list.length} mail(s) were in Gmail but missing - now imported`,
+      html: `<p>These mails reached Gmail but were not in Rugs Email. They have been imported now.</p><table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Mailbox</th><th>From</th><th>Subject</th><th>In Gmail at</th><th>Imported at</th></tr>${rows}</table>` } });
+    waiting.splice(0, list.length);
+  } catch (e) { L("mail-watch alert mail failed:", e.message); }
 }
+export function setup(o) { L = o.log || console.log; pool = o.pool; H = o.handler || null; }
 export function start(o) {
-  L = o.log || console.log; pool = o.pool; H = o.handler || null;
+  setup(o);
   ensureLocal().then(() => L("mail-watch: delivery log ready")).catch((e) => L("mail-watch: trigger not set up:", e.message));
   let busy = false;
   const run = async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { if (Date.now() - lastErrAt > 600000) { lastErrAt = Date.now(); L("mail-watch error:", e.message); } } finally { busy = false; } };
   setTimeout(run, 45000); setInterval(run, 60000);
   let busy2 = false;
-  const rec = async () => { if (busy2 || !H) return; busy2 = true; try { await reconcile(); } catch (e) { L("mail-watch reconcile error:", e.message); } finally { busy2 = false; } };
-  setTimeout(rec, 120000); setInterval(rec, 300000);
+  const rec = async () => { if (busy2 || !H) return; busy2 = true; try { await reportGap(); } catch (e) { if (Date.now() - lastErrAt > 600000) { lastErrAt = Date.now(); L("mail-watch report error:", e.message); } } finally { busy2 = false; } };
+  /* what was found before this start was reported by the run before it */
+  pool.query("select value->>'at' a from public.rm_settings where key='gap_check'").then((r) => { lastGap = r.rows[0]?.a || ""; }).catch(() => {}).finally(() => setInterval(rec, 60000));
   L("mail-watch started (copies mail trace to the cloud every minute; restarts a stalled sync)");
 }

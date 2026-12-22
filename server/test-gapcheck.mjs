@@ -22,6 +22,7 @@ let r = await f(Date.now()); let s=DB.settings.gap_check.boxes["x@r.com"];
 ok(s.missing===2 && s.fixed===0 && !s.behind, "1st check: 2 missing, none fetched yet (grace), not behind");
 r = await f(Date.now()); s=DB.settings.gap_check.boxes["x@r.com"];
 ok(saved.join()==="c" && s.fixed===1 && rebuilt.includes("tc"), "2nd check: c fetched + thread rebuilt");
+ok(s.fixed_ids.join()==="c", "the fetched mail is named for the alert (fixed_ids)");
 ok(s.behind && s.old_left===1, "d refused -> mailbox behind");
 await f(Date.now()); await f(Date.now()); s=DB.settings.gap_check.boxes["x@r.com"];
 ok(s.gave_up===1 && !s.behind, "d given up after 3 tries, no longer a warning: "+JSON.stringify(s.tries));

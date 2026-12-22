@@ -1549,7 +1549,7 @@ async function gapCheck(t0) {
             for (const [tid, newIn] of touched) { try { await rebuildThread(box, tid, newIn); } catch (e) { console.log("gap check: rebuild failed", box, tid, String(e.message).slice(0, 120)); } }
           }
         }
-        rec.fixed = done.size;
+        rec.fixed = done.size; rec.fixed_ids = [...done];   /* __onegap 22 Dec 2026: mail-watch.mjs reports these */
         if (rec.fixed) { rec.fixed_today += rec.fixed; rec.fixed_total += rec.fixed; rec.last_fixed_at = rec.checked_at; console.log("gap check:", box, "fetched", rec.fixed, "missing mail(s) from Gmail"); }
         const left = miss.filter((x) => !done.has(x.id));
         rec.pending = left.slice(0, 500).map((x) => x.id);
@@ -1711,7 +1711,7 @@ async function handle(a, p, t0) {
     return await gapCheck(t0);
   }
   if (a === "reconcile") {
-    /* 18 Dec 2026 __reconcile: compare Gmail with Rugs Email for the last few hours and import what is missing (cron key only); can also send ONE alert mail to marketing@ */
+    /* 18 Dec 2026 __reconcile: only sends the missing-mail ALERT to marketing@ (cron key only). The import part is gone since 22 Dec: gapCheck is the one check */
     const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
     if (!p.cron_key || p.cron_key !== k.value) throw new E("forbidden", 403);
     if (p.alert && p.alert.subject) {
@@ -1720,23 +1720,7 @@ async function handle(a, p, t0) {
       await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw) }) });
       return { alert: "sent" };
     }
-    if (!await takeLock()) return [{ skipped: "another sync is still running" }];
-    try {
-      const nowS = Math.floor(Date.now() / 1e3), hrs = Math.min(Math.max(Number(p.hours) || 3, 1), 24), out = [];
-      const { data: bx } = await sb.from("rm_mailboxes").select("mailbox");
-      for (const x of bx || []) {
-        try {
-          const tok = await gToken(x.mailbox, READ);
-          const r = await syncWindow(x.mailbox, tok, nowS - hrs * 3600, nowS + 60, 60, Date.now());
-          out.push({ mailbox: x.mailbox, scanned: r.scanned, saved: r.saved });
-        } catch (e) {
-          out.push({ mailbox: x.mailbox, error: String(e.message).slice(0, 160) });
-        }
-      }
-      return out;
-    } finally {
-      await freeLock();
-    }
+    throw new E("nothing to do", 400);
   }
   if (a === "cron") {
     const { data: k } = await sb.from("rm_settings").select("value").eq("key", "cron_key").single();
