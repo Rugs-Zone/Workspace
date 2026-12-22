@@ -195,3 +195,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026: Fair Costing QR labels - articles not in Rugs Connect are disabled, preview shows on tick.
 - 22 Dec 2026 (server 2026-12-22-i pushed; waits for the office PC): bug #9 - a bad update's rollback said done even if a file was not restored; now each file is checked, 5 tries, then starts with a loud warning. test-rollback-9 7.
 - 22 Dec 2026 (server 2026-12-22-j pushed; waits for the office PC): bug #31 - a temporary Gmail error made the server send again (buyer got it twice); now Gmail is checked, never re-sent blindly. test-send-twice-31 8.
+- 22 Dec 2026: Fair Costing QR labels - QR now built from the Rugs Connect product link (rugsconnect.com/p/id); faircosting-api v36 deployed.
