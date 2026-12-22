@@ -1799,17 +1799,22 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
  /* 17 Nov 2026: the original mail's files, fetched only when they are actually wanted */
  if(t&&o.fwd&&!o.asAtt){const OA=origAtts(t);
   const stat=(cb,s)=>{const el=cb.closest('label')&&cb.closest('label').querySelector('.ost');if(el)el.textContent=s||''};
+  const busy=new Set()/* __fwd29 */,has=a=>{const inp=own.querySelector('#cat');return !!(a.file&&inp&&inp._olk&&inp._olk.includes(a.file))};
   const pull=(i,cb,after)=>{const a=OA[i];if(!a){after&&after(false);return}
    if(!own.isConnected)return;
-   stat(cb,'getting it…');
+   if(!cb.checked||busy.has(i)||has(a)){after&&after(false);return}
+   busy.add(i);stat(cb,'getting it…');
    api('attachment',attDupSz(t.msgs[a.mi],a)?{mailbox:t.box,gmailId:a.gid,name:a.name,size:a.size}:{mailbox:t.box,gmailId:a.gid,name:a.name}).then(r=>{
-    if(!own.isConnected)return;
+    busy.delete(i);if(!own.isConnected)return;
+    if(!cb.checked){stat(cb,'');after&&after(false);return}
     const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
     a.file=new File([u8],a.name,{type:r.mime||a.mime||'application/octet-stream'});
     stat(cb,'');addFiles([a.file]);after&&after(true)})
-   .catch(e=>{if(!own.isConnected)return;stat(cb,'could not be fetched');cb.checked=false;toast(a.name+' could not be fetched from Gmail — '+((e&&e.message)||'try again'));after&&after(false)})};
+   .catch(e=>{busy.delete(i);if(!own.isConnected)return;
+    if(!cb.checked){stat(cb,'');after&&after(false);return}
+    stat(cb,'could not be fetched');cb.checked=false;toast(a.name+' could not be fetched from Gmail — '+((e&&e.message)||'try again'));after&&after(false)})};
   const drop=a=>{const inp=own.querySelector('#cat');if(!inp||!inp._olk)return;
-   const j=inp._olk.findIndex(x=>x.name===a.name&&(!a.file||x.size===a.file.size));
+   const j=inp._olk.indexOf(a.file);
    if(j>=0){const rf=inp._olk[j];inp._olk.splice(j,1);preDrop(rf);cfSync(inp);cfRender(own);toast('Removed '+a.name)}};
   const boxes=[...L.querySelectorAll('[data-oatt]')];
   boxes.forEach(cb=>{cb.onchange=()=>{const a=OA[+cb.dataset.oatt];if(!a)return;
@@ -4154,7 +4159,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-3';
+const APP_BUILD='2026-12-22-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
