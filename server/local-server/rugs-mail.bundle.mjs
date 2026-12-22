@@ -1501,7 +1501,7 @@ async function threadFull(box, tid, ids) {
 var ATT_DIR = process.env.ATT_CACHE_DIR || __apath.join(__aos.homedir(), "rugs-att-cache");
 var ATT_MAX = (Number(process.env.ATT_CACHE_MB) || 3000) * 1048576;
 var attPruneAt = 0;
-function attKey(box, id, name, size) { return __acr.createHash("sha256").update([String(box).toLowerCase(), id, name, Number(size) || 0].join("|")).digest("hex"); }
+function attKey(box, id, name, size) { return __acr.createHash("sha256").update(["v2", String(box).toLowerCase(), id, name, Number(size) || 0].join("|")).digest("hex"); }
 async function attGet(k) {
   if (process.env.ATT_CACHE_OFF === "1") return null;
   try { const f = __apath.join(ATT_DIR, k + ".json"); const j = JSON.parse(await __afs.readFile(f, "utf8")); if (!j || typeof j.b64 !== "string" || !j.b64) return null;
@@ -2047,7 +2047,10 @@ ${String(p.thread.body || "").slice(0, 3e3)}
          when one mail carries two parts of the same name - a mail attached inside a mail. */
       const named = attachments(m.payload).filter((x) => x.name === p.name).concat(inlineParts(m.payload).filter((x) => x.name === p.name));
       const want = Number(p.size) || 0;
-      const a2 = (want && named.find((x) => Math.abs((x.size || 0) - want) <= 64)) || named[0];
+      /* __att5: the exact size only - "nearly the same" opened the other file */
+      const exact = want && named.find((x) => (x.size || 0) === want);
+      if (want && !exact && new Set(named.map((x) => x.id || x.aid || x)).size > 1) throw new E("Two files in this mail have the same name and Rugs Email cannot tell which one you want. Open the mail in Gmail to get it.");
+      const a2 = exact || named[0];
       if (!a2) throw new E("Attachment not found", 404);
       const mb = (a2.size || 0) / 1048576;
       if (mb > 25) throw new E("This file is " + mb.toFixed(1) + " MB \u2014 too big to open in Rugs Email. Open the mail in Gmail to get it.");

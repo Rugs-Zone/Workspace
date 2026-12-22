@@ -3363,7 +3363,7 @@ const ATTB={};
    file name, so an attachment opened yesterday opens today without going to Gmail at all.
    It is only a cache: anything missing or broken simply means one normal fetch. */
 const ATT_CACHE='rugs-att-v1';
-const attKeyURL=(box,gid,name,sz)=>'https://rugs-att.local/'+encodeURIComponent(box)+'/'+encodeURIComponent(gid)+'/'+encodeURIComponent(name)+(sz?'?size='+sz:'');
+const attKeyURL=(box,gid,name,sz)=>'https://rugs-att.local/'+encodeURIComponent(box)+'/'+encodeURIComponent(gid)+'/'+encodeURIComponent(name)+(sz?'?size='+sz+'&v=2'/* __att5: old saved copies may hold the other file */:'');
 /* 9 Dec 2026 (audit P0-6): two files of the same name in one mail are told apart by size (the server picks by size).
    A name used once is asked for by name only, as before, so saved copies still match. */
 function attDupSz(m,a){try{const n=a&&a.name;if(!n||!a.size||!m)return 0;return (m.atts||[]).filter(x=>x&&x.name===n).length>1?a.size:0}catch(e){return 0}}
@@ -4193,7 +4193,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-12';
+const APP_BUILD='2026-12-22-13';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
