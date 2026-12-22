@@ -813,11 +813,9 @@ async function syncBox(box, t0, force = false, budget = 25) {
       } catch (e2) {
         console.log("skip window", box, from, to, String(e2.message));
         skipped++;
-        if (nowS - cursor < 6 * 3600) {
-          stalled = true;
-          break;
-        }
-        r = { saved: 0, scanned: 0, complete: true };
+        stalled = true;   /* __outage53: a period that failed is never marked done - same period again next run */
+        live = false;
+        break;
       }
     }
     saved += r.saved;
@@ -842,8 +840,8 @@ async function syncBox(box, t0, force = false, budget = 25) {
         try {
           r = await syncWindow(box, tok, from, back + 3600, budget - saved, t0, 50);
         } catch {
-          r = { saved: 0, scanned: 0, complete: true };
-          skipped++;
+          skipped++;   /* __outage53: keep the history mark where it is */
+          break;
         }
       }
       saved += r.saved;
@@ -853,7 +851,7 @@ async function syncBox(box, t0, force = false, budget = 25) {
     }
   }
   const histDone = back <= target;
-  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, last_sync: (/* @__PURE__ */ new Date()).toISOString(), status: live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, skipped ${skipped} day(s) Gmail could not list` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
+  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, last_sync: (/* @__PURE__ */ new Date()).toISOString(), status: live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, Gmail could not list old mail (${skipped}x) - retrying` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
   return { mailbox: box, scanned, saved, live, history: histDone ? "complete" : new Date(back * 1e3).toISOString().slice(0, 10) };
 }
 function foldAddr(v) {
