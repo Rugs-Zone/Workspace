@@ -1705,9 +1705,9 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
  </div>
  <div class="sigpick"><label for="cSig">Signature</label><select id="cSig"><option value="me">${esc(who(ME).name)} — my signature</option><option value="">No signature</option></select><div class="sig ours" id="sigPrev"><small>Signature · ${esc(who(ME).name.split(' ')[0])}</small>${sigView(sigOf(ME))}</div></div>
  ${t&&o.fwd&&!o.asAtt&&origAtts(t).length?`<div class="ctrail oatt"><label>${ico('clip')} Files on the original mail</label>
-  <div class="qsel">${(()=>{const OA=origAtts(t),newest=Math.max.apply(null,OA.map(a=>a.mi));let run=0;return OA.map((a,i)=>{const last=a.mi===newest,fit=run+(a.size||0)<=MAIL_MAX,on=last&&fit;if(on)run+=a.size||0;
+  <div class="qsel">${(()=>{const OA=origAtts(t),newest/* __old81: the mail being forwarded */=(t.msgs||[]).reduce((n,m,i)=>m&&!m.failed&&!m.sending?i:n,-1);let run=0;return OA.map((a,i)=>{const last=a.mi===newest,fit=run+(a.size||0)<=MAIL_MAX,on=last&&fit;if(on)run+=a.size||0;
    return `<label><input type="checkbox" data-oatt="${i}" ${on?'checked':''}> ${esc(a.name)} <small>${fsize(a.size||0)} · ${esc(String(a.who).split(' ')[0])}, ${esc(tShort(a.at))}${!fit?' · too big to add':''}</small> <i class="ost"></i></label>`}).join('')})()}</div>
-  <small style="color:var(--muted);display:block;margin-top:4px">Ticked files are fetched and sent with your forward. The newest mail's files are ticked for you.</small></div>`:''}
+  <small style="color:var(--muted);display:block;margin-top:4px">Ticked files are fetched and sent with your forward. Only the files of the mail you are forwarding (the latest one) are ticked for you.</small></div>`:''}
  ${t&&!o.asAtt?`<div class="ctrail"><label><input type="checkbox" id="ctr" checked> Include the mail trail (${t.msgs.length} earlier mail${t.msgs.length>1?'s':''}) below my ${o.fwd?'forward':'reply'}</label>
   <div class="qsel">${trailOf(t).map((qq,i)=>({qq,i})).reverse().map(({qq,i})=>`<label><input type="checkbox" data-qsel="${i}" checked> ${esc(qq.from)} · ${esc(tShort(qq.at))}</label>`).join('')}</div>
   <small style="color:var(--muted);display:block;margin-top:4px">The trail is written in the message above - edit or delete any line of it before you send. Untick one to drop that mail, tick it again to put it back.</small></div>`:''}
@@ -4176,7 +4176,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-5';
+const APP_BUILD='2026-12-22-6';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
