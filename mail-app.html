@@ -4193,7 +4193,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-14';
+const APP_BUILD='2026-12-22-15';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -9280,11 +9280,9 @@ allCc=function(t){
  try{
   const mi=focusMi(t);
   if(mi!=null&&mi<(t.msgs||[]).length-1){
-   const m=t.msgs[mi],own=new Set([String(m.email||'').toLowerCase()]),out=[];
-   [].concat(String(m.to||'').match(ADR_RX)||[],String(m.cc||'').match(ADR_RX)||[]).forEach(a=>{
-    a=String(a||'').toLowerCase();
-    if(!a||own.has(a)||a.endsWith('@'+DOMAIN))return;own.add(a);out.push(a)});
-   return out.join(', ');
+   /* __ra8: the same rule as for the newest mail (R41), applied to this one mail - colleagues stay */
+   const m=t.msgs[mi],goes=!(m.by||m.ours)&&m.email?m.email:t.email;
+   return _ccFoc(Object.assign({},t,{msgs:[m],email:goes}));
   }
  }catch(e){logErr(e)}
  return _ccFoc.apply(this,arguments)};
