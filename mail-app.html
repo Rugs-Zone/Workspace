@@ -1524,15 +1524,31 @@ function normRcpt(v){try{const a=String(v||'').match(/[^\s<>,;"'()\[\]]+@[^\s<>,
 /* 30 Nov 2026: normRcpt used to DROP anything that was not an address, so "aamir" typed beside real
    addresses vanished and the mail went without him (Viney Beniwal). fixRcpt turns a typed NAME of a
    colleague into their login, and reports whatever it cannot read so the mail is NOT sent without them. */
-function fixRcpt(raw){const ok=[],bad=[];
+function fixRcpt(raw){const ok=[],bad=[],ask=[];/* __name30 */
  try{String(raw||'').split(/[,;\n]+/).forEach(tok=>{tok=tok.trim();if(!tok)return;
   const n=normRcpt(tok);if(n){const _left=tok.replace(/[^\s<>,;"'()\[\]]+@[^\s<>,;"'()\[\]]+/g,'');if(/@/.test(_left)){bad.push(_left.trim().split(/\s+/).find(w=>/@/.test(w))||tok);return}ok.push(n);return}
-  let hit=null;try{const k=tok.toLowerCase().replace(/[^a-z ]/g,'').trim().split(/\s+/)[0];
-   if(k){const c=PEOPLE.filter(p=>p.active!==false&&p.login&&String(p.name||'').toLowerCase().split(/\s+/)[0]===k);
-    if(c.length===1)hit=c[0].login;
-    else{const f=PEOPLE.filter(p=>p.active!==false&&p.login&&String(p.name||'').toLowerCase()===tok.toLowerCase());if(f.length===1)hit=f[0].login}}}catch(e){logErr(e)}
-  if(hit)ok.push(hit);else bad.push(tok)})}catch(e){logErr(e)}
- return {v:normRcpt(ok.join(', ')),bad}}
+  let hit=null,list=[];try{const low=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').trim(),k=low(tok).replace(/\.+$/,'');
+   const all=PEOPLE.filter(p=>p.active!==false&&p.login);
+   /* one word that is somebody's first name: never picked silently */
+   if(k&&k.indexOf(' ')<0)list=all.filter(p=>low(p.name).split(' ')[0]===k);
+   if(k&&!list.length){let c=all.filter(p=>low(p.name)===k);if(!c.length)c=all.filter(p=>low(p.login).split('@')[0]===k);
+    if(c.length===1)hit=c[0].login;else list=c}}catch(e){logErr(e)}
+  if(hit)ok.push(hit);else{bad.push(tok);if(list.length)ask.push({tok,list})}})}catch(e){logErr(e)}
+ return {v:normRcpt(ok.join(', ')),bad,ask}}
+/* __name30: the sender chooses. Asks for one typed name at a time, box by box; never sends by itself. */
+function askRcpt(boxes,done){
+ for(const box of boxes){if(!box)continue;const q=fixRcpt(box.value).ask[0];if(!q)continue;
+  const w=document.createElement('div');w.className='rzab rzpick';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Choose who you mean');
+  w.innerHTML='<div class="box"><header><b>Who is \u201c'+esc(q.tok.slice(0,40))+'\u201d?</b></header><ul>'+q.list.map(p=>'<li><button type="button" class="btn" data-pk="'+esc(p.login)+'" style="width:100%;text-align:left;margin:3px 0;min-height:40px"><b>'+esc(p.name)+'</b> \u00b7 '+esc(p.login)+'</button></li>').join('')+'</ul><footer><button type="button" class="btn" data-pkx>None of these - I will type the address</button></footer></div>';
+  const onKey=e=>{if(e.key==='Escape'&&w.isConnected){e.preventDefault();e.stopImmediatePropagation();close()}},off=()=>{window.removeEventListener('keydown',onKey,true);w.remove()};
+  window.addEventListener('keydown',onKey,true);/* before the app's own Escape */
+  const close=()=>{off();try{box.focus()}catch(e){}};
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');
+   if(!b){if(e.target===w||e.target.closest('[data-pkx]'))close();return}
+   let swapped=false;box.value=box.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{if(!swapped&&x===q.tok){swapped=true;return b.dataset.pk}return x}).join(', ');
+   box.dispatchEvent(new Event('input',{bubbles:true}));off();if(!askRcpt(boxes,done)&&done)done()});
+  document.body.appendChild(w);w.querySelector('[data-pk]').focus();return true}
+ return false}
 function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
  const tr=noTrail?[]:trailOf(t);t.msgs.push({from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd,...(adr?{_to:normRcpt(adr.to),_cc:normRcpt(adr.cc)}:{})});t.last=Date.now();
  /* __noautotake:start 26 Nov 2026: REPLYING NEVER CHANGES THE OWNER. This line used to take an
@@ -1788,6 +1804,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    keep()}})}
  q('[data-dr]').onclick=()=>{const s=q('#cs').value.trim(),b=text();if(!s&&!b&&!ed.querySelector('img')){toast('Nothing to save');return}const d={to:q('#ct').value,sub:s,body:b,html:html(),at:Date.now()};if(isImWin())d.im=1;draftId(o);d.id=o.did;DRAFT_GONE.delete(o.did);{const k=S.drafts.findIndex(x=>x.id===o.did);if(k>=0)S.drafts[k]=d;else S.drafts.unshift(d)}save();L.innerHTML='';toast('Draft saved');render()};
  q('[data-send]').onclick=()=>{if(isImWin()){toast('Not sent - internal mail stays inside Rugs Zone. Press Send to send it there');return}
+  if(askRcpt([q('#ct'),q('#cc')],()=>toast('Check the names, then press Send')))return;
   const toRaw=q('#ct').value.trim(),_fxT=fixRcpt(toRaw),toV=_fxT.v;if(_fxT.bad.length){toast('"'+_fxT.bad[0].slice(0,40)+'" is not an email address - type the full address, like name@rugscreation.com');return}if(!toV){toast(toRaw?'That address does not look right - check the To box':'Add who it goes to');return}
   {const ccRaw=q('#cc').value.trim();if(ccRaw){const _fxC=fixRcpt(ccRaw);if(_fxC.bad.length||!_fxC.v){toast('"'+(_fxC.bad[0]||ccRaw).slice(0,40)+'" is not an email address - check the Cc box');return}}}
   if(!text()&&!ed.querySelector('img,table')){toast('Write something first');return}
@@ -4159,7 +4176,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-4';
+const APP_BUILD='2026-12-22-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12267,7 +12284,8 @@ html[data-theme=dark] body.olk-look .list .msgs .day,body.dark.olk-look .list .m
    var id=b.dataset.ab==='to'?'#ct':b.dataset.ab==='cc'?'#cc':'#cbcc';if(id==='#cbcc'){var bw=L.querySelector('#bccW');if(bw&&bw.hidden){var tg=L.querySelector('#bccTog');if(tg)tg.click()}}
    addTo(L.querySelector(id),list);w.remove();toast(list.length+' added')});
   w.addEventListener('keydown',function(e){if(e.key==='Escape')w.remove()})}
- function checkNames(L){var bad=[],n=0;['#ct','#cc','#cbcc'].forEach(function(id){var i=L.querySelector(id);if(!i||!i.value.trim())return;try{var r=fixRcpt(i.value);if(r.v!==i.value){i.value=r.v;n++}bad=bad.concat(r.bad||[])}catch(e){logErr(e)}});
+ function checkNames(L){var bad=[],n=0;['#ct','#cc','#cbcc'].forEach(function(id){var i=L.querySelector(id);if(!i||!i.value.trim())return;try{var r=fixRcpt(i.value),nv=r.bad.length?i.value.split(/[,;\n]+/).map(function(x){x=x.trim();if(!x)return '';var one=fixRcpt(x);return one.bad.length?x:one.v}).filter(Boolean).join(', '):r.v;if(nv!==i.value){i.value=nv;n++}bad=bad.concat(r.bad||[])}catch(e){logErr(e)}});
+  if(askRcpt(['#ct','#cc','#cbcc'].map(function(id){return L.querySelector(id)})))return;
   toast(bad.length?'Not an address: '+bad.slice(0,3).join(', '):'✔ All names are real addresses'+(n?' (fixed '+n+')':''))}
  function insertHTML(ed,h){ed.focus();document.execCommand('insertHTML',false,h)}
  function vote(ed){var sub=(document.querySelector('#layer #cs')||{}).value||'';var a=['Approve','Reject'];
@@ -12399,7 +12417,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
   return h.replace('<div class="ctbar">',az+gh+'<div class="ctbar">')}catch(e){logErr(e);return h}}}catch(e){logErr(e)}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-caz],[data-ccard],[data-cgnew],[data-cgmail],[data-cgdel]');if(!b)return;e.preventDefault();
   try{if(b.hasAttribute('data-caz'))CAZ=b.dataset.caz;else if(b.hasAttribute('data-ccard'))CCARD=!CCARD;
-  else if(b.hasAttribute('data-cgnew')){ask('New group','Group name (e.g. IKEA team)',function(n){n=String(n||'').trim();if(!n)return;ask('Members of '+n,'Email addresses, separated by commas',function(v){var r=fixRcpt(String(v||''));var em=String(r.v||'').split(/[,;]\s*/).filter(Boolean);if(!em.length){toast('No real addresses');return}saveGroups(groups().concat([{name:n,emails:em}]));render();toast('Group "'+n+'" saved')})});return}
+  else if(b.hasAttribute('data-cgnew')){ask('New group','Group name (e.g. IKEA team)',function(n){n=String(n||'').trim();if(!n)return;ask('Members of '+n,'Email addresses, separated by commas',function(v){var r=fixRcpt(String(v||''));if(r.bad.length){toast('"'+r.bad[0].slice(0,40)+'" is not a full name or address - group not saved');return}var em=String(r.v||'').split(/[,;]\s*/).filter(Boolean);if(!em.length){toast('No real addresses');return}saveGroups(groups().concat([{name:n,emails:em}]));render();toast('Group "'+n+'" saved')})});return}
   else if(b.hasAttribute('data-cgmail')){var g=groups()[+b.dataset.cgmail];if(g)compose({to:g.emails.join(', ')});return}
   else if(b.hasAttribute('data-cgdel')){var gs=groups().slice();gs.splice(+b.dataset.cgdel,1);saveGroups(gs)}
   render()}catch(er){logErr(er)}},true);
