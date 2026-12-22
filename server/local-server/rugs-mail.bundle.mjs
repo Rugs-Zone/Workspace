@@ -934,7 +934,12 @@ async function send(u, p, msgId, st = {}) {
   const cc = oneLine(__clean(p.cc)), bcc = oneLine(__clean(p.bcc));
   const fromName = oneLine(`${u.name} \u2013 Rugs Creation`.replace(/"/g, ""));
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
-  const files = (Array.isArray(p.files) ? p.files : []).slice(0, 20).map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
+  /* __att3: never drop a file quietly */
+  const given = Array.isArray(p.files) ? p.files : [];
+  if (given.length > 20) throw new E("One mail can carry 20 files at most. Remove some, or send a Google Drive link.");
+  const lost = given.find((f) => !f || !f.b64);
+  if (lost) throw new E('The file "' + String(lost && lost.name || "file") + '" is empty or did not arrive. Remove it and attach it again.');
+  const files = given.map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
   if (files.reduce((a, f) => a + f.b64.length * 0.75, 0) > 16 * 1024 * 1024) throw new E("Those files are too big to send \u2014 a mail carries about 15 MB. Remove one, or put it in Google Drive and send the link.");
   const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files, msgId });
   const tok = await gToken(box, SEND);
