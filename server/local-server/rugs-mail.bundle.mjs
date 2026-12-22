@@ -857,6 +857,7 @@ ${o.cc ? `Cc: ${foldAddr(o.cc)}\r
 ` : ""}Subject: ${enc(o.subject)}\r
 MIME-Version: 1.0\r
 `;
+  if (o.msgId) s += "Message-ID: " + o.msgId + "\r\n";
   if (o.important) s += "X-Priority: 1 (Highest)\r\nImportance: High\r\n";
   if (o.replyTo && /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(o.replyTo)) s += "Reply-To: " + o.replyTo + "\r\n";   /* __replyto 9 Dec 2026 */
   if (o.receipt) s += `Disposition-Notification-To: ${o.receipt}\r
@@ -905,7 +906,7 @@ ${String(f.b64).replace(/\s/g, "").replace(/(.{76})/g, "$1\r\n")}`;
   }
   return s;
 }
-async function send(u, p) {
+async function send(u, p, msgId) {
   const box = p.mailbox;
   if (p.threadId) await threadAccess(u, box, p.threadId, "full");
   else await needBox(u, box, "full");
@@ -930,7 +931,7 @@ async function send(u, p) {
   const fromHdr = /[^ -~]/.test(fromName) ? `=?UTF-8?B?${btoa(unescape(encodeURIComponent(fromName)))}?= <${box}>` : `"${fromName}" <${box}>`;
   const files = (Array.isArray(p.files) ? p.files : []).slice(0, 20).map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
   if (files.reduce((a, f) => a + f.b64.length * 0.75, 0) > 16 * 1024 * 1024) throw new E("Those files are too big to send \u2014 a mail carries about 15 MB. Remove one, or put it in Google Drive and send the link.");
-  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files });
+  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files, msgId });
   const tok = await gToken(box, SEND);
   const sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
   let row = null;
@@ -1260,25 +1261,61 @@ Body: ${m.body}`).join("\n---\n");
   return ts.length;
 }
 async function sendScheduled(t0) {
+  await unstickScheduled();
   const { data: due } = await sb.from("rm_scheduled").select("*").eq("status", "waiting").lte("send_at", (/* @__PURE__ */ new Date()).toISOString()).order("send_at").limit(5);
   let n = 0;
   for (const j of due || []) {
     if (Date.now() - t0 > DEADLINE_MS) break;
-    /* __sched1: send only a mail we really took while it was still waiting (not one just cancelled) */
-    const claim = await sb.from("rm_scheduled").update({ status: "sending" }).eq("id", j.id).eq("status", "waiting").select("id");
-    if (claim.error) console.log("scheduled claim failed", j.id, claim.error.message);
-    if (claim.error || !claim.data?.length) continue;
+    if (SCHED_BUSY.has(j.id)) continue;
+    SCHED_BUSY.add(j.id);
     try {
-      const { data: u } = await sb.from("rm_users").select("*").eq("id", j.user_id).maybeSingle();
-      if (!u || !u.active) throw new E("The person who scheduled it is deactivated");
-      await send(u, { ...j.payload, scheduled: true });
-      await sb.from("rm_scheduled").update({ status: "sent", sent_at: (/* @__PURE__ */ new Date()).toISOString(), payload: { to: j.payload.to, subject: j.payload.subject } }).eq("id", j.id);
-      n++;
-    } catch (e) {
-      await sb.from("rm_scheduled").update({ status: "failed", error: String(e.message).slice(0, 300) }).eq("id", j.id);
+      /* __sched1: send only a mail we really took while it was still waiting (not one just cancelled) */
+      const claim = await sb.from("rm_scheduled").update({ status: "sending" }).eq("id", j.id).eq("status", "waiting").select("id");
+      if (claim.error) console.log("scheduled claim failed", j.id, claim.error.message);
+      if (claim.error || !claim.data?.length) continue;
+      try {
+        const { data: u } = await sb.from("rm_users").select("*").eq("id", j.user_id).maybeSingle();
+        if (!u || !u.active) throw new E("The person who scheduled it is deactivated");
+        await send(u, { ...j.payload, scheduled: true }, schedMsgId(j));
+        await schedMark(j.id, schedSent(j));
+        n++;
+      } catch (e) {
+        await schedMark(j.id, { status: "failed", error: String(e.message).slice(0, 300) });
+      }
+    } finally {
+      SCHED_BUSY.delete(j.id);
     }
   }
   return n;
+}
+/* __sched6: a scheduled mail must not stay on "sending" for ever, and is never sent again by itself */
+var SCHED_BUSY = /* @__PURE__ */ new Set();
+function schedMsgId(j) {
+  return `<rm-sched-${j.id}-${Date.parse(j.created_at) || 0}@rugscreation.com>`;
+}
+function schedSent(j) {
+  return { status: "sent", sent_at: (/* @__PURE__ */ new Date()).toISOString(), payload: { to: j.payload.to, subject: j.payload.subject } };
+}
+async function schedMark(id, vals) {
+  for (let i = 0; i < 3; i++) {
+    const r = await sb.from("rm_scheduled").update(vals).eq("id", id).eq("status", "sending");
+    if (!r.error) return;
+    console.log("scheduled mark failed", id, vals.status, r.error.message);
+    await new Promise((s) => setTimeout(s, 500 * (i + 1)));
+  }
+}
+async function unstickScheduled() {
+  const { data: stuck } = await sb.from("rm_scheduled").select("*").eq("status", "sending").lte("send_at", new Date(Date.now() - 6e5).toISOString()).order("send_at").limit(20);
+  for (const j of stuck || []) {
+    if (SCHED_BUSY.has(j.id)) continue;
+    try {
+      const tok = await gToken(j.payload.mailbox || j.mailbox, READ);
+      const got = await gmail(tok, "messages?includeSpamTrash=true&maxResults=1&q=" + encodeURIComponent("rfc822msgid:" + schedMsgId(j).slice(1, -1)));
+      await schedMark(j.id, got.messages?.length ? schedSent(j) : { status: "failed", error: "We could not confirm that this mail went out. Please check Sent before sending it again." });
+    } catch (e) {
+      console.log("scheduled stuck check failed", j.id, e.message);
+    }
+  }
 }
 var low = (x) => String(x || "").toLowerCase();
 async function applyRules() {
