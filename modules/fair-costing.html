@@ -557,7 +557,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function lbSave() { var L = lbS(); try { localStorage.setItem("fc_lb", JSON.stringify({ t: L.t, th: L.th, f: L.f, rem: L.rem })); } catch (e) { /* private mode: nothing kept */ } }
   function lbProd(no) { var L = lbS(); return L.P ? L.P[lbCk(no)] : null; }
   function lblPage() {
-    var L = lbS(), A = all(), t = LB_T[L.t];
+    var L = lbS(), A = all(), t = LB_T[L.t], ok = function (a) { return !S.rcOn || (a.rc !== null && a.rc !== undefined); }, nIn = A.filter(ok).length;
     $("main").innerHTML = '<style>.lbw{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:18px;align-items:start}@media(max-width:860px){.lbw{grid-template-columns:1fr}}.lbp{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.lbc{box-shadow:0 1px 6px #0003;display:inline-block}.lbth{display:flex;flex-wrap:wrap;gap:6px}.lbth label{border:1px solid #ccd;border-radius:8px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lbth input{margin-right:6px}.lbrow{display:flex;gap:6px;align-items:center;padding:2px 0}.lbrow input[type=text]{flex:1;min-width:0}.lbw .chk{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:400}.lbw input[type=checkbox],.lbw input[type=radio]{width:auto;min-width:0;margin:0}.lbw .lbrow .chk{margin:0}</style><div class="lbw"><div>' +
       '<h2 style="margin:0 0 4px">QR labels</h2><p class="sub">QR, photo and details come from Rugs Connect. Pick the size and look, tick the articles, then print or save as PDF (many labels on each A4 sheet).</p>' +
       '<div class="f"><label for="lbT">Label size</label><select id="lbT">' + LB_T.map(function (x, i) { return '<option value="' + i + '"' + (i === L.t ? " selected" : "") + ">" + esc(x.n + " — " + x.d) + "</option>"; }).join("") + "</select></div>" +
@@ -565,16 +565,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<fieldset class="f" id="lbA"><legend>Details on the label <span class="sub" id="lbM"></span></legend>' + LB_F.slice(1).map(function (x) { return '<label class="chk"><input type="checkbox" value="' + x[0] + '"' + (L.f.indexOf(x[0]) >= 0 ? " checked" : "") + "> " + esc(x[1]) + "</label> "; }).join("") + "</fieldset>" +
       '<fieldset class="f"><legend>Articles <span class="sub" id="lbC"></span></legend><div class="acts"><button type="button" class="btn sec sm" id="lbAll">Tick all</button><button type="button" class="btn sec sm" id="lbNone">Tick none</button></div>' +
       '<div class="lbrow"><input type="text" id="lbRA" placeholder="Same remark for all ticked (e.g. price)" aria-label="Same remark for all ticked articles"><button type="button" class="btn sec sm" id="lbRB">Apply</button></div>' +
-      '<div id="lbL" style="max-height:340px;overflow:auto;margin-top:6px">' + A.map(function (a, i) { return '<div class="lbrow"><label class="chk" style="min-width:128px"><input type="checkbox" data-i="' + i + '"' + (L.off[a.no] ? "" : " checked") + '> <span class="lbn" data-i="' + i + '" style="cursor:pointer">' + esc(a.no) + '</span></label><input type="text" data-r="' + i + '" value="' + esc(L.rem[a.no] || "") + '" placeholder="Remarks" aria-label="Remarks for ' + esc(a.no) + '"></div>'; }).join("") + "</div></fieldset>" +
+      '<div id="lbL" style="max-height:340px;overflow:auto;margin-top:6px">' + A.map(function (a, i) { return '<div class="lbrow"><label class="chk" style="min-width:128px"><input type="checkbox" data-i="' + i + '"' + (ok(a) ? (L.off[a.no] ? "" : " checked") : " disabled") + '> <span class="lbn" data-i="' + i + '" style="cursor:' + (ok(a) ? "pointer" : "not-allowed") + (ok(a) ? "" : ";opacity:.45") + '">' + esc(a.no) + '</span></label><input type="text" data-r="' + i + '"' + (ok(a) ? "" : ' disabled title="Not in Rugs Connect yet"') + ' value="' + esc(L.rem[a.no] || "") + '" placeholder="' + (ok(a) ? "Remarks" : "Not in Rugs Connect") + '" aria-label="Remarks for ' + esc(a.no) + '"></div>'; }).join("") + "</div></fieldset>" +
       '<p class="err" id="lbE" role="alert"></p><div class="acts"><button class="btn" id="lbGo">Print or save as PDF</button></div></div><div class="lbp"><div class="sub" id="lbI"></div><div id="lbV"></div></div></div>';
-    function ticks() { return [].slice.call($("lbL").querySelectorAll("input[data-i]:checked")).map(function (c) { return A[+c.dataset.i]; }); }
+    function ticks() { return [].slice.call($("lbL").querySelectorAll("input[data-i]:checked:not(:disabled)")).map(function (c) { return A[+c.dataset.i]; }); }
     function fields() { return [].slice.call($("lbA").querySelectorAll("input:checked")).map(function (c) { return c.value; }); }
     function limit() { var m = LB_T[L.t].max, c = fields().length; $("lbA").disabled = !m; $("lbM").textContent = m ? "(up to " + m + ")" : "(this label has none)"; [].slice.call($("lbA").querySelectorAll("input")).forEach(function (i) { i.disabled = !!m && c >= m && !i.checked; }); }
-    function count() { $("lbC").textContent = "(" + ticks().length + " of " + A.length + ")"; }
+    function count() { $("lbC").textContent = "(" + ticks().length + " ticked, " + nIn + " in Rugs Connect, " + (A.length - nIn) + " not there yet)"; }
     function css() { var s = $("lbCss"); if (!s) { s = document.createElement("style"); s.id = "lbCss"; document.head.appendChild(s); } s.textContent = lbCss(LB_T[L.t], L.th); }
     function view() {
       var tk = ticks(), cur = tk.filter(function (a) { return a.no === L.cur; })[0] || tk[0], p, miss = 0;
-      css(); if (!cur) { $("lbV").innerHTML = ""; $("lbI").textContent = "Tick an article to see its label."; return; }
+      css(); if (!cur) { $("lbV").innerHTML = ""; $("lbI").textContent = nIn ? "Tick an article on the left to see how its label will look." : "None of these articles is in Rugs Connect yet."; return; }
       p = lbProd(cur.no);
       if (L.busy) { $("lbV").innerHTML = ""; $("lbI").textContent = "Getting the details from Rugs Connect…"; return; }
       if (L.err) { $("lbV").innerHTML = ""; $("lbI").textContent = L.err; return; }
@@ -592,10 +592,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     $("lbT").onchange = function () { L.t = +this.value; var m = LB_T[L.t].max; [].slice.call($("lbA").querySelectorAll("input:checked")).slice(m).forEach(function (i) { i.checked = false; }); L.f = fields(); lbSave(); limit(); view(); };
     $("lbTh").onchange = function (e) { L.th = e.target.value; lbSave(); view(); };
     $("lbA").onchange = function () { L.f = fields(); lbSave(); limit(); view(); };
-    $("lbL").onchange = function (e) { var i = e.target.dataset.i; if (i !== undefined) L.off[A[+i].no] = !e.target.checked; count(); view(); };
+    $("lbL").onchange = function (e) { var i = e.target.dataset.i; if (i !== undefined) { L.off[A[+i].no] = !e.target.checked; if (e.target.checked) L.cur = A[+i].no; } count(); view(); };
     $("lbL").oninput = function (e) { var i = e.target.dataset.r; if (i === undefined) return; L.rem[A[+i].no] = e.target.value; L.cur = A[+i].no; clearTimeout(lblPage.t); lblPage.t = setTimeout(function () { lbSave(); view(); }, 250); };
-    $("lbL").onclick = function (e) { var i = e.target.dataset.i; if (e.target.className === "lbn" && i !== undefined) { L.cur = A[+i].no; view(); } };
-    $("lbAll").onclick = $("lbNone").onclick = function () { var on = this.id === "lbAll"; [].slice.call($("lbL").querySelectorAll("input[data-i]")).forEach(function (c) { c.checked = on; L.off[A[+c.dataset.i].no] = !on; }); count(); view(); };
+    $("lbL").onclick = function (e) { var i = e.target.dataset.i; if (e.target.className === "lbn" && i !== undefined && ok(A[+i])) { L.cur = A[+i].no; var cb = $("lbL").querySelector("input[data-i=\"" + i + "\"]"); if (cb && !cb.checked) { cb.checked = true; L.off[A[+i].no] = false; count(); } view(); } };
+    $("lbAll").onclick = $("lbNone").onclick = function () { var on = this.id === "lbAll"; [].slice.call($("lbL").querySelectorAll("input[data-i]:not(:disabled)")).forEach(function (c) { c.checked = on; L.off[A[+c.dataset.i].no] = !on; }); count(); view(); };
     $("lbRB").onclick = function () { var v = $("lbRA").value.trim(); ticks().forEach(function (a) { L.rem[a.no] = v; }); [].slice.call($("lbL").querySelectorAll("input[data-r]")).forEach(function (c) { c.value = L.rem[A[+c.dataset.r].no] || ""; }); lbSave(); view(); };
     $("lbGo").onclick = function () {
       var er = $("lbE"), tk = ticks(), f = fields(), tt = LB_T[L.t], H = "", skip = [], w; er.textContent = "";
