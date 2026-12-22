@@ -659,7 +659,7 @@ async function saveMessage(box, m, sentBy = null) {
     delivered_to: dlv.join(", ").slice(0, 1e3),
     ...sentBy ? { sent_by: sentBy } : {}
   };
-  await sb.from("rm_messages").upsert(row, { onConflict: "mailbox,gmail_id" });
+  must(await sb.from("rm_messages").upsert(row, { onConflict: "mailbox,gmail_id" }), "saving a mail");   /* __db51 */
   return row;
 }
 
@@ -690,7 +690,7 @@ async function repairEmptyOut() {
   return todo.length;
 }
 async function rebuildThread(box, tid, newIn) {
-  const { data: ms } = await sb.from("rm_messages").select("direction,subject,snippet,sent_at,labels,from_email,from_name,to_text,cc_text,delivered_to,list_unsub,sent_by").eq("mailbox", box).eq("gmail_thread_id", tid).order("sent_at");
+  const { data: ms } = must(await sb.from("rm_messages").select("direction,subject,snippet,sent_at,labels,from_email,from_name,to_text,cc_text,delivered_to,list_unsub,sent_by").eq("mailbox", box).eq("gmail_thread_id", tid).order("sent_at"), "reading a conversation");
   if (!ms || !ms.length) return;
   const ext = (x) => x.direction === "in" && !isOwn(String(x.from_email || "").toLowerCase());
   /* 24 Nov 2026: a colleague's mail (another @rugscreation.com address, not sent from Rugs Email)
@@ -701,7 +701,7 @@ async function rebuildThread(box, tid, newIn) {
   const cpEmail = firstIn ? firstIn.from_email : ms.flatMap((x) => addrs(x.to_text)).find((e) => e !== box && !isOwn(e)) || "";
   const cpName = firstIn ? firstIn.from_name : cpEmail;
   const firstReply = firstIn ? ms.find((x) => !ext(x) && x.sent_at > firstIn.sent_at) : null;
-  const { data: cur } = await sb.from("rm_threads").select("status,owner_id,cats").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle();
+  const { data: cur } = must(await sb.from("rm_threads").select("status,owner_id,cats").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle(), "reading a conversation");
   const auto = !!firstIn && (AUTO_RE.test(String(cpEmail)) || ms.some((x) => ext(x) && x.list_unsub));
   const row = {
     mailbox: box,
@@ -730,7 +730,7 @@ async function rebuildThread(box, tid, newIn) {
     row.status = cur.owner_id ? "open" : "new";
     await log(box, tid, null, "reopen", "Reopened \u2014 new mail from " + cpName);
   }
-  await sb.from("rm_threads").upsert(row, { onConflict: "mailbox,gmail_thread_id" });
+  must(await sb.from("rm_threads").upsert(row, { onConflict: "mailbox,gmail_thread_id" }), "saving a conversation");
 }
 async function syncWindow(box, tok, from, to, left, t0, size = 200) {
   const ids = [];
@@ -741,12 +741,30 @@ async function syncWindow(box, tok, from, to, left, t0, size = 200) {
     pt = j.nextPageToken || "";
   } while (pt && ids.length < 5e3);
   const have = /* @__PURE__ */ new Set();
+  const newest = /* @__PURE__ */ new Map();   /* __db51: newest stored mail of each conversation */
   for (let i = 0; i < ids.length; i += 300) {
-    const { data } = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", ids.slice(i, i + 300));
-    (data || []).forEach((x) => have.add(x.gmail_id));
+    const { data } = await sb.from("rm_messages").select("gmail_id,gmail_thread_id,sent_at,direction").eq("mailbox", box).in("gmail_id", ids.slice(i, i + 300));
+    (data || []).forEach((x) => {
+      have.add(x.gmail_id);
+      const was = x.gmail_thread_id && newest.get(x.gmail_thread_id);
+      if (x.gmail_thread_id && (!was || Date.parse(x.sent_at) > Date.parse(was.sent_at))) newest.set(x.gmail_thread_id, x);
+    });
   }
   const todo = ids.filter((i) => !have.has(i));
   let saved = 0, complete = true;
+  /* __db51: a saved mail whose conversation was never written would not show - build it now */
+  const tids = [...newest.keys()];
+  for (let i = 0; i < tids.length; i += 300) {
+    const part = tids.slice(i, i + 300);
+    const got = await sb.from("rm_threads").select("gmail_thread_id,last_msg_at").eq("mailbox", box).in("gmail_thread_id", part);
+    if (got.error) { complete = false; continue; }
+    const at = new Map((got.data || []).map((t) => [t.gmail_thread_id, Date.parse(t.last_msg_at) || 0]));
+    for (const tid of part) {
+      const m = newest.get(tid);
+      if (at.has(tid) && at.get(tid) >= Date.parse(m.sent_at)) continue;
+      if (!await rebuildOrRetry(box, tid, m.direction === "in")) complete = false;
+    }
+  }
   for (let i = 0; i < todo.length; i += 4) {
     if (saved >= left || Date.now() - t0 > DEADLINE_MS) {
       complete = false;
@@ -768,9 +786,19 @@ async function syncWindow(box, tok, from, to, left, t0, size = 200) {
         console.log(n < 5 ? "could not fetch, will retry" : "!!! WARNING - gave up after 5 tries, open this mail in Gmail", box, id, String(e.message).slice(0, 120));
       }
     }));
-    for (const [tid, newIn] of touched) await rebuildThread(box, tid, newIn);
+    for (const [tid, newIn] of touched) if (!await rebuildOrRetry(box, tid, newIn)) complete = false;
   }
   return { scanned: ids.length, saved, complete };
+}
+async function rebuildOrRetry(box, tid, newIn) {
+  const k = box + "|t|" + tid;
+  try { await rebuildThread(box, tid, newIn); SYNC_FAILS.delete(k); return true; }
+  catch (e) {
+    const n = (SYNC_FAILS.get(k) || 0) + 1;
+    SYNC_FAILS.set(k, n);
+    console.log(n < 5 ? "could not save a conversation, will retry" : "!!! WARNING - gave up after 5 tries, open this mail in Gmail", box, tid, String(e.message).slice(0, 120));
+    return n >= 5;
+  }
 }
 var SYNC_FAILS = /* @__PURE__ */ new Map();
 async function historyDays() {
@@ -1005,7 +1033,8 @@ async function send(u, p, msgId, st = {}) {
     row = { gmail_thread_id: sent.threadId };
     await sb.from("rm_messages").upsert({ mailbox: box, gmail_id: sent.id, gmail_thread_id: sent.threadId, direction: "out", from_email: box, from_name: fromName, to_text: to, cc_text: cc, subject, body_text: (String(p.text || "").trim() || String(p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim()).slice(0, 8e3), snippet: String(p.text || p.html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim().slice(0, 200), body_html: "", sent_at: (/* @__PURE__ */ new Date()).toISOString(), sent_by: u.id }, { onConflict: "mailbox,gmail_id" });
   }
-  await rebuildThread(box, sent.threadId, false);
+  /* __db51: the mail has gone - a database hiccup here must not call it "not sent"; the next sync builds the conversation */
+  await rebuildThread(box, sent.threadId, false).catch((e) => console.log("[send] conversation not saved yet:", box, sent.threadId, String(e.message).slice(0, 120)));
   if (!p.threadId) await sb.from("rm_threads").update({ owner_id: u.id, status: "open" }).eq("mailbox", box).eq("gmail_thread_id", sent.threadId);
   await log(box, sent.threadId, u.id, p.forward ? "forward" : "send", `${p.auto ? "Out-of-office reply sent for " + u.name : (p.forward ? "Forwarded to " + to : p.threadId ? "Replied" : "New mail sent") + " by " + u.name}${p.scheduled ? " (scheduled)" : ""}${bcc ? " \xB7 Bcc: " + bcc.slice(0, 120) : ""}`);
   return { threadId: sent.threadId, messageId: sent.id };
