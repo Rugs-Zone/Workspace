@@ -193,3 +193,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (app 2026-12-22-14 pushed, live; server 2026-12-22-h waits for the office PC): bug #7 - an edited subject on reply/forward was ignored; now sent as typed; new words start a new conversation, left unowned (Priyanshu's choice). test-subject-7 9.
 - 22 Dec 2026 (app 2026-12-22-15 pushed, live): bug #8 - Reply all on an older (clicked) mail dropped every colleague, against R41; it now uses the same rule as the newest mail. test-reply-all-8 5.
 - 22 Dec 2026: Fair Costing QR labels - articles not in Rugs Connect are disabled, preview shows on tick.
+- 22 Dec 2026 (server 2026-12-22-i pushed; waits for the office PC): bug #9 - a bad update's rollback said done even if a file was not restored; now each file is checked, 5 tries, then starts with a loud warning. test-rollback-9 7.

@@ -17,9 +17,19 @@ const readState = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "u
 const writeState = (o) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(o)); } catch {} };
 function rollBack(st, why) {
   console.log(new Date().toISOString(), "UPDATE ROLLBACK -", why, "- putting the old files back");
-  for (const f of st.files || []) { try { fs.copyFileSync(path.join(here, f + ".bak"), path.join(here, f)); } catch (e) { console.log("rollback could not restore", f, e.message); } }
+  /* __rb9: each file is read back and compared; 5 tries, a few seconds apart, then start anyway and say so - never retry for ever */
+  const wait = Number(process.env.ROLLBACK_WAIT_MS ?? 3000);
+  let left = (st.files || []).filter((f) => (st.had ? st.had.includes(f) : fs.existsSync(path.join(here, f + ".bak"))));
+  for (let i = 0; i < 5 && left.length; i++) {
+    if (i) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+    left = left.filter((f) => {
+      try { const to = path.join(here, f), bak = path.join(here, f + ".bak"); fs.copyFileSync(bak, to); return !fs.readFileSync(to).equals(fs.readFileSync(bak)); }
+      catch (e) { console.log("rollback could not restore", f, "-", e.message); return true; }
+    });
+  }
   try { fs.writeFileSync(path.join(here, "version.txt"), st.from || ""); } catch {}
-  writeState({ phase: "rolledback", bad: st.to, at: Date.now() });
+  if (left.length) console.log("!!! WARNING - ROLLBACK NOT COMPLETE - these files are NOT the old ones:", left.join(", "), "- starting anyway. Copy each .bak file over its file by hand.");
+  writeState({ phase: left.length ? "rollback-failed" : "rolledback", bad: st.to, failed: left, at: Date.now() });
   process.exit(0);
 }
 {
@@ -53,6 +63,8 @@ const RAW_LOG = console.log.bind(console), RAW_ERR = console.error.bind(console)
 console.log = (...a) => { try { keep(logText(a)); } catch {} RAW_LOG(...a); };
 console.error = (...a) => { try { keep("ERROR " + logText(a)); } catch {} RAW_ERR(...a); };
 /* __srvlog:end */
+/* __rb9: said again on every start, so it shows on the Server page */
+if (readState().phase === "rollback-failed") console.error("!!! WARNING - the last update could not be fully rolled back. Files not restored:", (readState().failed || []).join(", "));
 
 
 // .env (never committed / never pasted in chat)
@@ -1727,15 +1739,16 @@ async function selfUpdate() {
     }
   } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch {} }
   const names = got.map((x) => x[0]), prevVer = myVer();
+  const had = names.filter((f) => fs.existsSync(path.join(here, f)));   /* __rb9: which files must come back */
   for (const f of names) { const p = path.join(here, f); if (fs.existsSync(p)) fs.copyFileSync(p, p + ".bak"); }   /* back up ALL files first */
-  writeState({ phase: "swapping", from: prevVer, to: want, files: names });
+  writeState({ phase: "swapping", from: prevVer, to: want, files: names, had });
   for (const [f, txt] of got) {
     const p = path.join(here, f);
     fs.writeFileSync(p + ".new", txt);
     fs.renameSync(p + ".new", p);
   }
   fs.writeFileSync(verFile, want);
-  writeState({ phase: "new", from: prevVer, to: want, files: names, starts: [] });
+  writeState({ phase: "new", from: prevVer, to: want, files: names, had, starts: [] });
   log("updated to", want, "- restarting now");
   process.exit(0);
 }
