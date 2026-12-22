@@ -1925,8 +1925,13 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (p.payload?.threadId) await threadAccess(u, p.payload.mailbox, p.payload.threadId, "full");
       else await needBox(u, p.payload?.mailbox, "full");
       if (JSON.stringify(p.payload).length > 20 * 1024 * 1024) throw new E("Too big to schedule \u2014 attach big files as a Drive link");
-      const { data } = await sb.from("rm_scheduled").insert({ user_id: u.id, mailbox: p.payload.mailbox, payload: p.payload, send_at: new Date(at).toISOString() }).select("id").single();
-      return { id: data?.id };
+      const { data, error } = await sb.from("rm_scheduled").insert({ user_id: u.id, mailbox: p.payload.mailbox, payload: p.payload, send_at: new Date(at).toISOString() }).select("id").single();
+      /* __sched4: no saved number means it is not scheduled - say so */
+      if (error || !data?.id) {
+        console.log("schedule save failed", error?.message || "no id");
+        throw new E("The mail could not be saved - it is NOT scheduled. Please try again.");
+      }
+      return { id: data.id };
     }
     case "scheduledList": {
       const { data } = await sb.from("rm_scheduled").select("id,mailbox,send_at,status,error,created_at,sent_at,payload->>to,payload->>subject").eq("user_id", u.id).order("send_at", { ascending: false }).limit(100);

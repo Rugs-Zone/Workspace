@@ -2698,7 +2698,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:m._to,cc:m._cc,bcc:m._bcc,important:!!o.important,receipt:!!o.receipt,replyTo:m._rt,files,subject:t.sub,html:outgoingHTML(m),text:m.body,forward:!!fwd};
   payload.html=ljSlim(payload);
-  if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(()=>{toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;toast('Not scheduled: '+e.message);render()});return}
+  if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(r=>{if(!(r&&r.id))throw new Error('the server did not save it. Press Try again.')/* __sched4 */;toast('🕒 Scheduled for '+tLong(o.sendAt));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;m.failErr='Not scheduled: '+(e.message||'');toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m._opts=null;m.gid=r.messageId;sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
    /*__sentsafe*/const nid=isNew?boxDept()[box.toLowerCase()]+':'+r.threadId:'';const swap=()=>{if(isNew){S.threads=S.threads.filter(x=>x!==t);if(openId===localId)openId=nid}};try{await loadList(false);swap()}catch(e){logErr(e,'list after send');setTimeout(()=>{loadList(false).then(()=>{swap();render()}).catch(er=>logErr(er,'list after send 2'))},8000)}render()})
   .catch(e=>{sbar.remove();m.sending=false;m.failed=true;m.failErr=String(e.message||'');m.hadFiles=(o.fileList||[]).length>0;
@@ -4187,7 +4187,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-9';
+const APP_BUILD='2026-12-22-10';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

@@ -3,10 +3,6 @@
 Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2026 11:10). Keep this file under 50 KB. New lines go at the bottom, ONE short line each (max 300 characters).
 
 ## Log
-- 8 Dec 2026 (app 2026-12-08-8): new-mail card now has Reply / Done / Take over buttons, Team Pulse 'Give to' picker, Sound choice (cycles tones/off), and critical mails stay until closed. server/patch-mail-popup.js. Not live-tested.
-- 8 Dec 2026 (app 2026-12-08-9): mail card - removed Give-to picker, fixed squashed buttons and overlapping cards, no false 'Given to you' cards after Switch ID or bulk loads. server/patch-mail-popup.js
-- 8 Dec 2026: full audit written to docs/AUDIT-2026-12-08.md (measured counts, open problems, 2-hour fix order). No code change.
-- 8 Dec 2026 (server 2026-12-08-f): sent mail with no saved words is now re-read from Gmail whether text is empty or missing (was empty only), retried every 10 min, failures logged. server/patch-repair-widen.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-10): mail ⋯ menu now has 'Save this mail as a file (.eml)' and 'Attach this mail to a new mail' (proof, opens in Outlook). server/patch-save-mail-file.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-11): new R15a - a mail a colleague wrote TO me (Vinay -> Shubham) no longer shows in my Sent, only my Inbox. server/patch-sent-not-to-me.js. Not live-tested.
 - 8 Dec 2026 (app 2026-12-08-12): no text under 12 px in the app (59 places raised); rule lines R29b, R48-R50 added to docs/MAIL-RULES-LIVE.md. Not live-tested.
@@ -220,3 +216,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (app 2026-12-22-7, NOT pushed): bug #82 - Forward as attachment from a mail's menu (right-click, keyboard, More button) attached the latest mail; now the chosen mail, loaded in full, else nothing. patch-fwdatt-clicked-82.js, test-fwdatt-clicked-82 11.
 - 22 Dec 2026 (app 2026-12-22-8 pushed, live; server 2026-12-22-b waits for the office PC): bug #1 - a cancelled scheduled mail could still be sent; server now sends only mail it took while waiting, a late cancel says Too late. patch-sched-cancel-1.js, test-sched-cancel-1 14.
 - 22 Dec 2026 (app 2026-12-22-9, pushed, live): bug #2 - Try again on a failed scheduled mail sent it at once without files; it now keeps time, files and options, and sends nothing if files are gone or the time passed. patch-retry-keep-2.js, test-retry-keep-2 10.
+- 22 Dec 2026 (app 2026-12-22-10, server 2026-12-22-c, NOT pushed): bug #4 - Scheduled was shown even when saving failed; now only with a saved number, else the mail stays as not sent. patch-sched-saved-4.js, test-sched-saved-4 12.

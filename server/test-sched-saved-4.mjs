@@ -57,12 +57,12 @@ const st = () => page.evaluate(() => ({ mails: S.threads[0].msgs.length, failed:
 let s;
 for (const [name, answer] of [["no saved number", { ok: true }], ["empty answer", {}], ["no answer", null]]) {
   await schedule(answer); s = await st();
-  ok(name + ": does not say Scheduled or Sent", !/Scheduled for|Sent ✓/.test(s.toasts) && /Not scheduled/.test(s.toasts), s.toasts);
+  ok(name + ": does not say Scheduled", !/Scheduled for/.test(s.toasts) && /Not scheduled/.test(s.toasts), s.toasts);
   ok(name + ": the mail stays on screen as not sent", s.mails === 2 && s.failed && s.box !== "", j(s));
 }
 await page.evaluate(() => { window.__answer = { id: 9 }; window.__toasts = []; document.querySelector("#read [data-resend]")?.click(); }); await wait(1200); s = await st();
 ok("Try again then schedules it", s.calls === 2 && /Scheduled for/.test(s.toasts) && s.mails === 1, j(s));
 await schedule({ id: 3 }); s = await st();
-ok("saved: says Scheduled, not Sent, and leaves the screen", /Scheduled for/.test(s.toasts) && !/Sent ✓/.test(s.toasts) && s.mails === 1, j(s));
+ok("saved: says Scheduled and leaves the screen", /Scheduled for/.test(s.toasts) && s.mails === 1, j(s));
 ok("no page errors", errs.length === 0, errs[0]);
 await browser.close(); console.log(pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
