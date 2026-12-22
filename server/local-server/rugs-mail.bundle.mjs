@@ -424,7 +424,16 @@ var MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 async function gmail(tok, path, init2) {
   let last = "";
   for (let i = 0; i < 3; i++) {
-    const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + path, { ...init2, headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", ...init2?.headers || {} } });
+    /* __once31: a send that may have been accepted is never repeated blindly */
+    const isSend = path === "messages/send";
+    let r;
+    try {
+      r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + path, { ...init2, headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json", ...init2?.headers || {} } });
+    } catch (e) {
+      if (isSend) throw Object.assign(new E("Gmail did not answer", 502), { maybe: true });
+      throw e;
+    }
+    if (isSend && r.status >= 500) throw Object.assign(new E("Gmail " + r.status, 502), { maybe: true });
     if (r.status === 429 || r.status >= 500) {
       last = "Gmail " + r.status;
       try {
@@ -445,7 +454,7 @@ async function gmail(tok, path, init2) {
         await new Promise((s) => setTimeout(s, 600 * (i + 1)));
         continue;
       }
-      throw new E(last, 502);
+      throw Object.assign(new E(last, 502), isSend ? { maybe: true } : {});
     }
   }
   throw new E(last || "Gmail is busy, try again", 503);
@@ -911,6 +920,12 @@ ${String(f.b64).replace(/\s/g, "").replace(/(.{76})/g, "$1\r\n")}`;
   }
   return s;
 }
+/* __once31: is this very mail (by its own Message-ID) already in Gmail? */
+async function findSent(box, mid) {
+  const got = await gmail(await gToken(box, READ), "messages?includeSpamTrash=true&maxResults=1&q=" + encodeURIComponent("rfc822msgid:" + mid.slice(1, -1)));
+  const m = got.messages && got.messages[0];
+  return m ? { id: m.id, threadId: m.threadId } : null;
+}
 async function send(u, p, msgId, st = {}) {
   const box = p.mailbox;
   if (p.threadId) await threadAccess(u, box, p.threadId, "full");
@@ -944,10 +959,25 @@ async function send(u, p, msgId, st = {}) {
   if (lost) throw new E('The file "' + String(lost && lost.name || "file") + '" is empty or did not arrive. Remove it and attach it again.');
   const files = given.map((f) => ({ name: String(f.name || "file"), type: String(f.type || ""), b64: String(f.b64 || "") }));
   if (files.reduce((a, f) => a + f.b64.length * 0.75, 0) > 16 * 1024 * 1024) throw new E("Those files are too big to send \u2014 a mail carries about 15 MB. Remove one, or put it in Google Drive and send the link.");
-  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files, msgId });
+  const mid = msgId || (/^[A-Za-z0-9-]{8,64}$/.test(String(p.clientId || "")) ? "<rm-c-" + p.clientId + "@rugscreation.com>" : "");
+  const raw = mime({ from: fromHdr, to, cc, bcc, subject, html: String(p.html || ""), inReplyTo, refs, important: !!p.important, receipt: p.receipt ? box : "", replyTo: String(p.replyTo || "").trim().slice(0, 200), files, msgId: mid });
   const tok = await gToken(box, SEND);
+  let sent = null;
+  if (mid) {
+    try { sent = await findSent(box, mid); }
+    catch (e) { throw Object.assign(new E("Gmail could not be checked, so nothing was sent - try again in a moment", 503), { temp: true }); }
+  }
   st.started = true;
-  const sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
+  if (!sent) {
+    try {
+      sent = await gmail(tok, "messages/send", { method: "POST", body: JSON.stringify({ raw: b64u(raw), ...threadId ? { threadId } : {} }) });
+    } catch (e) {
+      if (!e.maybe) throw e;
+      await new Promise((r) => setTimeout(r, 3e3));
+      sent = mid ? await findSent(box, mid).catch(() => null) : null;
+      if (!sent) throw new E("This mail may already have gone - look in Sent first. If it is not there, press Try again.", 502);
+    }
+  }
   st.done = true;
   let row = null;
   try {
@@ -1309,6 +1339,8 @@ async function sendScheduled(t0) {
 /* __sched6: a scheduled mail must not stay on "sending" for ever, and is never sent again by itself */
 var SCHED_BUSY = /* @__PURE__ */ new Set();
 function schedMsgId(j) {
+  const c = String(j.payload && j.payload.clientId || "");
+  if (/^[A-Za-z0-9-]{8,64}$/.test(c)) return "<rm-c-" + c + "@rugscreation.com>";
   return `<rm-sched-${j.id}-${Date.parse(j.created_at) || 0}@rugscreation.com>`;
 }
 function schedSent(j) {
