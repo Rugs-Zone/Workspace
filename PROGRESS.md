@@ -201,3 +201,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026: Fair Costing QR labels - photos preloaded in the background so the preview opens at once.
 - 22 Dec 2026 (app 2026-12-22-18 pushed, live): bug #34 - a failed or scheduled reply still set promise, owner and folder; now applied only after it really goes; scheduled changes nothing and says so. test-reply-effects-34 6.
 - 22 Dec 2026: Fair Costing QR labels - printed mark and warning before printing again (table fc_label_prints, faircosting-api labelMark).
+- 22 Dec 2026 (app 2026-12-22-19 pushed, live; server 2026-12-22-m waits for the office PC): bug #35 - a failed reply was hidden when a sent mail had the same first words; now only when the message ID matches. test-failed-view-35 8.

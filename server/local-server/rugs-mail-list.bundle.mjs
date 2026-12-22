@@ -410,7 +410,7 @@ const RZ_PACK = `select jsonb_build_object(
    'messages', coalesce((select jsonb_agg(jsonb_build_object(
        'mailbox', m.mailbox, 'gmail_id', m.gmail_id, 'gmail_thread_id', m.gmail_thread_id, 'direction', m.direction,
        'from_email', m.from_email, 'from_name', left(m.from_name, 80), 'to_text', left(m.to_text, 200), 'cc_text', left(m.cc_text, 200),
-       'body_text', left(m.body_text, 300), 'sent_at', m.sent_at, 'sent_by', m.sent_by,
+       'body_text', left(m.body_text, 300), 'sent_at', m.sent_at, 'sent_by', m.sent_by, 'rfc_message_id', m.rfc_message_id,
        'attachments', case when m.has_attachments then coalesce((select jsonb_agg(jsonb_build_object('name', left(a->>'name', 120), 'mime', a->>'mime', 'size', (a->>'size')::bigint))
                                 from (select a from jsonb_array_elements(case when jsonb_typeof(m.attachments) = 'array' then m.attachments else '[]'::jsonb end) a
                                       where not (coalesce(a->>'mime','') like 'image/%' and coalesce((a->>'size')::bigint,0) < 40000) limit 12) z), '[]'::jsonb) else '[]'::jsonb end,

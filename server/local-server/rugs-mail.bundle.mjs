@@ -1868,7 +1868,7 @@ async function handle(a, p, t0) {
           return rows;
         };
         const [m, ac] = await Promise.all([
-          pageAll(() => sb.from("rm_messages").select("mailbox,gmail_id,gmail_thread_id,direction,from_email,from_name,to_text,cc_text,snippet,body_text,sent_at,sent_by,has_attachments,attachments,drive_status,drive_files").in("gmail_thread_id", part).order("sent_at")),
+          pageAll(() => sb.from("rm_messages").select("mailbox,gmail_id,gmail_thread_id,direction,from_email,from_name,to_text,cc_text,snippet,body_text,sent_at,sent_by,has_attachments,attachments,drive_status,drive_files,rfc_message_id").in("gmail_thread_id", part).order("sent_at")),
           pageAll(() => sb.from("rm_activity").select("mailbox,gmail_thread_id,user_id,kind,text,at").in("gmail_thread_id", part).order("at"))
         ]);
         m.forEach((x) => {

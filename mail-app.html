@@ -1968,7 +1968,7 @@ function applyBoot(b){
 /* server rows → the app's thread objects */
 function mapRow(r,ms,acts,old,home){
  const msgs=ms.map(m=>{const out=m.direction==='out',by=out&&m.sent_by&&who(m.sent_by)?m.sent_by:'',prev=old?.msgs.find(x=>x.gid===m.gmail_id)||RAWC[m.gmail_id];
-  return{gid:m.gmail_id,from:out?(by?who(by).name:(m.from_email&&String(m.from_email).toLowerCase()!==String(m.mailbox||'').toLowerCase()?(m.from_name||m.from_email):'Team mailbox')):(m.from_name||m.from_email),email:m.from_email,at:Date.parse(m.sent_at),body:(prev?.full?prev.body:(m.body_text||'')).trim(),raw:prev?.raw||'',full:!!prev?.full,saved:!!prev?.saved,savedWhy:prev?.savedWhy||'',sig:out?'':sigFromText(m.body_text),by,ours:out,fname:m.from_name,to:m.to_text,cc:m.cc_text,atts:m.attachments||[],files:m.drive_status==='done'?(m.drive_files||[]):null}});
+  return{gid:m.gmail_id,mid:m.rfc_message_id||'',from:out?(by?who(by).name:(m.from_email&&String(m.from_email).toLowerCase()!==String(m.mailbox||'').toLowerCase()?(m.from_name||m.from_email):'Team mailbox')):(m.from_name||m.from_email),email:m.from_email,at:Date.parse(m.sent_at),body:(prev?.full?prev.body:(m.body_text||'')).trim(),raw:prev?.raw||'',full:!!prev?.full,saved:!!prev?.saved,savedWhy:prev?.savedWhy||'',sig:out?'':sigFromText(m.body_text),by,ours:out,fname:m.from_name,to:m.to_text,cc:m.cc_text,atts:m.attachments||[],files:m.drive_status==='done'?(m.drive_files||[]):null}});
  const hist=acts.filter(a=>a.kind!=='send').map(a=>({t:KIND[a.kind]||a.kind||'n',txt:a.text,at:Date.parse(a.at)}));
  const att=(ms.flatMap(m=>m.attachments||[])[0]||{}).name||'';
  const t={id:home+':'+r.gmail_thread_id,box:r.mailbox,dept:r.dept_id||home,from:r.counterpart_name||r.counterpart_email||'(unknown)',email:r.counterpart_email||'',
@@ -4207,7 +4207,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-22-18';
+const APP_BUILD='2026-12-22-19';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12123,16 +12123,15 @@ window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:
 <script>/* __rzsentdup:start 9 Dec 2026 - a mail that Gmail HAS sent but this screen marked 'Not sent' (the rzSentCheck
    name clash) is taken off the screen once the real sent mail is here, so it no longer shows twice */
 (function(){
-function txt(m){return String((m&&(m.body||m.snip||''))||'').replace(/\s+/g,' ').trim().slice(0,80).toLowerCase()}
 function rank(m){return (m.failed?0:4)+(m.sending?0:2)+(m.wasNew||m.local?0:1)+((m.html||'').length>((m.body||'').length)?1:0)}
 function clean(){try{var changed=false,emptied=new Set();
  (S.threads||[]).forEach(function(t){var ms=t.msgs;if(!ms||ms.length<2)return;var drop=new Set();
   /* the same Gmail mail twice (the screen's own copy and the real one): keep the real one */
   var byG={};ms.forEach(function(m){if(m&&m.gid){var k=String(m.gid);(byG[k]=byG[k]||[]).push(m)}});
   Object.keys(byG).forEach(function(k){var a=byG[k];if(a.length<2)return;a.sort(function(x,y){return rank(y)-rank(x)});a.slice(1).forEach(function(m){drop.add(m)})});
-  /* a 'Not sent' copy with no Gmail id, when our real sent mail with the same words is here (within 15 min) */
-  ms.forEach(function(m){if(!m||drop.has(m)||!(m.failed)||m.sending)return;var w=txt(m);if(w.length<10)return;
-   if(ms.some(function(x){return x!==m&&!drop.has(x)&&x.gid&&!x.failed&&!x.sending&&Math.abs((x.at||0)-(m.at||0))<9e5&&txt(x)===w}))drop.add(m)});
+  /* __id35: a 'Not sent' copy goes only when the real mail carries its own message ID - never by its words */
+  ms.forEach(function(m){if(!m||drop.has(m)||!m.failed||m.sending||!m.cid)return;var id='<rm-c-'+m.cid+'@rugscreation.com>';
+   if(ms.some(function(x){return x!==m&&!drop.has(x)&&x.gid&&!x.failed&&x.mid===id}))drop.add(m)});
   if(drop.size){t.msgs=ms.filter(function(m){return !drop.has(m)});changed=true;if(!t.msgs.length)emptied.add(t)}});
  if(emptied.size)S.threads=S.threads.filter(function(t){return !emptied.has(t)});
  if(changed){try{if(openId&&!T_(openId))openId=null}catch(e){logErr(e)}try{save()}catch(e){logErr(e)}}
