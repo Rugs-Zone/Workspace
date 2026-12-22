@@ -316,6 +316,30 @@ async function labelPrints() { // last print of each label: who, when, how many 
   for (const r of data || []) { const o = out[r.code]; if (o) o.n++; else out[r.code] = { by: r.by_name || "", at: r.at, n: 1 }; }
   return out;
 }
+/* ---- public scan page (23 Dec 2026): the label QR opens scan.html, which shows only photo, description, technique, material, colour, size and weight ---- */
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+let _scan: { at: number; m: Map<string, Record<string, string>> } | null = null;
+const SCANF: [string, string[]][] = [["no", ["productid", "sku", "code"]], ["name", ["name", "productname", "title"]], ["desc", ["description"]], ["tech", ["technique"]], ["mat", ["material", "materials"]], ["col", ["color", "colour", "colors"]], ["size", ["size", "sizes"]], ["wt", ["weight"]]];
+function scanPick(o: Record<string, string>, names: string[]) {
+  const ks = Object.keys(o).map((k) => [k, k.toLowerCase().replace(/[^a-z0-9]/g, "")]);
+  for (const n of names) { const h = ks.find((k) => k[1] === n); if (h) return o[h[0]]; }
+  for (const n of names) { const h = ks.find((k) => k[1].length > n.length && k[1].endsWith(n)); if (h) return o[h[0]]; }
+  return "";
+}
+async function scan(b: any) {
+  const id = String(b.p || "").trim().toLowerCase(); if (!/^[0-9a-f-]{36}$/.test(id) || !UUID.test(id)) return json({ ok: false, error: "This link is not valid." }, 404);
+  if (!_scan || (!_scan.m.has(id) && Date.now() - _scan.at > 60000) || Date.now() - _scan.at > 600000) {
+    const st = await rcState(); if (!st.rc_user) return json({ ok: false, error: "Product details are not available just now." }, 503);
+    const m = new Map<string, Record<string, string>>();
+    for (const x of await rcProducts(st)) {
+      const o = slim(x); let pid = String(o.id || ""); if (!UUID.test(pid)) { pid = ""; for (const v of Object.values(o)) { const g = String(v).match(/\/products\/([0-9a-f-]{36})\//i); if (g) { pid = g[1]; break; } } }
+      if (!UUID.test(pid)) continue; const r: Record<string, string> = {}; for (const [k, n] of SCANF) r[k] = scanPick(o, n).slice(0, 300); m.set(pid.toLowerCase(), r);
+    }
+    _scan = { at: Date.now(), m };
+  }
+  const r = _scan.m.get(id); if (!r) return json({ ok: false, error: "This product was not found." }, 404);
+  return json({ ok: true, p: { ...r, img: "https://www.rugsconnect.com/api/products/" + id + "/image/0" }, full: "https://www.rugsconnect.com/p/" + id });
+}
 async function rcSyncUser(s: Record<string, string>) {
   const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
@@ -406,6 +430,7 @@ Deno.serve(async (req) => {
     if (req.method === "GET") return await serve(new URL(req.url));
     const b: any = await req.json().catch(() => ({})), a = b.action;
     if (b.sync_key) return await sync(b);
+    if (a === "scan") return await scan(b); // public: no sign-in, only 7 fields
     const p = await caller(b);
     if (a === "access") return json({ ok: true, allowed: !!p });
     const me: Me = p || err("Fair Costing is not switched on for you. Please ask Priyanshu.", 403);

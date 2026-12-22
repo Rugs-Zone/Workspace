@@ -508,10 +508,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function lbQrText(p) {
     var k = Object.keys(p).filter(function (x) { return /qr/i.test(x) && p[x]; }), i, v;
     for (i = 0; i < k.length; i++) { v = String(p[k[i]]).trim(); if (v && !lbIsImg(v)) return v.charAt(0) === "/" ? "https://rugsconnect.com" + v : v; }
-    // Rugs Connect draws its own QR from https://www.rugsconnect.com/p/<product id> (decoded from its product card)
+    // the QR opens our scan page (photo + 7 basic details only); the full page stays behind the Rugs Connect sign-in
     var U = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, id = String(lbPick(p, ["id", "uuid", "productid", "productuuid"]) || ""), m;
     if (!U.test(id)) { id = ""; Object.keys(p).some(function (x) { m = String(p[x]).match(/\/products\/([0-9a-f-]{36})\//i); if (m) { id = m[1]; return true; } return false; }); }
-    return U.test(id) ? "https://www.rugsconnect.com/p/" + id.match(U)[0] : "";
+    return U.test(id) ? "https://www.rugserp.com/scan.html?p=" + id.match(U)[0].toLowerCase() : "";
   }
   function lbQrPic(p) {
     var k = Object.keys(p).filter(function (x) { return /qr/i.test(x) && p[x]; }), i, v;
