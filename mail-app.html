@@ -1542,7 +1542,7 @@ function askRcpt(boxes,done){
   w.innerHTML='<div class="box"><header><b>Who is \u201c'+esc(q.tok.slice(0,40))+'\u201d?</b></header><ul>'+q.list.map(p=>'<li><button type="button" class="btn" data-pk="'+esc(p.login)+'" style="width:100%;text-align:left;margin:3px 0;min-height:40px"><b>'+esc(p.name)+'</b> \u00b7 '+esc(p.login)+'</button></li>').join('')+'</ul><footer><button type="button" class="btn" data-pkx>None of these - I will type the address</button></footer></div>';
   const onKey=e=>{if(e.key==='Escape'&&w.isConnected){e.preventDefault();e.stopImmediatePropagation();close()}},off=()=>{window.removeEventListener('keydown',onKey,true);w.remove()};
   window.addEventListener('keydown',onKey,true);/* before the app's own Escape */
-  const close=()=>{off();try{box.focus()}catch(e){}};
+  const close=()=>{off();try{box.focus()}catch(e){logErr(e)}};
   w.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');
    if(!b){if(e.target===w||e.target.closest('[data-pkx]'))close();return}
    let swapped=false;box.value=box.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{if(!swapped&&x===q.tok){swapped=true;return b.dataset.pk}return x}).join(', ');
