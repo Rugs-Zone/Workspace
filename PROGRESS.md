@@ -190,3 +190,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (app 2026-12-22-12 pushed, live; server 2026-12-22-f waits for the office PC): bug #3 - an unreadable or empty file, or a 21st file, silently dropped out of a mail; now Send is blocked and the file is named. test-att-drop-3 9.
 - 22 Dec 2026 (app 2026-12-22-13 pushed, live; server 2026-12-22-g waits for the office PC): bug #5 - two same-name files of nearly the same size could open the wrong one; now exact size only, else it says so. test-att-pick-5 6.
 - 22 Dec 2026: Fair Costing - new QR labels tab (RC QR + logo, themes A-D, remarks, A4 PDF); faircosting-api v36 deployed.
+- 22 Dec 2026 (app 2026-12-22-14 pushed, live; server 2026-12-22-h waits for the office PC): bug #7 - an edited subject on reply/forward was ignored; now sent as typed; new words start a new conversation, left unowned (Priyanshu's choice). test-subject-7 9.

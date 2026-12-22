@@ -926,7 +926,10 @@ async function send(u, p, msgId, st = {}) {
       refs = ms.map((x) => x.rfc_message_id).filter(Boolean).slice(-10).join(" ");
     }
     const base = ms && ms[0]?.subject || subject;
-    subject = p.forward ? /^fwd?:/i.test(base) ? base : "Fwd: " + base : /^re:/i.test(base) ? base : "Re: " + base;
+    /* __sub7: an edited subject is sent as typed; really new words start a new Gmail conversation */
+    const bare = (s) => String(s || "").replace(/^((re|fw|fwd)\s*:\s*)+/i, "").trim().toLowerCase();
+    if (p.subjectEdited) { if (bare(subject) !== bare(base)) threadId = void 0; }
+    else subject = p.forward ? /^fwd?:/i.test(base) ? base : "Fwd: " + base : /^re:/i.test(base) ? base : "Re: " + base;
   }
   subject = oneLine(subject) || "(no subject)";
   /* __sysaddr 8 Dec 2026 */ const __sys = (x) => /^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?[+\-_a-z0-9]*|abuse)@/i.test(x) || /@(shadow\.outlook\.com|googlemail\.com)$/i.test(x) && /^(mailer-daemon|postmaster)@/i.test(x);
