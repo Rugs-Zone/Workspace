@@ -2754,7 +2754,7 @@ compose=function(o){_compose(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q
   S.templates=(S.templates||[]).filter(x=>x.name!==name);S.templates.push({name,html,sub:q('#cs')?.value.trim()||'',by:ME,at:Date.now()});save();toast('Template saved for the team 📄')});
  /* several signatures */
  const sel=q('#cSig');extraSigs().forEach((x,i)=>sel.insertAdjacentHTML('beforeend',`<option value="x${i}">${esc(x.name)}</option>`));
- const dflt=o.t?S.prefs?.replySig:S.prefs?.newSig;if(dflt!=null&&[...sel.options].some(op=>op.value===dflt)){sel.value=dflt}
+ const dflt=o.t?S.prefs?.replySig:S.prefs?.newSig;if(dflt!=null&&!o.html&&!o.did&&o.draft==null&&[...sel.options].some(op=>op.value===dflt)){sel.value=dflt;sel.dispatchEvent(new Event('change'))/* __sig45: put it IN the mail, not only in the box; a reopened draft keeps its own */}
  const sigText=v=>v==='me'?sigOf(ME):v&&v[0]==='x'?(extraSigs()[+v.slice(1)]?.text||''):'';
  const showSig=()=>{const v=sel.value,pv=q('#sigPrev');pv.hidden=!v;if(v)pv.innerHTML=`<small>Signature</small>${sigView(sigText(v))}`};sel.onchange=showSig;showSig();
  /* autosave draft every 5 seconds */
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-14';
+const APP_BUILD='2026-12-23-15';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
