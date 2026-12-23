@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-8';
+const APP_BUILD='2026-12-23-9';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12120,15 +12120,20 @@ function lastIn(t){var a=0,ms=t.msgs||[];if(!ms.length)return t.last||0;
 function mine(t){var r=R[key(t)],li=lastIn(t);if(r)return r.u?true:li>r.at+999;return li>B?true:!!t._su}
 function push(t,u){var k=key(t);R[k]={at:Date.now(),u:!!u};Q[k]={mailbox:String(t.box||'').toLowerCase(),tid:gidOf(t),unread:!!u};
  clearTimeout(qT);qT=setTimeout(function(){var items=Object.keys(Q).map(function(k){return Q[k]});Q={};if(items.length)api('myRead',{items:items}).catch(function(e){logErr(e)})},800)}
+/* __own18: marks belong to one sign-in. When it changes, forget them (and anything not sent yet) and fetch the new ones */
+var OWNER=null;function own(){var tk=typeof TOKEN==='undefined'?'':TOKEN;if(OWNER===tk)return;var first=OWNER===null;OWNER=tk;if(first)return;
+ R={};B=0;READY=false;SINCE=0;FRESH={};Q={};clearTimeout(qT);
+ try{(S.threads||[]).forEach(function(t){if(t._su!==undefined)t.unread=t._su;delete t._su;delete t._mu})}catch(e){logErr(e)}
+ if(tk)setTimeout(load,300)}
 function one(t){if(!t||t._local)return;var k=key(t);
  if(Object.prototype.hasOwnProperty.call(FRESH,k)){t._su=FRESH[k];delete FRESH[k]}
  else if(t._mu===undefined)t._su=!!t.unread;
  else if(!!t.unread!==t._mu){if(READY)push(t,t.unread);else t._su=!!t.unread}
  if(READY)t.unread=mine(t);t._mu=!!t.unread}
-function all(){try{(S.threads||[]).forEach(one)}catch(e){logErr(e)}}
+function all(){own();try{(S.threads||[]).forEach(one)}catch(e){logErr(e)}}
 window.rzReadsSync=all;
-var _api=api;api=async function(action,p){var r=await _api.apply(this,arguments);
- try{if(r&&Array.isArray(r.threads))r.threads.forEach(function(x){if(x&&x.mailbox&&x.gmail_thread_id&&'unread' in x)FRESH[String(x.mailbox).toLowerCase()+'|'+x.gmail_thread_id]=!!x.unread})}catch(e){logErr(e)}
+var _api=api;api=async function(action,p){own();var tk=OWNER;var r=await _api.apply(this,arguments);
+ own();if(tk===OWNER)try{if(r&&Array.isArray(r.threads))r.threads.forEach(function(x){if(x&&x.mailbox&&x.gmail_thread_id&&'unread' in x)FRESH[String(x.mailbox).toLowerCase()+'|'+x.gmail_thread_id]=!!x.unread})}catch(e){logErr(e)}
  return r};
 var _ll=loadList;loadList=async function(){all();var r=await _ll.apply(this,arguments);all();return r};
 var _ml=mergeList;mergeList=function(){all();var r=_ml.apply(this,arguments);all();return r};
@@ -12136,8 +12141,8 @@ var _ml=mergeList;mergeList=function(){all();var r=_ml.apply(this,arguments);all
 var _fl=flushNow;flushNow=function(){all();var sw=[];try{(S.threads||[]).forEach(function(t){if(t._su!==undefined&&!!t.unread!==t._su){sw.push([t,t.unread]);t.unread=t._su}})}catch(e){logErr(e)}
  try{return _fl.apply(this,arguments)}finally{sw.forEach(function(x){x[0].unread=x[1]})}};
 var _rd=render;render=function(){all();return _rd.apply(this,arguments)};
-async function load(){if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN)return;
- try{var j=await _api('myReads',{since:SINCE});if(!j||!j.ok)return;(j.rows||[]).forEach(function(x){if(x.t==='*'){B=x.at;return}R[x.m+'|'+x.t]={at:x.at,u:!!x.u}});
+async function load(){if(typeof LIVE!=='undefined'&&!LIVE)return;if(typeof TOKEN==='undefined'||!TOKEN)return;own();var tk=OWNER;
+ try{var j=await _api('myReads',{since:SINCE});own();if(tk!==OWNER||!j||!j.ok)return;(j.rows||[]).forEach(function(x){if(x.t==='*'){B=x.at;return}R[x.m+'|'+x.t]={at:x.at,u:!!x.u}});
   SINCE=j.now||Date.now();if(!READY){READY=true;(S.threads||[]).forEach(function(t){t._mu=undefined});all();render()}}catch(e){logErr(e)}}
 setTimeout(load,4000);rzEvery(load,60000);
 window.rzReads=function(){return{on:READY,since:new Date(B).toISOString(),marks:Object.keys(R).length}};
