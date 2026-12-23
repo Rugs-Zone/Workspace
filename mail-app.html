@@ -1573,7 +1573,7 @@ function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
  if(p&&dv){t.promise=p;t.due=new Date(dv+'T17:00').getTime();t.status='promised';hist(t,'p',`Promise: ${p} — ${dShort(t.due)}`)}
  };Object.defineProperty(t.msgs[t.msgs.length-1],'_after',{value:[fx],writable:true,configurable:true});
  if(typeof liveSend!=='function')fx(t);
- (openMsgs[t.id]=openMsgs[t.id]||new Set()).add(t.msgs.length-1);save();if(typeof liveSend==='function')liveSend(t,t.msgs[t.msgs.length-1],fwd);if(!t.msgs[t.msgs.length-1].schedAt/* __sched4: not sent yet */)toast(p?'Sent · reminder set 🤝':'Sent ✓');render()}
+ (openMsgs[t.id]=openMsgs[t.id]||new Set()).add(t.msgs.length-1);save();if(typeof liveSend==='function')liveSend(t,t.msgs[t.msgs.length-1],fwd);if(!t.msgs[t.msgs.length-1].schedAt/* __sched4: not sent yet */)toast('Sending…'/* __word49 */);render()}
 
 /* ---------- dialogs ---------- */
 function dlg(title,body,foot,wide){$('#layer').innerHTML=`<div class="scrim" data-scrim><div class="dlg ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h3>${esc(title)}</h3>${wide?'<button class="x" data-dmax title="Full screen" aria-label="Full screen">⤢</button>':''}<button class="x" data-x aria-label="Close">${ico('junk').replace('<circle cx="12" cy="12" r="9"/>','').replace('m5.7 5.7 12.6 12.6','M6 6l12 12M18 6 6 18')}</button></header><div class="body">${body}</div><footer>${foot}</footer></div></div>`;
@@ -1819,7 +1819,7 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
   const p=q('#cp')?.value.trim(),dv=q('#cpd')?.value;if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
   {const k=o.did?S.drafts.findIndex(x=>x.id===o.did):(o.draft!=null?o.draft:-1);if(k>=0)S.drafts.splice(k,1);if(o.did)DRAFT_GONE.add(o.did)}
   const subV=q('#cs').value.trim(),bodyV=text(),htmlV=html(),withSig=!!q('#cSig').value,ccV=fixRcpt(q('#cc').value).v,q0={cf:q('#cf').value};L.innerHTML='';
-  if(t){const subAuto=((o.fwd?'Fwd: ':'Re: ')+cleanSub(t.sub)).trim()/* __sub7 */;sendReply(t,bodyV||'(picture)',p,dv,o.fwd,true,htmlV,withSig,{to:toV,cc:ccV,sub:subV&&subV!==subAuto?subV:''})}else{const dId=q0.cf,nid=Math.max(0,...S.threads.map(x=>+x.id||0))+1;const nt=T(nid,dId,toV,toV,subV||'(no subject)',bodyV.slice(0,160),0,{owner:ME,status:'open'});nt.msgs=[{from:who(ME).name,by:ME,email:mailOf(dept(dId)),at:Date.now(),body:bodyV,html:htmlV,sig:withSig?pickSig():'',trail:[]}];nt.last=Date.now();nt.hist=[{t:'s',txt:`New mail sent by ${who(ME).name} from ${mailOf(dept(dId))}`,at:Date.now()}];nt.cc=ccV;nt._local=true;nt.box=mailOf(dept(dId));S.threads.push(nt);ensureLabels();save();liveSend(nt,nt.msgs[0],false,true);if(!nt.msgs[0].schedAt)toast('Sent ✓ — it is in Sent');app='mail';view={type:'box',dept:dId,folder:'sent'};openId=nid;render()}};
+  if(t){const subAuto=((o.fwd?'Fwd: ':'Re: ')+cleanSub(t.sub)).trim()/* __sub7 */;sendReply(t,bodyV||'(picture)',p,dv,o.fwd,true,htmlV,withSig,{to:toV,cc:ccV,sub:subV&&subV!==subAuto?subV:''})}else{const dId=q0.cf,nid=Math.max(0,...S.threads.map(x=>+x.id||0))+1;const nt=T(nid,dId,toV,toV,subV||'(no subject)',bodyV.slice(0,160),0,{owner:ME,status:'open'});nt.msgs=[{from:who(ME).name,by:ME,email:mailOf(dept(dId)),at:Date.now(),body:bodyV,html:htmlV,sig:withSig?pickSig():'',trail:[]}];nt.last=Date.now();nt.hist=[{t:'s',txt:`New mail sent by ${who(ME).name} from ${mailOf(dept(dId))}`,at:Date.now()}];nt.cc=ccV;nt._local=true;nt.box=mailOf(dept(dId));S.threads.push(nt);ensureLabels();save();liveSend(nt,nt.msgs[0],false,true);if(!nt.msgs[0].schedAt)toast('Sending…');app='mail';view={type:'box',dept:dId,folder:'sent'};openId=nid;render()}};
  if(o.files&&o.files.length)try{addFiles(o.files)}catch(e){toast('The file could not be attached')}
  /* 17 Nov 2026: the original mail's files, fetched only when they are actually wanted */
  if(t&&o.fwd&&!o.asAtt){const OA=origAtts(t);
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-16';
+const APP_BUILD='2026-12-23-17';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
