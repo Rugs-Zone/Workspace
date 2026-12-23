@@ -210,3 +210,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026: Fair Costing QR labels - QR opens public scan.html (photo + 7 basic details only, Rugs Connect sign-in for full); printed mark + warning (fc_label_prints); exact label size PDF; photos preloaded.
 - 22 Dec 2026: office server confirmed on 2026-12-22-q (health page), so all server fixes are live. Server PC checks: delivery log key missing, no second backup set, tunnel start after restart not proven.
 - 23 Dec 2026 (app 2026-12-23-1, NOT pushed): mail text was shown cut - a list refresh put its 300-character preview over text already loaded (seen since 22 Dec); now kept, and a new reply in the open mail loads in full. patch-cut-text.js, test-cut-text 8.
+- 23 Dec 2026: 015196c (22 Dec, app -1) was part of bug 50 (my match; the commit names no number; bug 50 not finished). Cut-text fix NOT pushed: mem-410 failed 5 of 5 alone, on new and old code.
