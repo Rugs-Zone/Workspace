@@ -213,3 +213,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-13, server 2026-12-23-i, not pushed): bug 42 - replying to an older mail uses that mail's reply headers, not the newest one's. test-reply-older-42 7. Full test 127: no new failures.
 - 23 Dec 2026 (app 2026-12-23-14, not pushed): bug 44 - the quick reply box is emptied after sending. test-quick-clear-44 5. Full test 131: no new failures.
 - 23 Dec 2026 (app 2026-12-23-15, not pushed): bug 45 - my default signature for replies and new mails is now put into the mail. test-default-sig-45 5. Full test 131: no new failures.
+- 23 Dec 2026 (app 2026-12-23-16, not pushed): bug 48 - the full editor keeps the promise and date typed in Quick reply. test-full-promise-48 4. Full test 131: no new failures.
