@@ -469,6 +469,10 @@ async function rzFind(boxes, words, limit, deep, ids, f, offset, mine) {
       /* one condition per word, so the trigram index can be used for each of them */
       const c3 = ["m3.mailbox = any($1)"].concat(pat.map((x) => "m3.body_text ilike " + P(x)));
       if (f.in) c3.push(inF("m3"));
+      /* __find16: the same from:/to:/subject: filters as the other branches */
+      if (f.from) c3.push("(coalesce(m3.from_name,'') || ' ' || coalesce(m3.from_email,'')) ilike " + P(like(f.from)));
+      if (f.to) c3.push("(coalesce(m3.to_text,'') || ' ' || coalesce(m3.cc_text,'')) ilike " + P(like(f.to)));
+      if (f.subject) c3.push("coalesce(m3.subject,'') ilike " + P(like(f.subject)));
       if (f.att) c3.push("m3.has_attachments");
       if (f.after)  c3.push("m3.sent_at >= " + P(new Date(f.after).toISOString()));
       if (f.before) c3.push("m3.sent_at < "  + P(new Date(f.before).toISOString()));
