@@ -228,3 +228,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (server 2026-12-23-f, not pushed): bug 16 - searching inside mail text now keeps from:, to: and subject:, so no wrong sender or subject. test-search-filters-16 5. Full test 120: no new failures.
 - 23 Dec 2026 (app 2026-12-23-8, not pushed): bug 17 - renaming a folder with subfolders keeps my moved mails and rules, saved together. test-folder-rename-17 7. Full test 121: no new failures.
 - 23 Dec 2026 (app 2026-12-23-9, not pushed): bug 18 - after Switch ID the previous user's read marks are cleared and never saved as the new user's. test-reads-switch-18 6. Full test 122: no new failures.
+- 23 Dec 2026 (app 2026-12-23-10, server 2026-12-23-g, not pushed): bug 19 - moving many mails redraws once; folder moves over 6000 are no longer dropped (server settings limit 1.5 MB). test-bulk-move-19 7. Full test 123: no new failures (3 busy-PC ones pass alone).

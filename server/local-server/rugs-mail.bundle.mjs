@@ -2061,7 +2061,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
     }
     case "savePrefs": {
       const prefs = { ...u.prefs || {}, ...p.prefs || {} };
-      if (JSON.stringify(prefs).length > 200000) throw new E("Your settings are too large to save", 413);
+      if (JSON.stringify(prefs).length > 1500000) throw new E("Your settings are too large to save", 413);
       const wasOn = !!u.prefs?.ooo?.on, nowOn = !!prefs.ooo?.on;
       if (nowOn && !wasOn) {
         prefs.ooo.since = (/* @__PURE__ */ new Date()).toISOString();
