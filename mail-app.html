@@ -2305,6 +2305,8 @@ const _ogCid=outgoingHTML;outgoingHTML=function(m){let h=_ogCid.apply(this,argum
    are taken out so the mail stays under the limit. Normal attachments, text, links and all other domains are not touched. */
 function ljSlim(p){try{var all=[p.to,p.cc,p.bcc].join(' ');if(!/@(?:[a-z0-9-]+\.)*light-living\.com\b/i.test(all))return p.html;
  var h=String(p.html||''),n0=h.length;
+ /* __lj43: one part per inline picture and per file, plus a few for the text - take out only above 90 */
+ if((h.match(/<img\b[^>]*\bsrc\s*=\s*["']?(?:cid:|data:)/gi)||[]).length+((p.files||[]).length)<=90)return p.html;
  h=h.replace(/<img\b[^>]*\bsrc\s*=\s*["']?(?:cid:|data:)[^>]*>/gi,'');
  if(h.length!==n0){try{toast('Pictures inside the mail were removed for light-living.com (their server allows max 100 parts)')}catch(e){logErr(e,'ljSlim toast')}}
  return h}catch(e){try{logErr(e,'ljSlim')}catch(_){}return p.html}}
@@ -4230,7 +4232,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-17';
+const APP_BUILD='2026-12-23-18';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
