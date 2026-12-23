@@ -198,3 +198,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-9, not pushed): bug 18 - after Switch ID the previous user's read marks are cleared and never saved as the new user's. test-reads-switch-18 6. Full test 122: no new failures.
 - 23 Dec 2026 (app 2026-12-23-10, server 2026-12-23-g, not pushed): bug 19 - moving many mails redraws once; folder moves over 6000 are no longer dropped (server settings limit 1.5 MB). test-bulk-move-19 7. Full test 123: no new failures (3 busy-PC ones pass alone).
 - 23 Dec 2026 (app 2026-12-23-11, not pushed): bug 20 - downloaded attachments are counted in memory (they counted as 0), so the memory saver can release them. test-att-mem-20 3. Full test 124: no new failures (3 busy-PC ones pass alone).
+
+- 23 Dec 2026: Fair Costing reads Rugs Connect with the RC_API_KEY Supabase secret first (sign-in is the fallback).
