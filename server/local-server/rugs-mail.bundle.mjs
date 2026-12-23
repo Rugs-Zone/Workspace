@@ -971,6 +971,9 @@ async function send(u, p, msgId, st = {}) {
       threadId = p.threadId;
       inReplyTo = ms[ms.length - 1].rfc_message_id || void 0;
       refs = ms.map((x) => x.rfc_message_id).filter(Boolean).slice(-10).join(" ");
+      /* __irt42: answering an older mail - only an ID that really is in this conversation */
+      const k = p.replyMid ? ms.findIndex((x) => x.rfc_message_id === p.replyMid) : -1;
+      if (k >= 0) { inReplyTo = ms[k].rfc_message_id; refs = ms.slice(0, k + 1).map((x) => x.rfc_message_id).filter(Boolean).slice(-10).join(" "); }
     }
     const base = ms && ms[0]?.subject || subject;
     /* __sub7: an edited subject is sent as typed; really new words start a new Gmail conversation */

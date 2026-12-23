@@ -1551,7 +1551,7 @@ function askRcpt(boxes,done){
   document.body.appendChild(w);w.querySelector('[data-pk]').focus();return true}
  return false}
 function sendReply(t,txt,p,dv,fwd,noTrail,html,withSig=true,adr=null){
- const tr=noTrail?[]:trailOf(t);t.msgs.push({from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd,...(adr?{_to:normRcpt(adr.to),_cc:normRcpt(adr.cc),...(adr.sub?{_sub:adr.sub}:{})}:{})});t.last=Date.now();
+ const tr=noTrail?[]:trailOf(t);/* __irt42: the mail I chose to answer, if it is not the newest */const _fi=fwd?null:focusMi(t),_irt=_fi!=null&&_fi<t.msgs.length-1&&t.msgs[_fi].mid?t.msgs[_fi].mid:'';t.msgs.push({..._irt?{_irt}:{},from:who(ME).name,by:ME,email:dept(t.dept).box+'rugscreation.com',at:Date.now(),body:txt,html:html||'',sig:withSig?pickSig():'',trail:tr,fwd:!!fwd,...(adr?{_to:normRcpt(adr.to),_cc:normRcpt(adr.cc),...(adr.sub?{_sub:adr.sub}:{})}:{})});t.last=Date.now();
  /* __noautotake:start 26 Nov 2026: REPLYING NEVER CHANGES THE OWNER. This line used to take an
     unassigned conversation - but it judged "unassigned" from the copy in THIS browser, so a
     stale copy (loaded before a colleague took it) silently wrote the replier's name over the
@@ -2723,7 +2723,7 @@ liveSend=function(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
   files=files.concat(o.extraFiles||[]);
   /* 9 Dec 2026 (audit P1-1): one id per mail, kept on Try again - the server sends a mail with the same id only once */
   if(!m.cid)m.cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
-  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:m._to,cc:m._cc,bcc:m._bcc,important:!!o.important,receipt:!!o.receipt,replyTo:m._rt,files,subject:m._sub||t.sub,...(m._sub?{subjectEdited:true}:{}),html:outgoingHTML(m),text:m.body,forward:!!fwd};
+  const payload={clientId:m.cid,mailbox:box,threadId:isNew?'':gidOf(t),to:m._to,cc:m._cc,bcc:m._bcc,important:!!o.important,receipt:!!o.receipt,replyTo:m._rt,files,subject:m._sub||t.sub,...(m._sub?{subjectEdited:true}:{}),...(m._irt?{replyMid:m._irt}:{}),html:outgoingHTML(m),text:m.body,forward:!!fwd};
   payload.html=ljSlim(payload);
   if(o.sendAt){sbar.remove();api('schedule',{sendAt:new Date(o.sendAt).toISOString(),payload}).then(r=>{if(!(r&&r.id))throw new Error('the server did not save it. Press Try again.')/* __sched4 */;toast('🕒 Scheduled for '+tLong(o.sendAt)+(m._after&&m._after.length?'. Promise, owner and folder are not changed — set them after it goes':''));dropLocal()}).catch(e=>{m.sending=false;m.failed=true;m.failErr='Not scheduled: '+(e.message||'');toast('Not scheduled: '+e.message);render()});return}
   api('send',payload).then(async r=>{m.sending=false;m._opts=null;m.gid=r.messageId;rzAfterSent(localId,t,m);sbar.innerHTML='<span>Checking it was sent…</span>';Promise.resolve(rzConfirmSent(box,r,payload)).then(ok=>{sbar.remove();rzSentPop(ok,payload)}).catch(e=>{logErr(e);sbar.remove()});
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-12';
+const APP_BUILD='2026-12-23-13';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
