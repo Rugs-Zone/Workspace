@@ -216,3 +216,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-16, not pushed): bug 48 - the full editor keeps the promise and date typed in Quick reply. test-full-promise-48 4. Full test 131: no new failures.
 - 23 Dec 2026 (app 2026-12-23-17, not pushed): bug 49 - the app says Sending until the server confirms, not Sent at the click. test-sending-word-49 3. Full test 131: no new failures.
 - 23 Dec 2026 (server 2026-12-23-j, not pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3. Full test 132: no new failures.
+- 23 Dec 2026 (server 2026-12-23-k, not pushed): bug 47 - a mail with 15 MB of files can now be scheduled, not only sent at once. test-sched-list-46-47 5.

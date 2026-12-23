@@ -2079,7 +2079,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (at > Date.now() + 90 * 864e5) throw new E("Pick a time within the next 90 days");
       if (p.payload?.threadId) await threadAccess(u, p.payload.mailbox, p.payload.threadId, "full");
       else await needBox(u, p.payload?.mailbox, "full");
-      if (JSON.stringify(p.payload).length > 20 * 1024 * 1024) throw new E("Too big to schedule \u2014 attach big files as a Drive link");
+      if (JSON.stringify(p.payload).length > 30 * 1024 * 1024/* __size47: 16 MB of files is 22 MB encoded, plus the text */) throw new E("Too big to schedule \u2014 attach big files as a Drive link");
       const { data, error } = await sb.from("rm_scheduled").insert({ user_id: u.id, mailbox: p.payload.mailbox, payload: p.payload, send_at: new Date(at).toISOString() }).select("id").single();
       /* __sched4: no saved number means it is not scheduled - say so */
       if (error || !data?.id) {
