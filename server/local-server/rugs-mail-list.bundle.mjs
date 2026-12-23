@@ -687,6 +687,7 @@ Deno.serve(async (req) => {
     }
     const ds = (all || []).filter((d) => access(u, d.id));
     const boxes = ds.map((d) => d.mailbox), ids = ds.map((d) => d.id);
+    const asked = Date.now();   /* __asked13 */
     const since = p.since ? new Date(Number(p.since) - 5e3).toISOString() : null;
     const { data, error } = await sb.rpc("rm_list", { p_boxes: boxes, p_depts: ids, p_since: since, p_limit: Math.min(Number(p.limit) || 1e3, 2e3) });
     if (error) return out({ error: "Could not load mail: " + error.message }, 500);
@@ -698,7 +699,7 @@ Deno.serve(async (req) => {
     });
     const k = (x) => x.mailbox + "|" + x.gmail_thread_id;
     const { data: mb } = await sb.from("rm_mailboxes").select("mailbox,status,last_sync,note").in("mailbox", boxes);
-    return out({ threads, messages: (data?.messages || []).filter((x) => seen.has(k(x))), activity: (data?.activity || []).filter((x) => seen.has(k(x))), mailboxes: mb || [], now: Date.now(), history_days: await historyDays() });
+    return out({ threads, messages: (data?.messages || []).filter((x) => seen.has(k(x))), activity: (data?.activity || []).filter((x) => seen.has(k(x))), mailboxes: mb || [], now: asked, history_days: await historyDays() });
   } catch (e) {
     return out({ error: e.message || "Something went wrong" }, 500);
   }

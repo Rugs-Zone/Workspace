@@ -736,10 +736,10 @@ async function syncWindow(box, tok, from, to, left, t0, size = 200) {
   const ids = [];
   let pt = "";
   do {
-    const j = await gmail(tok, `messages?maxResults=${size}&fields=messages(id),nextPageToken&q=${encodeURIComponent(`after:${from} before:${to} -in:chats -in:spam -in:trash`)}${pt ? "&pageToken=" + pt : ""}`);
+    const j = await gmail(tok, `messages?maxResults=${size}&fields=messages(id),nextPageToken&q=${encodeURIComponent(`after:${from} before:${to} -in:chats -in:spam -in:trash -in:drafts`)}${pt ? "&pageToken=" + pt : ""}`);
     for (const m of j.messages || []) ids.push(m.id);
     pt = j.nextPageToken || "";
-  } while (pt && ids.length < 5e3);
+  } while (pt && ids.length < 5e4);
   const have = /* @__PURE__ */ new Set();
   const newest = /* @__PURE__ */ new Map();   /* __db51: newest stored mail of each conversation */
   for (let i = 0; i < ids.length; i += 300) {
@@ -751,7 +751,7 @@ async function syncWindow(box, tok, from, to, left, t0, size = 200) {
     });
   }
   const todo = ids.filter((i) => !have.has(i));
-  let saved = 0, complete = true;
+  let saved = 0, complete = !pt;   /* __all59: never call a period finished while Gmail has more pages */
   /* __db51: a saved mail whose conversation was never written would not show - build it now */
   const tids = [...newest.keys()];
   for (let i = 0; i < tids.length; i += 300) {
@@ -1610,8 +1610,8 @@ function gapHours(was, now) { const ok = Date.parse((was && (was.ok_at || (!was.
 async function gapList(tok, afterS) {
   const out = [];
   let pt = "";
-  for (let i = 0; i < 10; i++) {
-    const j = await gmail(tok, `messages?maxResults=500&fields=messages(id,threadId),nextPageToken&q=${encodeURIComponent(`after:${afterS} -in:chats -in:spam -in:trash`)}${pt ? "&pageToken=" + pt : ""}`);
+  for (let i = 0; i < 100; i++) {
+    const j = await gmail(tok, `messages?maxResults=500&fields=messages(id,threadId),nextPageToken&q=${encodeURIComponent(`after:${afterS} -in:chats -in:spam -in:trash -in:drafts`)}${pt ? "&pageToken=" + pt : ""}`);
     for (const m of j.messages || []) out.push({ id: m.id, tid: m.threadId });
     pt = j.nextPageToken || "";
     if (!pt) break;
@@ -1783,12 +1783,22 @@ async function cronRun(t0) {
   await sb.from("rm_sessions").delete().lt("expires_at", (/* @__PURE__ */ new Date()).toISOString());
   return out;
 }
+var LOCK_BEAT = null;   /* __lock74: the running job keeps renewing its lock; after 10 minutes it is taken as stuck */
 async function takeLock() {
+  if (LOCK_BEAT) return false;
   await sb.from("rm_settings").upsert({ key: "sync_lock", value: {}, updated_at: "2000-01-01T00:00:00Z" }, { onConflict: "key", ignoreDuplicates: true });
   const { data } = await sb.from("rm_settings").update({ updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("key", "sync_lock").lt("updated_at", new Date(Date.now() - 65e3).toISOString()).select("key");
-  return !!(data && data.length);
+  if (!(data && data.length)) return false;
+  const since = Date.now();
+  const beat = LOCK_BEAT = setInterval(async () => {
+    if (Date.now() - since > 6e5) { clearInterval(beat); if (LOCK_BEAT === beat) LOCK_BEAT = null; return; }
+    try { await sb.from("rm_settings").update({ updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("key", "sync_lock"); } catch {}
+  }, 2e4);
+  return true;
 }
 async function freeLock() {
+  clearInterval(LOCK_BEAT);
+  LOCK_BEAT = null;
   try {
     await sb.from("rm_settings").update({ updated_at: "2000-01-01T00:00:00Z" }).eq("key", "sync_lock");
   } catch {
@@ -1885,6 +1895,7 @@ async function handle(a, p, t0) {
       await sb.from("rm_sessions").delete().eq("token_hash", await tokHash(p.token));
       return { ok: true };
     case "list": {
+      const asked = Date.now();   /* __asked13 */
       const all = await depts();
       const ds = all.filter((d) => access(u, d.id)), ids = ds.map((d) => d.id);
       const boxes = ds.map((d) => d.mailbox);
@@ -1931,7 +1942,7 @@ async function handle(a, p, t0) {
         });
       }
       const { data: boxesState } = await sb.from("rm_mailboxes").select("mailbox,status,last_sync,note").in("mailbox", boxes);
-      return { threads, messages: msgs, activity: acts, mailboxes: boxesState || [], now: Date.now() };
+      return { threads, messages: msgs, activity: acts, mailboxes: boxesState || [], now: asked };
     }
     case "thread": {
       await threadAccess(u, p.mailbox, p.threadId, "view");
