@@ -2177,6 +2177,8 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       const aid = a2.id || a2.aid;
       if (!data && aid) data = (await gTry(`messages/${mid}/attachments/${aid}`)).data || "";
       const outA = { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
+      /* __empty91: Gmail lists a size but sent nothing - a failed download, not an empty file */
+      if (a2.size && !outA.b64) throw new E("Gmail did not send the whole file - please try again");
       if (outA.b64) await attPut(ack, outA);
       return outA;
     }
