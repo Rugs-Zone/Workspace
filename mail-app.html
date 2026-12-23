@@ -4222,7 +4222,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-3';
+const APP_BUILD='2026-12-23-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -7851,7 +7851,7 @@ const RULES = [
   }
 ];
 function rById(id) { for (let i = 0; i < RULES.length; i++) if (RULES[i].id === id) return RULES[i]; return null; }
-const RGROUPS = ['Inbox', 'Sent', 'Needs owner', 'My work', 'Ownership', 'Roles', 'Things that hide mail', 'Speed and memory', 'Built but not switched on'];
+const RGROUPS = ['Inbox', 'Sent', 'Needs owner', 'My work', 'Ownership', 'Roles', 'Who sees what', 'Things that hide mail', 'Speed and memory', 'Built but not switched on'];
 
 /* ----------------------------------------------------- M1: the live number -- */
 /* read from the guard the app runs (server/patch-mem-cap-m1.js). If that block is not in
@@ -12526,7 +12526,7 @@ body.olk-look .fi .n,body.olk-look .fi .cnt{color:var(--accent-blue)!important}
 <script>/* __olkb7 */
 (function(){
  /* chips: on a read mail, "Done" and "Auto" carry no news - hide them (they stay on unread mail and in the reading pane) */
- try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{if(t&&!t.unread)h=h.replace(/<span class="tag[^"]*"[^>]*>\s*(?:✓\s*)?(?:Done|Auto)\s*<\/span>/g,'')}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
+ try{var _rh=rowHTML;rowHTML=function(t){var h=_rh.apply(this,arguments);try{if(t&&!t.unread)h=h.replace(/<span class="tag(?! sfold)[^"]*"[^>]*>\s*(?:✓\s*)?(?:Done|Auto)\s*<\/span>/g,'')}catch(e){logErr(e)}return h}}catch(e){logErr(e)}
  /* ribbon: group the command bar buttons with a label under each group, like Outlook */
  var ORDER=['New','Delete','Respond','Quick Steps / Team','Move','Tags','Find / Speech','Send / Receive','More','~'];
  var KEYG={new:'New',rzpop:'New',del:'Delete',arc:'Delete',done:'Delete',rep:'Respond',all:'Respond',fwd:'Respond',rzmv:'Move',oth:'Move',fo:'Move',flag:'Tags',unr:'Tags',snz:'Tags',rzio:'Send / Receive',rznew:'New',rzdel:'Delete',rzmore:'Respond',rzqs:'Quick Steps / Team',rzrules:'Move',rzone:'Move',rztags:'Tags',rzppl:'Find / Speech',rzab:'Find / Speech',rzfilt:'Find / Speech',rzread:'Find / Speech',rztr:'Find / Speech',rzteam:'Quick Steps / Team',rzcol:'~'};
@@ -13422,4 +13422,9 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  }catch(er){logErr(er,'spell')}},true);
  window.addEventListener('click',close,true);window.addEventListener('keydown',function(e){if(e.key==='Escape')close()},true);window.addEventListener('blur',close);window.addEventListener('scroll',close,true);
 }catch(e){try{logErr(e,'spell')}catch(_){console.error(_)}}})();
-</script>
+</script><script>/* __cmfit 23 Dec 2026: keep the right-click / "..." menu on the screen, however many items are added to it later */
+(function(){try{const _cmFit=cmOpen;cmOpen=function(){const r=_cmFit.apply(this,arguments);try{const m=document.querySelector('.cmenu');if(m){
+ const fit=()=>{if(!m.isConnected)return;const H=m.offsetHeight,top=Math.max(4,Math.min(parseFloat(m.style.top)||4,innerHeight-H-4));m.style.top=top+'px';
+  if(H>innerHeight-8){m.style.maxHeight=(innerHeight-8)+'px';m.style.overflowY='auto'}};
+ fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(m)}}catch(e){logErr(e)}return r}}catch(e){logErr(e)}})();</script>
+

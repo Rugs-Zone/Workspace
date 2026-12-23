@@ -191,7 +191,7 @@ ck("...and says so where the switch would be", row.act, "cannot be switched off"
 ck("it shows the live figure, not a promise", row.says, g => /\d+(\.\d+)? MB \(\d+% of 250 MB\)/.test(g));
 ck("it tells you what happens over 200 MB and over 250 MB", row.says, g => /200 MB/.test(g) && /250 MB/.test(g));
 ck("the \"Checks right now\" panel reports it too", row.health > 0, true);
-ck("the eight real switches are still switches", row.otherSwitches, 8);
+ck("the eleven real switches are still switches", row.otherSwitches, 11);
 
 console.log("\n=== and for somebody who is not an admin (read-only page) ===");
 const ro = await page.evaluate(() => {

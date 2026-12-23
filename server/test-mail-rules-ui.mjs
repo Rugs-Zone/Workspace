@@ -96,7 +96,7 @@ ck("...no switch an admin could press", m1ui.switches, 0);
 ck("...and it says so where the switch would be", m1ui.act, "cannot be switched off");
 ck("...and it names the ceiling", /250 MB/.test(m1ui.says), true);
 ck("one row per rule is drawn", await page.locator("#rltest .rlrow").count(), await page.evaluate(() => RULES.length));
-ck("8 working switches", await page.locator("#rltest .rsw[data-rtog]").count(), 8);
+ck("11 working switches", await page.locator("#rltest .rsw[data-rtog]").count(), 11);
 ck("none of them is disabled for an admin", await page.locator("#rltest .rsw[data-rtog][disabled]").count(), 0);
 ck("the checks panel names the person whose Show filter is set",
   (await page.locator("#rltest .rlck").allTextContents()).some(t => t.includes("Gulab")), true);
@@ -149,7 +149,7 @@ await page.waitForTimeout(250);
 /* ----------------------------------------------------------- read only ---- */
 console.log("\n=== everybody else can read it, not change it ===");
 await page.evaluate(() => window.__draw(false));
-ck("every switch is disabled", await page.locator("#rltest .rsw[data-rtog][disabled]").count(), 8);
+ck("every switch is disabled", await page.locator("#rltest .rsw[data-rtog][disabled]").count(), 11);
 ck("it says only an admin can change a rule",
   (await page.locator("#rltest .rlhead").textContent()).includes("Only an admin can change a rule"), true);
 ck("clicking a disabled switch opens nothing", await (async () => {
@@ -164,7 +164,7 @@ await page.setViewportSize({ width: 390, height: 780 });
 await page.evaluate(() => window.__draw(true));
 await page.waitForTimeout(300);
 ck("the page does not scroll sideways", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
-ck("the switches are still there", await page.locator("#rltest .rsw[data-rtog]").count(), 8);
+ck("the switches are still there", await page.locator("#rltest .rsw[data-rtog]").count(), 11);
 
 console.log("\npage errors: " + (errs.length ? errs.join(" | ") : "none"));
 if (errs.length) fail += errs.length;

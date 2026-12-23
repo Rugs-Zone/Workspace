@@ -218,3 +218,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (server 2026-12-23-b, pushed): bugs 13, 59, 62, 74 - list time taken before the read, over 5,000 mails all listed, drafts not fetched, lock kept while a job runs. Full test 114: no new failures (2 busy-PC ones pass alone).
 - 23 Dec 2026 (app 2026-12-23-3, pushed): bug 60 - older mail loaded by scrolling or search stays after a full reload. test-older-kept-60 6. Full test 115: no new failures (2 busy-PC ones pass alone).
 - 23 Dec 2026 15:37 IST: six commits pushed (46d5e58..36c18eb); site shows app 2026-12-23-3, office server 2026-12-23-b. Rollback: restore from 46d5e58.
+- 23 Dec 2026 (app 2026-12-23-4, not pushed): rule O4 now shows on Admin -> Mail rules; finished mail says Done in search; the ... menu stays on screen; 6 old checks fixed. Full test 115: 71 pass, no new failures.

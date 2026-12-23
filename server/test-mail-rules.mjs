@@ -112,7 +112,7 @@ ck("every rule's kind is one we draw", A.RULES.every(r => ['sw', 'fx', 'srv', 'o
 ck("every rule's group is in the group list", A.RULES.every(r => A.RGROUPS.includes(r.g)), true);
 ck("no two rules share an id", new Set(A.RULES.map(r => r.id)).size === A.RULES.length, true);
 ck("every group has at least one rule", A.RGROUPS.every(g => A.RULES.some(r => r.g === g)), true);
-ck("8 rules can really be switched here", A.RULES.filter(r => r.k === 'sw').length, 8);
+ck("11 rules can really be switched here", A.RULES.filter(r => r.k === 'sw').length, 11);
 ck("every switchable rule has a shipped default", A.RULES.filter(r => r.k === 'sw').every(r => A.RDEF[r.id] !== undefined), true);
 ck("the whole of MAIL-RULES-LIVE list A is on the page",
   ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29', 'R30', 'R31', 'R32', 'R33', 'R34'].every(id => !!A.rById(id)), true);
@@ -294,7 +294,7 @@ A.clear();
 console.log("\n=== B6 · R17 really switches the row model ===");
 ck("R17 on (shipped since the night of 26/27 Nov): one row per mail", A.LV().conv, false);
 A.set('R17', false);
-ck("R17 off: back to one row per conversation, with no build", A.LV().conv, true);
+ck("R17 off: still one row per mail - R17 no longer decides this (10 Dec)", A.LV().conv, false);
 A.set('R17', true);
 ck("R17 on again: one row per mail", A.LV().conv, false);
 A.clear();

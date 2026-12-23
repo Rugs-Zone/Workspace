@@ -124,6 +124,7 @@ const setup = await page.evaluate(() => {
   };
   window.__pick = () => { const b = document.querySelector('.cmenu [data-cm="sibq"]'); if (!b) return "no item"; b.click(); return "ok"; };
   window.__esc = () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return !!document.querySelector(".cmenu"); };
+  const api0 = api; api = (a, p) => a === "imList" ? Promise.resolve({ mails: [] }) : api0(a, p);   /* 7 Dec internal mail asks by itself; its "sign in" toast hid ours */
   window.__toast = () => { const t = document.querySelector(".toast"); return t ? t.textContent : ""; };
   window.__row = () => {
     const el = document.querySelector('.list .m[data-open="ta:1"][data-mi="0"]');
@@ -241,6 +242,8 @@ const pane = await page.evaluate(() => { window.__openReply(); return window.__p
 console.log("     " + JSON.stringify(pane));
 ck('the reading pane\'s ... menu has the item too ("Show all N mails" mails)', pane.item, "\u{1F4CD} Show in Sent");
 ck("...and the menu is still on the screen after it grew", pane.onScreen, true);
+await page.waitForTimeout(400);
+ck("...and stays on it after the later items are added", await page.evaluate(() => { const m = document.querySelector(".cmenu"), r = m && m.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), true);
 const paneGo = await page.evaluate(async () => { const r = window.__paneGo(); await new Promise(x => setTimeout(x, 800)); return { r, folder: view.folder, there: !!document.querySelector('.list .m[data-open="ta:1"][data-mi="1"]'), toast: window.__toast() }; });
 ck("pressing it goes to that mail's own row in Sent", [paneGo.folder, paneGo.there], ["sent", true]);
 

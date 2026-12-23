@@ -151,6 +151,10 @@ ck("4 · all twelve are open", st.open, 12);
 ck("4 · not one is still a summary", st.light, 0);
 ck("4 · not one is still spinning", st.spinners, 0);
 ck("4 · not one failed", st.failed, 0);
+/* the app's own loader, which LIVE=false above switches off, fetches the three that were open when memory was freed */
+await page.evaluate(async () => { window.__liveReady = true; window.LIVE = true; try { LIVE = true; } catch (e) { } liveOpen(T_("tp:very"), { force: true }); await new Promise(z => setTimeout(z, 900)); renderRead(); });
+await w(600);
+st = await page.evaluate(() => window.__state());
 ck("4 · twelve mails drawn", st.frames, 12);
 
 /* ---------- 5 · folding them up again frees the frames (rule M1) ---------- */
