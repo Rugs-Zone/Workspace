@@ -81,8 +81,11 @@ await page.evaluate(() => {
 });
 const look = async () => await page.evaluate(() => {
   const r = rzMemCap();
-  return { mb: r.nowMB, convs: (S.threads || []).length, loaded: (S.threads || []).filter(t => loadedBytes(t) > 0).length, rows: document.querySelectorAll(".msgs .m").length, hits: r.timesItHadToAct };
+  return { mb: r.nowMB, convs: (S.threads || []).length, loaded: (S.threads || []).filter(t => loadedBytes(t) > 0).length, rows: document.querySelectorAll(".msgs .m").length, shown: new Set([...document.querySelectorAll(".msgs .m[data-open]")].map(e => e.getAttribute("data-open"))).size, hits: r.timesItHadToAct };
 });
+
+/* 23 Dec 2026: the app trims at most once every 4 s, so wait for one trim before reading */
+const settle = async () => { await page.waitForTimeout(4200); await page.evaluate(() => render()); await page.waitForTimeout(300); };
 
 console.log("\n=== a 15,000-conversation mailbox, as it was before the fix ===");
 /* the pre-cap figure must be taken from what was BUILT, because render() has already
@@ -113,10 +116,11 @@ for (let k = 1; k <= 20; k++) {
   }, k);
   await page.waitForTimeout(40);
 }
+await settle();
 const a1 = await look();
 console.log("  after 20 mails: " + a1.mb + " MB, " + a1.loaded + " conversations holding their text");
 ck("20 mails opened: still under 250 MB", a1.mb < 250, true);
-ck("...and at most 12 conversations keep their full text (plus the one on screen)", a1.loaded <= 13, true);
+ck("...and at most 8 conversations keep their full text (plus the one on screen)", a1.loaded <= 9, true);
 
 /* scrolling the Inbox: the app's own "scroll for more" widens the window and pages in mail */
 for (let k = 0; k < 8; k++) {
@@ -129,10 +133,11 @@ for (let k = 0; k < 8; k++) {
   }, k);
   await page.waitForTimeout(150);
 }
+await settle();
 const a2 = await look();
 console.log("  after scrolling (4,000 more conversations paged in): " + a2.mb + " MB, " + a2.convs + " held");
 ck("scrolling the Inbox: still under 250 MB", a2.mb < 250, true);
-ck("...and the conversations in memory are still capped", a2.convs <= 2500, true);
+ck("...and the conversations in memory are capped (those on screen are always kept)", a2.convs <= Math.max(1500, a2.shown), true);
 ck("...the list is still drawn", a2.rows > 100, true);
 
 /* three searches, each merging older conversations in - the real mergeList path */
@@ -146,10 +151,11 @@ for (const q of ["4815", "zipper", "PO 1701"]) {
   }, q);
   await page.waitForTimeout(200);
 }
+await settle();
 const a3 = await look();
 console.log("  after 3 searches (1,200 more merged in): " + a3.mb + " MB, " + a3.convs + " held");
 ck("3 searches: still under 250 MB", a3.mb < 250, true);
-ck("...the conversations a search merged in are dropped again once they are not on screen", a3.convs <= 2500, true);
+ck("...the conversations a search merged in are dropped again once they are not on screen", a3.convs <= 1500, true);
 
 console.log("\n=== the guard cannot loop (trim -> refetch -> trim) ===");
 const runs = [];
@@ -189,7 +195,7 @@ console.log("\n=== M1 reports honestly ===");
 const rep = await page.evaluate(() => rzMemCap());
 ck("it names the cap", rep.capMB, 250);
 ck("it says it cannot be switched off", rep.switchable, false);
-ck("it reports how many conversations are in memory", /\(cap 2500\)/.test(String(rep.conversationsInMemory)), true);
+ck("it reports how many conversations are in memory", /\(cap 1500\)/.test(String(rep.conversationsInMemory)), true);
 ck("it counts the mails too", rep.mailsInMemory > 0, true);
 ck("a heap figure can only raise the number, never hide a breach",
   await page.evaluate(() => { const h = window.__memHeld(); return h.b >= h.ours; }), true);
