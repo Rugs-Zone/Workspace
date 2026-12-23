@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-7';
+const APP_BUILD='2026-12-23-8';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13212,9 +13212,14 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
    if(to==='inbox'&&shared.length){SEL.clear();shared.forEach(function(id){SEL.add(id)});SMI={};return _bm.apply(this,arguments)}
    SEL.clear();SMI={};render();if(own(to))undoToast(n+' mail'+(n===1?'':'s')+' moved to '+to+' (only for you)',function(){pfUndo(was)});else toast('Back in your Inbox');return}}catch(x){logErr(x,'pfold')}
   return _bm.apply(this,arguments)};
- /* 5 - a renamed folder keeps its mails */
- var _sm=saveMyFolders;saveMyFolders=function(list){try{var old=Array.isArray(S.prefs&&S.prefs.folders)?S.prefs.folders:[];if(Array.isArray(list)&&list.length===old.length){var gone=old.filter(function(x){return list.indexOf(x)<0}),nw=list.filter(function(x){return old.indexOf(x)<0});
-   if(gone.length===1&&nw.length===1){var map=Object.assign({},PF()),ch=0;Object.keys(map).forEach(function(k){if(map[k]===gone[0]){map[k]=nw[0];ch=1}});if(ch)pfPut(map)}}}catch(x){logErr(x,'pfold')}return _sm.apply(this,arguments)};
+ /* 5 - a renamed folder (and its subfolders) keeps my mails and my rules: __ren17, all saved in ONE save */
+ var _sm=saveMyFolders;saveMyFolders=function(list){try{var old=Array.isArray(S.prefs&&S.prefs.folders)?S.prefs.folders:[],to={};
+   if(Array.isArray(list)&&list.length===old.length)old.forEach(function(o,i){var n=list[i];if(n!==o&&list.indexOf(o)<0&&old.indexOf(n)<0)to[o]=n});
+   if(Object.keys(to).length){var map=Object.assign({},PF());Object.keys(map).forEach(function(k){if(to[map[k]])map[k]=to[map[k]]});
+    var p={folders:list,pfold:map},ch=0,rules=mrRaw().map(function(r){if(r&&(!r.by||r.by===ME)&&r.a&&to[r.a.move]){ch=1;return Object.assign({},r,{a:Object.assign({},r.a,{move:to[r.a.move]})})}return r});
+    if(ch){p[MR_KEY]=rules;MRV=''}
+    S.prefs=Object.assign({},S.prefs,p);window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);api('savePrefs',{prefs:p}).catch(function(e){toast('Not saved: '+e.message)});return}}catch(x){logErr(x,'pfold')}
+  return _sm.apply(this,arguments)};
 }catch(e){logErr(e,'pfold')}})();
 /* __pfold:end */
 /* __onerowsel 10 Dec 2026 (Priyanshu): with one row per mail, clicking ONE mail coloured every row of its
