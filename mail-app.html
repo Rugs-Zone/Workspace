@@ -695,15 +695,16 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}/* __csp19: a test address must be this PC or our own domain - never somewhere else that would receive the sign-in key */if(MAIL_API_TEST&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-z0-9-]+\.)*(rugserp|rugscreation)\.com)(\/|$)/i.test(MAIL_API_TEST))MAIL_API_TEST='';
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}clearTimeout(_at);
+async function api(action,p={}){let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}
  const j=await r.json().catch(e=>(r.ok?{__bad:1}:{error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
+ clearTimeout(_at);if(_ac&&_ac.signal.aborted&&(!j||j.__bad||j.error))throw new Error('Server is slow - no answer in 45 seconds');   /* __whole12 */
  /* __deskslim 15 Dec 2026: desktop app - the server sends a mail's attachments as 'att' so the app's PC copy does not pre-download every file of a year (70 GB on C:); here they get their normal name back. Older saved copies may still say 'attachments'. */
  if(j&&Array.isArray(j.messages))for(const m of j.messages)if(m&&m.att&&!m.attachments){m.attachments=m.att;delete m.att}
  /* __att200 12 Dec 2026: 'Server error 200' on file download (Jatin) - the answer said OK but could not be read: cut off on the way, or a damaged copy the desktop app saved on the PC (it answers files from its own copy first). Files and pictures are asked again, the 2nd time with a new key so the PC copy is skipped and the office server answers. */
  if(j&&j.__bad){if((action==='attachment'||action==='img'||action==='inlineImg')&&!(p.fresh>1)){logErr(new Error('att200 retry '+action),'att200');return api(action,{...p,fresh:p.fresh?Date.now():1})}throw new Error(action==='attachment'?'The file did not arrive in full - please try again':'The server answer was cut off - please try again')}
  /* __otp14 14 Dec 2026: today's WhatsApp code is needed (new day starts 9 PM IST). The sign-in is LOCKED, not ended: saved mail stays. Start-up waits for the code; other calls stop quietly until it is typed. */
  if(r.status===423&&j&&j.otp&&!/^otp/.test(action)){const w=window.__otpAsk(j);if(action==='boot'){await w;return api(action,p)}throw new Error('Waiting for today\'s WhatsApp code')}
- if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw new Error(friendly(j.error||('Error '+r.status)))}if((action==='boot'||action==='login'||action==='otpLogin')&&!window.__rzAuthOk){window.__rzAuthOk=true;(window.__rzAuthWait||[]).splice(0).forEach(ok=>ok())}return j}
+ if(!r.ok||j.error){if(r.status===401&&action!=='login'&&window.__liveReady)sessionEnd(j.error);throw Object.assign(new Error(friendly(j.error||('Error '+r.status))),{status:r.status})}if((action==='boot'||action==='login'||action==='otpLogin')&&!window.__rzAuthOk){window.__rzAuthOk=true;(window.__rzAuthWait||[]).splice(0).forEach(ok=>ok())}return j}
 const MIN=6e4,H=36e5,D=864e5,NOW=Date.now();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return+d};
@@ -2485,7 +2486,14 @@ function liveStart(){document.body.classList.add('signedout');const L=$('#login'
  if(!TOKEN){showLogin();return}
  L.hidden=false;L.innerHTML=`<div class="lgwrap"><div class="lgcard"><div class="lglogo"><img src="${LOGO}" alt="Rugs Creation"><span>Rugs <em>Email</em></span></div><h1>Connecting…</h1><p class="lgsub">Opening your mailbox.</p></div></div>`;
  preShow();
- api('boot').then(enterApp).catch(e=>{preClose();TOKEN='';try{localStorage.removeItem('rugs-token')}catch(x){logErr(x)}showLogin(/session|sign in/i.test(e.message)?'':e.message)})}
+ /* __keepin11: only the server can say the sign-in is invalid */
+ let wait=5;const go=()=>api('boot').then(enterApp).catch(e=>{preClose();
+  if(e.status===401||e.status===403){TOKEN='';try{localStorage.removeItem('rugs-token')}catch(x){logErr(x)}showLogin(/session|sign in/i.test(e.message)?'':e.message);return}
+  logErr(e);document.body.classList.add('signedout');L.hidden=false;
+  L.innerHTML=`<div class="lgwrap"><div class="lgcard"><div class="lglogo"><img src="${LOGO}" alt="Rugs Creation"><span>Rugs <em>Email</em></span></div><h1>Cannot connect</h1><p class="lgsub" role="status">${esc(e.message)}. You are still signed in. Trying again in ${wait} seconds.</p><button type="button" class="btn pri lgbtn" data-bootretry>Try again now</button><button type="button" class="btn" data-bootout>Sign out</button></div></div>`;
+  let done=false;const again=()=>{if(done||!TOKEN)return;done=true;clearTimeout(tm);preShow();go()},tm=setTimeout(again,wait*1000);wait=Math.min(30,wait*2);
+  L.querySelector('[data-bootretry]').onclick=again;L.querySelector('[data-bootout]').onclick=()=>{done=true;clearTimeout(tm);sessionEnd('')}});
+ go()}
 /* ---------- Admin: import everyone from Google Workspace in one go ---------- */
 function dirImport(){const L=dlg('Import people from Google',`<p class="lead" style="margin:0">Loading the staff list from Google Workspace…</p>`,`<button class="btn" data-c>Close</button>`,true);L.querySelector('[data-c]').onclick=()=>L.innerHTML='';
  api('dirUsers').then(r=>{const have=new Set(PEOPLE.map(p=>p.login)),boxes=new Set(DEPTS.map(d=>mailOf(d).toLowerCase()));
@@ -4069,7 +4077,7 @@ async function swTo(pid){const p=who(pid);if(!p)return;
 async function swBack(){const at=swGet(SW_KEY);swSet(SW_KEY,'');swSet(SW_NAME,'');swSet(SW_TOK,'');if(!at)return;
  if(TOKEN&&TOKEN!==at)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout',token:TOKEN})}).catch(e=>logErr(e));
  TOKEN=at;swSet('rugs-token',at);clearInterval(pollT);window.__liveReady=false;
- try{const b=await api('boot');await enterApp(b);app='admin';adminTab='switch';render();toast('Back to your own ID')}catch(x){sessionEnd(x.message)}}
+ try{const b=await api('boot');await enterApp(b);app='admin';adminTab='switch';render();toast('Back to your own ID')}catch(x){if(x.status===401||x.status===403)sessionEnd(x.message);else toast('Could not switch back: '+x.message+' - try again')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-uswitch],[data-swback]');if(!b)return;e.preventDefault();if(b.dataset.uswitch)swTo(b.dataset.uswitch);else swBack()});
 (function(){const st=document.createElement('style');st.textContent='#swBar{position:static;flex:none;z-index:auto;display:flex;gap:10px;align-items:center;min-height:30px;padding:4px 12px;background:#2b1205;color:#fff;border:0;border-top:2px solid #ff5a0a;border-radius:0;box-shadow:none;font:500 12.5px/1.3 var(--ui);max-width:none;overflow:hidden}'+'#swBar>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'#swBar .btn{flex:none;background:var(--olk-brand,#c2410c);border-color:var(--olk-brand,#c2410c);color:#fff;min-height:28px;padding:4px 10px;font-size:12.5px}'+'@media (max-width:900px){#swBar{min-height:48px;padding:5px 10px}#swBar .btn{min-height:40px;padding:8px 12px}}';document.head.appendChild(st)})();
 function swBar(){let el=document.getElementById('swBar');if(!(swOn()&&window.__liveReady)){if(el)el.remove();return}
@@ -4222,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-4';
+const APP_BUILD='2026-12-23-5';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

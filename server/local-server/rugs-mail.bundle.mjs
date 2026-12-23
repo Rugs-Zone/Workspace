@@ -548,9 +548,9 @@ function withCidLinks(msgId, payload, html, all) {
 var htmlToText = (h) => h.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>|<\/p>|<\/div>|<\/tr>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\n{3,}/g, "\n\n");
 async function me(token) {
   if (!token) throw new E("Please sign in", 401);
-  const { data: s } = await sb.from("rm_sessions").select("user_id,expires_at,switched_by").eq("token_hash", await tokHash(token)).maybeSingle();
+  const { data: s } = dbUp(await sb.from("rm_sessions").select("user_id,expires_at,switched_by").eq("token_hash", await tokHash(token)).maybeSingle());
   if (!s || new Date(s.expires_at) < /* @__PURE__ */ new Date()) throw new E("Your session ended. Please sign in again.", 401);
-  const { data: u } = await sb.from("rm_users").select("*").eq("id", s.user_id).maybeSingle();
+  const { data: u } = dbUp(await sb.from("rm_users").select("*").eq("id", s.user_id).maybeSingle());
   if (!u || !u.active) throw new E("This user is deactivated. Ask the admin.", 403);
   u._switched = s.switched_by || false;   /* __sec13: the id of the person who switched in (truthy), not just true */
   return u;

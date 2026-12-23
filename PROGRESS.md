@@ -220,3 +220,5 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 15:37 IST: six commits pushed (46d5e58..36c18eb); site shows app 2026-12-23-3, office server 2026-12-23-b. Rollback: restore from 46d5e58.
 - 23 Dec 2026 (app 2026-12-23-4, not pushed): rule O4 now shows on Admin -> Mail rules; finished mail says Done in search; the ... menu stays on screen; 6 old checks fixed. Full test 115: 71 pass, no new failures.
 - 23 Dec 2026 (server 2026-12-23-c, not pushed): bug 10 - watchdog, update and Admin restarts wait for running work (90 s at most), refuse new requests meanwhile, and keep the reason. test-restart-drain-10 9. Full test 116: no new failures.
+- 23 Dec 2026 (app 2026-12-23-5, server 2026-12-23-d, not pushed): bug 11 - no internet, 502 or a database hiccup no longer signs anyone out; a Try again screen instead. test-signin-slow-11-12.
+- 23 Dec 2026 (app 2026-12-23-5, not pushed): bug 12 - the 45 s limit on the mail list now covers the whole reply, so a half-sent answer no longer hangs the refresh. test-signin-slow-11-12. Full test 117: no new failures (bugs 11 and 12).
