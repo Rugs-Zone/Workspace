@@ -2019,6 +2019,9 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
    if(seen.has(id))out[seen.get(id)]=t;else{seen.set(id,out.length);out.push(t)}ms[id]=JSON.stringify(metaOf(t));changed++}
   /* a change I made while this was being built is kept (it is still saving) */
   for(let i=0;i<out.length;i++){const t=out[i],o=prev.get(t.id);if(o&&o!==t&&!o._local&&!o._cache&&metaSaved[t.id])ms[t.id]=keepMine(t,o)}
+  /* __older60: the answer is only the newest conversations - it says nothing about older ones I have loaded */
+  if(rows.length){const oldest=rows.reduce((n,r)=>Math.min(n,Date.parse(r.last_msg_at)||0),Infinity);
+   prev.forEach((o,id)=>{if(!seen.has(id)&&!o._local&&!o._cache&&o.last<oldest&&bd[String(o.box).toLowerCase()])out.push(o)})}
   Object.assign(metaSaved,ms);S.threads=out;return{newMail,changed,n:rows.length}}
  r.threads.forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;
   const ex=S.threads.findIndex(t=>t.id===id),old=ex>=0?S.threads[ex]:null;
@@ -4219,7 +4222,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-2';
+const APP_BUILD='2026-12-23-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
