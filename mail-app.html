@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-11';
+const APP_BUILD='2026-12-23-12';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -11743,7 +11743,7 @@ window.rzInternalMail=function(dr,ix){
  try{compose(o)}catch(e){toast('Could not open the window');return}
  /* marked at once, so there is no moment in which it is a normal mail */
  var d0=document.querySelector('#layer .dlg');if(d0){d0.setAttribute('data-im','1');d0._imO=o;var lt=d0.querySelector('#cLater');if(lt)lt.remove()}
- var go=function(){var L=document.querySelector('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||!L.querySelector('#cb'))return;
+ var go=function(){var L=document.querySelector('#layer'),dl=L&&L.querySelector('.dlg');if(!dl||dl!==d0/* __im40: only the window opened for this */||!L.querySelector('#cb'))return;
   dl.setAttribute('data-im','1');var h=dl.querySelector('header h3');if(h)h.textContent='New internal mail \u00b7 Rugs Zone people only';
   ['#cf','#cc','#cai'].forEach(function(q){var e=L.querySelector(q);var r=e&&(e.closest('.fld')||e.closest('.ai'));if(r)r.style.display='none'});
   var ct=L.querySelector('#ct');if(ct){ct.placeholder='Type a Rugs Zone person\u2019s name';ct.setAttribute('data-imto','1')}
