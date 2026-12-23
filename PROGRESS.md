@@ -215,4 +215,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-15, not pushed): bug 45 - my default signature for replies and new mails is now put into the mail. test-default-sig-45 5. Full test 131: no new failures.
 - 23 Dec 2026 (app 2026-12-23-16, not pushed): bug 48 - the full editor keeps the promise and date typed in Quick reply. test-full-promise-48 4. Full test 131: no new failures.
 - 23 Dec 2026 (app 2026-12-23-17, not pushed): bug 49 - the app says Sending until the server confirms, not Sent at the click. test-sending-word-49 3. Full test 131: no new failures.
-- 23 Dec 2026 (server 2026-12-23-j, not pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3.
+- 23 Dec 2026 (server 2026-12-23-j, not pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3. Full test 132: no new failures.
