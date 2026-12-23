@@ -1409,7 +1409,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if(d.qsend){const t=T_(d.qsend),txt=$('#qr').value.trim(),p=$('#qrP').value.trim(),dv=$('#qrD').value;if(!txt){toast('Write a reply first');return}
   if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
   if(!d.qto){toast('No address found to reply to - open the full editor and type it');return}
-  sendReply(t,txt,p,dv,false,false,'',true,{to:d.qto,cc:''});return}   /* __qr27: only the address on the screen */
+  /* __qclr44: emptied first, so the redraw has nothing to put back */['#qr','#qrP','#qrD'].forEach(i=>{const x=$(i);if(x)x.value=''});sendReply(t,txt,p,dv,false,false,'',true,{to:d.qto,cc:''});return}   /* __qr27: only the address on the screen */
  if('newcirc'in d){circDlg();return}
  if(b.id==='bell'){bell();return}
  if(b.id==='meBtn'){meMenu();return}
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-13';
+const APP_BUILD='2026-12-23-14';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

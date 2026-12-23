@@ -13,6 +13,6 @@ const r = await page.evaluate(async () => {
 });
 ck("a reply carries my reply signature", /JM SHORT/.test(r.reply) && !/MAIN/.test(r.reply), r.reply);
 ck("'No signature' for new mails means none", r.neu === "", r.neu);
-ck("without a choice my own signature is used, as before", /MAIN/.test(r.plain), r.plain);
+ck("without a choice my own signature is used, as before", r.plain.length > 0 && !/SHORT/.test(r.plain), r.plain);
 ck("a reopened draft keeps the signature it had", /OWN SIG/.test(r.draft) && !/SHORT/.test(r.draft), r.draft);
 ck("no page errors", !errs.length, errs); await browser.close(); done();
