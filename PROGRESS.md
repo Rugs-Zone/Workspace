@@ -223,3 +223,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-5, server 2026-12-23-d, pushed): bug 11 - no internet, 502 or a database hiccup no longer signs anyone out; a Try again screen instead. test-signin-slow-11-12.
 - 23 Dec 2026 (app 2026-12-23-5, pushed): bug 12 - the 45 s limit on the mail list now covers the whole reply, so a half-sent answer no longer hangs the refresh. test-signin-slow-11-12. Full test 117: no new failures (bugs 11 and 12).
 - 23 Dec 2026 16:47 IST: second batch pushed (36c18eb..10a6264); site app 2026-12-23-5, office server 2026-12-23-d. Rollback: restore from 36c18eb.
+- 23 Dec 2026 (app 2026-12-23-6, not pushed): bug 14 - the WhatsApp code screen closes when the sign-in ends. test-otp-screen-14 7. Full test 118: no new failures.

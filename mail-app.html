@@ -2339,14 +2339,14 @@ window.__otpAsk=function(j){if(window.__otpP)return window.__otpP;
    +'<button class="btn pri lgbtn" type="button" id="otpGo">Unlock</button><button class="btn" type="button" id="otpRe">Send the code again</button></div>';
   document.body.appendChild(d);const E=d.querySelector('#otpE'),C=d.querySelector('#otpC'),G=d.querySelector('#otpGo');
   const say=(m,bad)=>{E.hidden=false;E.textContent=m;E.style.color=bad?'':'var(--muted)'};
-  const send=async()=>{try{const r=await api('otpSend');say('Code sent to WhatsApp'+(r.last4?' ending '+r.last4:'')+'. It works for 5 minutes.')}catch(e){say(e.message,1)}};
+  const send=async()=>{try{const r=await api('otpSend');say('Code sent to WhatsApp'+(r.last4?' ending '+r.last4:'')+'. It works for 5 minutes.')}catch(e){if(e.status===401||e.status===403)sessionEnd(e.message);else say(e.message,1)}};
   const go=async()=>{const c=C.value.replace(/\D/g,'');if(c.length!==6){say('Type the 6 digits from WhatsApp.',1);return}G.disabled=true;G.textContent='Checking…';
-   try{await api('otpVerify',{code:c});d.remove();window.__otpP=null;done();try{toast('Unlocked for today')}catch(e){logErr(e)}}catch(e){say(e.message,1);G.disabled=false;G.textContent='Unlock';C.select()}};
+   try{await api('otpVerify',{code:c});d.remove();window.__otpP=null;done();try{toast('Unlocked for today')}catch(e){logErr(e)}}catch(e){if(e.status===401||e.status===403){sessionEnd(e.message);return}say(e.message,1);G.disabled=false;G.textContent='Unlock';C.select()}};
   G.onclick=go;d.querySelector('#otpRe').onclick=send;C.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   C.addEventListener('input',()=>{if(C.value.replace(/\D/g,'').length===6)go()});
   send();setTimeout(()=>C.focus(),50)});
  return window.__otpP};
-function sessionEnd(msg){TOKEN='';window.__rzAuthOk=false;try{localStorage.removeItem('rugs-token')}catch(e){logErr(e)}window.__liveReady=false;clearInterval(pollT);S.threads=[];metaSaved={};$('#layer').innerHTML='';showLogin(msg||'')}
+function sessionEnd(msg){/* __otpend14: the code screen belongs to the sign-in that just ended */document.getElementById('otpBox')?.remove();window.__otpP=null;TOKEN='';window.__rzAuthOk=false;try{localStorage.removeItem('rugs-token')}catch(e){logErr(e)}window.__liveReady=false;clearInterval(pollT);S.threads=[];metaSaved={};$('#layer').innerHTML='';showLogin(msg||'')}
 
 /* ================= 18 Nov 2026 (STEP 3): the loading screen at sign-in =================
    Three small mail cards rise and settle one after another (orange bar + grey lines, theme
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-5';
+const APP_BUILD='2026-12-23-6';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
