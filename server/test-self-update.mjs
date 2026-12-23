@@ -13,7 +13,7 @@ async function run({ mine, want, drop = [], breakFile }) {
   const logs = []; let st = {}, restarted = false, err = "";
   const fetch = async (u) => { const f = u.split("/").pop(); const t = f === "version.txt" ? want : f === breakFile ? "const x = ;".padEnd(3000) : fs.readFileSync(path.join(REPO, f), "utf8"); return { ok: true, status: 200, text: async () => t }; };
   const proc = { env: {}, pid: process.pid + "-" + path.basename(here), execPath: process.execPath, exit: () => { restarted = true; throw new Error("__exit"); } };
-  const fn = new Function("fs", "path", "os", "crypto", "here", "log", "fetch", "process", "UPD_BASE", "readState", "writeState", "imp", src.slice(a, b).replace(/import\(/g, "imp(") + "\nreturn selfUpdate;")(
+  const fn = new Function("fs", "path", "os", "crypto", "here", "log", "fetch", "process", "UPD_BASE", "readState", "writeState", "imp", "const restartWhenIdle = () => process.exit(0);\n" + src.slice(a, b).replace(/import\(/g, "imp(") + "\nreturn selfUpdate;")(
     fs, path, os, crypto, here, (...x) => logs.push(x.join(" ")), fetch, proc, "http://x/", () => st, (s) => { st = s; }, (m) => import(m));
   try { await fn(); } catch (e) { if (e.message !== "__exit") err = e.message; }
   const out = { restarted, err, logs: logs.join(" | "), ver: fs.readFileSync(path.join(here, "version.txt"), "utf8"), same: FILES.every((f) => { try { return fs.readFileSync(path.join(here, f), "utf8") === fs.readFileSync(path.join(REPO, f), "utf8"); } catch { return false; } }), old: FILES.filter((f) => !drop.includes(f)).every((f) => fs.readFileSync(path.join(here, f), "utf8") === "// old " + f) };

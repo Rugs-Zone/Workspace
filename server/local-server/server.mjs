@@ -115,7 +115,23 @@ function guardCors(rq, rs) {
   };
 }
 let inFlight = 0; const IN_FLIGHT_MAX = 200 * 1048576;   // audit P0-8: memory held by uploads being read, all callers together
-http.createServer(async (rq, rs) => {
+/* __drain10:start - 23 Dec 2026, bug 10: a planned restart lets running work finish first */
+let WORKING = 0, STOPPING = false;
+async function working(fn) { WORKING++; try { return await fn(); } finally { WORKING--; } }
+async function restartWhenIdle(why, maxMs = 90000, exit = (c) => process.exit(c), step = 500) {
+  if (STOPPING) return;
+  STOPPING = true;
+  log("restart asked:", why, "- jobs still running:", WORKING);
+  const end = Date.now() + maxMs;
+  while (WORKING > 0 && Date.now() < end) await new Promise((r) => setTimeout(r, step));
+  const note = new Date().toISOString() + " " + why + (WORKING > 0 ? " (gave up waiting for " + WORKING + " job(s))" : "");
+  try { fs.writeFileSync(path.join(here, "restart-reason.txt"), note); } catch {}
+  log("restarting:", note);
+  exit(0);
+}
+try { console.log("last planned restart:", fs.readFileSync(path.join(here, "restart-reason.txt"), "utf8")); } catch {}
+/* __drain10:end */
+const onRequest = async (rq, rs) => {
   guardCors(rq, rs);
   if (rq.method === "GET" && rq.url.startsWith("/health")) {
     /* 9 Dec 2026 (audit P2-12): without HEALTH_KEY (set in .env) a caller only learns that the server is up */
@@ -342,6 +358,14 @@ http.createServer(async (rq, rs) => {
       rs.end(gz || out);
     }
   } catch (e) { const id = crypto.randomBytes(3).toString("hex"); log("CRASHED [" + id + "]", pj.action || rq.url, "->", String(e.message || e)); rs.writeHead(500, { "content-type": "application/json" }); rs.end(JSON.stringify({ error: "The mail server had a problem (ref " + id + "). Try again; if it keeps happening, tell the admin this ref." })); }   /* 9 Dec 2026 (audit P2-13): no database details to callers */
+};
+http.createServer((rq, rs) => {
+  if (STOPPING && !rq.url.startsWith("/health")) {
+    guardCors(rq, rs);
+    rs.writeHead(503, { ...SRV_CORS, "content-type": "application/json" });
+    return rs.end(JSON.stringify({ error: "The mail server is restarting - try again in a minute" }));
+  }
+  return working(() => onRequest(rq, rs));
 }).listen(PORT, process.env.LISTEN_HOST || undefined, () => console.log(new Date().toISOString(), "rugs-mail local API on port", PORT, process.env.LISTEN_HOST ? "(only " + process.env.LISTEN_HOST + ")" : "(all network cards)"));   /* 9 Dec 2026 (audit P2-14): LISTEN_HOST=127.0.0.1 in .env when a tunnel or proxy on this PC fronts the server */
 
 /* ---- timers that replace the pg_cron jobs ---- */
@@ -354,6 +378,10 @@ process.on("unhandledRejection", (e) => { if (++__rejN <= 200) log("unhandled pr
 process.on("uncaughtException", (e) => { try { log("CRASH:", String((e && e.stack) || e).slice(0, 1200)); } finally { process.exit(1); } });
 let busy = false;
 async function cronCall(action) {
+  if (STOPPING) return;
+  return working(() => cronRun1(action));
+}
+async function cronRun1(action) {
   const k = (await pool.query("select value#>>'{}' as v from public.rm_settings where key='cron_key'")).rows[0]?.v;
   if (!k) return log("cron_key missing in rm_settings");
   const res = await handler(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ action, cron_key: k }) }));
@@ -579,7 +607,7 @@ else {
   every(300000, sql("rm-ooo-tick", "select public.rm_ooo_tick()"));
   every(600000, sql("rm-sync-recheck", "select public.rm_sync_recheck()"));
   /* 18 Dec 2026 __mailwatch: delivery trace + stalled-sync watchdog; isolated so it can never stop the server */
-  try { const w = await import("./mail-watch.mjs"); w.start({ pool, log, cronCall, handler }); } catch (e) { log("mail-watch is off:", e.message); }
+  try { const w = await import("./mail-watch.mjs"); w.start({ pool, log, cronCall, handler, restart: restartWhenIdle }); } catch (e) { log("mail-watch is off:", e.message); }
 }
 
 /* ---- 23 Nov 2026: put back any primary key this database is missing ----
@@ -1668,7 +1696,7 @@ async function adminFix(p) {
     if (kind === "restart") {
       if (process.uptime() < 120) return { status: 409, body: { error: "The server started less than 2 minutes ago - wait a moment" } };
       if (inFlight > 0) return { status: 409, body: { error: "A file is being uploaded right now - try again in a minute" } };
-      setTimeout(() => process.exit(0), 1500);
+      setTimeout(() => restartWhenIdle("restart button (Admin)"), 1500);
       return done("the mail server restarts now and is back in about 15 seconds");
     }
     return { status: 400, body: { error: "Unknown fix" } };
@@ -1749,8 +1777,8 @@ async function selfUpdate() {
   }
   fs.writeFileSync(verFile, want);
   writeState({ phase: "new", from: prevVer, to: want, files: names, had, starts: [] });
-  log("updated to", want, "- restarting now");
-  process.exit(0);
+  log("updated to", want, "- restarting when the running work is done");
+  return restartWhenIdle("update to " + want);
 }
 if (process.env.UPDATE_OFF === "1") log("self-update is OFF (UPDATE_OFF=1)");
 else {

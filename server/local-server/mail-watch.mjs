@@ -7,6 +7,7 @@
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const flag = path.join(here, ".watch-restart");
+let restart = () => setTimeout(() => process.exit(0), 500);   /* server.mjs hands in one that waits for running work */
 let L = console.log, pool = null, H = null, lastAlertAt = 0, lastGap = "", waiting = [], stallSince = 0, lastErrAt = 0;
 
 async function ensureLocal() {
@@ -37,7 +38,7 @@ async function tick() {
       if (Date.now() - lastR > 30 * 60000) {
         try { fs.writeFileSync(flag, String(Date.now())); } catch {}
         await push("rm_trace_events", [ev("watch_restart", `sync stalled ${age.toFixed(0)} min - server restarted by the watchdog`)], "kind,mailbox,thread_id,user_id,at").catch(() => {});
-        L("mail-watch: restarting the server to clear the stalled sync"); setTimeout(() => process.exit(0), 500); return;
+        L("mail-watch: restarting the server to clear the stalled sync"); restart(`watchdog: no mailbox synced for ${age.toFixed(0)} min`); return;
       }
     } else if (stallSince) { await push("rm_trace_events", [ev("sync_ok", `sync running again after ${((Date.now() - stallSince) / 60000).toFixed(0)} min`)], "kind,mailbox,thread_id,user_id,at").catch(() => {}); stallSince = 0; }
   }
@@ -102,6 +103,7 @@ export async function reportGap(now = Date.now()) {
 export function setup(o) { L = o.log || console.log; pool = o.pool; H = o.handler || null; }
 export function start(o) {
   setup(o);
+  if (o.restart) restart = o.restart;
   ensureLocal().then(() => L("mail-watch: delivery log ready")).catch((e) => L("mail-watch: trigger not set up:", e.message));
   let busy = false;
   const run = async () => { if (busy) return; busy = true; try { await tick(); } catch (e) { if (Date.now() - lastErrAt > 600000) { lastErrAt = Date.now(); L("mail-watch error:", e.message); } } finally { busy = false; } };
