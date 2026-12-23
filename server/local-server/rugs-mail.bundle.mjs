@@ -1096,25 +1096,25 @@ async function gmailWrite(box, tid, patch, before) {
   return did;
 }
 async function historySync(box, t0, budget = DEADLINE_MS) {
-  const { data: st } = await sb.from("rm_mailboxes").select("history_id").eq("mailbox", box).maybeSingle();
+  const { data: st } = dbUp(await sb.from("rm_mailboxes").select("history_id").eq("mailbox", box).maybeSingle());
   const tok = await gToken(box, READ);
+  /* __hist55: every database answer is checked, so a failure leaves the saved place where it was */
+  const setAt = async (id) => dbUp(await sb.from("rm_mailboxes").update({ history_id: String(id) }).eq("mailbox", box));
   const restart = async (why) => {
     const pr = await gmail(tok, "profile");
-    await sb.from("rm_mailboxes").update({ history_id: String(pr.historyId) }).eq("mailbox", box);
+    await setAt(pr.historyId);
     return { mailbox: box, history: why, at: pr.historyId };
   };
   if (!st?.history_id) return restart("started");
-  const msgs = /* @__PURE__ */ new Map();
-  const ev = /* @__PURE__ */ new Map();
-  let pt = "", latest = st.history_id, complete = true;
+  let pt = "", pages = 0, messages = 0, changed = 0;
   do {
-    if (Date.now() - t0 > budget) {
-      complete = false;
-      break;
-    }
+    /* __hist57: stop between pages only; what is done stays done. At least one page a round. */
+    if (pages && Date.now() - t0 > budget) return { mailbox: box, history: "partial, will continue", messages, threads_changed: changed };
+    const msgs = /* @__PURE__ */ new Map();
+    const ev = /* @__PURE__ */ new Map();
     let j;
     try {
-      j = await gmail(tok, `history?startHistoryId=${st.history_id}&maxResults=500&historyTypes=labelAdded&historyTypes=labelRemoved${pt ? "&pageToken=" + pt : ""}`);
+      j = await gmail(tok, `history?startHistoryId=${st.history_id}&maxResults=100&historyTypes=labelAdded&historyTypes=labelRemoved${pt ? "&pageToken=" + pt : ""}`);
     } catch (e) {
       if (e.code === 404) return restart("expired, restarted");
       throw e;
@@ -1124,34 +1124,24 @@ async function historySync(box, t0, budget = DEADLINE_MS) {
         const m = x.message || {};
         if (!m.id) continue;
         msgs.set(m.id, { tid: m.threadId, labels: m.labelIds || [] });
-        for (const l of x.labelIds || []) if (l === "INBOX" || l === "TRASH") {
+        for (const l of x.labelIds || []) if ((l === "INBOX" || l === "TRASH") && !(l === "INBOX" && sign === "-" && (m.labelIds || []).includes("TRASH"))) {   /* __r13k58: leaving the Inbox because it was deleted is not an archive */
           const a = ev.get(m.threadId) || [];
           a.push(l + sign);
           ev.set(m.threadId, a);
         }
       }
     }
-    if (j.historyId) latest = String(j.historyId);
-    pt = j.nextPageToken || "";
-  } while (pt);
-  if (!complete) return { mailbox: box, history: "partial, will continue" };
-  const tids = /* @__PURE__ */ new Set();
-  const all = [...msgs];
-  for (let i = 0; i < all.length; i += 25) {
-    /* 24 Nov 2026: stop at the budget rather than eating the whole tick. history_id is not
-       moved forward, so the next tick reads this same window again. */
-    if (Date.now() - t0 > budget + 4e3) return { mailbox: box, history: "partial, will continue", wrote: i };
-    await Promise.all(all.slice(i, i + 25).map(async ([id, m]) => {
-      const { data } = await sb.from("rm_messages").update({ labels: m.labels }).eq("mailbox", box).eq("gmail_id", id).select("gmail_id");
+    const tids = /* @__PURE__ */ new Set();
+    const all = [...msgs];
+    for (let i = 0; i < all.length; i += 25) await Promise.all(all.slice(i, i + 25).map(async ([id, m]) => {
+      const { data } = dbUp(await sb.from("rm_messages").update({ labels: m.labels }).eq("mailbox", box).eq("gmail_id", id).select("gmail_id"));
       if (data && data.length) tids.add(m.tid);
     }));
-  }
-  let changed = 0;
   const tlist = [...tids];
   for (let i = 0; i < tlist.length; i += 10) await Promise.all(tlist.slice(i, i + 10).map(async (tid) => {
-    const { data: t } = await sb.from("rm_threads").select("folder,prev_folder,unread").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle();
+    const { data: t } = dbUp(await sb.from("rm_threads").select("folder,prev_folder,unread").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle());
     if (!t) return;
-    const { data: ms } = await sb.from("rm_messages").select("direction,from_email,labels").eq("mailbox", box).eq("gmail_thread_id", tid);
+    const { data: ms } = dbUp(await sb.from("rm_messages").select("direction,from_email,labels").eq("mailbox", box).eq("gmail_thread_id", tid));
     const patch = {};
     const unread = (ms || []).some((x) => x.direction === "in" && !isOwn(String(x.from_email || "").toLowerCase()) && (x.labels || []).includes("UNREAD"));
     if (unread !== !!t.unread) patch.unread = unread;
@@ -1180,13 +1170,18 @@ async function historySync(box, t0, budget = DEADLINE_MS) {
     }
     if (Object.keys(patch).length) {
       patch.updated_at = (/* @__PURE__ */ new Date()).toISOString();
-      await sb.from("rm_threads").update(patch).eq("mailbox", box).eq("gmail_thread_id", tid);
+      dbUp(await sb.from("rm_threads").update(patch).eq("mailbox", box).eq("gmail_thread_id", tid));
       if (note) await log(box, tid, null, "n", "Changed in Gmail: " + note);
       changed++;
     }
   }));
-  await sb.from("rm_mailboxes").update({ history_id: latest }).eq("mailbox", box);
-  return { mailbox: box, history: "ok", messages: msgs.size, threads_changed: changed };
+    messages += msgs.size;
+    pages++;
+    pt = j.nextPageToken || "";
+    const upto = pt ? (j.history || []).at(-1)?.id : j.historyId;
+    if (upto) await setAt(upto);
+  } while (pt);
+  return { mailbox: box, history: "ok", messages, threads_changed: changed };
 }
 var MAX_FILE = 20 * 1024 * 1024;
 async function drv(tok, url, init2) {
@@ -1721,6 +1716,25 @@ async function gapCheck(t0) {
   return Object.fromEntries(Object.entries(res.boxes).map(([b, r]) => [b, { gmail: r.gmail, missing: r.missing, fixed: r.fixed, behind: r.behind, error: r.error }]));
 }
 /* __gapcheck:end */
+/* __hist56: at most four mailboxes a tick, the one waiting longest first, so every mailbox gets its turn */
+async function histRound(order, t0, out) {
+  const HIST_MS = 8e3;
+  const { data: row } = await sb.from("rm_settings").select("value").eq("key", "history_at").maybeSingle();
+  const at = { ...row?.value || {} };
+  let left = 4;
+  for (const d of [...order].sort((x, y) => (at[x.mailbox] || 0) - (at[y.mailbox] || 0))) {
+    if (left <= 0 || Date.now() - t0 > HIST_MS) break;
+    try {
+      if (!await gmailOn(d.mailbox)) continue;
+      left--;
+      at[d.mailbox] = Date.now();
+      out.push(await historySync(d.mailbox, t0, HIST_MS));
+    } catch (e) {
+      out.push({ mailbox: d.mailbox, history_error: String(e.message).slice(0, 200) });
+    }
+  }
+  await sb.from("rm_settings").upsert({ key: "history_at", value: at, updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "key" });
+}
 async function cronRun(t0) {
   const out = [];
   const { data: stt } = await sb.from("rm_mailboxes").select("mailbox,last_sync");
@@ -1735,16 +1749,7 @@ async function cronRun(t0) {
      It used to run after every mailbox had fetched its new mail, against the same 25-second
      budget - so on a busy tick it never ran at all and a mail read, archived or deleted in
      Gmail never reached Rugs Email. See server/patch-gmail-history-first.js. */
-  const HIST_MS = 8e3;
-  let histLeft = 4;                       // at most four mailboxes a tick, so fetching mail always gets its turn
-  for (const d of order) {
-    if (histLeft <= 0 || Date.now() - t0 > HIST_MS) break;
-    try {
-      if (await gmailOn(d.mailbox)) { histLeft--; out.push(await historySync(d.mailbox, t0, HIST_MS)); }
-    } catch (e) {
-      out.push({ mailbox: d.mailbox, history_error: String(e.message).slice(0, 200) });
-    }
-  }
+  await histRound(order, t0, out);
   for (const d of order) {
     if (Date.now() - t0 > DEADLINE_MS) break;
     try {
