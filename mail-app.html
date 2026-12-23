@@ -2871,7 +2871,7 @@ const qMatch=(t,o)=>{const L=x=>String(x||'').toLowerCase();
  if(o.is_unread&&!t.unread)return false;if(o.is_flagged&&!t.flag)return false;if(o.is_pinned&&!t.pinned)return false;
  if(o.before&&!(t.last<o.before))return false;if(o.after&&!(t.last>=o.after))return false;
  if(o.cat&&!(t.cats||[]).some(c=>L(catOf(c)?.name).includes(o.cat)))return false;
- if(o.in&&!(t.folder===o.in||(o.in==='sent'&&t.msgs.some(m=>m.by||m.ours)&&(typeof sentSeen!=='function'||sentSeen(t)))))return false;
+ if(o.in&&!(/* __find15: any capitals, and MY folders */String(t.folder||'').toLowerCase()===o.in||(window.rzPfold&&(t.msgs||[]).some(m=>String(window.rzPfold.map()[(m&&m.gid)||(t.id+'@'+(m&&m.at))]||'').toLowerCase()===o.in))||(o.in==='sent'&&t.msgs.some(m=>m.by||m.ours)&&(typeof sentSeen!=='function'||sentSeen(t)))))return false;
  /* __srchword 27 Nov 2026: the To/Cc line is part of the haystack (so "then sender/To"
     can rank), and a word that is all digits must match as a WHOLE number - searching
     4815 used to drag in 24815 and 148150. qWord() is in the __srch block. */
@@ -4230,7 +4230,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-6';
+const APP_BUILD='2026-12-23-7';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -13181,6 +13181,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   var q=($('#q')&&$('#q').value||'').trim();
   if(view.type==='folder'){var F=view.folder;if(!own(F))return r;var have={};r.forEach(function(x){have[x.id+'|'+(x._one?x._mi:'')]=1;if(!x._one)have[x.id+'|*']=1});var add=[];
    (S.threads||[]).forEach(function(t){if(!t||!t.msgs||['deleted','purged','junk'].indexOf(t.folder)>=0||have[t.id+'|*'])return;try{if(!canSee(t.dept))return}catch(e){return}
+    if(q&&!(qMatch(t,parseQ(q))||(FND.q===q&&FND.ids.has(t.id))||(SEARCH_HITS&&SEARCH_Q===q&&SEARCH_HITS.has(t.box+'|'+gidOf(t)))))return;   /* __find15: a search shows only what matches */
     t.msgs.forEach(function(m,i){if(map[key(t,m)]!==F||have[t.id+'|'+i])return;var p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=(typeof rzPreOf==='function'?rzPreOf(m):String(m.body||'').slice(0,200));p.unread=false;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=i;p._pf=1;add.push(p)})});
    if(add.length){r=r.concat(add);r.sort(function(a,b){return (b.last||0)-(a.last||0)})}return r}
   if(q||(view.type==='box'&&view.folder!=='inbox'))return r;

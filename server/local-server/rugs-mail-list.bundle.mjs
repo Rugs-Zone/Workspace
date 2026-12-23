@@ -427,15 +427,19 @@ const RZ_PACK = `select jsonb_build_object(
    has an ORDER BY: without one, Postgres was free to hand back ANY 400 matching rows, so a
    mail could be missing from the answer for no reason the person could see. */
 const RZ_SUB = 1200;                                    // candidates per subquery (was 400)
-async function rzFind(boxes, words, limit, deep, ids, f, offset) {
+async function rzFind(boxes, words, limit, deep, ids, f, offset, mine) {
   const vals = [boxes];
   f = f && typeof f === "object" ? f : {};
   const like = (s) => "%" + String(s).toLowerCase().replace(/[\\%_]/g, (c) => "\\" + c) + "%";
   const P = (v) => { vals.push(v); return "$" + vals.length; };
   let keys;
+  /* __find15 23 Dec 2026: "in:" means the shared folder (any capitals) OR mails in my own folder, in every branch */
+  const pIn = f.in && P(String(f.in).toLowerCase()), pMine = f.in && P(mine || []);
+  const inF = (a) => "(exists (select 1 from rm_threads tf where tf.mailbox = " + a + ".mailbox and tf.gmail_thread_id = " + a + ".gmail_thread_id and lower(tf.folder) = " + pIn + ")" +
+    " or exists (select 1 from rm_messages mf where mf.mailbox = " + a + ".mailbox and mf.gmail_thread_id = " + a + ".gmail_thread_id and mf.gmail_id = any(" + pMine + "::text[])))";
   if (ids && ids.length) {
     vals.push(ids.map((k) => String(k).split("|")[0]), ids.map((k) => String(k).split("|").slice(1).join("|")));
-    keys = "select z.mailbox, z.gmail_thread_id from unnest($2::text[], $3::text[]) as z(mailbox, gmail_thread_id) where z.mailbox = any($1)";
+    keys = "select z.mailbox, z.gmail_thread_id from unnest($" + (vals.length - 1) + "::text[], $" + vals.length + "::text[]) as z(mailbox, gmail_thread_id) where z.mailbox = any($1)";
   } else {
     const pat = words.map((w) => "%" + String(w).replace(/[\\%_]/g, (c) => "\\" + c) + "%");
     const TH = "(coalesce(th2.subject,'') || ' ' || coalesce(th2.snippet,'') || ' ' || coalesce(th2.counterpart_name,'') || ' ' || coalesce(th2.counterpart_email,''))";
@@ -455,6 +459,7 @@ async function rzFind(boxes, words, limit, deep, ids, f, offset) {
       mC.push("m2.has_attachments"); }
     if (f.after)  { const p = P(new Date(f.after).toISOString());  thC.push("th2.last_msg_at >= " + p); mC.push("m2.sent_at >= " + p); }
     if (f.before) { const p = P(new Date(f.before).toISOString()); thC.push("th2.last_msg_at < "  + p); mC.push("m2.sent_at < "  + p); }
+    if (f.in) { thC.push(inF("th2")); mC.push(inF("m2")); }
     keys =
       "(select th2.mailbox, th2.gmail_thread_id from rm_threads th2 where " + thC.join(" and ") +
         " order by th2.last_msg_at desc nulls last limit " + RZ_SUB + ")" +
@@ -463,6 +468,7 @@ async function rzFind(boxes, words, limit, deep, ids, f, offset) {
     if (deep && pat.length) {
       /* one condition per word, so the trigram index can be used for each of them */
       const c3 = ["m3.mailbox = any($1)"].concat(pat.map((x) => "m3.body_text ilike " + P(x)));
+      if (f.in) c3.push(inF("m3"));
       if (f.att) c3.push("m3.has_attachments");
       if (f.after)  c3.push("m3.sent_at >= " + P(new Date(f.after).toISOString()));
       if (f.before) c3.push("m3.sent_at < "  + P(new Date(f.before).toISOString()));
@@ -476,7 +482,7 @@ async function rzFind(boxes, words, limit, deep, ids, f, offset) {
   const pLim = P(lim + 1), pOff = P(off);
   const sql = "with k as (" + keys + "), t as materialized (select " + RZ_T_COLS +
     " from rm_threads th join k on k.mailbox = th.mailbox and k.gmail_thread_id = th.gmail_thread_id" +
-    (f.in ? " where th.folder = " + P(String(f.in).toLowerCase()) : "") +
+    (f.in ? " where " + inF("th") : "") +
     " order by th.last_msg_at desc nulls last limit " + pLim + " offset " + pOff + ") " + RZ_PACK;
   const c = await pool.connect();
   try {
@@ -503,7 +509,7 @@ Deno.serve(async (req) => {
     if (!p.token) return out({ error: "Please sign in" }, 401);
     const { data: s } = await sb.from("rm_sessions").select("user_id,expires_at,switched_by").eq("token_hash", await tokHash(p.token)).maybeSingle();
     if (!s || new Date(s.expires_at) < /* @__PURE__ */ new Date()) return out({ error: "Your session ended. Please sign in again." }, 401);
-    const { data: u } = await sb.from("rm_users").select("id,role,dept_id,access,active").eq("id", s.user_id).maybeSingle();
+    const { data: u } = await sb.from("rm_users").select("id,role,dept_id,access,active,prefs").eq("id", s.user_id).maybeSingle();
     if (!u || !u.active) return out({ error: "This user is deactivated. Ask the admin." }, 403);
     if (p.action === "img") {
       let url = String(p.url || "").trim();
@@ -661,7 +667,8 @@ Deno.serve(async (req) => {
       }
       const t0 = Date.now();
       try {
-        const j = await rzFind(boxes2, words, p.limit, deep, ids, f, p.offset);
+        const mine = f.in ? Object.entries((u.prefs && u.prefs.pfold) || {}).filter(([k, v]) => !k.includes("@") && String(v).toLowerCase() === String(f.in).toLowerCase()).map(([k]) => k) : [];
+        const j = await rzFind(boxes2, words, p.limit, deep, ids, f, p.offset, mine);
         const seen2 = new Set((j.threads || []).map((t) => t.mailbox + "|" + t.gmail_thread_id));
         const k2 = (x) => x.mailbox + "|" + x.gmail_thread_id;
         return out({

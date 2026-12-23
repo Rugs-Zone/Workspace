@@ -34,12 +34,12 @@ ck("the message subquery is ordered newest first", /group by m2\.mailbox, m2\.gm
 ck("the mail-text subquery is ordered newest first", /group by m3\.mailbox, m3\.gmail_thread_id order by max\(m3\.sent_at\) desc/.test(find), true);
 ["from", "to", "subject", "att", "before", "after"].forEach(k =>
   ck("the server filters on " + k + ":", find.indexOf("f." + k) >= 0, true));
-ck("in: picks the folder on the server", /th\.folder = /.test(find), true);
+ck("in: picks the folder on the server", /lower\(tf\.folder\) = /.test(find) && find.indexOf("\" where \" + inF(\"th\")") >= 0, true);
 ck("it answers up to 500", /Number\(limit\) \|\| 500, 1\), 500\)/.test(find), true);
 ck("it pages with an offset", /offset/.test(find), true);
 ck("it says whether there is a next page", /j\.more = more/.test(find), true);
 ck("a filter with no words is allowed", B.indexOf("Type at least 3 letters, or use a filter chip") >= 0, true);
-ck("the app's filters really reach rzFind", B.indexOf("rzFind(boxes2, words, p.limit, deep, ids, f, p.offset)") >= 0, true);
+ck("the app's filters really reach rzFind", B.indexOf("rzFind(boxes2, words, p.limit, deep, ids, f, p.offset, mine)") >= 0, true);
 
 /* ======================================================= the app half ===== */
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
