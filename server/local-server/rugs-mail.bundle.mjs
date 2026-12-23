@@ -2089,8 +2089,10 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       return { id: data.id };
     }
     case "scheduledList": {
-      const { data } = await sb.from("rm_scheduled").select("id,mailbox,send_at,status,error,created_at,sent_at,payload->>to,payload->>subject").eq("user_id", u.id).order("send_at", { ascending: false }).limit(100);
-      return { items: data || [] };
+      /* __list46: all that is still to go, earliest first; then the latest finished */
+      const list = (states, ascending, n) => sb.from("rm_scheduled").select("id,mailbox,send_at,status,error,created_at,sent_at,payload->>to,payload->>subject").eq("user_id", u.id).in("status", states).order("send_at", { ascending }).limit(n);
+      const [todo, past] = await Promise.all([list(["waiting", "sending"], true, 500), list(["sent", "failed", "cancelled"], false, 100)]);
+      return { items: [...dbUp(todo).data || [], ...dbUp(past).data || []] };
     }
     case "scheduledCancel": {
       /* __sched1: say "ok" only if it really is cancelled */
