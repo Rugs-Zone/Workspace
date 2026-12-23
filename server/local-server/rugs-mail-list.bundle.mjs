@@ -588,7 +588,8 @@ Deno.serve(async (req) => {
           if (ids.length) await pool.query("insert into public.rm_internal_read (msg_id, user_id) select x, $2 from unnest($1::bigint[]) x on conflict do nothing", [ids, me]);
           return out({ ok: true });
         }
-        const body = String(p.body || "").trim().slice(0, 20000);
+        const body = String(p.body || "").trim();
+        if (body.length > 200000) return out({ error: "This mail is too long (over 200,000 characters) - send part of it as a file" }, 400); /* __im41: never cut */
         if (body.length < 1) return out({ error: "Write something first" }, 400);
         let to = (Array.isArray(p.to) ? p.to : []).map(String);
         let tid = Number(p.threadId) || null, subject = String(p.subject || "").trim().slice(0, 200);

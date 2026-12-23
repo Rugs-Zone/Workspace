@@ -209,3 +209,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-11, pushed): bug 20 - downloaded attachments are counted in memory (they counted as 0), so the memory saver can release them. test-att-mem-20 3. Full test 124: no new failures (3 busy-PC ones pass alone).
 - 23 Dec 2026 18:26 IST: bugs 14-20 pushed (10a6264..f9d6ecc); site app 2026-12-23-11, office server 2026-12-23-g. Rollback trial passed (restore from 10a6264).
 - 23 Dec 2026 (app 2026-12-23-12, not pushed): bug 40 - a normal mail opened right after closing an internal one stays normal and keeps its text. test-im-convert-40 4. Full test 125: no new failures.
+- 23 Dec 2026 (server 2026-12-23-h, not pushed): bug 41 - a long internal mail is no longer cut at 20,000 characters; up to 200,000 kept, longer is refused with a message. test-im-long-41 3. Full test 126: no new failures.
