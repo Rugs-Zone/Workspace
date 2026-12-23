@@ -14,8 +14,8 @@ Speed-up task, no app change.
    (same text, nothing deleted). Keep only 25 Nov onwards in PROGRESS.md.
 2) In CLAUDE.md add these lines under Project notes:
    - Read only the last 40 lines of PROGRESS.md unless asked.
-   - For each bug run ONLY that bug's own test plus server/check-scripts.js. Run the full
-     test suites only when the user types "full test".
+   - After every fix run the full test (all server/test-*.mjs) and the gate, and compare
+     with the baseline; any NEW failure means the fix is not finished.
    - Do not re-read docs you already read in this chat.
    - Reply in one line.
 Reply in one line.

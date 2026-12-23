@@ -8,7 +8,7 @@
 - If a push or rebase fails, run `git status` and fix it before doing anything else (on 18 Nov a stuck rebase silently kept updates off GitHub for a day).
 - The written record lives in **`docs/`** (`docs/README.md` is the index). Before changing anything in Rugs Email, read **`docs/MAIL-RULES-LIVE.md`** — it is the list of rules that are actually live, and a bug should be filed against a rule number from it. Only `CLAUDE.md` and `PROGRESS.md` stay in the root folder, because this file loads PROGRESS.md below.
 - Speed rules (27 Nov 2026): read only the last 40 lines of `PROGRESS.md` unless asked; older history is in `docs/PROGRESS-ARCHIVE.md` (open it only when asked). Keep `PROGRESS.md` under 200 KB: when it grows past that, move the oldest days to the archive.
-- (23 Dec 2026) After EVERY bug fix run the full test (all `server/test-*.mjs`) and the gate (`node server/gate.mjs`). Any failure means the fix is not finished.
+- (23 Dec 2026) After EVERY bug fix run the full test (all `server/test-*.mjs`) and the gate (`node server/gate.mjs`). Compare with the baseline (the same full test on the code before the fix); any NEW failure means the fix is not finished.
 - Do not re-read docs you already read in this chat. Reply in one line.
 - PROGRESS.md entries: ONE line, max 300 characters (what changed + build). Long explanations go in docs/ (e.g. docs/BUGS-TONIGHT.md), never in PROGRESS.md. Keep PROGRESS.md under 50 KB; when bigger, move the oldest lines to docs/PROGRESS-ARCHIVE.md.
 
