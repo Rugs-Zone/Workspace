@@ -1662,19 +1662,25 @@ function emlText(t,m){
  s+='X-Forwarded-By: Rugs Email\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n';
  s+=btoa(unescape(encodeURIComponent(body))).replace(/(.{76})/g,'$1\r\n');
  return s}
+/* __orig83: the original mail from Gmail, with everything in it. null = could not be read. */
+function rzOrig(t,m){if(!m||!m.gid||!LIVE)return Promise.resolve(null);
+ return api('rawMail',{mailbox:t.box,gmailId:m.gid}).then(r=>{if(!r||!r.raw)return null;const x=String(r.raw).replace(/-/g,'+').replace(/_/g,'/');return b64Bytes(x+'==='.slice((x.length+3)%4))}).catch(e=>{logErr(e,'rawMail');return null})}
+const rzHasFiles=m=>!!((m.atts&&m.atts.length)||(m.files&&m.files.length));
 function fwdAsAtt(t,want){
  if(!t||!(t.msgs||[]).length){toast('Nothing to forward yet');return}
  let m=t.msgs[t.msgs.length-1];
  if(want){m=t.msgs.find(x=>x===want||(!!want.gid&&x.gid===want.gid));
-  if(!m){toast('That mail is no longer here - nothing was attached');return}
-  if(m.light&&m.gid){toast('The full mail could not be loaded - nothing was attached. Try again.');return}}
- let f;
- try{const name=((cleanSub(t.sub)||'mail').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'mail')+'.eml';
-  f=new File([emlText(t,m)],name,{type:'message/rfc822'})}
- catch(e){toast('This browser cannot build the .eml file');return}
- compose({t,fwd:true,asAtt:true,to:'',sub:'Fwd: '+(cleanSub(t.sub)||'(no subject)'),files:[f]});
- const miss=(m.atts||[]).map(a=>a&&a.name).filter(Boolean);
- if(miss.length)setTimeout(()=>toast('The mail itself is attached. Its own '+miss.length+' file'+(miss.length>1?'s':'')+' ('+miss.slice(0,2).join(', ')+(miss.length>2?'…':'')+') are not inside it - attach them separately if they are needed.'),900)}
+  if(!m){toast('That mail is no longer here - nothing was attached');return}}
+ const name=((cleanSub(t.sub)||'mail').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'mail')+'.eml';
+ toast('Getting the original mail…');
+ rzOrig(t,m).then(u8=>{
+  if(document.querySelector('#layer .dlg')){toast('Another window is open - nothing was attached. Try again.');return}
+  if(!u8&&rzHasFiles(m)){toast('The original mail could not be fetched - nothing was attached. Try again.');return}
+  if(!u8&&m.light&&m.gid){toast('The full mail could not be loaded - nothing was attached. Try again.');return}
+  let f;
+  try{f=new File([u8||emlText(t,m)],name,{type:'message/rfc822'})}
+  catch(e){toast('This browser cannot build the .eml file');return}
+  compose({t,fwd:true,asAtt:true,to:'',sub:'Fwd: '+(cleanSub(t.sub)||'(no subject)'),files:[f]})})}
 /* 28 Nov 2026: who a reply goes to. If the conversation's other side is our own mailbox
    (we wrote the last mail), reply to the newest real other party - like Outlook. */
 function replyTo(t){try{const box=String(t.box||mailOf(dept(t.dept))||'').toLowerCase(),em=String(t.email||'').toLowerCase();
@@ -4232,7 +4238,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-23-18';
+const APP_BUILD='2026-12-24-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -9346,15 +9352,7 @@ const _faFoc=fwdAsAtt;
 fwdAsAtt=function(t){
  try{
   const mi=focusMi(t);
-  if(mi!=null&&mi<(t.msgs||[]).length-1){
-   const m=t.msgs[mi];let f;
-   try{const nm=(String(cleanSub(t.sub)||'mail').replace(/[^A-Za-z0-9 ._-]+/g,' ').trim().slice(0,60)||'mail')+'.eml';
-    f=new File([emlText(t,m)],nm,{type:'message/rfc822'})}
-   catch(e){toast('This browser cannot build the .eml file');return}
-   compose({t:t,fwd:true,asAtt:true,to:'',sub:'Fwd: '+(cleanSub(t.sub)||'(no subject)'),files:[f]});
-   const miss=(m.atts||[]).map(a=>a&&a.name).filter(Boolean);
-   if(miss.length)setTimeout(()=>toast('The mail itself is attached. Its own '+miss.length+' file'+(miss.length>1?'s':'')+' are not inside it - attach them separately if they are needed.'),900);
-   return}
+  if(!arguments[1]&&mi!=null&&mi<(t.msgs||[]).length-1)return _faFoc.call(this,t,t.msgs[mi]);
  }catch(e){logErr(e)}
  return _faFoc.apply(this,arguments)};
 
@@ -11895,12 +11893,14 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-olkm
    var bt=document.createElement('button');bt.type='button';bt.setAttribute('role','menuitem');bt.dataset.cm=a[0];bt.textContent=a[1];bt.title=a[2];mn.insertBefore(bt,mn.firstChild)})},0)},true);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cm="savemail"],[data-cm="attmail"]');if(!b)return;
  e.preventDefault();var p=PEND2;PEND2=null;try{cmClose()}catch(x){logErr(x)}if(!p)return;var t=p.t,m=p.m,att=b.dataset.cm==='attmail';
- ready(t,m,function(){var file;try{file=mk(t,m)}catch(x){logErr(x);toast('Could not make the file');return}
+ ready(t,m,function(){toast('Getting the original mail…');rzOrig(t,m).then(function(u8){var file;
+  if(!u8&&rzHasFiles(m)){toast('The original mail could not be fetched - nothing was saved. Try again.');return}
+  try{file=u8?new File([u8],fname(t,m),{type:'message/rfc822'}):mk(t,m)}catch(x){logErr(x);toast('Could not make the file');return}
   if(!att){var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+file.name);return}
   compose({sub:'Proof - '+String(t.sub||'')});
   setTimeout(function(){var L=document.querySelector('#layer'),inp=L&&L.querySelector('#cat');if(!inp){toast('Open New mail and press Save again');return}
    if(!inp._olkOn&&typeof cfSetup==='function'){try{cfSetup()}catch(x){logErr(x)}}
-   if(!inp._olk)inp._olk=[...(inp.files||[])];inp._olk.push(file);try{cfSync(inp);cfRender(L)}catch(x){logErr(x)}toast('Attached '+file.name)},400)})},true);
+   if(!inp._olk)inp._olk=[...(inp.files||[])];inp._olk.push(file);try{cfSync(inp);cfRender(L)}catch(x){logErr(x)}toast('Attached '+file.name)},400)})})},true);
 })();
 /* __savemailfile:end */</script>
 <script>/* __sentnottome:start 8 Dec 2026 - a mail a colleague wrote TO ME is not in MY Sent (Vinay -> Shubham) */

@@ -191,13 +191,13 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-5, server 2026-12-23-d, pushed): bug 11 - no internet, 502 or a database hiccup no longer signs anyone out; a Try again screen instead. test-signin-slow-11-12.
 - 23 Dec 2026 (app 2026-12-23-5, pushed): bug 12 - the 45 s limit on the mail list now covers the whole reply, so a half-sent answer no longer hangs the refresh. test-signin-slow-11-12. Full test 117: no new failures (bugs 11 and 12).
 - 23 Dec 2026 16:47 IST: second batch pushed (36c18eb..10a6264); site app 2026-12-23-5, office server 2026-12-23-d. Rollback: restore from 36c18eb.
-- 23 Dec 2026 (app 2026-12-23-6, not pushed): bug 14 - the WhatsApp code screen closes when the sign-in ends. test-otp-screen-14 7. Full test 118: no new failures.
-- 23 Dec 2026 (app 2026-12-23-7, server 2026-12-23-e, not pushed): bug 15 - search finds mail in own folders (in:, This folder) and shows only matches inside a folder. test-search-folder-15 10. Full test 119: no new failures.
-- 23 Dec 2026 (server 2026-12-23-f, not pushed): bug 16 - searching inside mail text now keeps from:, to: and subject:, so no wrong sender or subject. test-search-filters-16 5. Full test 120: no new failures.
-- 23 Dec 2026 (app 2026-12-23-8, not pushed): bug 17 - renaming a folder with subfolders keeps my moved mails and rules, saved together. test-folder-rename-17 7. Full test 121: no new failures.
-- 23 Dec 2026 (app 2026-12-23-9, not pushed): bug 18 - after Switch ID the previous user's read marks are cleared and never saved as the new user's. test-reads-switch-18 6. Full test 122: no new failures.
-- 23 Dec 2026 (app 2026-12-23-10, server 2026-12-23-g, not pushed): bug 19 - moving many mails redraws once; folder moves over 6000 are no longer dropped (server settings limit 1.5 MB). test-bulk-move-19 7. Full test 123: no new failures (3 busy-PC ones pass alone).
-- 23 Dec 2026 (app 2026-12-23-11, not pushed): bug 20 - downloaded attachments are counted in memory (they counted as 0), so the memory saver can release them. test-att-mem-20 3. Full test 124: no new failures (3 busy-PC ones pass alone).
+- 23 Dec 2026 (app 2026-12-23-6, pushed): bug 14 - the WhatsApp code screen closes when the sign-in ends. test-otp-screen-14 7. Full test 118: no new failures.
+- 23 Dec 2026 (app 2026-12-23-7, server 2026-12-23-e, pushed): bug 15 - search finds mail in own folders (in:, This folder) and shows only matches inside a folder. test-search-folder-15 10. Full test 119: no new failures.
+- 23 Dec 2026 (server 2026-12-23-f, pushed): bug 16 - searching inside mail text now keeps from:, to: and subject:, so no wrong sender or subject. test-search-filters-16 5. Full test 120: no new failures.
+- 23 Dec 2026 (app 2026-12-23-8, pushed): bug 17 - renaming a folder with subfolders keeps my moved mails and rules, saved together. test-folder-rename-17 7. Full test 121: no new failures.
+- 23 Dec 2026 (app 2026-12-23-9, pushed): bug 18 - after Switch ID the previous user's read marks are cleared and never saved as the new user's. test-reads-switch-18 6. Full test 122: no new failures.
+- 23 Dec 2026 (app 2026-12-23-10, server 2026-12-23-g, pushed): bug 19 - moving many mails redraws once; folder moves over 6000 are no longer dropped (server settings limit 1.5 MB). test-bulk-move-19 7. Full test 123: no new failures (3 busy-PC ones pass alone).
+- 23 Dec 2026 (app 2026-12-23-11, pushed): bug 20 - downloaded attachments are counted in memory (they counted as 0), so the memory saver can release them. test-att-mem-20 3. Full test 124: no new failures (3 busy-PC ones pass alone).
 
 - 23 Dec 2026: Fair Costing reads Rugs Connect with the RC_API_KEY Supabase secret first (sign-in is the fallback).
 - 23 Dec 2026 (app 2026-12-23-6, pushed): bug 14 - the WhatsApp code screen closes when the sign-in ends. test-otp-screen-14 7. Full test 118: no new failures.
@@ -208,13 +208,15 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-10, server 2026-12-23-g, pushed): bug 19 - moving many mails redraws once; folder moves over 6000 are no longer dropped (server settings limit 1.5 MB). test-bulk-move-19 7. Full test 123: no new failures (3 busy-PC ones pass alone).
 - 23 Dec 2026 (app 2026-12-23-11, pushed): bug 20 - downloaded attachments are counted in memory (they counted as 0), so the memory saver can release them. test-att-mem-20 3. Full test 124: no new failures (3 busy-PC ones pass alone).
 - 23 Dec 2026 18:26 IST: bugs 14-20 pushed (10a6264..f9d6ecc); site app 2026-12-23-11, office server 2026-12-23-g. Rollback trial passed (restore from 10a6264).
-- 23 Dec 2026 (app 2026-12-23-12, not pushed): bug 40 - a normal mail opened right after closing an internal one stays normal and keeps its text. test-im-convert-40 4. Full test 125: no new failures.
-- 23 Dec 2026 (server 2026-12-23-h, not pushed): bug 41 - a long internal mail is no longer cut at 20,000 characters; up to 200,000 kept, longer is refused with a message. test-im-long-41 3. Full test 126: no new failures.
-- 23 Dec 2026 (app 2026-12-23-13, server 2026-12-23-i, not pushed): bug 42 - replying to an older mail uses that mail's reply headers, not the newest one's. test-reply-older-42 7. Full test 127: no new failures.
-- 23 Dec 2026 (app 2026-12-23-14, not pushed): bug 44 - the quick reply box is emptied after sending. test-quick-clear-44 5. Full test 131: no new failures.
-- 23 Dec 2026 (app 2026-12-23-15, not pushed): bug 45 - my default signature for replies and new mails is now put into the mail. test-default-sig-45 5. Full test 131: no new failures.
-- 23 Dec 2026 (app 2026-12-23-16, not pushed): bug 48 - the full editor keeps the promise and date typed in Quick reply. test-full-promise-48 4. Full test 131: no new failures.
-- 23 Dec 2026 (app 2026-12-23-17, not pushed): bug 49 - the app says Sending until the server confirms, not Sent at the click. test-sending-word-49 3. Full test 131: no new failures.
-- 23 Dec 2026 (server 2026-12-23-j, not pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3. Full test 132: no new failures.
-- 23 Dec 2026 (server 2026-12-23-k, not pushed): bug 47 - a mail with 15 MB of files can now be scheduled, not only sent at once. test-sched-list-46-47 5. Full test 132: no new failures.
-- 24 Dec 2026 (app 2026-12-23-18, not pushed): bug 43 - pictures are removed for light-living.com only when the mail would pass their 100-part limit. test-lj-pictures-43 6. Full test 133: no new failures.
+- 23 Dec 2026 (app 2026-12-23-12, pushed): bug 40 - a normal mail opened right after closing an internal one stays normal and keeps its text. test-im-convert-40 4. Full test 125: no new failures.
+- 23 Dec 2026 (server 2026-12-23-h, pushed): bug 41 - a long internal mail is no longer cut at 20,000 characters; up to 200,000 kept, longer is refused with a message. test-im-long-41 3. Full test 126: no new failures.
+- 23 Dec 2026 (app 2026-12-23-13, server 2026-12-23-i, pushed): bug 42 - replying to an older mail uses that mail's reply headers, not the newest one's. test-reply-older-42 7. Full test 127: no new failures.
+- 23 Dec 2026 (app 2026-12-23-14, pushed): bug 44 - the quick reply box is emptied after sending. test-quick-clear-44 5. Full test 131: no new failures.
+- 23 Dec 2026 (app 2026-12-23-15, pushed): bug 45 - my default signature for replies and new mails is now put into the mail. test-default-sig-45 5. Full test 131: no new failures.
+- 23 Dec 2026 (app 2026-12-23-16, pushed): bug 48 - the full editor keeps the promise and date typed in Quick reply. test-full-promise-48 4. Full test 131: no new failures.
+- 23 Dec 2026 (app 2026-12-23-17, pushed): bug 49 - the app says Sending until the server confirms, not Sent at the click. test-sending-word-49 3. Full test 131: no new failures.
+- 23 Dec 2026 (server 2026-12-23-j, pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3. Full test 132: no new failures.
+- 23 Dec 2026 (server 2026-12-23-k, pushed): bug 47 - a mail with 15 MB of files can now be scheduled, not only sent at once. test-sched-list-46-47 5. Full test 132: no new failures.
+- 24 Dec 2026 (app 2026-12-23-18, pushed): bug 43 - pictures are removed for light-living.com only when the mail would pass their 100-part limit. test-lj-pictures-43 6. Full test 133: no new failures.
+- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, not pushed): bug 83 - Forward as attachment now attaches the original mail from Gmail, with tables, pictures, text and files. test-orig-mail-83-84 11.
+- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, not pushed): bug 84 - Save this mail as a file now saves the original with its files; never saves it without them. test-orig-mail-83-84 11. Full test 134: no new failures.

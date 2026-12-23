@@ -2104,6 +2104,15 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (!cur) throw new E("That scheduled mail was not found");
       throw new E(cur.status === "failed" ? "It had already failed - it will not be sent" : "Too late - it is already being sent or was sent");
     }
+    case "rawMail": {   /* bugs 83/84: the original mail, same access rule as its pictures and files */
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);
+      await needBox(u, p.mailbox, "view");
+      const tok = await gToken(p.mailbox, READ);
+      const m = await gmail(tok, `messages/${p.gmailId}?format=raw`);
+      if (!m?.raw) throw new E("Gmail did not send the mail - try again");
+      if (m.raw.length > 48 * 1024 * 1024) throw new E("This mail is too big - open it in Gmail");
+      return { raw: m.raw };
+    }
     case "inlineImg": {
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(p.gmailId || ""))) throw new E("Which mail?", 400);   /* __sec13 (audit S12) */
       await needBox(u, p.mailbox, "view");
