@@ -211,4 +211,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (app 2026-12-23-12, not pushed): bug 40 - a normal mail opened right after closing an internal one stays normal and keeps its text. test-im-convert-40 4. Full test 125: no new failures.
 - 23 Dec 2026 (server 2026-12-23-h, not pushed): bug 41 - a long internal mail is no longer cut at 20,000 characters; up to 200,000 kept, longer is refused with a message. test-im-long-41 3. Full test 126: no new failures.
 - 23 Dec 2026 (app 2026-12-23-13, server 2026-12-23-i, not pushed): bug 42 - replying to an older mail uses that mail's reply headers, not the newest one's. test-reply-older-42 7. Full test 127: no new failures.
-- 23 Dec 2026 (app 2026-12-23-14, not pushed): bug 44 - the quick reply box is emptied after sending. test-quick-clear-44 5.
+- 23 Dec 2026 (app 2026-12-23-14, not pushed): bug 44 - the quick reply box is emptied after sending. test-quick-clear-44 5. Full test 131: no new failures.
