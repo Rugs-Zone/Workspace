@@ -201,3 +201,9 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (server 2026-12-24-g, pushed): bug 93 - small files that Gmail puts inside the message are now listed and open (mail read from now on). test-small-att-93 6. Full test 153: no new failures.
 - 24 Dec 2026 (app 2026-12-24-15, pushed): bug 105 - closing a video or sound preview frees its memory. test-video-close-105 4. Full test 154: no new failures.
 - 24 Dec 2026 (app 2026-12-24-16, NOT pushed): a new staff password now needs 8+ characters, not a common one or own name/login, on every screen that sets one (screen check only; sign-in unchanged). patch-pw-rule.js, test-pw-rule 67.
+- 24 Dec 2026 (server 2026-12-24-h, app -17, NOT pushed): bug 63 - a mailbox that cannot be listed shows Problem, not Live, and keeps its last good check time. test-box-status-63 8.
+- 24 Dec 2026 (server 2026-12-24-h, app -17, NOT pushed): bug 64 - a mail Gmail refuses stays counted as missing, is retried every 6 h, and the board no longer says all match. test-gap-board-64 7.
+- 24 Dec 2026 (app 2026-12-24-17, NOT pushed): bug 65 - Send / Receive now asks Gmail for new mail, then reloads. test-send-receive-65 3.
+- 24 Dec 2026 (app 2026-12-24-17, NOT pushed): bug 67 - Work offline now stops every list, mail, search, file and picture download. test-offline-67 6.
+- 24 Dec 2026 (app 2026-12-24-17, NOT pushed): bug 68 - new mail is counted by message, and the notice is not lost when another refresh fetched it. test-newmail-68 6.
+- 24 Dec 2026 (server 2026-12-24-h, NOT pushed): bug 78 - a mail the normal sync saved is no longer reported as fetched by the missing-mail check. test-gap-alert-78 3.

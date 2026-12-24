@@ -814,7 +814,9 @@ async function historyDays() {
   const n = Number(data?.value);
   return n >= 7 && n <= 730 ? n : 60;
 }
+const TRIED = /* @__PURE__ */ new Map();   /* __box63: last attempt, so a failing box still takes its turn */
 async function syncBox(box, t0, force = false, budget = 25) {
+  TRIED.set(box, Date.now());
   const { data: st } = await sb.from("rm_mailboxes").select("*").eq("mailbox", box).maybeSingle();
   if (!force && st?.last_sync && Date.now() - new Date(st.last_sync).getTime() < 15e3) return { mailbox: box, skipped: true };
   const tok = await gToken(box, READ);
@@ -887,7 +889,7 @@ async function syncBox(box, t0, force = false, budget = 25) {
     }
   }
   const histDone = back <= target;
-  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, last_sync: (/* @__PURE__ */ new Date()).toISOString(), status: live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, Gmail could not list old mail (${skipped}x) - retrying` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
+  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, ...stalled ? {} : { last_sync: (/* @__PURE__ */ new Date()).toISOString() }, status: stalled ? "error" : live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, Gmail could not list old mail (${skipped}x) - retrying` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
   return { mailbox: box, scanned, saved, live, history: histDone ? "complete" : new Date(back * 1e3).toISOString().slice(0, 10) };
 }
 function foldAddr(v) {
@@ -1661,7 +1663,8 @@ async function gapCheck(t0) {
         rec.gmail = ids.length; rec.stored = have.size;
         /* __keep54: a mail once found missing stays on the list until it is saved, even after the look-back shrinks */
         const listed = new Set(ids);
-        const carry = (Array.isArray(was.pending) ? was.pending : []).filter((id) => !listed.has(id) && (Number(was.tries?.[id]) || 0) < GAP_TRIES);
+        const carry = (Array.isArray(was.pending) ? was.pending : []).filter((id) => !listed.has(id));
+        const again = !!was.retried_at && Date.now() - Date.parse(was.retried_at) > 6 * 36e5;   /* __gap64 */
         for (let i = 0; i < carry.length; i += 300) {
           const part = carry.slice(i, i + 300);
           const got = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", part);
@@ -1671,10 +1674,16 @@ async function gapCheck(t0) {
         rec.missing = miss.length;
         const seen = new Set(Array.isArray(was.pending) ? was.pending : []);
         const tries = was.tries && typeof was.tries === "object" ? was.tries : {};
-        const ready = miss.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).slice(0, GAP_FIX_MAX);
+        let ready = miss.filter((x) => seen.has(x.id) && (again || (Number(tries[x.id]) || 0) < GAP_TRIES)).slice(0, GAP_FIX_MAX);
         const done = /* @__PURE__ */ new Set(), done404 = /* @__PURE__ */ new Set();
         if (ready.length && !locked) { locked = await takeLock(); lockAt = Date.now(); }
         if (ready.length && !locked) rec.note = "the normal sync was busy - fixing on the next check";
+        if (ready.length && locked) {   /* __alert78 */
+          const got = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", ready.map((x) => x.id));
+          const there = new Set((got.data || []).map((x) => x.gmail_id));
+          there.forEach((id) => done404.add(id));
+          ready = ready.filter((x) => !there.has(x.id));
+        }
         if (ready.length && locked) {
           for (let i = 0; i < ready.length && Date.now() - t0 < 150e3 && Date.now() - lockAt < 45e3; i += 4) {
             const touched = /* @__PURE__ */ new Map();
@@ -1702,6 +1711,7 @@ async function gapCheck(t0) {
         rec.left = left.length;
         /* old = missing on two checks in a row and still not stored after this round */
         rec.gave_up = left.filter((x) => (Number(tries[x.id]) || 0) >= GAP_TRIES).length;
+        rec.retried_at = !rec.gave_up ? null : again ? rec.checked_at : was.retried_at || rec.checked_at;
         rec.old_left = left.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).length;   /* a mail Gmail refuses 3x is counted, not a warning */
         const s = st.get(box);
         rec.sync_age_min = s && s.last_sync ? Math.round((Date.now() - Date.parse(s.last_sync)) / 60000) : null;
@@ -1715,6 +1725,7 @@ async function gapCheck(t0) {
         rec.behind_since = was.behind_since || null;
         rec.pending = Array.isArray(was.pending) ? was.pending : [];
         rec.tries = was.tries || {};
+        rec.retried_at = was.retried_at || null;
         rec.ok_at = was.ok_at || null;
       }
       res.boxes[box] = rec;
@@ -1750,7 +1761,8 @@ async function cronRun(t0) {
   const out = [];
   const { data: stt } = await sb.from("rm_mailboxes").select("mailbox,last_sync");
   const ls = new Map((stt || []).map((x) => [x.mailbox, x.last_sync ? Date.parse(x.last_sync) : 0]));
-  const order = (await depts()).sort((x, y) => (ls.get(x.mailbox) || 0) - (ls.get(y.mailbox) || 0));
+  const turn = (m) => Math.max(ls.get(m) || 0, TRIED.get(m) || 0);
+  const order = (await depts()).sort((x, y) => turn(x.mailbox) - turn(y.mailbox));
   try {
     out.push({ scheduled: await sendScheduled(t0) });
   } catch (e) {
@@ -1968,6 +1980,7 @@ async function handle(a, p, t0) {
           try {
             out.push(await syncBox(d.mailbox, t0, !!p.force));
           } catch (e) {
+            await sb.from("rm_mailboxes").upsert({ mailbox: d.mailbox, status: "error", note: String(e.message).slice(0, 300) }, { onConflict: "mailbox" });
             out.push({ mailbox: d.mailbox, error: e.message });
           }
         }
