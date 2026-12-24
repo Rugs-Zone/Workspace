@@ -4256,7 +4256,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-12';
+const APP_BUILD='2026-12-24-13';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4746,7 +4746,7 @@ function attSave(box,gid,name,sz){
 function attMenu(btn,a){
  document.querySelectorAll('.olkpop').forEach(x=>x.remove());
  const p=document.createElement('div');p.className='olkpop';p.setAttribute('role','menu');
- p.innerHTML='<button type="button" role="menuitem" data-k="open">↗ Open'+(a.link?' in Drive':'')+'</button>'
+ p.innerHTML='<button type="button" role="menuitem" data-k="open">↗ Open'+(a.link&&!(emlIs(a.name,a.mime)&&a.gid)?' in Drive':'')+'</button>'
   +'<button type="button" role="menuitem" data-k="save">⬇ Save</button>'
   +'<button type="button" role="menuitem" data-k="prev">\u{1f441} Preview</button>';
  document.body.appendChild(p);
@@ -4759,7 +4759,7 @@ function attMenu(btn,a){
  setTimeout(()=>{document.addEventListener('mousedown',out,true);document.addEventListener('keydown',key,true)},0);
  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;close();
   if(k==='open'&&emlIs(a.name,a.mime)&&a.gid){previewAtt(a.box,a.gid,a.name,a.sz);return}   /* 24 Nov 2026: Drive cannot show a mail file */
-  if(k==='open'&&a.link&&!a.gid){window.open(a.link,'_blank','noopener');return}
+  if(k==='open'&&a.link/* __drv110 */){window.open(a.link,'_blank','noopener');return}
   if(k==='save'){if(a.gid)attSave(a.box,a.gid,a.name,a.sz);else if(a.link)window.open(a.link,'_blank','noopener');else toast('That file is still being copied — try again in a moment');return}
   if(a.gid)previewAtt(a.box,a.gid,a.name,a.sz);
   else if(a.link)window.open(a.link,'_blank','noopener');
