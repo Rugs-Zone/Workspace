@@ -26,7 +26,7 @@ await page.evaluate(() => {
     return Promise.resolve({ ok: true, value: null, threads: [], messages: [], msgs: [], activity: [], n: 0 }); };
 });
 const wait = () => page.waitForTimeout(250);
-const open = async () => { await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; window.__pend = []; window.__calls = []; window.__toasts = []; compose({ t: S.threads[0], fwd: true }); }); await page.waitForTimeout(600); };
+const open = async () => { await page.evaluate(() => { for (const k in ATTB) delete ATTB[k];   /* each round downloads afresh (bug #99 keeps files in memory) */ document.getElementById("layer").innerHTML = ""; window.__pend = []; window.__calls = []; window.__toasts = []; compose({ t: S.threads[0], fwd: true }); }); await page.waitForTimeout(600); };
 const tick = async i => { await page.evaluate(n => document.querySelector('#layer [data-oatt="' + n + '"]').click(), i); await wait(); };
 const finish = async () => { for (let k = 0; k < 12; k++) { const n = await page.evaluate(() => { const p = window.__pend.splice(0); p.forEach(x => x.ok()); return p.length; }); await wait(); if (!n) break; } };
 const st = () => page.evaluate(() => ({ files: (document.querySelector("#layer #cat")._olk || []).map(f => f.name).sort().join(","), calls: window.__calls.slice().sort().join(","),
