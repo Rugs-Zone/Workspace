@@ -704,7 +704,9 @@ async function rebuildThread(box, tid, newIn) {
   const last = ms[ms.length - 1], firstIn = ms.find(ext);
   const cpEmail = firstIn ? firstIn.from_email : ms.flatMap((x) => addrs(x.to_text)).find((e) => e !== box && !isOwn(e)) || "";
   const cpName = firstIn ? firstIn.from_name : cpEmail;
-  const firstReply = firstIn ? ms.find((x) => !ext(x) && x.sent_at > firstIn.sent_at) : null;
+  /* __reply71: with a buyer in the conversation, a colleague's mail is a reply only if it went to someone outside */
+  const reply = (x) => !ext(x) && !(firstIn && colleague(x) && !addrs(x.to_text + " " + (x.cc_text || "")).some((e) => !isOwn(e.toLowerCase())));
+  const firstReply = firstIn ? ms.find((x) => reply(x) && x.sent_at > firstIn.sent_at) : null;
   const { data: cur } = must(await sb.from("rm_threads").select("status,owner_id,cats").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle(), "reading a conversation");
   const auto = !!firstIn && (AUTO_RE.test(String(cpEmail)) || ms.some((x) => ext(x) && x.list_unsub));
   const row = {
@@ -717,7 +719,7 @@ async function rebuildThread(box, tid, newIn) {
     msg_count: ms.length,
     last_msg_at: last.sent_at,
     has_in: !!firstIn,
-    has_out: ms.some((x) => !ext(x)),
+    has_out: ms.some(reply),
     unread: ms.some((x) => inb(x) && (x.labels || []).includes("UNREAD")),
     updated_at: (/* @__PURE__ */ new Date()).toISOString(),
     first_reply_at: firstReply ? firstReply.sent_at : null,

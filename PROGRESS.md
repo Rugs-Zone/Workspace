@@ -194,3 +194,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (server 2026-12-24-d, not pushed): bug 88 - an attached document or mail is no longer shown as the mail's own text (new mail and mail opened now). test-att-not-body-88 6. Full test 146: no new failures.
 - 24 Dec 2026 (app 2026-12-24-11, not pushed): bug 101 - writing a picture's file name in the text no longer hides that attachment. test-named-pic-101 4. Full test 147: no new failures.
 - 24 Dec 2026 (app 2026-12-24-12, not pushed): bug 107 - the Files page says how many files there are and has Show more; no silent stop at 300. test-files-more-107 4. Full test 148: no new failures.
+- 24 Dec 2026 (server 2026-12-24-e, not pushed): bug 71 - a colleague's mail to us no longer counts as our reply to the buyer (for conversations updated from now on). test-colleague-reply-71 4. Full test 149: no new failures.
