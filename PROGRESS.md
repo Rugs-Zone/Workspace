@@ -240,4 +240,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 25 Dec 2026: Fair Costing QR labels - filters, remark boxes no longer hidden, photos preloaded. pushed, live.
 - 25 Dec 2026 (pushed, live): Fair Costing QR labels - small CSS fix to the label action bar (page only, no deploy needed).
 - 25 Dec 2026: Fair Costing QR labels - printed-date filter. pushed, live.
-- 25 Dec 2026: Fair Costing QR labels - article search accepts several numbers (comma separated) and ignores dashes/spaces. NOT pushed.
+- 25 Dec 2026: Fair Costing QR labels - article search accepts several numbers (comma separated) and ignores dashes/spaces. pushed, live.
