@@ -14,7 +14,6 @@
 4. Open a conversation where a colleague wrote to the mailbox: it should not count as our reply (71).
 5. Staff may need Ctrl+F5 once.
 6. Still open from before: try a search with from:someone and in:YourFolder.
-7. Urgent, from earlier: the notes in this public repository show that one staff password is very simple and that passwords are stored as plain text. Have that password changed.
 
 ## Choices I made that you may want to change
 - 43: pictures are removed for light-living.com only above 90 pictures plus files.

@@ -14,7 +14,7 @@ people adding lines on the same night can never stop the auto-push.
 | 4 | Clicking a mail (or a trail, or "Show all N mails") jumped the screen down to the Activity trail instead of opening it in place | everyone | - | **fixed, not yet click-tested** | 2026-11-27-3 |
 | 3 | Mails arriving minute by minute were not each shown: two mails sent in the SAME SECOND could swap places on every redraw, "Expand all" did not read as "the other mails are here", a poll bringing 2+ mails only opened the newest, and the row cache (600) was too small for per-mail rows | everyone | R17 | **fixed, not yet click-tested** | 2026-11-27-2 |
 | 2 | Search hides mail: it ranked by date, a number matched inside a longer number (4815 found 24815), the filters never reached the server and a 400-row subquery had no ORDER BY | everyone | - | **fixed, not yet click-tested** | 2026-11-27-1 |
-| 1 | A mail in a conversation has no row of its own — the row shows whoever wrote last (e.g. Aman Singh Verma 25 Nov 17:34 showed as "Manfred Mui, 8:21 pm") | everyone | R17 | **fixed, not yet click-tested** | 2026-11-26-24 |
+| 1 | A mail in a conversation has no row of its own — the row shows whoever wrote last (e.g. Person 10 25 Nov 17:34 showed as "Person 11, 8:21 pm") | everyone | R17 | **fixed, not yet click-tested** | 2026-11-26-24 |
 
 ## P1 — what the builder did
 
@@ -40,7 +40,7 @@ As **Switch ID → one member, one manager, and admin** in Team Alpha:
 
 ## Bug 1 (search) - what the tester should check
 
-As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha:
+As **Switch ID -> admin, Person 7 (manager) and one member** in Team Alpha:
 
 - [ ] type `4815` - the **IO 4815** conversation is **row 1**, not the newest mail
 - [ ] no result contains 24815 or 148150
@@ -53,7 +53,7 @@ As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha:
 
 ## Bug 3 (minute-by-minute mails) - what the tester should check
 
-As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha:
+As **Switch ID -> admin, Person 7 (manager) and one member** in Team Alpha:
 
 - [ ] a conversation with several mails shows **one row per mail**, each with its own sender and time
 - [ ] rows an exact minute apart show different times and are in the right order
@@ -64,7 +64,7 @@ As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha:
 
 ## Bug 4 (the screen jumps to Activity trail) - what the tester should check
 
-As **Switch ID -> admin, Jagjit (manager) and one member**, on a laptop AND on a phone:
+As **Switch ID -> admin, Person 7 (manager) and one member**, on a laptop AND on a phone:
 
 - [ ] open a conversation with several mails, scroll half way, click a folded mail -> it opens
       **exactly where it is**; the screen does not move
@@ -78,7 +78,7 @@ As **Switch ID -> admin, Jagjit (manager) and one member**, on a laptop AND on a
 
 ## Bug 5 (R29a - the Owner picker) - what the tester should check
 
-As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha, and as admin in Marketing:
+As **Switch ID -> admin, Person 7 (manager) and one member** in Team Alpha, and as admin in Marketing:
 
 - [ ] the Owner box on a Team Alpha mail lists **only Team Alpha people** - no other team, no
       deactivated colleague, no admin
@@ -103,10 +103,10 @@ As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha, and as
 
 ## Bug 7 (R8m - the manager sees his team's replies) - what the tester should check
 
-- [ ] as **Shubham (Team Pulse manager)**: open AW27 Spec - **Mia 5:20 pm AND Ashok 5:08 pm**
-      are both rows in his Inbox, each at its own time; Ashok's carries **"Sent by Ashok"**
-- [ ] Ashok's reply is **also** still in Sent
-- [ ] as **Ashok**: his 5:08 reply is in **Sent only**, not in his Inbox
+- [ ] as **Person 12 (Team Pulse manager)**: open AW27 Spec - **Person 13 5:20 pm AND Person 8 5:08 pm**
+      are both rows in his Inbox, each at its own time; Person 8's carries **"Sent by Person 8"**
+- [ ] Person 8's reply is **also** still in Sent
+- [ ] as **Person 8**: his 5:08 reply is in **Sent only**, not in his Inbox
 - [ ] as **another member**: nothing changed
 - [ ] as the **admin**: no "Sent by" rows at all
 - [ ] a "Sent by" row has **no Done button**, is **read** (no unread count change), and is
@@ -116,18 +116,18 @@ As **Switch ID -> admin, Jagjit (manager) and one member** in Team Alpha, and as
 
 ## Bug 7 (R17a - a row opens ITS OWN mail) - what the tester should check
 
-- [ ] as **Shubham**: click the **Ashok 5:08 pm** row - **Ashok 5:08 is the top mail and is
-      the open one**; Mia 5:20 is behind a thin bar "1 newer mail in this conversation · Mia
+- [ ] as **Person 12**: click the **Person 8 5:08 pm** row - **Person 8 5:08 is the top mail and is
+      the open one**; Person 13 5:20 is behind a thin bar "1 newer mail in this conversation · Person 13
       Chen 5:20 pm ↑"; the older 4:50 mail is still folded below
-- [ ] click that bar - Mia 5:20 comes back **above**, the bar goes, 5:08 stays open and the
+- [ ] click that bar - Person 13 5:20 comes back **above**, the bar goes, 5:08 stays open and the
       screen does not jump
-- [ ] click the **Mia 5:20 pm** row - she is on top, Ashok 5:08 below, **no bar**
+- [ ] click the **Person 13 5:20 pm** row - she is on top, Person 8 5:08 below, **no bar**
 - [ ] **Reply** from the 5:08 view: the quote stops at 5:08 (nothing of 5:20 in the editor),
       and on an incoming mail Reply goes to **that** sender
 - [ ] **Forward** from that view: the file box offers the clicked mail's files, not a newer
       mail's; **Forward as attachment** sends the clicked mail as the .eml
 - [ ] **"Show all N mails"** and a **search hit** still show the whole conversation, no bar
-- [ ] as **Ashok in Sent**: clicking his 5:08 row puts his mail on top with Mia behind the bar
+- [ ] as **Person 8 in Sent**: clicking his 5:08 row puts his mail on top with Person 13 behind the bar
 
 ## Bug 8 (R13i - Ignore conversation) - what the tester should check
 
@@ -353,9 +353,9 @@ UI only — no rule, no ownership, no count, no server change, and the centre ma
 11. Dark mode (your name → theme): header dark blue, panes dark, every word readable.
 12. `rzMemCap()` in the console — still under 250 MB (rule M1).
 
-## 28 Nov 2026 — "Couldn't load — Retry" on older mails (Ashok, Team Pulse, "Very SS27 Po's")
+## 28 Nov 2026 — "Couldn't load — Retry" on older mails (Person 8, Team Pulse, "Very SS27 Po's")
 
-**Cause, proved against the live server (admin token, then a real Switch ID session as Ashok):**
+**Cause, proved against the live server (admin token, then a real Switch ID session as Person 8):**
 `thread` answered **200 to both**, with the same body — nothing was refused, so neither Switch ID nor
 bug 12's guards nor the lazy loader's ids were at fault. The office log said, for every older id:
 `thread msg miss <id> Gmail 404: Requested entity was not found` (twice, because of the retry).
@@ -371,9 +371,9 @@ otherwise the **saved copy** is sent (`saved:true`) and the pane reads it with o
 of an error. A transient failure (502/timeout) still comes back as a summary so **Retry** still means something.
 
 **Tester checklist**
-- [ ] Ashok, Team Pulse, "Very SS27 Po's": every mail opens — the 12–19 Nov ones read with the line
+- [ ] Person 8, Team Pulse, "Very SS27 Po's": every mail opens — the 12–19 Nov ones read with the line
       "Google Mail no longer has the original…"; none shows "Couldn't load" for ever.
-- [ ] The same through **Switch ID** (admin → Ashok's ID) — identical.
+- [ ] The same through **Switch ID** (admin → Person 8's ID) — identical.
 - [ ] A real member login (not switched) — identical.
 - [ ] "Show all 12 mails": nothing spins, nothing fails.
 - [ ] Fold them up and open one again: still reads, no spinner.
@@ -403,7 +403,7 @@ anything with `/rd-mail-sig/`) — an ordinary internet picture, a Drive picture
 - [ ] An attached picture and a Drive picture still show.
 - [ ] `rzPrivPics()` in the console lists which mail had how many hidden.
 
-## 28 Nov 2026 — Ashish Deshwal's Sent folder (app 2026-11-28-3, server 2026-11-28-b/c)
+## 28 Nov 2026 — Person 14's Sent folder (app 2026-11-28-3, server 2026-11-28-b/c)
 
 **What was wrong — the RULE, not the mail.** Measured on the live office database first (admin
 token, then a real Switch ID session as him, read only): **4,888** mails of his since **11 Mar 2026**
@@ -434,13 +434,13 @@ with no `sent_by` were deliberately **not** mass-written: `sent_by` turns off `c
 what keeps a colleague's mail in the team INBOX, so a careless repair there could empty work out of
 Team Pulse's Inbox. The rule names the sender instead.
 
-**Robin (Robin Vos, Loods 5 — r.vos@loods5.nl):** 28 mails of his to/cc Robin in teampulse@,
+**Person 15 (Person 15, Loods 5 — person15@loods5.nl):** 28 mails of his to/cc Person 15 in teampulse@,
 in 7 conversations, newest 13 Nov. In a search session: **7 of 7 now in his Sent (2 of 7 before)**.
 
 **Tester checklist**
-- [ ] As Ashish (or his ID through Switch ID): Sent now lists what he wrote — 19 of his 19 live
+- [ ] As Person 14 (or his ID through Switch ID): Sent now lists what he wrote — 19 of his 19 live
       conversations in the loaded window (2 more are in Deleted, which is never in Sent).
-- [ ] Search `r.vos@loods5.nl` → those conversations are in his Sent, row reads "To: Robin Vos | Loods 5".
+- [ ] Search `person15@loods5.nl` → those conversations are in his Sent, row reads "To: Person 15 | Loods 5".
 - [ ] A colleague's Sent did NOT gain his mail; the manager sees everything.
 - [ ] The team Inbox, Needs owner and My work are unchanged.
 - [ ] `rzSentCheck()` in the console reports his counts.
@@ -449,23 +449,23 @@ in 7 conversations, newest 13 Nov. In a search session: **7 of 7 now in his Sent
 
 **The report:** "he sent a mail to a buyer and it is not showing in Sent."
 
-**Measured first, read only.** The mail in the screenshot (Gmail `in:sent robin`, "Re: New order",
-27 Nov 4:05 pm to Maud/Robin) **is** in his Rugs Email Sent — it was sent through Rugs Email from
+**Measured first, read only.** The mail in the screenshot (Gmail `in:sent Person 15`, "Re: New order",
+27 Nov 4:05 pm to Person 16/Person 15) **is** in his Rugs Email Sent — it was sent through Rugs Email from
 teampulse@ and every rule says yes. Of all 93 Loods 5 conversations, 67 have mail we sent, 42 are
-in his Sent and **25 are not — and all 25 hold no mail of his at all**: 71 mails by Shubham Aneja
-and 7 by Vinay Chugh, from their own logins. **R15** hides a colleague's sent mail, so Gmail's
+in his Sent and **25 are not — and all 25 hold no mail of his at all**: 71 mails by Person 12
+and 7 by Person 17 Chugh, from their own logins. **R15** hides a colleague's sent mail, so Gmail's
 Sent (the whole shared mailbox) and Rugs Email's Sent (yours) will never match. Changing that is
 a change to R15 — ask for it if the team wants it.
 
 **The real gap, now fixed — R36.** 1,317 of his 4,888 sent mails landed in mailboxes he may not
-open (vinay@ 605, shipping@ 390, designer@ 253, teamalpha@ 40, dmm3@ 13, merchandiser1@ 8,
-neetu@ 6, mis@ 1, marketing@ 1). His own mail in them is now shown in his Sent as its own group,
+open (person17@ 605, shipping@ 390, designer@ 253, teamalpha@ 40, dmm3@ 13, merchandiser1@ 8,
+person18@ 6, mis@ 1, marketing@ 1). His own mail in them is now shown in his Sent as its own group,
 read only. The server returns only his own From, only from mailboxes he may not open, and only
 mails with no copy in a mailbox he can open; nothing else from those mailboxes is read, and the
 answer never enters `S.threads`.
 
 **Tester checklist**
-- [ ] As Ashish (or his ID through Switch ID) → Sent → scroll to the end: a group
+- [ ] As Person 14 (or his ID through Switch ID) → Sent → scroll to the end: a group
       "📤 Also sent by you · in mailboxes you cannot open · N", each row naming the mailbox.
 - [ ] Click one: the reader opens with his own mail, says which mailbox it is in, and has
       **no** Reply / Forward / Done / move — only ✕. Escape closes it.
@@ -476,16 +476,16 @@ answer never enters `S.threads`.
 - [ ] The server must be on 2026-11-28-d (Admin → 🖥 Server); before that the group simply
       stays empty and nothing breaks.
 
-## 30 Nov 2026 — search order (Viney / "mudita"), app 2026-11-30-3
+## 30 Nov 2026 — search order (Person 17 / "Person 19"), app 2026-11-30-3
 
-**Reported:** Viney Beniwal searched for a mail from Mudita. An October 2025 mail came out
+**Reported:** Person 17 Person 20 searched for a mail from Person 19. An October 2025 mail came out
 on top and today's mail from her came out **last**.
 
 **Cause:** search results were ordered *best match first*, not by date — where the words hit
 decided the order (0 subject, 1 sender/To, 2 mail text, 3 attachment name, 4 found by the
 server in a part we have not loaded) and the date only decided things **inside** one of
-those five groups. So an old mail with "Mudita" in its **subject** beat today's mail
-**from** Mudita. Code: the `listRows` wrapper in the `__srch` block.
+those five groups. So an old mail with "Person 19" in its **subject** beat today's mail
+**from** Person 19. Code: the `listRows` wrapper in the `__srch` block.
 
 **Now:** a search is **newest first**, like Gmail and like Outlook's "Newest on top", and it
 obeys the person's own View → Sort by / Order like every other list (Oldest first still

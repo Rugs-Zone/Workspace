@@ -3,8 +3,8 @@
 Checked on live build 2026-12-09-34 with the real desktop 1.8.4 start-up script (BOOT + ui.js look) in a headless browser.
 
 ## What a real person hits (live -34)
-- A1 Send asks 3 times on a normal Team Pulse reply: 2 pop-ups ("goes to both company and outside addresses") + yellow "attachment mentioned" box. Priyanshu: remove all.
-- A2 Mail nobody owns was hidden from team members when "manager first" was on. Priyanshu: whole team sees it.
+- A1 Send asks 3 times on a normal Team Pulse reply: 2 pop-ups ("goes to both company and outside addresses") + yellow "attachment mentioned" box. Person 9: remove all.
+- A2 Mail nobody owns was hidden from team members when "manager first" was on. Person 9: whole team sees it.
 - A3 Clicking the middle of a row did not open the mail (the hover buttons covered it).
 - A4 The compose window is crowded with extra buttons.
 - A5 The same problems keep coming back: Sent (38 fixes), send failing (21), "Click to read" (18), pop-ups (22), speed/memory (44); 29 builds marked "not live-tested".
@@ -23,5 +23,5 @@ On live -34 it fails B3 (row click, 3-question send) - so these two bugs cannot 
 
 ## Still open
 - The list jumps about 54 px a second after start-up (a bar appears late).
-- "Dear name" visibility case: needs a correct example from Priyanshu.
+- "Dear name" visibility case: needs a correct example from Person 9.
 - 51 render wrappers / 27 compose wrappers: merge into one layer later.

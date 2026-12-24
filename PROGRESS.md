@@ -9,14 +9,14 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 14 Dec 2026 (web 2026-12-14-2, server 2026-12-14-b, Team Pulse): Delete key / ribbon Delete / row bin on a one-mail row now delete only that mail (was whole trail); 'Ask Gemini in Gmail' button in search; server keeps a PC copy of opened attachments (ATT_CACHE_DIR); report job teampulse-trace-2026-12-14 (7 days Gmail vs app vs owner/folder).
 - 14 Dec 2026 (app 2026-12-14-3): BOOST WEEK - every PC runs in Boost (Lite) mode until 21 Dec 2026 10:30 IST (fewer rows drawn, no animations, lighter memory); mail checks stay every 15 s so new mail is not later. server/patch-boost-week.js
 - 14 Dec 2026: Complaint & Help photos/voice now go to Google Drive only (mis@ Drive, 'Complaint & Help Files/<month>/<ticket>'), not Supabase; complaint-api v9, 1-hour signed view links; tested upload, view, forged link refused.
-- 14 Dec 2026: Courier - ✏ Edit next to a tracking no. for the person who filled it (Preeti) and Admin (number, courier, date); server refuses others in cd_inv_track_edit and cd_inv_track; history line 'Tracking edited by X · old → new'. Module CD_BUILD 2026-12-14-1.
-- 14 Dec 2026: Workspace Admin -> Staff -> Reset password (rz_admin_reset_password: admin session only, same PBKDF2 format as login, logged in deleg_password_resets); reset. 43 active staff still have plain-text passwords (report only).
+- 14 Dec 2026: Courier - ✏ Edit next to a tracking no. for the person who filled it (Person 1) and Admin (number, courier, date); server refuses others in cd_inv_track_edit and cd_inv_track; history line 'Tracking edited by X · old → new'. Module CD_BUILD 2026-12-14-1.
+- 14 Dec 2026: Workspace Admin -> Staff -> Reset password (rz_admin_reset_password: admin session only, same PBKDF2 format as login, logged in deleg_password_resets); reset.
 - 14 Dec 2026: Buyer Order Dashboard + Buyer Admin: '🔌 Connect ERP API' (URL, sign-in, paging, rows path, test, field mapping with auto-suggest, sync every 5/15/30/60 min + Sync now, Sheets/ERP source switch, compare); key server-side only; buyer-orders-api v30, tables bo_erp_*. Monday mail untouched.
 - 15 Dec: Buyer Order Dashboard: Jet66 format conversion added in buyer-orders-api/erp.ts (+20d ship date). Waiting for deploy (.tmp/deploy/deploy.bat); source still Sheets.
 - 15 Dec: Buyer Order Dashboard now reads Jet66 ERP (buyer-orders-api v32): 2441 lines synced, every 15 min; source=erp.
 - 15 Dec: Buyer Order Dashboard ERP only: Sheet fallback, Sheets option and compare removed (.tmp/deploy/finish.bat deploys + pushes).
 - 15 Dec: Egress fix: Sampling FMS re-downloaded 26 MB every 30s (~23 GB/day). New fn sampling-sync sends only changed rows, gzipped; hidden tab fetches nothing; unchanged refresh ~3 KB. Open tabs need Ctrl+Shift+R.
-- 15 Dec 2026 (server 2026-12-15-a): Jai Mala (Team Designing) - one-time job designer-check-2026-12-15 reports which auto rules gave designer@ mail to Mayank/Jatin and makes Jai Mala Manager of her team if she is not (sees all team mail, R3). Undo key saved. test-designer-check 6.
+- 15 Dec 2026 (server 2026-12-15-a): Person 2 (Team Designing) - one-time job designer-check-2026-12-15 reports which auto rules gave designer@ mail to Person 3/Person 4 and makes Person 2 Manager of her team if she is not (sees all team mail, R3). Undo key saved. test-designer-check 6.
 - 15 Dec: Buyer codes from ERP now converted to ours (LB, TRENDS CARPET, BLT, ENV, PT) via table bo_buyer_alias; DB only, no deploy.
 - 15 Dec: NEW module Campaigns (Zoho-Campaigns style): lists, editor+templates, test send, throttled Gmail send as marketing@ (400/day default), opens/clicks/unsubscribe, reports. campaign-api v1, tables cmp_*, cron cmp-tick-1min, unsubscribe.html. Tile: admins + Manage Visibility 'campaigns'.
 
@@ -56,7 +56,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 16 Dec 2026: Fair Costing - each process row can be charged per piece or per sqm (Rate per); sqm rows use the finished size. faircosting-api v29.
 - 16 Dec 2026 (app 2026-12-16-1, server 2026-12-16-a): R57 Team Pulse rule crashed every minute since 9 Dec ('text = integer', pin cast) - fixed, test now uses text ids; attachment 404s remembered 6 h (no repeat Gmail call/log); 70 GB clean-up runs 5 s after opening (no idle wait).
 - 16 Dec 2026 (app 2026-12-16-2): PC health freezes ('Response.json.then', 0.6-8 s per mail check) - the 30 s check no longer redraws for a colleague's private mail I cannot see (471 -> 45 ms at 4x slow CPU); isOtp answers remembered. server/patch-poll-speed.js, test-poll-speed 3, perf-poll.mjs.
-- 16 Dec 2026 (app 2026-12-16-3, server 2026-12-16-b): Admin > Server > Fix it yourself > 'Refresh this person's Rugs Email' - one person's app reloads to the newest version in 2-4 min (old pages too, via their own reload_at); for Imran and Gulab.
+- 16 Dec 2026 (app 2026-12-16-3, server 2026-12-16-b): Admin > Server > Fix it yourself > 'Refresh this person's Rugs Email' - one person's app reloads to the newest version in 2-4 min (old pages too, via their own reload_at); for Person 5 and Person 6.
 - 16 Dec: Buyer Order stages now show N/A when a step has no figures (qty); only steps with figures show Not Started/Running/Completed. erp.ts, needs deploy.
 - 17 Dec 2026 (app 2026-12-17-1): in Deleted, every delete (Delete key, ribbon, row bin, right-click, ticked mails) only hides the mail from MY Deleted (personal, prefs.hidDel) - others unaffected, Gmail untouched; Undo/Recover brings it back. server/patch-deleted-hide.js, test-deleted-hide 8.
 
@@ -64,22 +64,22 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 
 - 17 Dec 2026: WhatsApp task messages now show the latest task comments (follow-up to assignee; done/revision/proof updates to task giver). wa-webhook v13.
 
-- 17 Dec 2026 (app 2026-12-17-1, NOT pushed yet): Jatin Munjal only - a mail his own My rules file into his folder now also leaves his My work, Needs owner, Late and other lists (view only, nothing written to the mail). patch-jatin in mail-app.html.
+- 17 Dec 2026 (app 2026-12-17-1, NOT pushed yet): Person 4 only - a mail his own My rules file into his folder now also leaves his My work, Needs owner, Late and other lists (view only, nothing written to the mail). patch-jatin in mail-app.html.
 - 17 Dec 2026: gate B3 failed only because Playwright was not found on this PC; real-user test now also looks in .tmp/node_modules/playwright-core. Gate: ALL BARRIERS PASSED for build 2026-12-17-1.
-- 17 Dec 2026 (app 2026-12-17-2): a stuck auto-upload rebase had dropped the Jatin My-rules change (__mrjatin) when the Deleted-folder build landed; both are now in one build.
+- 17 Dec 2026 (app 2026-12-17-2): a stuck auto-upload rebase had dropped the Person 4 My-rules change (__mrjatin) when the Deleted-folder build landed; both are now in one build.
 
-- 17 Dec 2026 (app 2026-12-17-3, NOT pushed yet): Forward in a long conversation (over 10 mails) now fetches every folded mail first, so the whole trail is quoted, not only the newest 3 (Jagjit to audit@/accounts@). withAll in mail-app.html.
+- 17 Dec 2026 (app 2026-12-17-3, NOT pushed yet): Forward in a long conversation (over 10 mails) now fetches every folded mail first, so the whole trail is quoted, not only the newest 3 (Person 7 to audit@/accounts@). withAll in mail-app.html.
 - 17 Dec: Egress fix 2: Sampling FMS IO files (23 MB of PDFs inside the list) moved to Google Drive 'Sampling FMS Files' (mis@); list 27 MB -> 3 MB for old tabs too; View opens file from Drive on click (sampling-sync v4, trigger sampling_move_blobs, cron sampling-blobs-to-drive). Reload tabs.
 
-- 17 Dec 2026 (app 2026-12-17-4, NOT pushed yet): Jatin Munjal only - inside his own folders only the buyer mails show as rows, not the mails he sent (view only). __jfoldrecv in explode().
+- 17 Dec 2026 (app 2026-12-17-4, NOT pushed yet): Person 4 only - inside his own folders only the buyer mails show as rows, not the mails he sent (view only). __jfoldrecv in explode().
 
-- 17 Dec 2026 (app 2026-12-17-5, NOT pushed yet): Jatin folders - a teammate mail (Ashok) no longer shows as a row either; only outside buyer mail does. __jfoldrecv2.
+- 17 Dec 2026 (app 2026-12-17-5, NOT pushed yet): Person 4 folders - a teammate mail (Person 8) no longer shows as a row either; only outside buyer mail does. __jfoldrecv2.
 
 - 18 Dec 2026 (NOT pushed yet): HRMS module (key hrms) - read-only sync of employees/attendance/punches from hr.jet66.cloud. hrms-api v1, hr_* tables, cron hrms-sync-tick; server/hrms.view.js + patch-hrms.js (run it, then add the key in HRMS > Connect).
 - 18 Dec 2026: HRMS module pushed to GitHub (check-scripts: 160 scripts, 0 failed). Still to do: add the key in HRMS > Connect.
 - 18 Dec 2026 (NOT pushed yet): HRMS v2 - attendance path /attendance/daily, 7-day windows, punches matched by code/enroll_id; Attendance tile = "My Attendance" from HRMS for everyone; old Punch In/Out switched off (window.HRMS_ATT). hrms-api v3.
 - 18 Dec 2026 build 2026-12-18-1: Rugs Email - mail to @light-living.com only: pictures inside the mail (cid:/data:) are removed (their server refuses more than 100 MIME parts, bounce 550). Also server 2026-12-18-a: mail-watch.mjs (delivery trace to rm_trace_msgs/rm_trace_events + stalled-sync watchdog), trace-mail.mjs tool.
-- 18 Dec 2026: Courier - International invoice sent after 6:30 pm IST is approved by its maker (not Preeti); invoice shows 'Invoice approved by <maker>' + Preeti gate stamp/sign, gate pass names Preeti. cd_inv_submit + rz_courier_notify; setting cd_after_hours_self_approve {enabled,from}. CD_BUILD 2026-12-18-1.
+- 18 Dec 2026: Courier - International invoice sent after 6:30 pm IST is approved by its maker (not Person 1); invoice shows 'Invoice approved by <maker>' + Person 1 gate stamp/sign, gate pass names Person 1. cd_inv_submit + rz_courier_notify; setting cd_after_hours_self_approve {enabled,from}. CD_BUILD 2026-12-18-1.
 - 18 Dec 2026 build 2026-12-18-2: Rugs Email - hover Download button on pictures inside a mail (saves the picture; read-only, nothing sent).
 - 18 Dec 2026 build 2026-12-18-3: Rugs Email - right-click on a picture inside a mail gives Save picture as / Open picture.
 - 18 Dec 2026 build 2026-12-18-4: Rugs Email - right-click spelling suggestions in the compose box (own UK+US dictionary in vendor/spell, loaded on first use); mail we sent to a colleague (@rugscreation.com) also shows in Inbox / All inboxes (view only).
@@ -118,7 +118,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026 (app 2026-12-22-12 pushed, live; server 2026-12-22-f waits for the office PC): bug #3 - an unreadable or empty file, or a 21st file, silently dropped out of a mail; now Send is blocked and the file is named. test-att-drop-3 9.
 - 22 Dec 2026 (app 2026-12-22-13 pushed, live; server 2026-12-22-g waits for the office PC): bug #5 - two same-name files of nearly the same size could open the wrong one; now exact size only, else it says so. test-att-pick-5 6.
 - 22 Dec 2026: Fair Costing - new QR labels tab (RC QR + logo, themes A-D, remarks, A4 PDF); faircosting-api v36 deployed.
-- 22 Dec 2026 (app 2026-12-22-14 pushed, live; server 2026-12-22-h waits for the office PC): bug #7 - an edited subject on reply/forward was ignored; now sent as typed; new words start a new conversation, left unowned (Priyanshu's choice). test-subject-7 9.
+- 22 Dec 2026 (app 2026-12-22-14 pushed, live; server 2026-12-22-h waits for the office PC): bug #7 - an edited subject on reply/forward was ignored; now sent as typed; new words start a new conversation, left unowned (Person 9's choice). test-subject-7 9.
 - 22 Dec 2026 (app 2026-12-22-15 pushed, live): bug #8 - Reply all on an older (clicked) mail dropped every colleague, against R41; it now uses the same rule as the newest mail. test-reply-all-8 5.
 - 22 Dec 2026: Fair Costing QR labels - articles not in Rugs Connect are disabled, preview shows on tick.
 - 22 Dec 2026 (server 2026-12-22-i pushed; waits for the office PC): bug #9 - a bad update's rollback said done even if a file was not restored; now each file is checked, 5 tries, then starts with a loud warning. test-rollback-9 7.
@@ -138,7 +138,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 22 Dec 2026: Fair Costing QR labels - QR opens public scan.html (photo + 7 basic details only, Rugs Connect sign-in for full); printed mark + warning (fc_label_prints); exact label size PDF; photos preloaded.
 - 22 Dec 2026: office server confirmed on 2026-12-22-q (health page), so all server fixes are live. Server PC checks: delivery log key missing, no second backup set, tunnel start after restart not proven.
 - 23 Dec 2026 (app 2026-12-23-1, pushed): mail text was shown cut - a list refresh put its 300-character preview over text already loaded (seen since 22 Dec); now kept, and a new reply in the open mail loads in full. patch-cut-text.js, test-cut-text 8.
-- 23 Dec 2026: 015196c (22 Dec, app -1) was part of bug 50 (my match; the commit names no number; bug 50 not finished). mem-410 failed 5 of 5 alone on new and old code; Priyanshu said push the cut-text fix anyway.
+- 23 Dec 2026: 015196c (22 Dec, app -1) was part of bug 50 (my match; the commit names no number; bug 50 not finished). mem-410 failed 5 of 5 alone on new and old code; Person 9 said push the cut-text fix anyway.
 - 23 Dec 2026: mem-410 was an out-of-date test (limits are 8 full-text/1500 conversations, it read before the 4 s trim); memory saver M1 works. Test only, pushed. Full test 111: 61 pass, 50 fail (baseline).
 - 23 Dec 2026 (app 2026-12-23-2, pushed): bug 50 - a new reply was dropped while my change to that conversation was unsaved; now the server copy is taken and my changes, notes and unsent mail kept. test-poll-merge-50 12. Full test 112: no new failures (4 busy-PC ones pass alone 3/3).
 - 23 Dec 2026 (pushed): failures sorted (50: 29 cannot run on this PC, 16 old checks, 5 to look at); rule files now say full test + gate, compare with baseline. Docs only; full test not rerun, gate passed.

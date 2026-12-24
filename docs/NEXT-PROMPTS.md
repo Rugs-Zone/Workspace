@@ -39,11 +39,11 @@ Edit only via mailapp-b64 decode → .tmp/email.html → encode. Bump APP_BUILD 
    "Only quoted here - this mail never came to this mailbox" /
    "This mail belongs to <owner>" (R3 unchanged) / "Not in your mailboxes".
 5) Keyboard + phone width work. No ownership change.
-Test as Imran: open a conversation, Mail trail → the Tue 24 Nov 10:37 pm mail → Show in
+Test as Person 5: open a conversation, Mail trail → the Tue 24 Nov 10:37 pm mail → Show in
 Inbox → its row is highlighted. Also a quoted-only mail → the "only quoted" message.
 Add to docs/BUGS-TONIGHT.md as the user's bug 9, update PROGRESS.md, reply in one line.
 ```
-**Your test:** Switch ID → Imran → Mail trail → 24 Nov 10:37 pm mail → ⋯ → Show in Inbox → row flashes yellow.
+**Your test:** Switch ID → Person 5 → Mail trail → 24 Nov 10:37 pm mail → ⋯ → Show in Inbox → row flashes yellow.
 
 ---
 
@@ -86,11 +86,11 @@ A manager's rule has no team-wide power. Nobody else's view changes.
 6) Bug 10 counts must light up the folder when a rule drops mail into it.
 7) Add R35 to docs/MAIL-RULES-LIVE.md in one line.
 Edit app only via mailapp-b64 decode → .tmp/email.html → encode. Bump APP_BUILD and mail-version.txt.
-Test as Imran: rule "from @turner-bianca.com → folder Turner" → send a test → it lands in
-his Turner folder with a count; Gulab's Inbox unchanged; still in Needs owner if unowned.
+Test as Person 5: rule "from @turner-bianca.com → folder Turner" → send a test → it lands in
+his Turner folder with a count; Person 6's Inbox unchanged; still in Needs owner if unowned.
 Add to docs/BUGS-TONIGHT.md as the user's bug 11, update PROGRESS.md, reply in one line.
 ```
-**Your test:** as Imran make a rule for your Gmail address → send a test mail → it goes to his folder with a bold count. Switch ID → Gulab: the mail is still in the normal Inbox.
+**Your test:** as Person 5 make a rule for your Gmail address → send a test mail → it goes to his folder with a bold count. Switch ID → Person 6: the mail is still in the normal Inbox.
 ⚠ This is the biggest one. If the limit is low, do it tomorrow morning instead.
 
 ---

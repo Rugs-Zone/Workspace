@@ -3,8 +3,8 @@
 Written against `MAIL-RULES.md` (build 2026-11-26-15). **Nothing in the app has been changed
 yet.** This is only the reply to your notes, so you can say yes / no and then we lock it.
 
-Names used in the examples are the real ones: **Team Pulse** = Shubham (Manager), Ashok, Arun,
-Ashish, Jatin. **Team Alpha** = Jagjit (Manager), Imran, Gulab, Viney, Abhishek.
+Names used in the examples are the real ones: **Team Pulse** = Person 12 (Manager), Person 8, Person 26,
+Person 14, Person 4. **Team Alpha** = Person 7 (Manager), Person 5, Person 6, Person 17, Person 27.
 Buyers: Induskrafts, Linear Ideas, de Eekhoorn.
 
 ---
@@ -21,7 +21,7 @@ minutes, then it goes to Needs owner; the manager sees it in the Inbox **and** i
 
 **What I will build**
 
-| Time | Ashok, Arun, Ashish (members) | Shubham (Manager), Admin |
+| Time | Person 8, Person 26, Person 14 (members) | Person 12 (Manager), Admin |
 |---|---|---|
 | Mail arrives 11:00, no owner | in the Inbox | in the Inbox + in Needs owner |
 | 11:00 - 11:30 | anyone can open it and take it | same |
@@ -41,30 +41,30 @@ already doing the conversation and the Manager replies, the owner must **not** c
 
 **What I will build** - replying sets the owner **only when nobody owns it**:
 
-| Who replies | Mail has no owner | Mail is already Arun's |
+| Who replies | Mail has no owner | Mail is already Person 26's |
 |---|---|---|
-| Ashok (member) | **Ashok becomes the owner** | owner stays **Arun** |
-| Shubham (Manager) | **Shubham becomes the owner** (+ the question in C3) | owner stays **Arun** |
+| Person 8 (member) | **Person 8 becomes the owner** | owner stays **Person 26** |
+| Person 12 (Manager) | **Person 12 becomes the owner** (+ the question in C3) | owner stays **Person 26** |
 
 This is the safe half of what you asked. The reason replying was switched off on 26 Nov is that
-it used to overwrite a manager's choice: Priya gave a conversation to Gulab, Jagjit replied from
-a browser whose copy was out of date, and Gulab silently lost it. With "only when nobody owns
+it used to overwrite a manager's choice: Person 28 gave a conversation to Person 6, Person 7 replied from
+a browser whose copy was out of date, and Person 6 silently lost it. With "only when nobody owns
 it", that cannot happen again.
 
-**This also answers R6** - in your screenshot Arun had only *replied*, so the mail was still
-unassigned and the whole team could see it. With C2, Arun's reply makes it his, it disappears
-from Ashok's Inbox, and Shubham still sees it.
+**This also answers R6** - in your screenshot Person 26 had only *replied*, so the mail was still
+unassigned and the whole team could see it. With C2, Person 26's reply makes it his, it disappears
+from Person 8's Inbox, and Person 12 still sees it.
 
 ## C3 — from R5: when a Manager replies, ask whether the team should see it
 
 **You wrote:** when the manager replies, before sending it will ask "show your members or not",
 and if yes, with whom. Only where the owner is the manager.
 
-**What I will build** - Shubham presses Send on a conversation nobody owns. Before it goes:
+**What I will build** - Person 12 presses Send on a conversation nobody owns. Before it goes:
 
 > **Should your team see this conversation?**
 > ( ) No - keep it to me
-> ( ) Yes - these people: Ashok / Arun / Ashish / Jatin
+> ( ) Yes - these people: Person 8 / Person 26 / Person 14 / Person 4
 > [ Send ]
 
 He becomes the owner; the people he ticks keep seeing the conversation in their Inbox and in the
@@ -100,7 +100,7 @@ longer sees what his colleague is doing.
 **You wrote:** give now authority to transfer the email also.
 
 Today transfer is a per-person switch in Admin -> Users, and it is **already on** for the
-executives (Ashok, Arun, Imran, Viney, Gulab all have it).
+executives (Person 8, Person 26, Person 5, Person 17, Person 6 all have it).
 
 **What exactly do you mean?**
 
@@ -108,19 +108,19 @@ executives (Ashok, Arun, Imran, Viney, Gulab all have it).
 (b) also let a member **assign to a colleague** (not just transfer to another team) - today only Manager / Lead / CRM / Admin can set an owner, or
 (c) both.
 
-## C6 — from R33: Priya has left, Neha takes over
+## C6 — from R33: Person 28 has left, Person 29 takes over
 
-**You wrote:** Priya left so now Neha will see; and Neha has one email in which all mails come
+**You wrote:** Person 28 left so now Person 29 will see; and Person 29 has one email in which all mails come
 in auto CC.
 
 This one I cannot do on a guess - it decides who can see every mailbox in the company.
 
 **I need four answers**
 
-1. **Neha's e-mail address**, and does she already have a Rugs Email login?
+1. **Person 29's e-mail address**, and does she already have a Rugs Email login?
 2. Her role - **Admin** (everything, can set passwords, change the shared lists) or **CRM for all teams** (sees every team's mail and hands it out, but no admin page)?
-3. Vinay's mailbox: Priya saw **only the critical mail** there (claims, shipment delays, cancellations). Should Neha get the same narrow view, or all of it?
-4. "All mails come in auto CC" - is that address meant to become **one more synced mailbox** (its own Inbox, like teampulse@), or just an **alias** on her login? And what should happen to Priya's own login - switch it off, or delete it the way Ritesh's was?
+3. Person 17's mailbox: Person 28 saw **only the critical mail** there (claims, shipment delays, cancellations). Should Person 29 get the same narrow view, or all of it?
+4. "All mails come in auto CC" - is that address meant to become **one more synced mailbox** (its own Inbox, like teampulse@), or just an **alias** on her login? And what should happen to Person 28's own login - switch it off, or delete it the way Person 30's was?
 
 ---
 
@@ -128,17 +128,17 @@ This one I cannot do on a guess - it decides who can see every mailbox in the co
 
 ## R3 — Assigned to a colleague, I never touched it, so it is hidden from me
 
-Induskrafts writes to teampulse@. The alias rule gives it to **Arun**. Ashok never opened it.
+Induskrafts writes to teampulse@. The alias rule gives it to **Person 26**. Person 8 never opened it.
 
-* Ashok's Inbox - **not there.**
-* Arun's Inbox - there, tagged "Arun".
-* Shubham and the Admin - there.
+* Person 8's Inbox - **not there.**
+* Person 26's Inbox - there, tagged "Person 26".
+* Person 12 and the Admin - there.
 
 This is the rule that stops a shared mailbox being everybody's mailbox.
 
 ## R7 — A conversation marked Done still sits in the Inbox
 
-Ashok finishes "PO 174871" and presses **Done**.
+Person 8 finishes "PO 174871" and presses **Done**.
 
 * It leaves **My work** - his plate is clear.
 * The row **stays in his Inbox**. Until 26 Nov the "Open" chip hid finished mail; you asked for the chips to be Inbox / Unread / Unassigned, so now there is nothing hiding it.
@@ -149,7 +149,7 @@ as it is?
 
 ## R8 — Mail we sent that nobody answered
 
-Tuesday 11:00 Ashok writes a fresh mail to a new buyer. Nobody has replied.
+Tuesday 11:00 Person 8 writes a fresh mail to a new buyer. Nobody has replied.
 
 * **Sent** - there.
 * **Inbox** - not there, because nobody has written to us in it.
@@ -157,23 +157,23 @@ Tuesday 11:00 Ashok writes a fresh mail to a new buyer. Nobody has replied.
 
 ## R14 — A conversation we wrote in is in Sent, answered or not
 
-Monday the buyer writes; Monday 15:41 Ashok replies.
+Monday the buyer writes; Monday 15:41 Person 8 replies.
 
-* Ashok's **Sent** - there, because he sent it.
-* Arun's **Sent** - not there.
-* Shubham's and the Admin's **Sent** - there (they see everything the mailbox sent).
+* Person 8's **Sent** - there, because he sent it.
+* Person 26's **Sent** - not there.
+* Person 12's and the Admin's **Sent** - there (they see everything the mailbox sent).
 * The **Inbox** still holds the same conversation as well - see R17.
 
 ## R15 — What counts as "my" sent mail
 
-Three ways a mail in Sent counts as Ashok's:
+Three ways a mail in Sent counts as Person 8's:
 
 1. he sent it **from Rugs Email**;
-2. he sent it **from Outlook as teampulse@** but the From name is his - "ASHOK KUMAR", "Ashok - Rugs Creation";
+2. he sent it **from Outlook as teampulse@** but the From name is his - "Person 8 KUMAR", "Person 8 - Rugs Creation";
 3. he sent it **from his own address** or one of the aliases on his row in Admin -> Users.
 
-Spelling is forgiving - "Ashok Kumer" or "ASHOK" still matches him. Anything Arun sent under his
-own name is hidden from Ashok's Sent.
+Spelling is forgiving - "Person 8 Person 31" or "Person 8" still matches him. Anything Person 26 sent under his
+own name is hidden from Person 8's Sent.
 
 ## R16 — Sent from the mailbox under nobody's name
 
@@ -185,7 +185,7 @@ vanish for everyone, they stay visible to the **whole team**.
 
 ## R18 — The date on a Sent row
 
-One conversation, Ashok wrote in it on 20 Nov **and** on 24 Nov. When every mail had its own
+One conversation, Person 8 wrote in it on 20 Nov **and** on 24 Nov. When every mail had its own
 row, all of its rows showed 24 Nov and sat under the wrong day heading. That is fixed.
 
 Today there is **one row per conversation**, so Sent shows it once, at the time of our newest
@@ -205,31 +205,31 @@ same time. They are not the same question.
 
 The same pile of mail, two doors:
 
-* **Shubham** gets a "To assign" page, for **Team Pulse only**.
-* The **company CRM** (Priya, and Neha after C6) gets it for **all nine mailboxes**.
-* **Ashok** gets **no** "To assign" page - for him the same mail is under **Needs owner**.
+* **Person 12** gets a "To assign" page, for **Team Pulse only**.
+* The **company CRM** (Person 28, and Person 29 after C6) gets it for **all nine mailboxes**.
+* **Person 8** gets **no** "To assign" page - for him the same mail is under **Needs owner**.
 
 ## R23 — A mail I only sent is not work
 
-Tuesday Ashok forwards a packing list to packaging@. Nobody replies. It does **not** sit in his
+Tuesday Person 8 forwards a packing list to packaging@. Nobody replies. It does **not** sit in his
 My work with a "Done" button waiting - it is simply something he sent, and it lives in Sent.
-(This was Vinay's complaint on 17 Nov: a forward kept coming back asking to be marked done.)
+(This was Person 17's complaint on 17 Nov: a forward kept coming back asking to be marked done.)
 
 ## R26 — Somebody else's conversation is never in my My work
 
-Arun owns a live claim from de Eekhoorn.
+Person 26 owns a live claim from de Eekhoorn.
 
-* Shubham **sees** it - in the Inbox, in the team's lists, in the reports.
-* Shubham's **My work** - not there. My work is only what that person must do himself.
+* Person 12 **sees** it - in the Inbox, in the team's lists, in the reports.
+* Person 12's **My work** - not there. My work is only what that person must do himself.
 
-This is what I checked when you asked "why have you put the email in my work" - it was Ashok's,
-not Shubham's, and the app was right.
+This is what I checked when you asked "why have you put the email in my work" - it was Person 8's,
+not Person 12's, and the app was right.
 
 ## R27 — Today replying does not make you the owner
 
-Priya gave a Team Alpha conversation to **Gulab**. Jagjit then replied in it from a page whose
-copy of the mail was older than Priya's decision - so his browser thought nobody owned it and
-quietly made **Jagjit** the owner, over the top of Priya. That is why replying was stopped from
+Person 28 gave a Team Alpha conversation to **Person 6**. Person 7 then replied in it from a page whose
+copy of the mail was older than Person 28's decision - so his browser thought nobody owned it and
+quietly made **Person 7** the owner, over the top of Person 28. That is why replying was stopped from
 setting an owner.
 
 **Your C2 puts it back**, but only when nobody owns it, so that overwrite cannot happen again.
@@ -238,9 +238,9 @@ setting an owner.
 
 A mail arrives at teampulse@. The server tries these in order and stops at the first hit:
 
-1. **Alias** - it was sent to merchandiser5@, which is on Ashok's row, so **Ashok**.
-2. **Buyer's domain** - Admin -> Users says @induskrafts.com is Arun's, so **Arun**.
-3. **"Hi Ashok"** at the top of the mail, so **Ashok** (the first name must be unique in the team; "Ashoke" still matches).
+1. **Alias** - it was sent to merchandiser5@, which is on Person 8's row, so **Person 8**.
+2. **Buyer's domain** - Admin -> Users says @induskrafts.com is Person 26's, so **Person 26**.
+3. **"Hi Person 8"** at the top of the mail, so **Person 8** (the first name must be unique in the team; "Person 8" still matches).
 4. **Who replied last** in that same conversation.
 5. **Buddy** - if the owner is on leave, his buddy.
 
@@ -338,7 +338,7 @@ behaviour for 83 people cannot be traced.
 | S9 | **Login codes** | whole team / owner only | whole team (R10) |
 | S10 | **Manager hands the work out**, per team | off / on, per mailbox | off everywhere (already a server setting) |
 | S11 | **Who may transfer**, and **who may assign to a colleague** | per person / everybody in the team | per person (C5) |
-| S12 | **Critical mail only** in another team's mailbox, per person | a list | Priya -> Vinay's box (C6 moves this to Neha) |
+| S12 | **Critical mail only** in another team's mailbox, per person | a list | Person 28 -> Person 17's box (C6 moves this to Person 29) |
 | S13 | **Auto-assign**, each rule on its own | alias / buyer domain / "Hi <name>" / last replier / buddy, each off or on | all five on (R28) |
 
 ## Already switches today, just moved onto this page so they are in one place

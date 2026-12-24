@@ -7,8 +7,8 @@ from memory.
 Tell me the row numbers that are wrong (e.g. "R6 should be hidden for a member") and I will
 change only those, then we lock it.
 
-- **Member** = an ordinary team member, role Executive (Ashok, Arun, Imran…)
-- **Owner** = the team owner — Manager, Lead, CRM or Admin (Shubham, Priya, you)
+- **Member** = an ordinary team member, role Executive (Person 8, Person 26, Person 5…)
+- **Owner** = the team owner — Manager, Lead, CRM or Admin (Person 12, Person 28, you)
 - 🔸 = this moved during 26 Nov, so it is the most likely to be wrong
 
 ---
@@ -18,7 +18,7 @@ change only those, then we lock it.
 | | Rule | What it means |
 |---|---|---|
 | **R3** | Mail somebody has **taken** is private | Once a conversation has an owner, colleagues stop seeing it. This is what stops a shared mailbox being everyone's mailbox. |
-| **R1 / R6** | Mail nobody has taken is **shared** | The whole team sees it so anyone can pick it up. **This is why Ashok sees Arun's mail.** |
+| **R1 / R6** | Mail nobody has taken is **shared** | The whole team sees it so anyone can pick it up. **This is why Person 8 sees Person 26's mail.** |
 
 Everything else below is detail around these two.
 
@@ -36,7 +36,7 @@ A conversation reaches the Inbox only if it is in the Inbox folder **and** holds
 | R3 | **Assigned to a colleague**, I never touched it | hidden | sees |
 | R4 | Assigned to a colleague, but **I replied in it earlier** | sees | sees |
 | R5 🔸 | **I replied to mail nobody had taken** — replying does *not* make me the owner, so it stays unassigned; I keep it because I worked in it | sees | sees |
-| R6 🔸 | **A colleague sent mail into the team mailbox**, nobody has taken it — *the Arun case* | sees | sees |
+| R6 🔸 | **A colleague sent mail into the team mailbox**, nobody has taken it — *the Person 26 case* | sees | sees |
 | R7 🔸 | The conversation is **marked Done** — it stays in the Inbox, because the "Open" chip was removed on 26 Nov | as R1–R4 | sees |
 | R8 | **Mail we sent that nobody has answered** — not in the Inbox at all, it lives in Sent | — | — |
 | R9 | Mail we sent **to our own mailbox** — shows in the Inbox as well as Sent | sees | sees |
@@ -91,8 +91,8 @@ everyone's sent mail.
 |---|---|---|
 | R31 | **Admin, Manager, Lead, CRM** — see everything, every folder, in every mailbox they may open. No ownership rule applies to them |
 | R32 | **Team Designing** — exactly the same rules. The "manager hands it out" switch exists but is **off** |
-| R33 | **Vinay's mailbox, seen by Priya** — only the conversations flagged critical (claims, shipment delays, cancellations), not his ordinary mail |
-| R34 | **Switch ID** — opening someone's ID shows exactly what they would see, so a test as Ashok is a true test of a member's view |
+| R33 | **Person 17's mailbox, seen by Person 28** — only the conversations flagged critical (claims, shipment delays, cancellations), not his ordinary mail |
+| R34 | **Switch ID** — opening someone's ID shows exactly what they would see, so a test as Person 8 is a true test of a member's view |
 
 ---
 
@@ -110,7 +110,7 @@ These are not the ownership rules — they run on top of them. Any one of them c
 | H3 | **Workspace notifications** are kept out of the Inbox, All inboxes and every work list | normal |
 | H4 | **"Hide mail from before Go live"** (Admin → Old mail). If ticked, *everything* older than 16 Nov 10:55 vanishes from every list and count — Search still finds it | **should be unticked — worth checking** |
 | H5 | **The ownership rules** (R1–R6, `seeMine`) | on |
-| H6 | **Critical-only mailboxes** — Priya sees only flagged mail in Vinay's box | on, Priya only |
+| H6 | **Critical-only mailboxes** — Person 28 sees only flagged mail in Person 17's box | on, Person 28 only |
 | H7 | **The Sent rule** (R15, `sentSeen`) | on |
 | H8 | **"Manager hands it out"** (`mgr_first_boxes`) — hides unassigned mail from members **and switches off auto-assign** for that mailbox | **off everywhere** |
 | H9 | **The chips**: Inbox / Unread / Unassigned. "Unread" and "Unassigned" each hide most of the Inbox | whatever is clicked |
@@ -140,7 +140,7 @@ These are not the ownership rules — they run on top of them. Any one of them c
 
 | # | What |
 |---|---|
-| L1 | **The sync cursor** — mail Gmail has that the server has not fetched yet. A mailbox that is behind shows nothing newer until it catches up (this was the Aman case) |
+| L1 | **The sync cursor** — mail Gmail has that the server has not fetched yet. A mailbox that is behind shows nothing newer until it catches up (this was the Person 10 case) |
 | L2 | **`history_days` = 365** — how far back the server loads at all |
 | L3 | **Background loading** — the browser gets the newest 30 days first and the rest quietly afterwards |
 | L4 | **The copy kept on the device** — refreshed only for conversations changed in the last 60 days, so an old change made on the server can stay stale in one browser until a full reload |
@@ -154,7 +154,7 @@ These are not the ownership rules — they run on top of them. Any one of them c
 
 | | Option | What you get | What it costs |
 |---|---|---|---|
-| **A** | **How it is now** — the whole team sees mail nobody has taken | Anyone can pick up unanswered mail; nothing waits on one person | Ashok sees Arun's mail |
+| **A** | **How it is now** — the whole team sees mail nobody has taken | Anyone can pick up unanswered mail; nothing waits on one person | Person 8 sees Person 26's mail |
 | **B** | **Built, switched off** — a member's Inbox holds only their own mail and what they are replying in; unassigned mail sits under "Needs owner" | A member's Inbox is only their work | If nobody looks at "Needs owner", mail waits there |
 
 Option B is already written and tested (including the fix for the bug you caught, where

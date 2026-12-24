@@ -1,7 +1,7 @@
 # Rugs Email v2 — rebuild plan (Outlook look, built to last)
 
 Status: **STARTED 28 Nov 2026 (Day 1 done: folder `mail2/`, rm2_ SQL written but NOT run, tests + push gate, Shell screen).** Open: backup check, section 8 points 2-4.
-Decision (Priyanshu, 28 Nov): build and test on the EXISTING data, read only - test mailbox **marketing@rugscreation.com**. The rm2_ tables are made only on launch day and filled from the existing data then (backup check moves to launch day).
+Decision (Person 9, 28 Nov): build and test on the EXISTING data, read only - test mailbox **marketing@rugscreation.com**. The rm2_ tables are made only on launch day and filled from the existing data then (backup check moves to launch day).
 Note: staging is `www.rugserp.com/mail2/` (the old `mail2.html` is a live redirect to v1). Database is the office Postgres, not Supabase.
 Written 28 Nov 2026.
 
@@ -55,7 +55,7 @@ Each screen is built, tested, shown to you, and approved before the next.
 
 ## 5. Testing — "no bug comes"
 
-- **Test cases from today's real bugs** go in first: Arun's Sent (Gmail-written mail), Gmail trash, 24 MB quoted reply, `[cid:image001…]` and `@shadow.outlook.com` in Cc, stuck "Sending…", two people with the same first name.
+- **Test cases from today's real bugs** go in first: Person 26's Sent (Gmail-written mail), Gmail trash, 24 MB quoted reply, `[cid:image001…]` and `@shadow.outlook.com` in Cc, stuck "Sending…", two people with the same first name.
 - **Every rule** in `docs/MAIL-RULES-LIVE.md` becomes a written test.
 - **Gate:** a change goes live only if all tests pass (a check runs before the push; a failed check blocks it).
 - **Memory rule M1** (tab under 250 MB) is a test too.

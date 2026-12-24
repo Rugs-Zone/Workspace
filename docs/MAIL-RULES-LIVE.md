@@ -76,7 +76,7 @@ Three lists: **A** what is live, **B** what is agreed but deliberately NOT live 
 |---|---|
 | R31 | **Admin, Manager, Lead** — see everything in every mailbox they may open |
 | R32 | **Team Designing** — exactly the same rules as every other team |
-| R33 | **Critical-only** — Priya's narrow view of Vinay's mailbox. Priya has left, so nobody holds it |
+| R33 | **Critical-only** — Person 28's narrow view of Person 17's mailbox. Person 28 has left, so nobody holds it |
 | R34 | **Switch ID** — shows exactly what that person sees |
 
 | R13i | **"Ignore conversation" → Archive, and a new mail brings it back** (27 Nov) — ignoring moves the conversation to **Archive** (it used to go to Deleted), tags it "ignored", marks it done and writes "Ignored by ‹name› — moved to Archive"; Undo puts it all back. A **new incoming mail** in it goes to the **Inbox** like any new mail, the tag comes off and the trail says "New mail - back in Inbox" (office-server trigger `rm_ignore_trg`, replaced — it used to send every later mail straight to Deleted for ever). A mail **we** send in it leaves it ignored. "Stop ignoring" takes the tag off at once |
@@ -146,7 +146,7 @@ build.
 
 Still to build, nothing written yet: **C3** (a manager is asked "should your team see this?"
 on every reply), **C4** ("Leave this conversation", leaving a frozen copy), and **C6**
-(Priya out, Neha in — parked, you said later). **S1–S16, the Admin → Mail rules switch page,
+(Person 28 out, Person 29 in — parked, you said later). **S1–S16, the Admin → Mail rules switch page,
 is DONE** — see section A+ above.
 
 ---
@@ -182,10 +182,10 @@ is DONE** — see section A+ above.
 | R53 | (9 Dec) New mail / Reply / Forward has a Minimise (—) button: the mail shrinks to a bar at the bottom right, other mail can be read, other windows can open, and a click on the bar brings it back unchanged. |
 | R54 | (9 Dec) The mail list keeps rows that did not change instead of rebuilding the whole list, and each row's hover buttons (Done, Flag, Archive, Delete...) are only put in when the mouse or keyboard reaches the row or it is the open mail. The list's HTML is about 3x smaller. window.__rzFullList=true brings back the old full rebuild. |
 
-- **R55 (9 Dec 2026) - person handed over.** When a person is deleted with a handover (rm_settings.user_handover = {oldId:{to,name}}), all his conversations belong to the new person, his login and aliases are added to the new person's aliases (new mail goes there), and his old sent mail shows in the new person's Sent, still under his own name. First use: Ashok (merchandiser5@) -> Jatin Munjal, one-time job remove-ashok-to-jatin-2026-12-09 (undo data in rm_settings.undo_...).
-- **R55b (9 Dec 2026)** - Team Pulse: a mail whose greeting names Ashok ("Dear Ashok", "Hi Ashok") goes to Jatin Munjal when nobody owns it or only an automatic rule gave it to someone (nobody took/assigned/replied). Server job rm-ashok-greet, every minute, last 2 days.
+- **R55 (9 Dec 2026) - person handed over.** When a person is deleted with a handover (rm_settings.user_handover = {oldId:{to,name}}), all his conversations belong to the new person, his login and aliases are added to the new person's aliases (new mail goes there), and his old sent mail shows in the new person's Sent, still under his own name. First use: Person 8 (merchandiser5@) -> Person 4, one-time job remove-ashok-to-jatin-2026-12-09 (undo data in rm_settings.undo_...).
+- **R55b (9 Dec 2026)** - Team Pulse: a mail whose greeting names Person 8 ("Dear Person 8", "Hi Person 8") goes to Person 4 when nobody owns it or only an automatic rule gave it to someone (nobody took/assigned/replied). Server job rm-ashok-greet, every minute, last 2 days.
 - **R56 (9 Dec 2026)** - a Manager's or Lead's reply is shown to every member of that team (Inbox, tagged "Shared by"), owner unchanged. The Reply window has a tick box "Hide this reply from team members"; ticked = not shown. Replaces the 7 Dec pop-up after sending.
-- **R57 (9 Dec 2026)** - Team Pulse: the buyer's own person owns the mail. "Dear Jatin"/"Dear Ashish" -> that person (name rule). "Dear team", no greeting or "Dear Shubham" -> the buyer's person: Admin pin in **Admin -> Buyer memory** first, else Jatin/Ashish if he owned 95%+ of that buyer domain's conversations (at least 3, 12 months), else the buyer list. Moves only unowned mail (after 3 min) or mail an automatic rule gave Shubham (nobody took/assigned it, Shubham has not replied). Shubham (Manager) still sees it. Buyer memory page also shows the 30-day score. server.mjs rm-pulse-greet / rm-buyer-memory; test server/test-pulse-greet.mjs (21 checks, Postgres).
+- **R57 (9 Dec 2026)** - Team Pulse: the buyer's own person owns the mail. "Dear Person 4"/"Dear Person 14" -> that person (name rule). "Dear team", no greeting or "Dear Person 12" -> the buyer's person: Admin pin in **Admin -> Buyer memory** first, else Person 4/Person 14 if he owned 95%+ of that buyer domain's conversations (at least 3, 12 months), else the buyer list. Moves only unowned mail (after 3 min) or mail an automatic rule gave Person 12 (nobody took/assigned it, Person 12 has not replied). Person 12 (Manager) still sees it. Buyer memory page also shows the 30-day score. server.mjs rm-pulse-greet / rm-buyer-memory; test server/test-pulse-greet.mjs (21 checks, Postgres).
 - **R57b (9 Dec 2026, changes R56)** - a Manager's/Lead's reply is shown only to the CONCERNED person: the owner, or the buyer's person (Buyer memory). When the manager answers a mail nobody owns (or his own), the buyer's person becomes the owner. Send ▾ -> 'Send and hide from team' keeps the reply private and the mail stays with the manager. No pop-up, no tick box. test server/test-r57-reply.mjs (12 checks).
 
 ## E · Added 10-14 Dec 2026 (live; one line each, the full story is in PROGRESS.md)

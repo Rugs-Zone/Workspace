@@ -22,8 +22,8 @@ commit in that import line — or paste the whole file into the Supabase editor 
 ## 1. Why "mail is not going" today (and went yesterday)
 
 Not a bug in Send. At **17:16 IST today** the admin ID (marketing@) used **🔁 Switch ID** to work
-as **Imran** (`ik`). One second later the server refused the next action with
-**428 "Please set your own password first"**, because Imran has never set his own password
+as **Person 5** (`ik`). One second later the server refused the next action with
+**428 "Please set your own password first"**, because Person 5 has never set his own password
 (`rm_users.must_change = true`).
 
 In rugs-mail v36 that rule blocks *everything except reading* — send, reply, assign, transfer.
@@ -44,7 +44,7 @@ so it is no longer blocked. The session is still recorded as `rm_sessions.switch
 v37's better error text showed it at once:
 
 ```
-skip window vinay@rugscreation.com … Gmail sent an incomplete reply
+skip window person17@rugscreation.com … Gmail sent an incomplete reply
             (status 204, type application/json; charset=UTF-8, 0 chars: )
 ```
 
@@ -52,7 +52,7 @@ skip window vinay@rugscreation.com … Gmail sent an incomplete reply
 (Google does that whenever a short reply — our `fields=messages(id),nextPageToken` — would be an empty
 object.) The code ran `JSON.parse("")` on it, which throws, so **"nothing found" was handled as a Gmail
 failure**. That is where the hundreds of errors came from, and in v36 that window was then marked done
-and its mail never fetched. Quiet mailboxes (neetu@, vinay@) failed on almost every run, never reached
+and its mail never fetched. Quiet mailboxes (person18@, person17@) failed on almost every run, never reached
 "live", and stopped loading older history.
 
 **Fix (v38):** an empty reply, or status 204, means "nothing in this window" — not a failure.
