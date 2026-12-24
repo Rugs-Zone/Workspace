@@ -1941,8 +1941,8 @@ function avgReply(inS){const ts=S.threads.filter(t=>inS(t)&&t.firstReply&&NOW-t.
  const hrs=ts.map(t=>{const fi=t.msgs.find(m=>!m.ours);return fi?Math.max(0,(t.firstReply-fi.at)/H):null}).filter(x=>x!=null);if(!hrs.length)return'—';
  const a=hrs.reduce((x,y)=>x+y,0)/hrs.length;return a<1?Math.round(a*60)+'m':a<48?a.toFixed(1)+'h':Math.round(a/24)+'d'}
 function boxStatusHTML(){const b=S.boxes||[];if(!b.length)return'';
- return `<section class="box" style="margin-bottom:12px"><h3>Google Workspace connection <span>mail sync</span></h3>${b.map(x=>{const old=x.status==='live'&&(!x.last_sync||Date.now()-Date.parse(x.last_sync)>9e5),c=old?'var(--amber)':x.status==='live'?'var(--green)':x.status==='error'?'var(--red)':'var(--amber)',l=old?'Not checked recently':x.status==='live'?'Live':x.status==='backfilling'?'Loading older mail…':x.status==='error'?'Problem':'Waiting for first sync';
-  return `<div class="prow"><span class="nm"><span class="ddot" style="background:${c}"></span>${esc(x.mailbox)}</span><span class="vv">${l} · ${x.status==='error'?'last good check':'last sync'} ${x.last_sync?tShort(Date.parse(x.last_sync)):'never'}${x.status==='error'?' · '+esc(x.note||''):''}</span></div>`}).join('')}</section>`}
+ return `<section class="box" style="margin-bottom:12px"><h3>Google Workspace connection <span>mail sync</span></h3>${b.map(x=>{const bad=x.status==='error'||/could not list the latest mail/.test(x.note||''),old=!bad&&x.status==='live'&&(!x.last_sync||Date.now()-Date.parse(x.last_sync)>9e5),c=bad?'var(--red)':old?'var(--amber)':x.status==='live'?'var(--green)':'var(--amber)',l=bad?'Problem':old?'Not checked recently':x.status==='live'?'Live':x.status==='backfilling'?'Loading older mail…':'Waiting for first sync';
+  return `<div class="prow"><span class="nm"><span class="ddot" style="background:${c}"></span>${esc(x.mailbox)}</span><span class="vv">${l} · ${bad?'last good check':'last sync'} ${x.last_sync?tShort(Date.parse(x.last_sync)):'never'}${bad?' · '+esc(x.note||''):''}</span></div>`}).join('')}</section>`}
 
 /* server rows → the app's org */
 /* 18 Nov 2026: Admin -> Users -> Delete (only role Admin sees the button; the server checks again).
@@ -6382,7 +6382,7 @@ function srvHTML(){
   '</section>'+fixHTML();
  /* __gapui 12 Dec 2026: permanent missing-mail check (server timer every 5 min) */
  if(SRV.gap){const G=SRV.gap,gb=Object.entries(G.boxes||{}),bh=(G.behind||[]);
-  /* __gap64 */const gl=gb.reduce((n,[,r])=>n+(Number(r.left)||0),0),gu=gb.reduce((n,[,r])=>n+(Number(r.gave_up)||0),0),ge=gb.filter(([,r])=>r.error||r.skipped).map(([b])=>b);
+  /* __gap64 */const lo=r=>(r.lost||[]).length,gl=gb.reduce((n,[,r])=>n+(Number(r.left)||0)+lo(r),0),gu=gb.reduce((n,[,r])=>n+(Number(r.gave_up)||0)+lo(r),0),ge=gb.filter(([,r])=>r.error||r.skipped).map(([b])=>b);
   h+='<section class="box" id="gapcheck"><h3>Missing-mail check <span>'+(G.off?'off':'every '+esc(String(G.every_min||5))+' min')+'</span></h3>'+
   (bh.length?'<p class="lead" style="color:var(--bad);font-weight:700">⚠ Mailbox behind: '+esc(bh.join(', '))+' - mail in Gmail is still not in Rugs Email after two checks, or the sync has not run for 10+ minutes.</p>'
    :G.at&&(gl||gu||ge.length)?'<p class="lead" style="color:var(--bad);font-weight:700">⚠ Not everything is confirmed.'+(gl||gu?' '+Math.max(gl,gu)+' mail(s) still missing'+(gu?' ('+gu+' refused by Gmail, tried again every 6 hours)':'')+'.':'')+(ge.length?' Could not check: '+esc(ge.join(', '))+'.':'')+'</p>':(G.at?'<p class="lead" style="color:var(--good)">✓ All mailboxes match Gmail (last '+esc(String(G.hours||24))+' hours). Last check '+esc(srvAgo(G.at))+'.</p>':'<p class="lead">No check has run yet - the first one starts 3 minutes after the server starts.</p>'))+

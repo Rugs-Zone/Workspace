@@ -814,9 +814,8 @@ async function historyDays() {
   const n = Number(data?.value);
   return n >= 7 && n <= 730 ? n : 60;
 }
-const TRIED = /* @__PURE__ */ new Map();   /* __box63: last attempt, so a failing box still takes its turn */
 async function syncBox(box, t0, force = false, budget = 25) {
-  TRIED.set(box, Date.now());
+  (syncBox.tried || (syncBox.tried = /* @__PURE__ */ new Map())).set(box, Date.now());   /* __box63: last attempt, so a failing box still takes its turn */
   const { data: st } = await sb.from("rm_mailboxes").select("*").eq("mailbox", box).maybeSingle();
   if (!force && st?.last_sync && Date.now() - new Date(st.last_sync).getTime() < 15e3) return { mailbox: box, skipped: true };
   const tok = await gToken(box, READ);
@@ -889,7 +888,7 @@ async function syncBox(box, t0, force = false, budget = 25) {
     }
   }
   const histDone = back <= target;
-  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, ...stalled ? {} : { last_sync: (/* @__PURE__ */ new Date()).toISOString() }, status: stalled ? "error" : live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, Gmail could not list old mail (${skipped}x) - retrying` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
+  await sb.from("rm_mailboxes").upsert({ mailbox: box, cursor_s: cursor, back_s: back, ...stalled ? {} : { last_sync: (/* @__PURE__ */ new Date()).toISOString() }, status: live ? "live" : "backfilling", note: `scanned ${scanned}, saved ${saved}${skipped ? stalled ? `, Gmail could not list the latest mail (${skipped}x) - retrying` : `, Gmail could not list old mail (${skipped}x) - retrying` : ""}${live ? histDone ? " \xB7 history complete" : " \xB7 loading history to " + new Date(target * 1e3).toISOString().slice(0, 10) + ", now at " + new Date(back * 1e3).toISOString().slice(0, 10) : ""}` }, { onConflict: "mailbox" });
   return { mailbox: box, scanned, saved, live, history: histDone ? "complete" : new Date(back * 1e3).toISOString().slice(0, 10) };
 }
 function foldAddr(v) {
@@ -1663,18 +1662,27 @@ async function gapCheck(t0) {
         rec.gmail = ids.length; rec.stored = have.size;
         /* __keep54: a mail once found missing stays on the list until it is saved, even after the look-back shrinks */
         const listed = new Set(ids);
-        const carry = (Array.isArray(was.pending) ? was.pending : []).filter((id) => !listed.has(id));
-        const again = !!was.retried_at && Date.now() - Date.parse(was.retried_at) > 6 * 36e5;   /* __gap64 */
+        const carry = (Array.isArray(was.pending) ? was.pending : []).filter((id) => !listed.has(id) && (Number(was.tries?.[id]) || 0) < GAP_TRIES);
         for (let i = 0; i < carry.length; i += 300) {
           const part = carry.slice(i, i + 300);
           const got = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", part);
           const there = new Set((got.data || []).map((x) => x.gmail_id));
           for (const id of part) if (!there.has(id)) miss.push({ id });
         }
+        /* __gap64 */
+        const again = !!was.retried_at && Date.now() - Date.parse(was.retried_at) > 6 * 36e5;
+        const gone = (Array.isArray(was.pending) ? was.pending : []).filter((id) => (Number(was.tries?.[id]) || 0) >= GAP_TRIES);
+        let lost = [...new Set([...Array.isArray(was.lost) ? was.lost : [], ...gone])].filter((id) => !listed.has(id));
+        if (lost.length) {
+          const got = await sb.from("rm_messages").select("gmail_id").eq("mailbox", box).in("gmail_id", lost);
+          const there = new Set((got.data || []).map((x) => x.gmail_id));
+          lost = lost.filter((id) => !there.has(id));
+        }
         rec.missing = miss.length;
+        if (again) lost.forEach((id) => miss.push({ id }));
         const seen = new Set(Array.isArray(was.pending) ? was.pending : []);
         const tries = was.tries && typeof was.tries === "object" ? was.tries : {};
-        let ready = miss.filter((x) => seen.has(x.id) && (again || (Number(tries[x.id]) || 0) < GAP_TRIES)).slice(0, GAP_FIX_MAX);
+        let ready = miss.filter((x) => again && (lost.includes(x.id) || seen.has(x.id)) || seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).slice(0, GAP_FIX_MAX);
         const done = /* @__PURE__ */ new Set(), done404 = /* @__PURE__ */ new Set();
         if (ready.length && !locked) { locked = await takeLock(); lockAt = Date.now(); }
         if (ready.length && !locked) rec.note = "the normal sync was busy - fixing on the next check";
@@ -1705,13 +1713,14 @@ async function gapCheck(t0) {
         }
         rec.fixed = done.size; rec.fixed_ids = [...done];   /* __onegap 22 Dec 2026: mail-watch.mjs reports these */
         if (rec.fixed) { rec.fixed_today += rec.fixed; rec.fixed_total += rec.fixed; rec.last_fixed_at = rec.checked_at; console.log("gap check:", box, "fetched", rec.fixed, "missing mail(s) from Gmail"); }
-        const left = miss.filter((x) => !done.has(x.id) && !done404.has(x.id));
+        const left = miss.filter((x) => !done.has(x.id) && !done404.has(x.id) && !lost.includes(x.id));
+        rec.lost = lost.filter((id) => !done.has(id) && !done404.has(id)).slice(0, 500);
         rec.pending = left.slice(0, 5e3).map((x) => x.id);
         for (const id of rec.pending) if (tries[id]) rec.tries[id] = tries[id];
         rec.left = left.length;
         /* old = missing on two checks in a row and still not stored after this round */
         rec.gave_up = left.filter((x) => (Number(tries[x.id]) || 0) >= GAP_TRIES).length;
-        rec.retried_at = !rec.gave_up ? null : again ? rec.checked_at : was.retried_at || rec.checked_at;
+        rec.retried_at = !rec.gave_up && !rec.lost.length ? null : again ? rec.checked_at : was.retried_at || rec.checked_at;
         rec.old_left = left.filter((x) => seen.has(x.id) && (Number(tries[x.id]) || 0) < GAP_TRIES).length;   /* a mail Gmail refuses 3x is counted, not a warning */
         const s = st.get(box);
         rec.sync_age_min = s && s.last_sync ? Math.round((Date.now() - Date.parse(s.last_sync)) / 60000) : null;
@@ -1725,6 +1734,7 @@ async function gapCheck(t0) {
         rec.behind_since = was.behind_since || null;
         rec.pending = Array.isArray(was.pending) ? was.pending : [];
         rec.tries = was.tries || {};
+        rec.lost = was.lost || [];
         rec.retried_at = was.retried_at || null;
         rec.ok_at = was.ok_at || null;
       }
@@ -1761,7 +1771,7 @@ async function cronRun(t0) {
   const out = [];
   const { data: stt } = await sb.from("rm_mailboxes").select("mailbox,last_sync");
   const ls = new Map((stt || []).map((x) => [x.mailbox, x.last_sync ? Date.parse(x.last_sync) : 0]));
-  const turn = (m) => Math.max(ls.get(m) || 0, TRIED.get(m) || 0);
+  const turn = (m) => Math.max(ls.get(m) || 0, syncBox.tried?.get(m) || 0);
   const order = (await depts()).sort((x, y) => turn(x.mailbox) - turn(y.mailbox));
   try {
     out.push({ scheduled: await sendScheduled(t0) });

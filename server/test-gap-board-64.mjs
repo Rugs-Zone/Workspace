@@ -13,9 +13,9 @@ const box = () => settings.gap_check.boxes["x@r.com"];
 for (let i = 0; i < 4; i++) await gap(Date.now());
 GM = ["a"];   /* the mail is now older than the look-back */
 await gap(Date.now()); await gap(Date.now());
-ck("a mail Gmail would not give stays counted as missing", box().left === 1 && box().gave_up === 1, box());
+ck("a mail Gmail would not give stays counted as missing", (box().lost || []).join() === "d", box());
 settings.gap_check.boxes["x@r.com"].retried_at = new Date(Date.now() - 7 * 3600e3).toISOString(); fail = false; await gap(Date.now());
-ck("it is tried again later and, once in, the warning goes", box().left === 0 && msgs.has("d"), box());
+ck("it is tried again later and, once in, the warning goes", !box().lost.length && msgs.has("d"), box());
 const { browser, page, errs } = await boot(process.argv[2]);
 const h = await page.evaluate(() => { const show = b => { SRV = { version: "v", up_seconds: 1, gap: { at: new Date().toISOString(), hours: 24, behind: [], boxes: { "x@r.com": b } } };
     const d = document.createElement("div"); d.innerHTML = srvHTML(); return (d.querySelector("#gapcheck .lead") || {}).textContent || ""; };
