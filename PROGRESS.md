@@ -239,4 +239,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (Fair Costing upgrade 15, pushed, live): state answer stripped of money fields on the server for people without cost access; costing actions sit behind the cost check; tested.
 - 25 Dec 2026: Fair Costing QR labels - filters, remark boxes no longer hidden, photos preloaded. pushed, live.
 - 25 Dec 2026 (pushed, live): Fair Costing QR labels - small CSS fix to the label action bar (page only, no deploy needed).
-- 25 Dec 2026: Fair Costing QR labels - printed-date filter. NOT pushed.
+- 25 Dec 2026: Fair Costing QR labels - printed-date filter. pushed, live.
