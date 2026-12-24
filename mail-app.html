@@ -4256,7 +4256,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-14';
+const APP_BUILD='2026-12-24-15';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12059,7 +12059,9 @@ var _v=cfView;
 cfView=function(file){var x=ofxExt(file.name),media=/^(video|audio)\//.test(file.type||'');
  _v(file);if(!media&&x!=='zip')return;
  var ov=[].slice.call(document.querySelectorAll('.cfview')).pop(),body=ov&&ov.querySelector('.cfvbody');if(!body)return;
- if(media){var m=document.createElement(file.type.slice(0,5)==='video'?'video':'audio');m.controls=true;m.src=URL.createObjectURL(file);m.style.maxWidth=m.style.maxHeight='100%';body.replaceChildren(m);return}
+ if(media){var m=document.createElement(file.type.slice(0,5)==='video'?'video':'audio');m.controls=true;m.src=URL.createObjectURL(file);m.style.maxWidth=m.style.maxHeight='100%';body.replaceChildren(m);
+  /* __vid105: when the preview goes, stop the player and give the memory back */
+  var gone=new MutationObserver(function(){if(ov.isConnected)return;gone.disconnect();try{var u=m.src;m.pause();m.removeAttribute('src');m.load();URL.revokeObjectURL(u)}catch(e){logErr(e)}});gone.observe(ov.parentNode,{childList:true});return}
  loadJS(OFX.jszip).then(function(){return JSZip.loadAsync(file)}).then(function(z){var d=document.createElement('div');d.className='cfvoffice';d.style.padding='16px';
   var h=document.createElement('b');h.textContent='Files inside (click to open)';d.appendChild(h);
   Object.keys(z.files).filter(function(n){return !z.files[n].dir}).slice(0,500).forEach(function(n){var b=document.createElement('button');b.type='button';b.className='btn';b.style.marginTop='6px';b.textContent=n;
