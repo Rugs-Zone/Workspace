@@ -357,7 +357,7 @@ async function rcSyncUser(s: Record<string, string>) {
   const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
   for (const x of L) { const c = code(x.product_id); if (!ours.has(c)) continue; const n = Number(x.image_count ?? String(x.image_urls || "").split(/;\s+/).filter(Boolean).length) || 0, o = rows.get(c); if (!o || n > o.n) rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n, seen_at: start }); }
-  if (L.length && rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; await sb.from("fc_rc").delete().lt("seen_at", start); } // an empty answer never clears the marks
+  if (L.length >= 500) { if (rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; } await sb.from("fc_rc").delete().lt("seen_at", start); } // a product removed in Rugs Connect loses its mark at once; a short or empty answer never clears the marks
   const ex = L.find((x: any) => ours.has(code(x.product_id))); if (ex) await put({ rc_sample: JSON.stringify(slim(ex)).slice(0, 6000) }); // field names, for the label sheet
   await put({ rc_last: new Date().toISOString(), rc_count: String(L.length), rc_error: "" });
 }
@@ -391,7 +391,7 @@ async function rcKeep(me: Me) { // the new sign-in works: use it, forget the wai
   await put({ rc_user: g("rc_user_new"), rc_pass: g("rc_pass_new"), rc_by: me.name }); await sb.from("fc_settings").delete().in("key", ["rc_user_new", "rc_pass_new", "rc_pending"]); await rcSyncUser(await rcState()); _cat = null;
 }
 async function rcMaybe() {
-  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if ((!s.rc_key && !s.rc_user) || !old(s.rc_last, s.rc_key ? 30 : 60) || !old(s.rc_busy, 5)) return;
+  const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if ((!s.rc_key && !s.rc_user) || !old(s.rc_last, s.rc_key ? 5 : 10) || !old(s.rc_busy, 3)) return;
   await sb.from("fc_settings").upsert({ key: "rc_busy", value: new Date().toISOString() });
   try { if (s.rc_key) { try { await rcSync(s.rc_key); } catch (e) { if (!s.rc_user) throw e; console.error("rc key failed, using sign-in", e); await rcSyncUser(s); } } else await rcSyncUser(s); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
 }

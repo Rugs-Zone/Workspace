@@ -1,9 +1,10 @@
 # Fair Costing folder sync (16 Dec 2026). Sends new photos from the fair folder to Rugs Zone > Fair Costing.
-#   setup  : fair-sync.ps1 -Setup     asks for the sync key once, then runs by itself every 10 minutes
+#   setup  : fair-sync.ps1 -Setup     asks for the sync key once, then runs by itself every 2 minutes
+#   again  : fair-sync.ps1 -Reschedule  keeps the saved key, installs this newest script and the 2-minute timer
 #   remove : fair-sync.ps1 -Remove    stops the automatic runs and forgets the key
 # It only READS the photo folder. Every "HTX27 LOT x" folder is a lot. A file inside a folder with SHADE in its name is a shade card.
 # The key (made in Fair Costing > Articles > Folder sync) can only add articles and photos. It is kept encrypted for this Windows user.
-param([switch]$Setup, [switch]$Remove, [string]$CardList)   # -CardList list.json : [{no, lot, file}] - sends these photos in full size as shade cards, once
+param([switch]$Setup, [switch]$Remove, [switch]$Reschedule, [string]$CardList)   # -CardList list.json : [{no, lot, file}] - sends these photos in full size as shade cards, once
 $ErrorActionPreference = 'Stop'
 $Root = '\\10.0.10.3\Team photography\Fairs\HEIMTEXTILE FAIR 2027'
 $Api  = 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/faircosting-api'
@@ -14,6 +15,15 @@ New-Item -ItemType Directory -Force $Dir | Out-Null
 function Write-SyncLog($m) { $l = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m; Add-Content -LiteralPath $Log -Value $l -Encoding UTF8; Write-Host $l }
 
 if ($Remove) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $KeyFile -ErrorAction SilentlyContinue; Write-Host 'Automatic sync removed.'; return }
+if ($Reschedule) {
+  if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'No saved key. Run with -Setup first.' -ForegroundColor Yellow; return }
+  $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
+  $a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$copy`""
+  $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 2)
+  $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+  Register-ScheduledTask -TaskName $Task -Action $a -Trigger $t -Settings $s -Force | Out-Null
+  Write-Host 'Done. The folder sync now checks every 2 minutes.' -ForegroundColor Green; return
+}
 if ($Setup) {
   $plain = ''
   while (-not $plain) {   # takes the key from the clipboard, so nothing has to be pasted
@@ -25,10 +35,10 @@ if ($Setup) {
   (ConvertTo-SecureString $plain -AsPlainText -Force) | Export-Clixml -LiteralPath $KeyFile
   $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
   $a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$copy`""
-  $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 10)
+  $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 2)
   $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6)
   Register-ScheduledTask -TaskName $Task -Action $a -Trigger $t -Settings $s -Force | Out-Null
-  Write-Host 'Done. The folder sync has started and will check for new photos every 10 minutes.' -ForegroundColor Green; return
+  Write-Host 'Done. The folder sync has started and will check for new photos every 2 minutes.' -ForegroundColor Green; return
 }
 
 if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'Run with -Setup first.'; return }
