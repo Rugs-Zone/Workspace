@@ -218,10 +218,11 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 23 Dec 2026 (server 2026-12-23-j, pushed): bug 46 - the Scheduled list always shows every waiting mail, the next due first. test-sched-list-46-47 3. Full test 132: no new failures.
 - 23 Dec 2026 (server 2026-12-23-k, pushed): bug 47 - a mail with 15 MB of files can now be scheduled, not only sent at once. test-sched-list-46-47 5. Full test 132: no new failures.
 - 24 Dec 2026 (app 2026-12-23-18, pushed): bug 43 - pictures are removed for light-living.com only when the mail would pass their 100-part limit. test-lj-pictures-43 6. Full test 133: no new failures.
-- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, not pushed): bug 83 - Forward as attachment now attaches the original mail from Gmail, with tables, pictures, text and files. test-orig-mail-83-84 11.
-- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, not pushed): bug 84 - Save this mail as a file now saves the original with its files; never saves it without them. test-orig-mail-83-84 11. Full test 134: no new failures.
-- 24 Dec 2026 (server 2026-12-24-b, not pushed): bug 89 - a sent mail saved without the Gmail read-back keeps its file names and sizes. test-sent-att-89 4. Full test 135: no new failures.
-- 24 Dec 2026 (server 2026-12-24-c, not pushed): bug 91 - an empty Gmail answer is an error, no longer saved as a file. test-empty-dl-91 4. Full test 136: no new failures.
-- 24 Dec 2026 (app 2026-12-24-2, not pushed): bug 72 - 'sent to me' now compares whole addresses, not part of one. test-whole-addr-72 4. Full test 137: no new failures.
-- 24 Dec 2026 (app 2026-12-24-3, not pushed): bug 87 - Download all never gives two files one name, so none is overwritten in the ZIP. test-zip-names-87 4. Full test 138: no new failures.
-- 24 Dec 2026 (app 2026-12-24-4, not pushed): bug 73 - a recovered older mail now joins its conversation when older mail is loaded. test-older-mail-73 4. Full test 139: no new failures.
+- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, pushed): bug 83 - Forward as attachment now attaches the original mail from Gmail, with tables, pictures, text and files. test-orig-mail-83-84 11.
+- 24 Dec 2026 (app 2026-12-24-1, server 2026-12-24-a, pushed): bug 84 - Save this mail as a file now saves the original with its files; never saves it without them. test-orig-mail-83-84 11. Full test 134: no new failures.
+- 24 Dec 2026 (server 2026-12-24-b, pushed): bug 89 - a sent mail saved without the Gmail read-back keeps its file names and sizes. test-sent-att-89 4. Full test 135: no new failures.
+- 24 Dec 2026 (server 2026-12-24-c, pushed): bug 91 - an empty Gmail answer is an error, no longer saved as a file. test-empty-dl-91 4. Full test 136: no new failures.
+- 24 Dec 2026 (app 2026-12-24-2, pushed): bug 72 - 'sent to me' now compares whole addresses, not part of one. test-whole-addr-72 4. Full test 137: no new failures.
+- 24 Dec 2026 (app 2026-12-24-3, pushed): bug 87 - Download all never gives two files one name, so none is overwritten in the ZIP. test-zip-names-87 4. Full test 138: no new failures.
+- 24 Dec 2026 (app 2026-12-24-4, pushed): bug 73 - a recovered older mail now joins its conversation when older mail is loaded. test-older-mail-73 4. Full test 139: no new failures.
+- 24 Dec 2026 (app 2026-12-24-5, not pushed): bug 69 - a change of owner now always redraws; the check used only the ID's length and first letter. test-owner-change-69 4. Full test 140: no new failures.
