@@ -192,3 +192,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-9, pushed): bug 102 - an attached mail's preview is no longer cut where the text only looks like a part border. test-eml-cut-102 4. Full test 144: no new failures.
 - 24 Dec 2026 (app 2026-12-24-10, pushed): bug 109 - special file names in an attached mail are read, no longer shown as part.pdf. test-enc-name-109 5. Full test 145: no new failures.
 - 24 Dec 2026 (server 2026-12-24-d, not pushed): bug 88 - an attached document or mail is no longer shown as the mail's own text (new mail and mail opened now). test-att-not-body-88 6. Full test 146: no new failures.
+- 24 Dec 2026 (app 2026-12-24-11, not pushed): bug 101 - writing a picture's file name in the text no longer hides that attachment. test-named-pic-101 4. Full test 147: no new failures.

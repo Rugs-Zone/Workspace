@@ -3063,7 +3063,9 @@ function bodyUsesAtt(m,a){
  try{const h=String((m&&(m.raw||m.html))||'');if(!h)return false;
   if(a.cid&&h.toLowerCase().indexOf(String(a.cid).toLowerCase())>=0)return true;
   const nm=String(a.name||'');if(!nm)return false;
-  return h.indexOf(nm)>=0||h.indexOf(encodeURIComponent(nm))>=0}catch(e){return false}}
+  /* __pic101: only what a picture points at - never the words of the mail */
+  const refs=h.match(/(?:\bsrc|data-rmcid)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)|url\([^)]*\)|\[cid:[^\]]*\]/gi)||[];
+  return refs.some(x=>x.indexOf(nm)>=0||x.indexOf(encodeURIComponent(nm))>=0)}catch(e){return false}}
 /* { show: the files a person means by "attachments", hide: the pictures the mail itself draws } */
 function attSplit(m){
  const show=[],hide=[];
@@ -4251,7 +4253,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-10';
+const APP_BUILD='2026-12-24-11';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
