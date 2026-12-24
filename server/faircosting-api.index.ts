@@ -109,7 +109,7 @@ function calc(c: any) {
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
   const usd = num(c.fx) ? (c.unit === "sqm" ? (area ? total / area : 0) : total) / num(c.fx) : 0;
-  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm" || /^(pmtr|pft)$/.test(String(p?.n ?? "").split(" | ")[1]))), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)) };
+  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm" || /^(pmtr|pft)$/.test(String(p?.n ?? "").split(" | ")[1]))), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)), inr: r2(num(c.fx) ? usd * num(c.fx) : 0), usd: r2(usd) };
 }
 const txt = (v: any, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const nm = (v: any) => { if (v === "" || v == null) return ""; const x = Number(v); return isFinite(x) && x >= 0 && x < 1e9 ? x : ""; };
@@ -241,7 +241,7 @@ Product type of this article: ${TYPES[type]} Use this only to know what to look 
 }
 /* ---- data ---- */
 async function articles(me: Me, id?: number) {
-  let q = sb.from("fc_articles").select("id,fair,no,cat,photo,card,draft,sort,fc_photos(count),fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false); if (id) q = q.eq("id", id);
+  let q = sb.from("fc_articles").select("id,fair,no,cat,photo,card,draft,sort,rev,sz:sheet->>size,sw:sheet->>w,sl:sheet->>l,fc_photos(count),fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false).eq("fc_photos.state", "ok"); if (id) q = q.eq("id", id);
   const { data, error } = await q.order("fair").order("sort").order("id", { ascending: false }).limit(1000); if (error) throw error;
   const money = seesCost(me), rc = new Map<string, any>(), live = await keyed(); if (!live) for (const [k, v] of (await catalogue()).m) rc.set(k, v.n);
   let q2 = sb.from("fc_rc").select("code,n"); if (id && data?.[0]) q2 = q2.eq("code", code(data[0].no));
@@ -251,14 +251,14 @@ async function articles(me: Me, id?: number) {
     for (const s of a.fc_steps || []) steps[s.step] = { v: s.v, by: s.by_name, at: s.at, ...(money && s.amt != null ? { amt: Number(s.amt), cur: s.cur, unit: s.unit } : {}) };
     // Photos found in Rugs Connect = this step is done by itself. It is worked out each time, nothing is stored, so it follows Rugs Connect.
     if (rc.get(code(a.no)) > 0 && steps.photowiz?.v !== "yes") steps.photowiz = { v: "yes", by: "Found in Rugs Connect", at: "", auto: true };
-    return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, rc: rc.has(code(a.no)) ? rc.get(code(a.no)) : null, draft: a.draft, steps };
+    return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, started: Number(a.rev) > 0, hasSize: !!(Number(a.sw) > 0 && Number(a.sl) > 0) || !!String(a.sz || "").trim(), rc: rc.has(code(a.no)) ? rc.get(code(a.no)) : null, draft: a.draft, steps };
   }));
 }
 async function one(me: Me, id: number) { const a = await articles(me, id); return a[0] || err("This article is no longer in the list.", 404); }
 async function row(id: unknown) { const { data } = await sb.from("fc_articles").select("*").eq("id", Number(id) || 0).eq("is_deleted", false).maybeSingle(); return data || err("This article is no longer in the list.", 404); }
 const rpc = async (fn: string, a: any) => { const { error } = await sb.rpc(fn, a); if (error) { if (error.code === "P0001") err(error.message, 409); throw error; } };
 const pname = (v: unknown, d: string) => txt(v, 120).replace(/[\\/:*?"<>|]/g, "-") || d;
-async function addPhoto(r: any, name: string, file: string, me: Me) { const { error } = await sb.from("fc_photos").insert({ article_id: r.id, name, file, by_name: me.name }); if (error && error.code !== "23505") throw error; }
+async function addPhoto(r: any, name: string, file: string, me: Me, extra: any = {}) { const { error } = await sb.from("fc_photos").insert({ article_id: r.id, name, file, by_name: me.name, ...extra }); if (error && error.code !== "23505") throw error; }
 const log = (id: number, what: string, me: Me, cost = false) => sb.from("fc_log").insert({ article_id: id, what, cost, by_doc: me.id, by_name: me.name });
 
 /* ---- Rugs Connect: reads its public products API (GET /api/public/products?page&limit, header X-API-Key -> {items, pages}) ---- */
@@ -288,7 +288,7 @@ async function rcSignIn(email: string, password: string) {
   if (!j.token) err("Rugs Connect gave an answer that could not be read.", 502); await put({ rc_token: await seal(String(j.token)) }); return true;
 }
 let _pl: { at: number; L: any[] } | null = null;
-async function rcProducts(s: Record<string, string>) { // whole live list; the products API key is used first, the signed-in user is the fallback; kept 5 minutes
+async function rcProducts(s: Record<string, string>, cond = false): Promise<any[]> { // whole live list; the products API key is used first, the signed-in user is the fallback; kept 5 minutes. cond: the scheduled check, which stops when Rugs Connect says "not changed" (ETag)
   if (_pl && Date.now() - _pl.at < 300000) return _pl.L;
   let L: any[] | null = null;
   if (s.rc_key) {
@@ -298,9 +298,10 @@ async function rcProducts(s: Record<string, string>) { // whole live list; the p
       L = all;
     } catch (e) { if (!s.rc_user) throw e; console.error("rc key failed for the list, using sign-in", e); }
   }
-  return (_pl = { at: Date.now(), L: L || await rcProductsUser(s) }).L;
+  if (!L) { const u = await rcProductsUser(s, cond); if (u === null) return null as any; L = u; }
+  return (_pl = { at: Date.now(), L }).L;
 }
-async function rcProductsUser(s: Record<string, string>) {
+async function rcProductsUser(s: Record<string, string>, cond = false) {
   let token = s.rc_token ? await unseal(s.rc_token) : "";
   for (let t = 0; t < 2; t++) {
     if (!token) {
@@ -308,10 +309,12 @@ async function rcProductsUser(s: Record<string, string>) {
       if (!(await rcSignIn(s.rc_user, await unseal(s.rc_pass)))) err("Rugs Connect asks for an email code again. Please sign in once more in this box.", 422);
       token = await unseal((await rcState()).rc_token);
     }
-    const r = await fetch(RC + "/api/products", { headers: { Authorization: "Bearer " + token } }).catch(() => null); if (!r) err("Rugs Connect could not be reached. Please try again.", 502);
+    const r = await fetch(RC + "/api/products", { headers: { Authorization: "Bearer " + token, ...(cond && s.rc_etag ? { "If-None-Match": s.rc_etag } : {}) } }).catch(() => null); if (!r) err("Rugs Connect could not be reached. Please try again.", 502);
+    if (r!.status === 304) { await r!.body?.cancel(); return null; } // nothing changed since the last full read
     if (r!.status === 401) { await r!.body?.cancel(); token = ""; continue; }
     if (r!.status === 403) err("This Rugs Connect user is not allowed to see products.", 422);
-    const j = await r!.json().catch(() => null), L = Array.isArray(j) ? j : j?.items || j?.products || j?.data; if (!r!.ok || !Array.isArray(L)) err("Rugs Connect gave an answer that could not be read.", 502); return L;
+    const j = await r!.json().catch(() => null), L = Array.isArray(j) ? j : j?.items || j?.products || j?.data; if (!r!.ok || !Array.isArray(L)) err("Rugs Connect gave an answer that could not be read.", 502);
+    const et = r!.headers.get("etag"); if (et && L.length >= 500) await put({ rc_etag: et }); return L;
   }
   return err("Rugs Connect did not keep the sign-in. Please sign in again.", 422);
 }
@@ -339,6 +342,28 @@ function scanPick(o: Record<string, string>, names: string[]) {
   for (const n of names) { const h = ks.find((k) => k[1].length > n.length && k[1].endsWith(n)); if (h) return o[h[0]]; }
   return "";
 }
+function scanFields(o: Record<string, string>) { const r: Record<string, string> = {}; for (const [k, n] of SCANF) r[k] = scanPick(o, n).slice(0, 300); return r; }
+async function scanCheck() { // 5 real products from our list, through the same mapping the public page uses; counts only
+  const st = await rcState(); if (!st.rc_user && !st.rc_key) err("Rugs Connect is not signed in.", 422);
+  const { data } = await sb.from("fc_rc").select("code,product_id").not("product_id", "is", null).limit(5), want = new Set((data || []).map((x: any) => String(x.product_id))), filled: Record<string, number> = {}, keys = new Set<string>(); let n = 0;
+  for (const x of await rcProducts(st)) { if (!want.has(String(x.product_id))) continue; n++; const o = slim(x); Object.keys(o).forEach((k) => keys.add(k)); const f = scanFields(o); for (const k of SCAN_PUBLIC) if (k !== "img" && f[k]) filled[k] = (filled[k] || 0) + 1; }
+  return { checked: n, filled, fieldNames: [...keys].sort(), note: "Counts of how many of the checked products have each public field filled." };
+}
+async function rcProbe() { // which cheaper ways Rugs Connect offers (item 9). Only yes/no and counts leave this function.
+  const s = await rcState(), out: any = {}, since = new Date(Date.now() - 3600e3).toISOString();
+  const get = async (url: string, h: Record<string, string>) => { const r = await fetch(url, { headers: h }).catch(() => null); if (!r) return { status: 0, n: -1, etag: "", lm: false }; const et = r.headers.get("etag") || "", lm = !!r.headers.get("last-modified"); const j = r.status === 200 ? await r.json().catch(() => null) : (await r.body?.cancel(), null), L = Array.isArray(j) ? j : j?.items || j?.products || j?.data; return { status: r.status, n: Array.isArray(L) ? L.length : -1, etag: et, lm }; };
+  const probe = async (base: string, h: Record<string, string>, join: string, sample: string) => {
+    const full = await get(base, h), o: any = { listed: full.n, etag: !!full.etag, lastModified: full.lm, notModified: false, changedSince: "", byCode: "" };
+    if (full.etag) o.notModified = (await get(base, { ...h, "If-None-Match": full.etag })).status === 304;
+    for (const k of ["updated_since", "updated_after", "since", "modified_since", "changed_since"]) { const r = await get(base + join + k + "=" + encodeURIComponent(since), h); if (r.n >= 0 && full.n > 0 && r.n < full.n) { o.changedSince = k; break; } }
+    for (const k of ["product_id", "code", "sku"]) { const r = await get(base + join + k + "=" + encodeURIComponent(sample), h); if (r.n >= 0 && full.n > 5 && r.n <= 5) { o.byCode = k; break; } }
+    return o;
+  };
+  const { data } = await sb.from("fc_rc").select("product_id").limit(1), sample = String(data?.[0]?.product_id || "");
+  if (s.rc_user && s.rc_token) { try { out.user = await probe(RC + "/api/products", { Authorization: "Bearer " + (await unseal(s.rc_token)) }, "?", sample); } catch { out.user = { error: "sign-in not usable" }; } }
+  if (s.rc_key) out.key = await probe(RC + "/api/public/products?page=1&limit=200", { "X-API-Key": s.rc_key }, "&", sample);
+  return out;
+}
 async function scan(b: any) {
   const id = String(b.p || "").trim().toLowerCase(); if (!/^[0-9a-f-]{36}$/.test(id) || !UUID.test(id)) return json({ ok: false, error: "This link is not valid." }, 404);
   if (!_scan || (!_scan.m.has(id) && Date.now() - _scan.at > 60000) || Date.now() - _scan.at > 600000) {
@@ -346,20 +371,22 @@ async function scan(b: any) {
     const m = new Map<string, Record<string, string>>();
     for (const x of await rcProducts(st)) {
       const o = slim(x); let pid = String(o.id || ""); if (!UUID.test(pid)) { pid = ""; for (const v of Object.values(o)) { const g = String(v).match(/\/products\/([0-9a-f-]{36})\//i); if (g) { pid = g[1]; break; } } }
-      if (!UUID.test(pid)) continue; const r: Record<string, string> = {}; for (const [k, n] of SCANF) r[k] = scanPick(o, n).slice(0, 300); m.set(pid.toLowerCase(), r);
+      if (!UUID.test(pid)) continue; m.set(pid.toLowerCase(), scanFields(o));
     }
     _scan = { at: Date.now(), m };
   }
   const r = _scan.m.get(id); if (!r) return json({ ok: false, error: "This product was not found." }, 404);
-  return json({ ok: true, p: { ...r, img: "https://www.rugsconnect.com/api/products/" + id + "/image/0" }, full: "https://www.rugsconnect.com/p/" + id });
+  return json({ ok: true, p: scanShape(r, "https://www.rugsconnect.com/api/products/" + id + "/image/0"), full: "https://www.rugsconnect.com/p/" + id }); // only name, description, technique, material, colour, size, weight and the photo; an empty one shows "-"
 }
-async function rcSyncUser(s: Record<string, string>) {
-  const L = await rcProducts(s), start = new Date().toISOString(), rows = new Map<string, any>();
+const liveCount = async () => (await sb.from("fc_articles").select("id", { count: "exact", head: true }).eq("is_deleted", false)).count || 0; // if our own list changed, the "not changed" shortcut is not used
+async function rcSyncUser(s: Record<string, string>, cond = false) {
+  const L = await rcProducts(s, cond); if (L === null) { await put({ rc_last: new Date().toISOString(), rc_error: "" }); return; } // not changed: only the "last checked" time moves
+  const start = new Date().toISOString(), rows = new Map<string, any>();
   const { data: mine } = await sb.from("fc_articles").select("no").eq("is_deleted", false).limit(5000), ours = new Set((mine || []).map((x: any) => code(x.no)));
   for (const x of L) { const c = code(x.product_id); if (!ours.has(c)) continue; const n = Number(x.image_count ?? String(x.image_urls || "").split(/;\s+/).filter(Boolean).length) || 0, o = rows.get(c); if (!o || n > o.n) rows.set(c, { code: c, product_id: String(x.product_id), name: txt(x.name), n, seen_at: start }); }
   if (L.length >= 500) { if (rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; } await sb.from("fc_rc").delete().lt("seen_at", start); } // a product removed in Rugs Connect loses its mark at once; a short or empty answer never clears the marks
   const ex = L.find((x: any) => ours.has(code(x.product_id))); if (ex) await put({ rc_sample: JSON.stringify(slim(ex)).slice(0, 6000) }); // field names, for the label sheet
-  await put({ rc_last: new Date().toISOString(), rc_count: String(L.length), rc_error: "" });
+  await put({ rc_last: new Date().toISOString(), rc_count: String(L.length), rc_error: "", rc_ours: String((mine || []).length) });
 }
 async function rcSync(key: string) {
   const start = new Date().toISOString(); let n = 0;   // about 80 pages for 15,700 products; only our articles are kept
@@ -370,7 +397,8 @@ async function rcSync(key: string) {
     if (rows.size) { const { error } = await sb.from("fc_rc").upsert([...rows.values()]); if (error) throw error; }
     if (!j.items.length || p >= Number(j.pages || 1)) break;
   }
-  await sb.from("fc_rc").delete().lt("seen_at", start); await sb.from("fc_settings").upsert([{ key: "rc_last", value: new Date().toISOString() }, { key: "rc_count", value: String(n) }, { key: "rc_error", value: "" }]); return n;
+  if (n >= 500) await sb.from("fc_rc").delete().lt("seen_at", start); // a short or empty answer never clears the marks
+  await sb.from("fc_settings").upsert([{ key: "rc_last", value: new Date().toISOString() }, { key: "rc_count", value: String(n) }, { key: "rc_error", value: "" }]); return n;
 }
 /* Without a key: the product list that the Catalogue Maker app copied from Rugs Connect (table rc_products, only as new as its last
    sync). Only the number of photos is used, the photos themselves are not shown. */
@@ -393,7 +421,7 @@ async function rcKeep(me: Me) { // the new sign-in works: use it, forget the wai
 async function rcMaybe() {
   const s = await rcState(), old = (v: string, m: number) => !v || Date.now() - new Date(v).getTime() > m * 60000; if ((!s.rc_key && !s.rc_user) || !old(s.rc_last, s.rc_key ? 5 : 10) || !old(s.rc_busy, 3)) return;
   await sb.from("fc_settings").upsert({ key: "rc_busy", value: new Date().toISOString() });
-  try { if (s.rc_key) { try { await rcSync(s.rc_key); } catch (e) { if (!s.rc_user) throw e; console.error("rc key failed, using sign-in", e); await rcSyncUser(s); } } else await rcSyncUser(s); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
+  try { if (s.rc_key) { try { await rcSync(s.rc_key); } catch (e) { if (!s.rc_user) throw e; console.error("rc key failed, using sign-in", e); await rcSyncUser(s); } } else await rcSyncUser(s, s.rc_ours === String(await liveCount())); } catch (e) { console.error("rugsconnect", e); await sb.from("fc_settings").upsert([{ key: "rc_error", value: e instanceof UErr ? e.message : "The last check did not work." }, { key: "rc_last", value: new Date().toISOString() }]); }
 }
 /* The last photo of an article is nearly always the one with its label / shade card (155 of 160 in HTX27). So the sync uses it
    as the shade card until a person chooses another (card_auto = chosen by this rule). */
@@ -411,7 +439,7 @@ async function readFile(p: string) {
 const guess = (no: string, folder: string) => { const t = no.match(/^RC-?([A-Z]+)/)?.[1] || "", f = folder.toUpperCase(); return /^(CAR|RUG)/.test(t) ? "CAR & RUG" : /^CU/.test(t) ? "CUSHION" : /^(PUF|POUF)/.test(t) ? "POUF" : /^PTB/.test(t) ? "SEATPAD" : /^TH/.test(t) ? "THROW" : /^SW/.test(t) ? "SWATCH" : CATS.find((c) => f.includes(c)) || ""; };
 async function photoNames() {
   const names: Record<string, string[]> = {};
-  for (let i = 0; i < 20; i++) { const { data } = await sb.from("fc_photos").select("name,fc_articles!inner(no,is_deleted)").eq("fc_articles.is_deleted", false).order("id").range(i * 1000, i * 1000 + 999); for (const x of (data || []) as any[]) (names[x.fc_articles.no] = names[x.fc_articles.no] || []).push(x.name); if ((data || []).length < 1000) break; }
+  for (let i = 0; i < 20; i++) { const { data } = await sb.from("fc_photos").select("name,fc_articles!inner(no,is_deleted)").eq("fc_articles.is_deleted", false).in("state", ["ok", "removed"]).order("id").range(i * 1000, i * 1000 + 999); for (const x of (data || []) as any[]) (names[x.fc_articles.no] = names[x.fc_articles.no] || []).push(x.name); if ((data || []).length < 1000) break; }
   return names;
 }
 async function sync(b: any) {
@@ -420,14 +448,41 @@ async function sync(b: any) {
   const me: Me = { id: "sync", name: "Folder sync", steps: [], cost: false, admin: false };
   if (b.action === "syncNames") {
     const { data } = await sb.from("fc_articles").select("no,card,card_auto,is_deleted").limit(5000), live = new Set((data || []).filter((x: any) => !x.is_deleted).map((x: any) => x.no));
-    await sb.from("fc_settings").upsert({ key: "sync_last", value: new Date().toISOString() });
+    await sb.from("fc_settings").upsert([{ key: "sync_last", value: new Date().toISOString() }, { key: "sync_error", value: "" }]);
     try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ } // the office PC asks every 10 minutes, so the check runs without anybody opening the page
     return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card && !x.card_auto).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
+  }
+  if (b.action === "syncNote") { await put({ sync_error: txt(b.error, 300) }); return json({ ok: true }); } // the office PC says why it did not sync (share not readable ...)
+  if (b.action === "syncFiles") { // every file that is in the folder now (name, size, time): photos that left the folder are only marked, never deleted
+    const files = (Array.isArray(b.files) ? b.files : []).slice(0, 60000), listed: Record<string, Record<string, { s: number; t: string }>> = {};
+    for (const f of files) { const no = txt(f?.no, 40).toUpperCase(), nmx = String(f?.name || "").toLowerCase(); if (!no || !nmx) continue; (listed[no] = listed[no] || {})[nmx] = { s: Number(f.size) || 0, t: txt(f.mtime, 40) }; }
+    const rows: any[] = [];
+    for (let i = 0; i < 20; i++) { const { data } = await sb.from("fc_photos").select("id,article_id,name,size,mtime,state,fc_articles!inner(no,is_deleted)").eq("by_name", "Folder sync").in("state", ["ok", "removed"]).eq("fc_articles.is_deleted", false).order("id").range(i * 1000, i * 1000 + 999); for (const x of (data || []) as any[]) rows.push({ id: x.id, article_id: x.article_id, no: x.fc_articles.no, name: x.name, size: x.size, mtime: x.mtime, state: x.state }); if ((data || []).length < 1000) break; }
+    const plan = planFiles(rows, listed), bad = syncSafe(b, rows.filter((r) => r.state === "ok").length, plan.remove.length);
+    if (bad) { await put({ sync_error: bad }); return json({ ok: true, skipped: bad }); }
+    const at = new Date().toISOString(), byId = new Map(rows.map((r) => [r.id, r]));
+    if (plan.remove.length) { await sb.from("fc_photos").update({ state: "removed", state_at: at }).in("id", plan.remove); for (const id of plan.remove) { const r = byId.get(id); await log(r.article_id, "Photo no longer in the folder: " + r.name, me); } }
+    if (plan.restore.length) await sb.from("fc_photos").update({ state: "ok", state_at: at }).in("id", plan.restore);
+    for (const f of plan.fill) await sb.from("fc_photos").update({ size: f.size, mtime: f.mtime }).eq("id", f.id);
+    await put({ sync_error: "" });
+    return json({ ok: true, removed: plan.remove.length, restored: plan.restore.length, filled: plan.fill.length, changed: plan.changed.map((x: any) => ({ no: x.no, name: x.name })) });
   }
   if (b.action !== "syncAdd") err("Unknown action.");
   const no = txt(b.no, 40).toUpperCase(), lot = txt(b.lot, 60), name = pname(b.name, no + ".jpg"); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no) || !/^[A-Z0-9 _-]{3,60}$/i.test(lot)) err("Bad article number or lot.");
   const find = async () => (await sb.from("fc_articles").select("*").eq("no", no).eq("is_deleted", false).maybeSingle()).data;
-  let r: any = await find(); const im = image(b.img);
+  let r: any = await find(); const im = image(b.img), ex = { size: Number(b.size) || null, mtime: txt(b.mtime, 40) || null };
+  if (b.replace && r) { // same name, new size or time in the folder: the new file becomes the shown photo, the old one stays as history
+    const { data: cur } = await sb.from("fc_photos").select("id,file,version").eq("article_id", r.id).eq("name", name).in("state", ["ok", "removed"]).maybeSingle();
+    if (cur) {
+      const file = await saveImage(r.fair, no, "photo v" + ((cur.version || 1) + 1), im), at = new Date().toISOString();
+      await sb.from("fc_photos").update({ name: name + " [v" + (cur.version || 1) + "]", state: "old", state_at: at }).eq("id", cur.id);
+      const { error } = await sb.from("fc_photos").insert({ article_id: r.id, name, file, by_name: me.name, version: (cur.version || 1) + 1, ...ex });
+      if (error) { await sb.from("fc_photos").update({ name, state: "ok" }).eq("id", cur.id); throw error; }
+      if (r.photo === cur.file) await sb.from("fc_articles").update({ photo: file }).eq("id", r.id);
+      if (r.card === cur.file) await sb.from("fc_articles").update({ card: file }).eq("id", r.id);
+      await log(r.id, "Photo changed in the folder: " + name, me); return json({ ok: true, replaced: true });
+    }
+  }
   if (b.card) { if (!r) err("No such article yet.", 404); if (r.card && !r.card_auto) return json({ ok: true, skipped: true }); const card = await saveImage(r.fair, no, "shade card", im); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await sb.from("fc_photos").update({ file: card }).eq("article_id", r.id).eq("name", name); return json({ ok: true }); }
   if (r) { const { data: had } = await sb.from("fc_photos").select("name").eq("article_id", r.id).limit(100); if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, skipped: true }); if ((had || []).length >= 40) return json({ ok: true, skipped: true }); }
   const cat = guess(no, txt(b.folder, 60)); if (!r && !cat) err("Unknown kind of article.");
@@ -436,7 +491,138 @@ async function sync(b: any) {
     const { data, error } = await sb.from("fc_articles").insert({ fair: lot, no, cat, photo: file, sort: 1 + CATS.indexOf(cat), created_by: me.id, created_by_name: me.name }).select("*").single();
     if (error && error.code !== "23505") throw error; r = data || (await find()); if (data) await log(r.id, "Article added", me);
   }
-  await addPhoto(r, name, file, me); await autoCard(r.id); return json({ ok: true });
+  await addPhoto(r, name, file, me, ex); await autoCard(r.id); return json({ ok: true });
+}
+
+/* ===================== Fair Costing upgrades (24 Dec 2026) ===================== */
+/* ===== FCU-PURE-START: plain functions with no database or network; tested by server/test-fair-upgrades.mjs ===== */
+// Money fields: a person without cost access never receives them (item 15). "cost" itself is only a yes/no permission flag and stays.
+const MONEY_KEYS = new Set(["amt", "cur", "unit", "rate", "rates", "margin", "oh", "fwd", "fwdBy", "fx", "final", "total", "yarn", "proc", "sheet", "usd", "inr", "pcs", "waste", "amount"]);
+function stripMoney(v: any): any {
+  if (Array.isArray(v)) return v.map(stripMoney);
+  if (v && typeof v === "object") { const o: any = {}; for (const k of Object.keys(v)) if (!MONEY_KEYS.has(k)) o[k] = stripMoney(v[k]); return o; }
+  return v;
+}
+// Folder sync (item 2): what happened to each photo that came from the folder. listed = every file in the folder now.
+function planFiles(rows: any[], listed: Record<string, Record<string, { s: number; t: string }>>) {
+  const out = { remove: [] as number[], restore: [] as number[], fill: [] as any[], changed: [] as any[] };
+  for (const r of rows) {
+    const L = listed[r.no], f = L ? L[String(r.name).toLowerCase()] : undefined;
+    if (r.state === "ok") {
+      if (!f) { out.remove.push(r.id); continue; }
+      if (r.size == null || r.mtime == null) { out.fill.push({ id: r.id, size: f.s, mtime: f.t }); continue; }
+      if (Number(r.size) !== f.s || String(r.mtime) !== f.t) out.changed.push({ id: r.id, no: r.no, name: r.name });
+    } else if (r.state === "removed" && f) {
+      out.restore.push(r.id);
+      if (r.size != null && r.mtime != null && (Number(r.size) !== f.s || String(r.mtime) !== f.t)) out.changed.push({ id: r.id, no: r.no, name: r.name });
+    }
+  }
+  return out;
+}
+// The share is trusted only when the whole scan finished, and the file count did not fall below half of the last run.
+function syncSafe(b: any, okCount: number, removeCount: number): string {
+  if (b.complete !== true) return "The folder scan was not complete, so nothing was changed.";
+  if (okCount >= 20 && removeCount > okCount * 0.5) return "More than half of the photos look missing, so nothing was changed. The photo server may not be fully readable.";
+  return "";
+}
+function healthLevel(mins: number | null): "green" | "yellow" | "red" { return mins == null || !isFinite(mins) ? "red" : mins < 10 ? "green" : mins <= 15 ? "yellow" : "red"; }
+const minsAgo = (iso: string | undefined, now: number) => (iso ? Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000)) : null);
+// Outage alert (item 3): one message when it goes down, one when it is back; never one per minute.
+function alertStep(prev: string, now: number, rcLast: string | undefined, rcOn: boolean, syncLast: string | undefined, syncOn: boolean, limit = 30) {
+  const why: string[] = [], m1 = minsAgo(rcLast, now), m2 = minsAgo(syncLast, now);
+  if (rcOn && (m1 == null || m1 > limit)) why.push("Rugs Connect was last checked " + (m1 == null ? "never" : m1 + " minutes ago"));
+  if (syncOn && (m2 == null || m2 > limit)) why.push("Folder sync last ran " + (m2 == null ? "never" : m2 + " minutes ago"));
+  const down = why.length > 0;
+  return { down, why: why.join("; "), send: down && prev !== "down" ? "down" : !down && prev === "down" ? "recovered" : "" };
+}
+// Costing versions (item 6): keep the newest 50 ids.
+const keepIds = (ids: number[], n = 50) => [...ids].sort((a, b) => b - a).slice(n);
+// Values that still need a person to confirm them (item 7). Nothing here changes a number.
+const CONF_ITEMS = [
+  { id: "fx86", label: "Exchange rate Rs 86 per USD" },
+  { id: "oh35", label: "35% overhead" },
+  { id: "list2025", label: "RATE LIST-2025 rates" },
+  { id: "fwdsmall", label: "Forwarding rate for poufs, seatpads and swatches" },
+];
+// The public scan page shows only these fields (item 12).
+const SCAN_PUBLIC = ["name", "desc", "tech", "mat", "col", "size", "wt", "img"];
+const dash = (v: any) => (String(v ?? "").trim() ? String(v).trim() : "-");
+function scanShape(r: Record<string, string>, img: string) { const o: any = {}; for (const k of SCAN_PUBLIC) o[k] = k === "img" ? img : dash(r[k]); return o; }
+// One label print, grouped: rows saved in the same moment by the same person are one set (item 11).
+function printSets(rows: any[]) {
+  const sets = new Map<string, any>();
+  for (const r of rows) { const k = r.at + "|" + r.by_doc; const s = sets.get(k) || { at: r.at, by: r.by_name, size: r.size, look: r.look, theme: r.theme || r.look, opts: r.opts || null, nos: [] as string[] }; s.nos.push(r.article_no); sets.set(k, s); }
+  return [...sets.values()].sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+// Missing-items reasons (item 13), the same rules the page uses.
+function missingReasons(a: any, rcOn: boolean) {
+  const r: string[] = [];
+  if (rcOn && a.rc == null) r.push("rc"); if (!a.hasCard) r.push("card"); if (a.steps?.price?.v !== "yes") r.push("price"); if (!a.hasSize) r.push("size"); if (!a.started) r.push("costing");
+  return r;
+}
+/* ===== FCU-PURE-END ===== */
+
+const FAIL_AFTER = 30; // minutes without a Rugs Connect check or a folder sync before the alert
+async function health(me: Me) {
+  const s = await settings2(["rc_last", "rc_error", "rc_count", "sync_hash", "sync_last", "sync_error", "alert_state", "alert_since", "alert_why", "rc_key", "rc_user"]);
+  const now = Date.now(), rcOn = !!(s.rc_key || s.rc_user || (Deno.env.get("RC_API_KEY") || "").trim()), syncOn = !!s.sync_hash;
+  const a = alertStep(s.alert_state || "", now, s.rc_last, rcOn, s.sync_last, syncOn, FAIL_AFTER);
+  const out: any = { rc: { on: rcOn, last: s.rc_last || "", mins: minsAgo(s.rc_last, now), level: healthLevel(minsAgo(s.rc_last, now)), error: s.rc_error || "" },
+    sync: { on: syncOn, last: s.sync_last || "", mins: minsAgo(s.sync_last, now), level: healthLevel(minsAgo(s.sync_last, now)), error: s.sync_error || "" } };
+  if (me.admin) out.alert = { down: a.down, why: a.why, since: s.alert_since || "" };
+  return out;
+}
+async function settings2(keys: string[]) { const { data } = await sb.from("fc_settings").select("key,value").in("key", keys); const o: Record<string, string> = {}; for (const x of data || []) o[x.key] = x.value; return o; }
+async function admins() { const { data } = await sb.from("fc_people").select("doc_id,name").eq("admin", true); return data || []; }
+// Runs from the 10-minute cron (also from any state call, at most once in 5 minutes). Messages go through rz_notify (the Workspace bell, which the WhatsApp relay already reads).
+async function watch(force = false) {
+  const s = await settings2(["alert_state", "alert_checked", "rc_last", "sync_hash", "sync_last", "rc_key", "rc_user"]), now = Date.now();
+  if (!force && s.alert_checked && now - new Date(s.alert_checked).getTime() < 300000) return;
+  await put({ alert_checked: new Date(now).toISOString() });
+  const rcOn = !!(s.rc_key || s.rc_user || (Deno.env.get("RC_API_KEY") || "").trim()), a = alertStep(s.alert_state || "", now, s.rc_last, rcOn, s.sync_last, !!s.sync_hash, FAIL_AFTER);
+  if (!a.send) return;
+  const title = a.send === "down" ? "⚠ Fair Costing is not updating" : "✅ Fair Costing is updating again", body = a.send === "down" ? a.why + ". Please check the office PC and Rugs Connect." : "Rugs Connect and the folder sync are both running again.";
+  await put({ alert_state: a.down ? "down" : "ok", alert_since: a.down ? new Date(now).toISOString() : "", alert_why: a.why });
+  for (const p of await admins()) { const { error } = await sb.rpc("rz_notify", { p_doc_id: p.doc_id, p_type: "faircosting", p_ref: "health", p_title: title, p_body: body }); if (error) console.error("notify", error.message); }
+}
+/* ---- weekly photo check (item 4): every photo and shade card file in Drive still opens. Nothing is deleted. ---- */
+async function driveOk(tok: string, id: string) {
+  const r = await fetch(DRV + "/" + id + "?fields=id,trashed&supportsAllDrives=true", { headers: { Authorization: "Bearer " + tok } }).catch(() => null);
+  if (!r) return { ok: false, error: "Drive could not be reached" }; const j = await r.json().catch(() => ({}));
+  if (r.status === 404) return { ok: false, error: "File not found in Drive" }; if (!r.ok) return { ok: false, error: "Drive: " + (j?.error?.message || r.status) };
+  return j.trashed ? { ok: false, error: "File is in the Drive bin" } : { ok: true, error: "" };
+}
+async function healthRun(runId: string, only?: number[]) {
+  const tok = await driveToken(), t0 = Date.now(), seen = new Set<string>(), todo: any[] = [];
+  const { data: ph } = await sb.from("fc_photos").select("id,article_id,file,fc_articles!inner(is_deleted)").eq("state", "ok").eq("fc_articles.is_deleted", false).limit(20000);
+  for (const x of (ph || []) as any[]) if (String(x.file).startsWith("gd:") && !seen.has(x.file)) { seen.add(x.file); todo.push({ kind: "photo", article_id: x.article_id, photo_id: x.id, file: x.file }); }
+  const { data: ar } = await sb.from("fc_articles").select("id,card").eq("is_deleted", false).not("card", "is", null).limit(5000);
+  for (const x of (ar || []) as any[]) if (String(x.card).startsWith("gd:") && !seen.has(x.card)) { seen.add(x.card); todo.push({ kind: "card", article_id: x.id, photo_id: null, file: x.card }); }
+  let list = todo; if (only) { const { data: bad } = await sb.from("fc_health_checks").select("file").in("id", only); const f = new Set((bad || []).map((x: any) => x.file)); list = todo.filter((x) => f.has(x.file)); }
+  const { data: done } = await sb.from("fc_health_checks").select("file").eq("run_id", runId).limit(30000), have = new Set((done || []).map((x: any) => x.file)); list = list.filter((x) => !have.has(x.file));
+  let n = 0;
+  for (let i = 0; i < list.length && Date.now() - t0 < 110000; i += 8) {
+    const part = list.slice(i, i + 8), res = await Promise.all(part.map((x) => driveOk(tok, x.file.slice(3))));
+    const rows = part.map((x, k) => ({ run_id: runId, kind: x.kind, article_id: x.article_id, photo_id: x.photo_id, file: x.file, ok: res[k].ok, error: res[k].error })); n += rows.length;
+    const { error } = await sb.from("fc_health_checks").insert(rows); if (error) throw error;
+  }
+  const finished = n >= list.length; await put({ health_run: runId, health_at: new Date().toISOString(), health_open: finished ? "" : "1" }); return { checked: n, left: list.length - n, finished };
+}
+async function healthGet() {
+  const s = await settings2(["health_run", "health_at", "health_open"]), runId = s.health_run || ""; if (!runId) return { run: "", at: "", open: false, total: 0, broken: [] };
+  const { data } = await sb.from("fc_health_checks").select("id,kind,article_id,file,ok,error,fc_articles(no,fair)").eq("run_id", runId).limit(30000), rows = (data || []) as any[];
+  return { run: runId, at: s.health_at || "", open: !!s.health_open, total: rows.length, broken: rows.filter((x) => !x.ok).slice(0, 300).map((x) => ({ id: x.id, kind: x.kind, article_id: x.article_id, no: x.fc_articles?.no || "", lot: x.fc_articles?.fair || "", error: x.error })) };
+}
+/* ---- version history (item 6) ---- */
+async function snapshot(articleId: number, sheet: any, kind: string, me: Me) {
+  const { data: r } = await sb.from("fc_articles").select("rev").eq("id", articleId).maybeSingle();
+  const { error } = await sb.from("fc_costing_versions").insert({ article_id: articleId, rev: r?.rev ?? null, saved_by: me.id, saved_by_name: me.name, kind, json: sheet }); if (error) { console.error("version", error.message); return; }
+  const { data: ids } = await sb.from("fc_costing_versions").select("id").eq("article_id", articleId).order("id", { ascending: false }).limit(200), drop = keepIds((ids || []).map((x: any) => x.id));
+  if (drop.length) await sb.from("fc_costing_versions").delete().in("id", drop);
+}
+async function confState() {
+  const s = await settings2(["conf_ok"]); let ok: Record<string, any> = {}; try { ok = JSON.parse(s.conf_ok || "{}"); } catch { ok = {}; }
+  return CONF_ITEMS.map((c) => ({ ...c, confirmed: !!ok[c.id], by: ok[c.id]?.by || "", at: ok[c.id]?.at || "" }));
 }
 
 Deno.serve(async (req) => {
@@ -445,23 +631,38 @@ Deno.serve(async (req) => {
     if (req.method === "GET") return await serve(new URL(req.url));
     const b: any = await req.json().catch(() => ({})), a = b.action;
     if (b.sync_key) return await sync(b);
+    if (a === "healthCron" || a === "watchCron") { // called by pg_cron; its key is read inside the database and never written in code
+      const ck = (await settings2(["cron_key"])).cron_key; if (!ck || b.cron_key !== ck) err("Not allowed.", 401);
+      if (a === "watchCron") { await rcMaybe().catch((e) => console.error(e)); await watch(true); const o = (await settings2(["health_open", "health_run"])); if (o.health_open) await healthRun(o.health_run); return json({ ok: true }); }
+      return json({ ok: true, ...(await healthRun("w" + new Date().toISOString().slice(0, 10))) });
+    }
     if (a === "scan") return await scan(b); // public: no sign-in, only 7 fields
     const p = await caller(b);
     if (a === "access") return json({ ok: true, allowed: !!p });
     const me: Me = p || err("Fair Costing is not switched on for you. Please ask Priyanshu.", 403);
     if (a === "state") {
+      const token = String((await sb.rpc("fc_ping")).data || ""); // cheap fingerprint of everything the page shows; when it is the same the page keeps what it has
+      try { (globalThis as any).EdgeRuntime?.waitUntil(watch().catch((e) => console.error(e))); } catch { /* next time */ }
+      if (token && b.token === token) return json({ ok: true, same: true, token, health: await health(me) });
       let rq = sb.from("fc_log").select("what,new,by_name,at,cost,fc_articles!inner(no,fair,is_deleted)").eq("cost", false).eq("fc_articles.is_deleted", false);
       const [list, people, recent, set] = await Promise.all([articles(me), sb.from("fc_people").select("*").order("sort"), rq.order("id", { ascending: false }).limit(60), settings()]);
       let staff: any[] = [];
       if (me.admin) { const { data } = await sb.from("deleg_doers").select("doc_id,name,delegation_name,department").eq("is_deleted", false).order("name"); staff = (data || []).map((d: any) => ({ id: d.doc_id, name: (d.delegation_name || d.name || d.doc_id) + (d.department ? " · " + d.department : "") })); }
       const rs = await rcState(); try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ }
-      return json({ ok: true, rcOn: !!(rs.rc_key || rs.rc_user), me,   // "in / not in Rugs Connect" is shown only from the live list, never from the old copy
-        fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) });
+      const out = { ok: true, rcOn: !!(rs.rc_key || rs.rc_user), me, token, health: await health(me),   // "in / not in Rugs Connect" is shown only from the live list, never from the old copy
+        fair: set.fair, cats: CATS, articles: list, people: (people.data || []).map(person), staff, recent: (recent.data || []).map((r: any) => ({ no: r.fc_articles.no, lot: r.fc_articles.fair, what: r.what, by: r.by_name, at: r.at })) };
+      return json(seesCost(me) ? out : stripMoney(out)); // item 15: no cost, rate or price field leaves the server for a person without cost access
     }
     if (a === "set") {
       if (!STEPS.includes(b.step) || !["yes", "no", ""].includes(b.v)) err("Unknown step.");
       if (!can(me, b.step)) err("You cannot answer this step.", 403);
+      let reopen = "";
+      if (b.step === "price" && b.v !== "yes") { // a finalised (locked) costing: only an admin can open it again, with a written reason
+        const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", Number(b.id)).eq("step", "price").maybeSingle();
+        if (st?.v === "yes") { if (!me.admin) err("Only an admin can reopen a finalised costing.", 403); reopen = txt(b.reason, 300); if (reopen.length < 10) err("Please write the reason for reopening (at least 10 letters).", 422); }
+      }
       await rpc("fc_set_step", { p_id: Number(b.id), p_step: b.step, p_v: b.v, p_doc: me.id, p_name: me.name });
+      if (reopen) await sb.from("fc_log").insert({ article_id: Number(b.id), what: "Reopened after finalising", new: reopen, cost: true, by_doc: me.id, by_name: me.name });
       return json({ ok: true, article: await one(me, Number(b.id)) });
     }
     if (a === "add") {
@@ -483,9 +684,13 @@ Deno.serve(async (req) => {
       return json({ ok: true, products: out, prints: await labelPrints() });
     }
     if (a === "labelMark") { // remember that these labels were printed, so nobody prints them twice by mistake
-      const rows = (Array.isArray(b.nos) ? b.nos : []).slice(0, 400).map((x: any) => ({ code: code(String(x)), article_no: String(x).slice(0, 60), by_doc: me.id, by_name: me.name, size: String(b.size || "").slice(0, 30), look: String(b.look || "").slice(0, 10) }));
+      const rows = (Array.isArray(b.nos) ? b.nos : []).slice(0, 400).map((x: any) => ({ code: code(String(x)), article_no: String(x).slice(0, 60), by_doc: me.id, by_name: me.name, size: String(b.size || "").slice(0, 30), look: String(b.look || "").slice(0, 10), theme: String(b.theme || b.look || "").slice(0, 10), opts: b.opts && typeof b.opts === "object" ? JSON.parse(JSON.stringify(b.opts).slice(0, 2000) || "null") : null }));
       if (rows.length) { const { error } = await sb.from("fc_label_prints").insert(rows); if (error) throw error; }
       return json({ ok: true, prints: await labelPrints() });
+    }
+    if (a === "labelHistory") { // item 11: every print, newest first, optionally for one article
+      let q = sb.from("fc_label_prints").select("code,article_no,by_doc,by_name,size,look,theme,opts,at").order("at", { ascending: false }).limit(3000);
+      const { data, error } = await q; if (error) throw error; const c = b.no ? code(String(b.no)) : ""; return json({ ok: true, sets: printSets(data || []).filter((x: any) => !c || x.nos.some((n: string) => code(n) === c)).slice(0, 200) });
     }
     if (a === "photoNames") { // which files are already here, so a folder can be added again without doubles
       return json({ ok: true, names: await photoNames() });
@@ -514,12 +719,13 @@ Deno.serve(async (req) => {
       return json({ ok: true, on: !!g("sync_hash"), by: g("sync_by"), last: g("sync_last"), key });   // the key is shown this once; only its hash is kept
     }
     if (a === "photos") {
-      const r = await row(b.id), { data } = await sb.from("fc_photos").select("id,name,file").eq("article_id", r.id).order("id").limit(100);
-      const isCard = (x: any) => !!r.card && x.file === r.card;
-      return json({ ok: true, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, card: isCard(x), img: await link(x.file) }))), card: seesCard(me) && !(data || []).some(isCard) ? await link(r.card) : "" });
+      const r = await row(b.id), { data: all } = await sb.from("fc_photos").select("id,name,file,state,version").eq("article_id", r.id).order("id").limit(150);
+      const data = (all || []).filter((x: any) => (x.state || "ok") === "ok"), isCard = (x: any) => !!r.card && x.file === r.card;
+      const hid = me.admin ? await Promise.all((all || []).filter((x: any) => x.state === "removed" || x.state === "old").map(async (x: any) => ({ id: x.id, name: x.name, state: x.state, img: await link(x.file) }))) : []; // hidden photos: only an admin sees them, and can Restore
+      return json({ ok: true, hidden: hid, photos: await Promise.all((data || []).map(async (x: any) => ({ id: x.id, name: x.name, main: x.file === r.photo, card: isCard(x), v: x.version || 1, img: await link(x.file) }))), card: seesCard(me) && !(data || []).some(isCard) ? await link(r.card) : "" });
     }
     if (a === "photoAdd") {
-      const r = await row(b.id), name = pname(b.name, "photo " + Date.now() + ".jpg"), { data: had } = await sb.from("fc_photos").select("id,name").eq("article_id", r.id).limit(100);
+      const r = await row(b.id), name = pname(b.name, "photo " + Date.now() + ".jpg"), { data: had } = await sb.from("fc_photos").select("id,name").eq("article_id", r.id).limit(150);
       if ((had || []).some((x: any) => x.name === name)) return json({ ok: true, article: await one(me, r.id), skipped: true });
       if ((had || []).length >= 40) err("This article already has 40 photos.");
       const im = image(b.img); await addPhoto(r, name, await saveImage(r.fair, r.no, name.replace(/\.\w+$/, "").replace(r.no, "").trim() || "photo", im), me);
@@ -531,6 +737,23 @@ Deno.serve(async (req) => {
       if (a === "photoMain") { await sb.from("fc_articles").update({ photo: ph!.file }).eq("id", r.id); await log(r.id, "Main photo changed", me); }
       else { if (ph!.file === r.photo) err("This is the main photo. Choose another main photo first."); if (ph!.file === r.card) await sb.from("fc_articles").update({ card: null, card_auto: false }).eq("id", r.id); await sb.from("fc_photos").delete().eq("id", ph!.id); await log(r.id, "Photo removed", me); }
       return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "photoRestore") { // a photo that left the folder was only hidden; an admin brings it back
+      if (!me.admin) err("Only an admin can do this.", 403);
+      const r = await row(b.id), { data: ph } = await sb.from("fc_photos").select("id,name,state").eq("id", Number(b.pid) || 0).eq("article_id", r.id).maybeSingle(); if (!ph || ph.state !== "removed") err("This photo is not hidden.", 404);
+      await sb.from("fc_photos").update({ state: "ok", state_at: new Date().toISOString() }).eq("id", ph!.id); await log(r.id, "Photo restored: " + ph!.name, me); return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "healthGet" || a === "healthCheck" || a === "healthStart") { // weekly Drive check results; admins can re-check broken files
+      if (!me.admin) err("Only an admin can do this.", 403);
+      if (a === "healthCheck") await healthRun((await settings2(["health_run"])).health_run || "m" + Date.now(), (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x: number) => x > 0).slice(0, 300)); // re-check only the listed broken files (new rows)
+      if (a === "healthStart") await healthRun("m" + Date.now());
+      return json({ ok: true, ...(await healthGet()) });
+    }
+    if (a === "rcProbe") { // item 9: which cheaper ways Rugs Connect offers. Answers yes/no only; nothing secret is returned.
+      if (!me.admin) err("Only an admin can do this.", 403); return json({ ok: true, ...(await rcProbe()) });
+    }
+    if (a === "scanCheck") { // item 12: 5 real products through the public scan mapping (server side); returns which of the public fields are filled
+      if (!me.admin) err("Only an admin can do this.", 403); return json({ ok: true, ...(await scanCheck()) });
     }
     if (a === "cardPick") { // one of the article's own photos is its shade card
       if (!can(me, "shade") && !can(me, "sheet") && !can(me, "price")) err("You cannot choose the shade card.", 403);
@@ -573,7 +796,7 @@ Deno.serve(async (req) => {
     if (a === "rates") { const out: any[] = []; for (let i = 0; i < 10; i++) { const { data } = await sb.from("fc_rates").select("title,unit,rate").order("title").range(i * 1000, i * 1000 + 999); out.push(...(data || []).map((r: any) => [r.title, r.unit, Number(r.rate)])); if ((data || []).length < 1000) break; } return json({ ok: true, rates: out }); }
     if (a === "sheetGet") {
       const r = await row(b.id), { data } = await sb.from("fc_log").select("what,old,new,by_name,at").eq("article_id", r.id).order("id", { ascending: false }).limit(200);
-      return json({ ok: true, sheet: r.sheet, rev: r.rev, card: await link(r.card), log: (data || []).map((x: any) => ({ what: x.what, from: x.old, to: x.new, by: x.by_name, at: x.at })) });
+      return json({ ok: true, sheet: r.sheet, rev: r.rev, conf: await confState(), card: await link(r.card), log: (data || []).map((x: any) => ({ what: x.what, from: x.old, to: x.new, by: x.by_name, at: x.at })) });
     }
     if (a === "sheetSave") {
       const kind = pick(b.kind, ["draft", "send", "lock"], ""); if (!kind) err("Unknown action.");
@@ -582,7 +805,30 @@ Deno.serve(async (req) => {
       if (kind !== "draft") { if (c.needArea) err("Enter the finished width and length first."); if (c.missing) err("Fill the missing figures first. Use 0 if there is no cost."); if (kind === "lock" && !(c.final > 0)) err("The final price must be more than 0."); }
       if (kind === "lock") { const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "sheet").maybeSingle(); if (st?.v !== "yes") err("This costing has not been sent for approval yet."); }
       await rpc("fc_save_sheet", { p_id: r.id, p_rev: Number(b.rev) || 0, p_kind: kind, p_sheet: s, p_amt: c.final, p_unit: s.unit, p_log: diff(r.sheet, s), p_doc: me.id, p_name: me.name });
+      await snapshot(r.id, s, kind, me); // item 6: every save is kept (newest 50 per costing)
       return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "versions") { // item 6: list of saved versions, each with its field-by-field difference to the one before
+      const r = await row(b.id), { data } = await sb.from("fc_costing_versions").select("id,rev,saved_by_name,at,kind,json").eq("article_id", r.id).order("id", { ascending: false }).limit(50), L = (data || []) as any[];
+      return json({ ok: true, versions: L.map((v, i) => ({ id: v.id, rev: v.rev, by: v.saved_by_name, at: v.at, kind: v.kind, changes: i + 1 < L.length ? diff(L[i + 1].json, v.json) : [{ what: "First saved version", old: null, new: null }] })) });
+    }
+    if (a === "versionRestore") { // admin: the old version is saved again as a NEW version; nothing is deleted
+      if (!me.admin) err("Only an admin can restore a version.", 403);
+      const r = await row(b.id), { data: v } = await sb.from("fc_costing_versions").select("id,json").eq("id", Number(b.vid) || 0).eq("article_id", r.id).maybeSingle(); if (!v) err("This version is no longer here.", 404);
+      const s = clean(v!.json), c = calc(s);
+      await rpc("fc_save_sheet", { p_id: r.id, p_rev: Number(b.rev) || 0, p_kind: "draft", p_sheet: s, p_amt: c.final, p_unit: s.unit, p_log: [{ what: "Restored an older version", old: null, new: "version " + v!.id }, ...diff(r.sheet, s)], p_doc: me.id, p_name: me.name });
+      await snapshot(r.id, s, "restore", me); return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "confSet") { // item 7: an admin confirms (or un-confirms) a value that was waiting for confirmation; logged
+      if (!me.admin) err("Only an admin can do this.", 403); const it = CONF_ITEMS.find((x) => x.id === b.id); if (!it) err("Unknown item.");
+      const st = await settings2(["conf_ok", "conf_log"]); let ok: any = {}, lg: any[] = []; try { ok = JSON.parse(st.conf_ok || "{}"); lg = JSON.parse(st.conf_log || "[]"); } catch { /* start fresh */ }
+      const at = new Date().toISOString(); if (b.on) ok[it!.id] = { by: me.name, at }; else delete ok[it!.id]; lg.unshift({ id: it!.id, on: !!b.on, by: me.name, at }); await put({ conf_ok: JSON.stringify(ok), conf_log: JSON.stringify(lg.slice(0, 200)) });
+      return json({ ok: true, conf: await confState() });
+    }
+    if (a === "lotSummary") { // item 14: one row per article for the Excel summary (cost access only: this block is behind the cost check)
+      const L = await articles(me), { data } = await sb.from("fc_articles").select("id,sheet,draft").eq("is_deleted", false).limit(2000), sh = new Map((data || []).map((x: any) => [x.id, x.sheet]));
+      return json({ ok: true, rows: L.map((a: any) => { const sheet = sh.get(a.id), c = sheet ? calc(clean(sheet)) : null, st = a.steps.price?.v === "yes" ? "Locked" : a.steps.price?.v === "no" ? "Sent back" : a.steps.sheet?.v === "yes" ? "Waiting for approval" : a.draft ? "Draft" : "Not started";
+        return { no: a.no, lot: a.lot, cat: a.cat, type: sheet?.cat || "", photos: a.n, card: a.hasCard, rc: a.rc == null ? null : a.rc > 0, inr: c ? c.inr : null, usd: c ? (a.steps.price?.amt != null ? Number(a.steps.price.amt) : c.final) : null, unit: sheet?.unit || "", status: st }; }) });
     }
     if (a === "cardRead") {
       if (!can(me, "sheet") && !can(me, "price")) err("You cannot do this.", 403);

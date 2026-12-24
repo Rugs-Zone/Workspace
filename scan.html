@@ -36,9 +36,9 @@ dt{flex:0 0 96px;color:#6b7280;font-size:13px;text-transform:uppercase;letter-sp
       if (!j || !j.ok) { msg((j && j.error) || "This product could not be shown just now."); return; }
       var p = j.p, card = el("div", "card"), ph = el("div", "ph"), im = el("img"), hd = el("div", "hd"), dl = el("dl");
       im.alt = p.name || p.no || "Product"; im.src = p.img; ph.appendChild(im); card.appendChild(ph);
-      hd.appendChild(el("h1", "", p.name || p.no)); if (p.no) hd.appendChild(el("p", "", p.no)); card.appendChild(hd);
+      hd.appendChild(el("h1", "", p.name || "-")); card.appendChild(hd); // only name, description, technique, material, colour, size, weight and the photo are public
       [["Description", p.desc], ["Technique", p.tech], ["Material", p.mat], ["Colour", p.col], ["Size", p.size], ["Weight", p.wt]].forEach(function (x) {
-        if (!x[1]) return; var r = el("div", "row"); r.appendChild(el("dt", "", x[0])); r.appendChild(el("dd", "", x[1])); dl.appendChild(r);
+        var r = el("div", "row"); r.appendChild(el("dt", "", x[0])); r.appendChild(el("dd", "", x[1] || "-")); dl.appendChild(r); // an empty field shows a dash
       });
       card.appendChild(dl);
       var more = el("div", "more"), a = el("a", "btn", "Sign in to Rugs Connect for full details");

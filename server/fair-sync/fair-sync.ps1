@@ -46,27 +46,59 @@ $mutex = New-Object Threading.Mutex($false, $(if ($CardList) { 'FairCostingCards
 try {
   if ((Test-Path -LiteralPath $Log) -and (Get-Item -LiteralPath $Log).Length -gt 2MB) { Move-Item -LiteralPath $Log -Destination "$Log.old" -Force }
   $key = (New-Object Net.NetworkCredential('', (Import-Clixml -LiteralPath $KeyFile))).Password
-  if (-not (Test-Path -LiteralPath $Root)) { Write-SyncLog 'The photo server cannot be reached now.'; return }
+  function Send-Note($m) { try { Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNote'; sync_key = $key; error = $m } | ConvertTo-Json) -TimeoutSec 30 | Out-Null } catch { } }   # tells Fair Costing why nothing was synced
+  if (-not (Test-Path -LiteralPath $Root)) { Write-SyncLog 'The photo server cannot be reached now.'; Send-Note 'The photo folder on the office PC cannot be reached.'; return }
   $had = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body (@{ action = 'syncNames'; sync_key = $key } | ConvertTo-Json)
   $names = @{}; foreach ($p in $had.names.PSObject.Properties) { $h = @{}; foreach ($n in $p.Value) { $h[$n.ToLower()] = 1 }; $names[$p.Name] = $h }
   $cards = @{}; foreach ($c in $had.cards) { $cards[$c] = 1 }; $gone = @{}; foreach ($c in $had.removed) { $gone[$c] = 1 }
   $strict = '^(RC-?[A-Z]+\d*-\d+)(?:\s*\(\d+\)|\s*_\d+|-\d|)\.(jpe?g|png)$'; $old = (Get-Date).AddMinutes(-1)   # a file still being copied waits for the next run
-  $jobs = @{}; $odd = 0; $cards2 = @{}
+  $jobs = @{}; $odd = 0; $cards2 = @{}; $seen = New-Object Collections.ArrayList; $lotNames = @(); $scanOk = $false
   if ($CardList) {
     foreach ($c in (Get-Content -LiteralPath $CardList -Raw -Encoding UTF8 | ConvertFrom-Json)) { if ($cards2[$c.no] -or $had.cards -contains $c.no) { continue }; $l = New-Object Collections.ArrayList; [void]$l.Add([pscustomobject]@{ no = $c.no; lot = $c.lot; file = (Join-Path $Root $c.file); name = (Split-Path $c.file -Leaf); card = $true; rank = 0; folder = ''; ready = (Join-Path $Ready ('cards\' + (Split-Path $c.file -Leaf) + '.jpg')) }); $jobs[$c.no] = $l }
   } else { foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
-    foreach ($f in Get-ChildItem -LiteralPath $lot.FullName -Recurse -File | Where-Object { $_.Extension -match '^\.(jpe?g|png)$' -and $_.LastWriteTime -lt $old -and $_.CreationTime -lt $old }) {
+    $lotNames += $lot.Name
+    foreach ($f in Get-ChildItem -LiteralPath $lot.FullName -Recurse -File | Where-Object { $_.Extension -match '^\.(jpe?g|png)$' }) {
       $card = $f.DirectoryName.Substring($lot.FullName.Length) -match 'SHADE'
       if ($card) { $m = [regex]::Match($f.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase'); if (-not $m.Success) { $m = [regex]::Match($f.Directory.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase') }; $no = $m.Value.ToUpper() }
       else { $no = ''; if ($f.Name -match $strict) { $no = $Matches[1].ToUpper() } }
       if (-not $no) { $odd++; continue }
+      if (-not $card) { $seen.Add([pscustomobject]@{ no = $no; name = $f.Name; size = $f.Length; mtime = $f.LastWriteTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'); path = $f.FullName; lot = $lot.Name; card = [bool]$card; folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('').Split('')[0] }) }   # every file now in the folder, also the ones too new to send
+      if ($f.LastWriteTime -ge $old -or $f.CreationTime -ge $old) { continue }
       if ($gone[$no]) { continue }   # removed in the portal: do not bring it back
       if ($card) { if ($cards[$no]) { continue }; $cards[$no] = 1 } else { if (-not $names[$no]) { $names[$no] = @{} }; if ($names[$no][$f.Name.ToLower()]) { continue }; $names[$no][$f.Name.ToLower()] = 1 }
       $r = 0; if ($f.Name -match '(?:\((\d+)\)|_(\d+)|-(\d))\.\w+$') { $r = [int]($Matches[1] + $Matches[2] + $Matches[3]) }; if ($f.Extension -eq '.jpeg') { $r += 1000 }; if ($card) { $r += 5000 }
       if (-not $jobs[$no]) { $jobs[$no] = New-Object Collections.ArrayList }
-      [void]$jobs[$no].Add([pscustomobject]@{ no = $no; lot = $lot.Name; file = $f.FullName; name = $f.Name; card = [bool]$card; rank = $r; folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('\').Split('\')[0]; ready = (Join-Path $Ready "$($lot.Name)\$no\$($f.Name).jpg") })
+      [void]$jobs[$no].Add([pscustomobject]@{ no = $no; lot = $lot.Name; file = $f.FullName; name = $f.Name; card = [bool]$card; rank = $r; size = $f.Length; mtime = $f.LastWriteTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'); folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('\').Split('\')[0]; ready = (Join-Path $Ready "$($lot.Name)\$no\$($f.Name).jpg") })
     }
   }
+  }
+  # ---- the list of files that are in the folder now (24 Dec 2026): photos that left the folder are only HIDDEN in Fair Costing, a changed file is sent again as a new version ----
+  # Safe: sent only when the whole scan finished without an error ($ErrorActionPreference = 'Stop' ends the run on any read error), every lot folder seen last time is still there,
+  # and the file count is not below half of the last run. Otherwise nothing is sent and the reason is logged and shown to the admins.
+  if (-not $CardList) {
+    $stF = Join-Path $Dir 'files-state.json'; $st = $null; if (Test-Path -LiteralPath $stF) { try { $st = Get-Content -LiteralPath $stF -Raw | ConvertFrom-Json } catch { $st = $null } }
+    $why = ''
+    if ($lotNames.Count -eq 0) { $why = 'no lot folder was found' }
+    elseif ($st -and (@($st.lots | Where-Object { $lotNames -notcontains $_ }).Count -gt 0)) { $why = 'a lot folder seen last time is missing' }
+    elseif ($st -and $st.count -ge 20 -and $seen.Count -lt ($st.count * 0.5)) { $why = "only $($seen.Count) files now, was $($st.count) (less than half)" }
+    if ($why) { Write-SyncLog "File list not sent: $why."; Send-Note "Folder sync did not compare the folder: $why." }
+    else {
+      $lines = $seen | Sort-Object no, name | ForEach-Object { "$($_.no)|$($_.name)|$($_.size)|$($_.mtime)" }
+      $sha = [Security.Cryptography.SHA1]::Create(); $hash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))).Replace('-', '')
+      $stale = (-not $st) -or ($st.hash -ne $hash) -or (((Get-Date) - [datetime]$st.at).TotalMinutes -gt 60)
+      if ($stale) {
+        $fb = @{ action = 'syncFiles'; sync_key = $key; complete = $true; lots = $lotNames; files = @($seen | ForEach-Object { @{ no = $_.no; name = $_.name; size = $_.size; mtime = $_.mtime } }) } | ConvertTo-Json -Depth 5 -Compress
+        $fr = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($fb)) -TimeoutSec 180
+        if ($fr.skipped) { Write-SyncLog "File list refused by the server: $($fr.skipped)" }
+        else {
+          Write-SyncLog "File list: $($fr.removed) hidden, $($fr.restored) restored, $(@($fr.changed).Count) changed"
+          foreach ($c in @($fr.changed)) { foreach ($x in @($seen | Where-Object { $_.no -eq $c.no -and $_.name -ieq $c.name } | Select-Object -First 1)) {
+            if (-not $jobs[$x.no]) { $jobs[$x.no] = New-Object Collections.ArrayList }
+            [void]$jobs[$x.no].Add([pscustomobject]@{ no = $x.no; lot = $x.lot; file = $x.path; name = $x.name; card = $false; rank = 0; replace = $true; size = $x.size; mtime = $x.mtime; folder = $x.folder; ready = (Join-Path $Ready "$($x.lot)\$($x.no)\v-$($x.name).jpg") }) } }
+          @{ hash = $hash; at = (Get-Date).ToString('o'); count = $seen.Count; lots = $lotNames } | ConvertTo-Json | Set-Content -LiteralPath $stF -Encoding UTF8
+        }
+      }
+    }
   }
   # the last photo of an article is usually its label / shade card: it is sent larger, so the writing can be read
   foreach ($no in @($jobs.Keys)) { $z = @($jobs[$no] | Sort-Object rank)[-1]; $z | Add-Member -NotePropertyName big -NotePropertyValue ($z.card -or $z.rank -gt 1) -Force }
@@ -91,7 +123,7 @@ try {
             $b.Save($o, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }), $ep); $bytes = $o.ToArray()
             } finally { foreach ($d in $b, $im, $ms, $o) { if ($d) { $d.Dispose() } }; $b = $im = $ms = $o = $raw = $null; [GC]::Collect(); [Threading.Monitor]::Exit($Gate) }
           }
-          $body = @{ action = 'syncAdd'; sync_key = $key; lot = $j.lot; no = $j.no; name = $j.name; card = $j.card; folder = $j.folder; img = 'data:image/jpeg;base64,' + [Convert]::ToBase64String($bytes) } | ConvertTo-Json -Compress
+          $body = @{ action = 'syncAdd'; sync_key = $key; lot = $j.lot; no = $j.no; name = $j.name; card = $j.card; folder = $j.folder; size = $j.size; mtime = $j.mtime; replace = [bool]$j.replace; img = 'data:image/jpeg;base64,' + [Convert]::ToBase64String($bytes) } | ConvertTo-Json -Compress
           $r = Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json' -Body $body -TimeoutSec 120
           if (-not $r.ok) { throw $r.error }
           if (Test-Path -LiteralPath $j.ready) { Remove-Item -LiteralPath $j.ready -Force }; "ok"; break
