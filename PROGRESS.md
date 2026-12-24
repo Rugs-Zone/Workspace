@@ -241,3 +241,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 25 Dec 2026 (pushed, live): Fair Costing QR labels - small CSS fix to the label action bar (page only, no deploy needed).
 - 25 Dec 2026: Fair Costing QR labels - printed-date filter. pushed, live.
 - 25 Dec 2026: Fair Costing QR labels - article search accepts several numbers (comma separated) and ignores dashes/spaces; search box and the all-ticked remark box now have visible labels. NOT pushed (labels).
+- 25 Dec 2026: Fair Costing - counts shown: Articles tab = all articles, step list and Waiting for me show their counts, QR labels count shows in Rugs Connect / with photos. NOT pushed.
