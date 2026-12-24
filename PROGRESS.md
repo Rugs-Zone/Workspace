@@ -200,3 +200,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-14, pushed): bug 111 - a long text preview now says it shows only the first part. test-long-text-111 5. Full test 152: no new failures.
 - 24 Dec 2026 (server 2026-12-24-g, pushed): bug 93 - small files that Gmail puts inside the message are now listed and open (mail read from now on). test-small-att-93 6. Full test 153: no new failures.
 - 24 Dec 2026 (app 2026-12-24-15, pushed): bug 105 - closing a video or sound preview frees its memory. test-video-close-105 4. Full test 154: no new failures.
+- 24 Dec 2026 (app 2026-12-24-16, NOT pushed): a new staff password now needs 8+ characters, not a common one or own name/login, on every screen that sets one (screen check only; sign-in unchanged). patch-pw-rule.js, test-pw-rule 67.
