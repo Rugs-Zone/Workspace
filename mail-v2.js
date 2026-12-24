@@ -147,6 +147,7 @@
   function sizeTxt(b) { return typeof fsize === "function" ? fsize(b) : (b ? Math.round(b / 1024) + " KB" : ""); }
 
   // the attachments of one mail as Outlook-style cards (replaces the plain chips)
+  function note108(m, x) { return typeof window.rzDriveNote === "function" ? window.rzDriveNote(m, x) : (!x.link && !(m.files || []).length ? "copying to Drive…" : ""); }
   function attCards(m, t) {
     /* 24 Nov 2026: the app decides which of these are real files (window.rzAttSplit); the
        pictures the mail draws in its own text get a link under the cards instead. */
@@ -157,11 +158,11 @@
     var list = [];
     if (src) src.forEach(function (x) {
       var meta = ((m.atts || []).filter(function (y) { return y && y.name === x.name; })[0]) || {};
-      list.push({ name: x.name, size: x.size, mime: x.mime || meta.mime, link: x.link || "", big: !!x.big, saving: !x.link && !(m.files || []).length });
+      list.push({ name: x.name, size: x.size, mime: x.mime || meta.mime, link: x.link || "", big: !!x.big, note: note108(m, x), saving: /copying/.test(note108(m, x)) });
     });
     else {
       (m.files || []).forEach(function (x) { if (x && x.name) list.push({ name: x.name, size: x.size, link: x.link || "", big: !!x.big }); });
-      if (!list.length) (m.atts || []).forEach(function (x) { if (x && x.name && !(/^image\//i.test(x.mime || "") && (x.size || 0) < 40000)) list.push({ name: x.name, size: x.size, mime: x.mime, link: "", saving: true }); });
+      if (!list.length) (m.atts || []).forEach(function (x) { if (x && x.name && !(/^image\//i.test(x.mime || "") && (x.size || 0) < 40000)) list.push({ name: x.name, size: x.size, mime: x.mime, link: "", note: note108(m, x), saving: /copying/.test(note108(m, x)) }); });
     }
     var inlLink = hid ? '<div class="attinl"><button type="button" class="lnk" data-' + (open ? "atthide" : "attshow") + '="' + txt(m.gid || "") + '">' +
       (open ? "Hide the " + hid + " inline picture" + (hid > 1 ? "s" : "") : "\u{1f5bc} Show hidden inline images (" + hid + ")") +
@@ -171,7 +172,7 @@
     return '<div class="v2atts" role="list">' + list.map(function (a) {
       var k = kindOf(a.name, a.mime);
       return '<button type="button" role="listitem" class="v2att" data-v2att data-box="' + txt(box) + '" data-gid="' + txt(m.gid || "") + '" data-name="' + txt(a.name) + '" data-size="' + (a.size || 0) + '" data-mime="' + txt(a.mime || "") + '" data-link="' + txt(a.link) + '" title="Open ' + txt(a.name) + '">' +
-        '<span class="v2badge" style="background:' + k.c + '" aria-hidden="true">' + k.l + '</span><span class="v2an"><b>' + txt(a.name) + '</b><small>' + txt(sizeTxt(a.size)) + (a.big ? " · over 20 MB, open in Gmail" : a.saving ? " · copying to Drive…" : "") + '</small></span></button>';
+        '<span class="v2badge" style="background:' + k.c + '" aria-hidden="true">' + k.l + '</span><span class="v2an"><b>' + txt(a.name) + '</b><small>' + txt(sizeTxt(a.size)) + (a.big ? " · over 20 MB, open in Gmail" : a.note ? " · " + txt(a.note) : "") + '</small></span></button>';
     }).join("") + '</div>' + inlLink;
   }
 
@@ -219,6 +220,10 @@
       .catch(function (e) { if (typeof toast === "function") toast("Could not download: " + e.message + (a.link ? " — use Open in Drive" : "")); });
   }
   function vwShow(items, i, opener) {
+    var one = items[i];   /* __one112 */
+    if (one && /\.(zip|mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(one.name || "") && typeof window.previewAtt === "function") {
+      vwClose(); window.previewAtt(one.box, one.gid, one.name, items.filter(function (x) { return x.name === one.name; }).length > 1 ? one.size : 0); return;
+    }
     if (VW && VW.url) { URL.revokeObjectURL(VW.url); }
     var a = items[i], k = kindOf(a.name, a.mime), phone = window.matchMedia("(max-width:760px)").matches, did = driveId(a.link);
     if (!VW) {

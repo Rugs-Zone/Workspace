@@ -213,3 +213,9 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 94 - search results carry the whole file list with full names. test-search-files-94 3.
 - 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 96 - each Drive upload is recorded at once, so a retry makes no duplicates. test-drive-copy-96-97 6.
 - 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 97 - one mailbox's Drive problem no longer stops the others. test-drive-copy-96-97 6.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 98 - one file request tries Gmail at most 4 times within 45 s. test-gmail-tries-98 4.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 99 - preview, Download, ZIP and Forward load a file the same way, so the saved copy downloads offline. test-load-one-99 3.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 100 - pictures of a recovered mail use its recovered Gmail ID. test-recovered-pic-100 1.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 106 - Has attachments shows only the mails that have files. test-has-files-106 5.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 108 - a failed or skipped Drive copy says so, no endless "copying to Drive". test-drive-note-108 6.
+- 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 112 - ZIP, video and sound open in one viewer wherever you click. test-one-viewer-112 6.

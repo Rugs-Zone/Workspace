@@ -423,7 +423,8 @@ var DRIVE = "https://www.googleapis.com/auth/drive.file";
 var MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 async function gmail(tok, path, init2) {
   let last = "";
-  for (let i = 0; i < 3; i++) {
+  const tries = init2?.once ? 1 : 3;   /* __tries98 */
+  for (let i = 0; i < tries; i++) {
     /* __once31: a send that may have been accepted is never repeated blindly */
     const isSend = path === "messages/send";
     let r;
@@ -440,7 +441,7 @@ async function gmail(tok, path, init2) {
         await r.body?.cancel();
       } catch {
       }
-      await new Promise((s) => setTimeout(s, 1e3 * (i + 1)));
+      if (i < tries - 1) await new Promise((s) => setTimeout(s, 1e3 * (i + 1)));
       continue;
     }
     const txt = await r.text();
@@ -450,7 +451,7 @@ async function gmail(tok, path, init2) {
       return JSON.parse(txt);
     } catch {
       last = `Gmail sent an incomplete reply (status ${r.status}, type ${r.headers.get("content-type") || "?"}, ${txt.length} chars: ${txt.slice(0, 120).replace(/\s+/g, " ")})`;
-      if (i < 2 && (!init2?.method || init2.method === "GET")) {
+      if (i < tries - 1 && (!init2?.method || init2.method === "GET")) {
         await new Promise((s) => setTimeout(s, 600 * (i + 1)));
         continue;
       }
@@ -1583,7 +1584,7 @@ async function threadFull(box, tid, ids) {
     let html = partOf(gm.payload, "text/html");
     let text = partOf(gm.payload, "text/plain") || (html ? htmlToText(html.slice(0, 15e4)) : "");
     if (!text && !html) text = await bigText(box, gm);   /* __bigbody */
-    if (html) html = withCidLinks(x.gmail_id, gm.payload, html, allIx);
+    if (html) html = withCidLinks(gm.id || x.gmail_id, gm.payload, html, allIx);   /* __pic100 */
     return { ...x, body_html: html, body_text: (text || x.body_text || "").slice(0, 6e4) };
   }));
   return { messages: out };
@@ -2184,10 +2185,13 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       /* 4 Dec 2026 (__attretry): many tiles asking at once make Gmail answer 429/5xx - wait and ask again */
       const gTry = async (path) => {
         let err;
+        const until = Date.now() + 45000;
         for (let i = 0; i < 4; i++) {
-          try { return await gmail(tok, path); } catch (e) {
+          try { return await gmail(tok, path, { once: true, signal: AbortSignal.timeout(Math.max(1000, until - Date.now())) }); } catch (e) {
             err = e;
+            if (e && e.name === "TimeoutError") throw new E("Gmail did not answer in time - please try again", 504);
             if (!/Gmail (429|5\d\d|is busy|sent an incomplete)/.test(String(e && e.message))) throw e;
+            if (i === 3 || Date.now() + 1500 * (i + 1) >= until) break;
             await new Promise((s) => setTimeout(s, 1500 * (i + 1)));
           }
         }

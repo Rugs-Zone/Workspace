@@ -1857,11 +1857,10 @@ function compose(o){const t=o.t;const sub=o.sub??(t?(o.fwd?'Fwd: ':'Re: ')+clean
    if(!own.isConnected)return;
    if(!cb.checked||busy.has(i)||has(a)){after&&after(false);return}
    busy.add(i);stat(cb,'getting it…');
-   api('attachment',attDupSz(t.msgs[a.mi],a)?{mailbox:t.box,gmailId:a.gid,name:a.name,size:a.size}:{mailbox:t.box,gmailId:a.gid,name:a.name}).then(r=>{
+   attBytes(t.box,a.gid,a.name,attDupSz(t.msgs[a.mi],a)).then(r=>{/* __one99 */
     busy.delete(i);if(!own.isConnected)return;
     if(!cb.checked){stat(cb,'');after&&after(false);return}
-    const bin=atob(r.b64||''),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
-    a.file=new File([u8],a.name,{type:r.mime||a.mime||'application/octet-stream'});
+    a.file=new File([r.u8],a.name,{type:r.mime||a.mime||'application/octet-stream'});
     stat(cb,'');addFiles([a.file]);after&&after(true)})
    .catch(e=>{busy.delete(i);if(!own.isConnected)return;
     if(!cb.checked){stat(cb,'');after&&after(false);return}
@@ -1999,7 +1998,7 @@ function mapRow(r,ms,acts,old,home){
  const msgs=ms.map(m=>{const out=m.direction==='out',by=out&&m.sent_by&&who(m.sent_by)?m.sent_by:'',prev=old?.msgs.find(x=>x.gid===m.gmail_id)||RAWC[m.gmail_id];
   /* __keeptext 23 Dec 2026: the list sends only a preview - never put it over text the app already has */
   const longer=!!prev&&!prev.full&&String(prev.body||'').length>String(m.body_text||'').trim().length,mine=!!prev&&!prev.full&&(longer||!!prev.html);
-  return{gid:m.gmail_id,mid:m.rfc_message_id||'',from:out?(by?who(by).name:(m.from_email&&String(m.from_email).toLowerCase()!==String(m.mailbox||'').toLowerCase()?(m.from_name||m.from_email):'Team mailbox')):(m.from_name||m.from_email),email:m.from_email,at:Date.parse(m.sent_at),body:(prev?.full||longer?prev.body:(m.body_text||'')).trim(),raw:prev?.raw||'',full:!!prev?.full,saved:!!prev?.saved,savedWhy:prev?.savedWhy||'',sig:mine?prev.sig||'':out?'':sigFromText(m.body_text),...(prev?.html?{html:prev.html}:{}),...(prev&&!prev.full&&prev.light?{light:true}:{}),by,ours:out,fname:m.from_name,to:m.to_text,cc:m.cc_text,atts:m.attachments||[],files:m.drive_status==='done'?(m.drive_files||[]):null}});
+  return{gid:m.gmail_id,mid:m.rfc_message_id||'',from:out?(by?who(by).name:(m.from_email&&String(m.from_email).toLowerCase()!==String(m.mailbox||'').toLowerCase()?(m.from_name||m.from_email):'Team mailbox')):(m.from_name||m.from_email),email:m.from_email,at:Date.parse(m.sent_at),body:(prev?.full||longer?prev.body:(m.body_text||'')).trim(),raw:prev?.raw||'',full:!!prev?.full,saved:!!prev?.saved,savedWhy:prev?.savedWhy||'',sig:mine?prev.sig||'':out?'':sigFromText(m.body_text),...(prev?.html?{html:prev.html}:{}),...(prev&&!prev.full&&prev.light?{light:true}:{}),by,ours:out,fname:m.from_name,to:m.to_text,cc:m.cc_text,atts:m.attachments||[],files:m.drive_status==='done'?(m.drive_files||[]):null,ds:m.drive_status||''}});
  const hist=acts.filter(a=>a.kind!=='send').map(a=>({t:KIND[a.kind]||a.kind||'n',txt:a.text,at:Date.parse(a.at)}));
  const att=(ms.flatMap(m=>m.attachments||[])[0]||{}).name||'';
  const t={id:home+':'+r.gmail_thread_id,box:r.mailbox,dept:r.dept_id||home,from:r.counterpart_name||r.counterpart_email||'(unknown)',email:r.counterpart_email||'',
@@ -2900,7 +2899,7 @@ const qMatch=(t,o)=>{const L=x=>String(x||'').toLowerCase();
  if(o.from&&!(L(t.from)+' '+L(t.email)).includes(o.from))return false;
  if(o.to&&!t.msgs.some(m=>L(m.to).includes(o.to)||L(m.cc).includes(o.to)))return false;
  if(o.subject&&!L(t.sub).includes(o.subject))return false;
- if(o.att&&!t.msgs.some(m=>(m.atts||[]).length||(m.files||[]).length)&&!t.att)return false;
+ if(o.att&&!(t._one||t._oneAtt?!!t.att:t.att||t.msgs.some(m=>(m.atts||[]).length||(m.files||[]).length)))return false;
  if(o.is_unread&&!t.unread)return false;if(o.is_flagged&&!t.flag)return false;if(o.is_pinned&&!t.pinned)return false;
  if(o.before&&!(t.last<o.before))return false;if(o.after&&!(t.last>=o.after))return false;
  if(o.cat&&!(t.cats||[]).some(c=>L(catOf(c)?.name).includes(o.cat)))return false;
@@ -3121,6 +3120,7 @@ attHTML=function(m,t){
  const names=[...new Set(shown.map(x=>x.name))].filter(Boolean);
  if(!names.length)return h;
  return h+`<div class="prevrow">${names.map(nm=>`<button class="btn" data-xprev="${esc(nm)}" data-gid="${esc(m.gid)}" data-pbox="${esc(t.box)}" title="Open ${esc(nm)} here without downloading it">👁 Open preview · ${esc(nm.length>34?nm.slice(0,31)+'…':nm)}</button>`).join('')}</div>`};
+window.rzDriveNote=(m,x)=>(x&&(x.link||x.big))?'':m.ds==='error'?'Drive copy failed':m.ds==='done'?'not copied to Drive':m.ds==='none'?'':(m.files||[]).length?'':'copying to Drive…';/* __note108 */
 window.rzAttSplit=attSplit;window.rzAttShown=attShown;window.rzShowInl=SHOWINL;
 document.addEventListener('click',e=>{
  const sh=e.target.closest&&e.target.closest('[data-attshow]'),hd=e.target.closest&&e.target.closest('[data-atthide]');
@@ -4284,7 +4284,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-18';
+const APP_BUILD='2026-12-24-19';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4346,7 +4346,7 @@ const LV=()=>Object.assign({},LV_DEF,(S.prefs&&S.prefs.lv)||{},{conv:false});   
 function setLV(k,v){const x={...LV(),[k]:v};S.prefs={...S.prefs,lv:x};api('savePrefs',{prefs:{lv:x}}).catch(e=>toast('Not saved: '+e.message));applyLV();render()}
 function applyLV(){const v=LV(),b=document.body;['rp-right','rp-bottom','rp-off','pl0','pl1','pl2','pl3','dn-normal','dn-compact','dn-tight'].forEach(c=>b.classList.remove(c));b.classList.add('rp-'+v.pane,'pl'+v.lines,'dn-'+(v.dens||'normal'),'olk-look');b.classList.remove('fp-min','fp-off');if(v.fpane==='min'||v.fpane==='off')b.classList.add('fp-'+v.fpane)}
 const myAddrs=()=>{const me=who(ME);if(!me)return[];return[String(me.login||'').toLowerCase(),...String(me.perm?.aliases||'').toLowerCase().split(/[\s,;]+/)].filter(x=>x.includes('@'))};
-const hasAtt=t=>!!t.att||t.msgs.some(m=>(m.atts&&m.atts.length)||(m.files&&m.files.length));
+const hasAtt=t=>t._one||t._oneAtt?/* __own106 */!!t.att:!!t.att||t.msgs.some(m=>(m.atts&&m.atts.length)||(m.files&&m.files.length));
 const sizeOf=t=>t.msgs.reduce((a,m)=>a+String(m.body||'').length+[...(m.files||[]),...(m.atts||[])].reduce((x,y)=>x+(+y.size||0),0),0);
 function mentionsMe(t){const first=(who(ME)?.name||'').split(' ')[0].toLowerCase();if(!first)return false;const k='@'+first;
  return notesOf(t).some(h=>String(h.txt||'').toLowerCase().includes(k)&&!String(h.txt).startsWith('📝 '+who(ME).name+':'))||t.msgs.some(m=>!m.ours&&!m.by&&String(m.body||'').toLowerCase().includes(k))}
@@ -4768,8 +4768,8 @@ function attFetch(box,gid,name,sz){
    .then(ok,no).then(()=>{ATQ.n--;const f=ATQ.w.shift();if(f)f()})};
   if(ATQ.n<2)go();else ATQ.w.push(go)})}
 function attSave(box,gid,name,sz){
- attFetch(box,gid,name,sz).then(r=>{
-  saveFile(b64Bytes(r.b64),name,r.mime)})
+ attBytes(box,gid,name,sz).then(r=>{
+  saveFile(r.u8,name,r.mime)})
  .catch(e=>toast(e.message||'Could not download that file',true))}
 function attMenu(btn,a){
  document.querySelectorAll('.olkpop').forEach(x=>x.remove());
@@ -5852,14 +5852,14 @@ const _ivSent=inView;inView=function(t){
         }
         const it = list[i++];
         say('Getting file ' + i + ' of ' + list.length + '...');
-        return api('attachment', it.sz ? { mailbox: t.box, gmailId: it.gid, name: it.name, size: it.sz } : { mailbox: t.box, gmailId: it.gid, name: it.name })
+        return attBytes(t.box, it.gid, it.name, it.sz || 0)
           .then(r => {
             /* __zip87: keep numbering until the name is free - capitals do not make it different on Windows */
             const base = it.name || ('file' + i), d = base.lastIndexOf('.'), stem = d > 0 ? base.slice(0, d) : base, ext = d > 0 ? base.slice(d) : '';
             let nm = base, k = 1;
             while (used[nm.toLowerCase()]) nm = stem + ' (' + (k++) + ')' + ext;
             used[nm.toLowerCase()] = 1;
-            zip.file(nm, r.b64 || '', { base64: true });
+            zip.file(nm, r.u8);
           })
           .catch(() => { bad.push(it.name); })
           .then(next);
@@ -9221,6 +9221,7 @@ explode=function(rows){
     const p=Object.create(t);
     p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;
     p.pre=String(m.body||'').replace(/\s+/g,' ').slice(0,200);
+    p._oneAtt=1;
     p.unread=false;                                /* 4 · it arrives read */
     p.att=((m.atts&&m.atts.length)||(m.files&&m.files.length))?'1':'';
     p._one=true;p._mi=i;p._mgrSent=(typeof sentWho==='function')?sentWho(m,t):'';
