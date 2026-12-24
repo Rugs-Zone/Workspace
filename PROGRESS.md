@@ -195,8 +195,8 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-11, pushed): bug 101 - writing a picture's file name in the text no longer hides that attachment. test-named-pic-101 4. Full test 147: no new failures.
 - 24 Dec 2026 (app 2026-12-24-12, pushed): bug 107 - the Files page says how many files there are and has Show more; no silent stop at 300. test-files-more-107 4. Full test 148: no new failures.
 - 24 Dec 2026 (server 2026-12-24-e, pushed): bug 71 - a colleague's mail to us no longer counts as our reply to the buyer (for conversations updated from now on). test-colleague-reply-71 4. Full test 149: no new failures.
-- 24 Dec 2026 (server 2026-12-24-f, not pushed): bug 70 - a recovered old mail no longer reopens work marked Done after it arrived. test-old-reopen-70 4. Full test 150: no new failures.
-- 24 Dec 2026 (app 2026-12-24-13, not pushed): bug 110 - 'Open in Drive' now opens the Drive link, not the local preview. test-open-drive-110 5. Full test 151: no new failures.
-- 24 Dec 2026 (app 2026-12-24-14, not pushed): bug 111 - a long text preview now says it shows only the first part. test-long-text-111 5. Full test 152: no new failures.
-- 24 Dec 2026 (server 2026-12-24-g, not pushed): bug 93 - small files that Gmail puts inside the message are now listed and open (mail read from now on). test-small-att-93 6. Full test 153: no new failures.
-- 24 Dec 2026 (app 2026-12-24-15, not pushed): bug 105 - closing a video or sound preview frees its memory. test-video-close-105 4. Full test 154: no new failures.
+- 24 Dec 2026 (server 2026-12-24-f, pushed): bug 70 - a recovered old mail no longer reopens work marked Done after it arrived. test-old-reopen-70 4. Full test 150: no new failures.
+- 24 Dec 2026 (app 2026-12-24-13, pushed): bug 110 - 'Open in Drive' now opens the Drive link, not the local preview. test-open-drive-110 5. Full test 151: no new failures.
+- 24 Dec 2026 (app 2026-12-24-14, pushed): bug 111 - a long text preview now says it shows only the first part. test-long-text-111 5. Full test 152: no new failures.
+- 24 Dec 2026 (server 2026-12-24-g, pushed): bug 93 - small files that Gmail puts inside the message are now listed and open (mail read from now on). test-small-att-93 6. Full test 153: no new failures.
+- 24 Dec 2026 (app 2026-12-24-15, pushed): bug 105 - closing a video or sound preview frees its memory. test-video-close-105 4. Full test 154: no new failures.
