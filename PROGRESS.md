@@ -219,3 +219,6 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 106 - Has attachments shows only the mails that have files. test-has-files-106 5.
 - 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 108 - a failed or skipped Drive copy says so, no endless "copying to Drive". test-drive-note-108 6.
 - 24 Dec 2026 (app 2026-12-24-19, server 2026-12-24-j, NOT pushed): bug 112 - ZIP, video and sound open in one viewer wherever you click. test-one-viewer-112 6.
+- 24 Dec 2026 (desktop repo rugs-email-app, committed, NOT pushed or released): bugs 36, 37, 38, 61, 75, 86, 104 fixed with tests; Desktop\rugs-email-app.
+- 24 Dec 2026: desktop 1.8.8 (bugs 36, 37, 38, 61, 75, 86, 104) code pushed, DRAFT release built from tag v1.8.8, NOT published; staff stay on 1.8.6. docs/DESKTOP-RELEASE-2026-12-24.md.
+- 24 Dec 2026 (app 2026-12-24-20 + desktop 1.8.9, NOT pushed): Work offline in the desktop app opens mail and files saved on the PC, nothing is downloaded. test-offline-saved 6.
