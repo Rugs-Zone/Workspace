@@ -707,7 +707,7 @@ async function rebuildThread(box, tid, newIn) {
   /* __reply71: with a buyer in the conversation, a colleague's mail is a reply only if it went to someone outside */
   const reply = (x) => !ext(x) && !(firstIn && colleague(x) && !addrs(x.to_text + " " + (x.cc_text || "")).some((e) => !isOwn(e.toLowerCase())));
   const firstReply = firstIn ? ms.find((x) => reply(x) && x.sent_at > firstIn.sent_at) : null;
-  const { data: cur } = must(await sb.from("rm_threads").select("status,owner_id,cats").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle(), "reading a conversation");
+  const { data: cur } = must(await sb.from("rm_threads").select("status,owner_id,cats,done_at").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle(), "reading a conversation");
   const auto = !!firstIn && (AUTO_RE.test(String(cpEmail)) || ms.some((x) => ext(x) && x.list_unsub));
   const row = {
     mailbox: box,
@@ -732,7 +732,7 @@ async function rebuildThread(box, tid, newIn) {
     row.done_at = (/* @__PURE__ */ new Date()).toISOString();
     row.cats = c.includes("auto") ? c : [...c, "auto"];
     await log(box, tid, null, "rule", "Auto-closed \u2014 automatic mail (" + cpEmail + ")");
-  } else if (!auto && cur && cur.status === "done" && newIn && inb(last)) {
+  } else if (!auto && cur && cur.status === "done" && newIn && inb(last) && /* __old70: 10 minutes for a mail that crossed with the click */ !(Date.parse(last.sent_at) < Date.parse(cur.done_at) - 6e5)) {
     row.status = cur.owner_id ? "open" : "new";
     await log(box, tid, null, "reopen", "Reopened \u2014 new mail from " + cpName);
   }
