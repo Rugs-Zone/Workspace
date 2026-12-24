@@ -1,0 +1,298 @@
+diff --git a/server/faircosting-api.index.ts b/server/faircosting-api.index.ts
+index 56d3381..6560b3f 100644
+--- a/server/faircosting-api.index.ts
++++ b/server/faircosting-api.index.ts
+@@ -243,7 +243,8 @@ Product type of this article: ${TYPES[type]} Use this only to know what to look
+ async function articles(me: Me, id?: number) {
+   let q = sb.from("fc_articles").select("id,fair,no,cat,photo,card,draft,sort,rev,sz:sheet->>size,sw:sheet->>w,sl:sheet->>l,fc_photos(count),fc_steps(step,v,by_name,at,amt,cur,unit)").eq("is_deleted", false).eq("fc_photos.state", "ok"); if (id) q = q.eq("id", id);
+   const { data, error } = await q.order("fair").order("sort").order("id", { ascending: false }).limit(1000); if (error) throw error;
+-  const money = seesCost(me), rc = new Map<string, any>(), live = await keyed(); if (!live) for (const [k, v] of (await catalogue()).m) rc.set(k, v.n);
++  const money = seesCost(me), apm = new Map<number, any>(), rc = new Map<string, any>(), live = await keyed();
++  if (money) for (const x of (await sb.from("fc_approvals").select("*").limit(5000)).data || []) apm.set(x.article_id, apShape(x)); if (!live) for (const [k, v] of (await catalogue()).m) rc.set(k, v.n);
+   let q2 = sb.from("fc_rc").select("code,n"); if (id && data?.[0]) q2 = q2.eq("code", code(data[0].no));
+   for (let i = 0; live && i < 20; i++) { const { data: x } = await q2.order("code").range(i * 1000, i * 1000 + 999); for (const y of x || []) rc.set(y.code, y.n); if ((x || []).length < 1000 || id) break; }
+   return await Promise.all((data || []).map(async (a: any) => {
+@@ -251,7 +252,7 @@ async function articles(me: Me, id?: number) {
+     for (const s of a.fc_steps || []) steps[s.step] = { v: s.v, by: s.by_name, at: s.at, ...(money && s.amt != null ? { amt: Number(s.amt), cur: s.cur, unit: s.unit } : {}) };
+     // Photos found in Rugs Connect = this step is done by itself. It is worked out each time, nothing is stored, so it follows Rugs Connect.
+     if (rc.get(code(a.no)) > 0 && steps.photowiz?.v !== "yes") steps.photowiz = { v: "yes", by: "Found in Rugs Connect", at: "", auto: true };
+-    return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, started: Number(a.rev) > 0, hasSize: !!(Number(a.sw) > 0 && Number(a.sl) > 0) || !!String(a.sz || "").trim(), rc: rc.has(code(a.no)) ? rc.get(code(a.no)) : null, draft: a.draft, steps };
++    return { id: a.id, lot: a.fair, no: a.no, cat: a.cat, img: await link(a.photo), n: a.fc_photos?.[0]?.count || 0, hasCard: !!a.card, ...(money ? { ap: apm.get(a.id) || null } : {}), started: Number(a.rev) > 0, hasSize: !!(Number(a.sw) > 0 && Number(a.sl) > 0) || !!String(a.sz || "").trim(), rc: rc.has(code(a.no)) ? rc.get(code(a.no)) : null, draft: a.draft, steps };
+   }));
+ }
+ async function one(me: Me, id: number) { const a = await articles(me, id); return a[0] || err("This article is no longer in the list.", 404); }
+@@ -560,15 +561,80 @@ function missingReasons(a: any, rcOn: boolean) {
+   if (rcOn && a.rc == null) r.push("rc"); if (!a.hasCard) r.push("card"); if (a.steps?.price?.v !== "yes") r.push("price"); if (!a.hasSize) r.push("size"); if (!a.started) r.push("costing");
+   return r;
+ }
++// ---- round 2 (25 Dec 2026): rate book, approval flow, visit notes, backup ----
++const RATE_KINDS = ["yarn", "process", "forwarding"];
++const first = (n: any) => String(n ?? "").split(" | ")[0].trim().toLowerCase();
++// A. the rate that counts today for each item: the newest valid_from that is not in the future (ties: the later row).
++function rateCurrent(rows: any[], today: string) {
++  const best = new Map<string, any>();
++  for (const r of rows) { if (String(r.valid_from) > today) continue; const k = r.kind + "|" + String(r.item).trim().toLowerCase(), o = best.get(k); if (!o || String(r.valid_from) > String(o.valid_from) || (String(r.valid_from) === String(o.valid_from) && r.id > o.id)) best.set(k, r); }
++  return [...best.values()].sort((x, y) => (x.kind + x.item).localeCompare(y.kind + y.item));
++}
++// A. which drafts use this item (a changed rate never changes a draft by itself; this only lists them). Locked costings are counted, not listed.
++function rateUsage(arts: any[], item: string, kind: string, rate: number) {
++  const want = String(item).trim().toLowerCase(), out: any[] = []; let locked = 0, same = 0;
++  for (const a of arts) {
++    const s = a.sheet || {}, hits: any[] = [];
++    if (kind === "yarn") (s.yarn || []).forEach((y: any, i: number) => { if (first(y.n) === want) hits.push({ where: "Yarn row " + (i + 1), have: Number(y.rate) }); });
++    else if (kind === "process") (s.proc || []).forEach((y: any, i: number) => { if (first(y.n) === want) hits.push({ where: "Process row " + (i + 1), have: Number(y.rate) }); });
++    else if (String(s.cat || "").trim().toLowerCase() === want && s.fwd !== "" && s.fwd != null) hits.push({ where: "Forwarding", have: Number(s.fwd) });
++    if (!hits.length) continue; if (a.locked) { locked++; continue; }
++    for (const h of hits) { if (h.have === rate) same++; else out.push({ no: a.no, where: h.where, have: isFinite(h.have) ? h.have : null, now: rate }); }
++  }
++  return { drafts: out, same, locked };
++}
++// B. who may move the costing one step. Returns the new state, or an error text. Nobody can skip a step, not even an admin.
++function approvalMove(ap: any, me: { id: string }, move: string, ctx: { sheetSent: boolean; reasonOk: boolean }): { state?: string; err?: string } {
++  if (!ap || !ap.checker || !ap.approver) return { err: "Nobody is chosen yet to check and approve this costing." };
++  if (move === "check") { if (ap.state !== "draft") return { err: "This costing is not waiting for a check." }; if (me.id !== ap.checker) return { err: "Only " + (ap.checker_name || "the chosen checker") + " can mark this as checked." }; if (!ctx.sheetSent) return { err: "The costing has not been sent yet." }; return { state: "checked" }; }
++  if (move === "approve") { if (ap.state !== "checked") return { err: ap.state === "approved" ? "This costing is already approved." : "It must be checked first." }; if (me.id !== ap.approver) return { err: "Only " + (ap.approver_name || "the chosen approver") + " can approve this costing." }; if (!ctx.sheetSent) return { err: "The costing has not been sent yet." }; return { state: "approved" }; }
++  if (move === "back") { if (ap.state === "approved") return { err: "An approved costing can only be reopened by an admin." }; if (me.id !== ap.checker && me.id !== ap.approver) return { err: "Only the checker or the approver can send it back." }; if (!ctx.reasonOk) return { err: "Please write why you send it back (at least 5 letters)." }; return { state: "draft" }; }
++  return { err: "Unknown step." };
++}
++// B. the two people chosen when the costing is sent: both must be in the list with cost access, different from each other, and not the sender (unless the sender is an admin)
++function approvalPick(me: { id: string; admin: boolean }, checker: string, approver: string, people: any[]): string {
++  const ok = (id: string) => people.find((p) => p.doc_id === id && (p.admin || p.cost || (p.steps || []).some((s: string) => ["sheet", "price", "pricewiz"].includes(s))));
++  if (!checker || !approver) return "Please choose who checks and who approves.";
++  if (checker === approver) return "The checker and the approver must be two different people.";
++  if (!ok(checker) || !ok(approver)) return "Both must be people with costing access in this module.";
++  if (!me.admin && (checker === me.id || approver === me.id)) return "You cannot check or approve your own costing.";
++  return "";
++}
++// D. "After fair": articles ranked by the buyers who liked them, with every asked price
++function rankAfterFair(notes: any[], arts: any[]) {
++  const by = new Map<number, any>(); for (const a of arts) by.set(a.id, { id: a.id, no: a.no, cat: a.cat, lot: a.lot, liked: 0, notLiked: 0, buyers: [] as string[], asked: [] as any[], notes: 0 });
++  for (const n of notes) { if (n.is_deleted) continue; const r = by.get(n.article_id); if (!r) continue; r.notes++; if (n.liked) { r.liked++; if (!r.buyers.includes(n.buyer)) r.buyers.push(n.buyer); } else r.notLiked++; if (n.asked_price != null) r.asked.push({ buyer: n.buyer, price: Number(n.asked_price), cur: n.asked_cur || "USD" }); }
++  return [...by.values()].filter((r) => r.notes > 0).sort((x, y) => y.liked - x.liked || x.notLiked - y.notLiked || String(x.no).localeCompare(String(y.no)));
++}
++// E. backup files
++const backupName = (day: string) => "fc-backup-" + day + ".json";
++function backupExpired(files: { id: string; name: string }[], today: string, keepDays: number) {
++  const lim = new Date(today + "T00:00:00Z").getTime() - keepDays * 864e5;
++  return files.filter((f) => { const m = String(f.name).match(/^fc-backup-(\d{4}-\d{2}-\d{2})\.json$/); return !!m && new Date(m[1] + "T00:00:00Z").getTime() < lim; });
++}
++// E. what a restore would change: only the costing sheets of articles that are still here and not locked. Nothing is created or deleted.
++function backupDiff(bk: any, cur: any[], lockedIds: Set<number>) {
++  const now = new Map<string, any>(); for (const a of cur) if (!a.is_deleted) now.set(a.no, a);
++  const would: any[] = [], locked: string[] = [], gone: string[] = []; let same = 0;
++  for (const b of bk.articles || []) {
++    if (b.is_deleted) continue; const c = now.get(b.no); if (!c) { gone.push(b.no); continue; }
++    if (JSON.stringify(b.sheet ?? null) === JSON.stringify(c.sheet ?? null)) { same++; continue; }
++    if (lockedIds.has(c.id)) { locked.push(b.no); continue; }
++    would.push({ no: b.no, id: c.id, empty: !b.sheet });
++  }
++  const bn = new Set((bk.articles || []).map((x: any) => x.no)), added = [...now.keys()].filter((n) => !bn.has(n));
++  return { would, locked, gone, same, added };
++}
+ /* ===== FCU-PURE-END ===== */
+ 
+ const FAIL_AFTER = 30; // minutes without a Rugs Connect check or a folder sync before the alert
+ async function health(me: Me) {
+-  const s = await settings2(["rc_last", "rc_error", "rc_count", "sync_hash", "sync_last", "sync_error", "alert_state", "alert_since", "alert_why", "rc_key", "rc_user"]);
++  const s = await settings2(["rc_last", "rc_error", "rc_count", "sync_hash", "sync_last", "sync_error", "alert_state", "alert_since", "alert_why", "rc_key", "rc_user", "backup_last", "backup_error", "backup_name"]);
+   const now = Date.now(), rcOn = !!(s.rc_key || s.rc_user || (Deno.env.get("RC_API_KEY") || "").trim()), syncOn = !!s.sync_hash;
+   const a = alertStep(s.alert_state || "", now, s.rc_last, rcOn, s.sync_last, syncOn, FAIL_AFTER);
+   const out: any = { rc: { on: rcOn, last: s.rc_last || "", mins: minsAgo(s.rc_last, now), level: healthLevel(minsAgo(s.rc_last, now)), error: s.rc_error || "" },
+     sync: { on: syncOn, last: s.sync_last || "", mins: minsAgo(s.sync_last, now), level: healthLevel(minsAgo(s.sync_last, now)), error: s.sync_error || "" } };
++  out.backup = { last: s.backup_last || "", mins: minsAgo(s.backup_last, now), error: s.backup_error || "", name: s.backup_name || "" };
+   if (me.admin) out.alert = { down: a.down, why: a.why, since: s.alert_since || "" };
+   return out;
+ }
+@@ -625,15 +691,75 @@ async function confState() {
+   return CONF_ITEMS.map((c) => ({ ...c, confirmed: !!ok[c.id], by: ok[c.id]?.by || "", at: ok[c.id]?.at || "" }));
+ }
+ 
++/* ---- round 2 helpers (25 Dec 2026) ---- */
++// A message in the Workspace bell (the WhatsApp relay reads the same list). A failed message never stops the work itself.
++async function notify(ids: string[], title: string, body: string, ref: string) {
++  for (const id of [...new Set(ids.filter(Boolean))]) { try { const { error } = await sb.rpc("rz_notify", { p_doc_id: id, p_type: "faircosting", p_ref: ref, p_title: title, p_body: body }); if (error) console.error("notify", error.message); } catch (e) { console.error("notify", e); } }
++}
++const apShape = (r: any) => r ? { state: r.state, checker: r.checker, checkerName: r.checker_name, approver: r.approver, approverName: r.approver_name, sentBy: r.sent_by_name, sentAt: r.sent_at, checkedAt: r.checked_at, approvedAt: r.approved_at } : null;
++async function apRow(id: number) { const { data } = await sb.from("fc_approvals").select("*").eq("article_id", id).maybeSingle(); return data; }
++async function allRows(table: string, cols = "*", order = "id") { const out: any[] = []; for (let i = 0; i < 60; i++) { const { data, error } = await sb.from(table).select(cols).order(order).range(i * 1000, i * 1000 + 999); if (error) throw error; out.push(...(data || [])); if ((data || []).length < 1000) break; } return out; }
++const istDay = (t = Date.now()) => new Date(t + 330 * 60e3).toISOString().slice(0, 10);
++async function backupFolder(tok: string) { return await folder(tok, "Fair Costing Backups", null); }
++async function backupFiles(tok: string) {
++  const f = await backupFolder(tok), q = "'" + f + "' in parents and trashed=false and name contains 'fc-backup-'";
++  const j = await dapi(tok, DRV + "?fields=files(id,name,size,createdTime)&pageSize=200&orderBy=name%20desc&q=" + encodeURIComponent(q));
++  return ((j.files || []) as any[]).filter((x) => /^fc-backup-\d{4}-\d{2}-\d{2}\.json$/.test(x.name));
++}
++async function backupRun(by: string) {
++  const tok = await driveToken(), day = istDay(), name = backupName(day);
++  try {
++    const [articles, steps, photos, rc, approvals, notes, rates] = await Promise.all([allRows("fc_articles"), allRows("fc_steps", "*", "article_id"), allRows("fc_photos", "id,article_id,name,file,state,by_name,at"), allRows("fc_rc", "*", "code"), allRows("fc_approvals", "*", "article_id"), allRows("fc_visit_notes"), allRows("fc_rate_book")]);
++    const body = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString(), day, by, articles, steps, photos, rc, approvals, notes, rates }));
++    const f = await backupFolder(tok), had = (await backupFiles(tok)).find((x) => x.name === name);
++    if (had) { const r = await fetch("https://www.googleapis.com/upload/drive/v3/files/" + had.id + "?uploadType=media", { method: "PATCH", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body }); if (!r.ok) throw new Error("update " + r.status); }
++    else {
++      const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/json", "X-Upload-Content-Length": String(body.length) }, body: JSON.stringify({ name, parents: [f] }) });
++      const loc = start.headers.get("location"); if (!start.ok || !loc) throw new Error("start " + start.status);
++      const up = await fetch(loc, { method: "PUT", headers: { "Content-Type": "application/json" }, body: body as unknown as BodyInit }); if (!up.ok) throw new Error("put " + up.status);
++    }
++    let gone = 0; for (const x of backupExpired(await backupFiles(tok), day, 30)) { const r = await fetch(DRV + "/" + x.id, { method: "DELETE", headers: { Authorization: "Bearer " + tok } }); if (r.ok || r.status === 404) gone++; } // only our own dated backup files older than 30 days
++    await put({ backup_last: new Date().toISOString(), backup_name: name, backup_n: String(articles.length), backup_error: "", backup_by: by }); return { ok: true, name, articles: articles.length, removedOld: gone };
++  } catch (e) { const m = String((e as Error)?.message || e).slice(0, 200); console.error("backup", e); await put({ backup_error: m, backup_error_at: new Date().toISOString() }); return { ok: false, error: m }; }
++}
++async function backupRead(tok: string, fileId: string) {
++  if (!(await backupFiles(tok)).some((x) => x.id === fileId)) err("This is not one of the backups.", 404); // only files that sit in our backup folder can be read
++  const r = await fetch(DRV + "/" + fileId + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) err("The backup could not be read from Google Drive.", 502);
++  const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.articles)) err("This backup file is not readable.", 422); return j;
++}
++async function backupState() { const s = await settings2(["backup_last", "backup_error", "backup_error_at", "backup_name", "backup_n"]); return { last: s.backup_last || "", name: s.backup_name || "", n: Number(s.backup_n) || 0, error: s.backup_error || "", errorAt: s.backup_error_at || "" }; }
++async function lockedSet() { const { data } = await sb.from("fc_steps").select("article_id").eq("step", "price").eq("v", "yes").limit(5000); return new Set<number>((data || []).map((x: any) => x.article_id)); }
++// C. one article for a signed-in staff member scanning a label: found through the Rugs Connect product id
++async function scanStaff(me: Me, id: string) {
++  const { data: rc } = await sb.from("fc_rc").select("code").eq("product_id", id).limit(1); const c = rc?.[0]?.code; if (!c) return null;
++  const { data: all } = await sb.from("fc_articles").select("id,no").eq("is_deleted", false).limit(2000), hit = (all || []).find((x: any) => code(x.no) === c); if (!hit) return null;
++  const a = await one(me, hit.id), out: any = { id: a.id, no: a.no, cat: a.cat, lot: a.lot, img: a.img, status: scanStatus(a, seesCost(me)) };
++  if (seesCost(me)) { const p = a.steps?.price; if (p?.v === "yes" && p.amt != null) out.price = { amt: p.amt, cur: p.cur || "USD", unit: p.unit || "", locked: true }; else { const r = await row(a.id); if (r.sheet) { const k = calc(clean(r.sheet)); if (k.final > 0) out.price = { amt: k.final, cur: "USD", unit: r.sheet.unit || "", locked: false }; } } }
++  const { data: nn } = await sb.from("fc_visit_notes").select("id,buyer,liked,asked_price,asked_cur,remark,by_name,at").eq("article_id", a.id).eq("is_deleted", false).order("id", { ascending: false }).limit(10);
++  out.notes = (nn || []).map((x: any) => ({ id: x.id, buyer: x.buyer, liked: x.liked, asked: x.asked_price == null ? null : Number(x.asked_price), cur: x.asked_cur, remark: x.remark || "", by: x.by_name, at: x.at })); return out;
++}
++// the plain status line a phone shows; "Approved" etc. only for cost users, the rest see the step status only
++function scanStatus(a: any, cost: boolean) {
++  const st = a.steps || {}, done = ["shade", "photo", "sheet", "price"].filter((k) => st[k]?.v === "yes").length;
++  if (!cost) return done + " of 4 steps done";
++  const ap = a.ap?.state || (st.price?.v === "yes" ? "approved" : ""); return ap === "approved" ? "Approved and locked" : ap === "checked" ? "Checked, waiting for approval" : st.sheet?.v === "yes" ? "Waiting for check" : a.draft ? "Costing is a draft" : "Costing not started";
++}
++
++async function noteList(id: number) {
++  const { data } = await sb.from("fc_visit_notes").select("id,buyer,liked,asked_price,asked_cur,remark,by_doc,by_name,at").eq("article_id", id).eq("is_deleted", false).order("id", { ascending: false }).limit(200);
++  return (data || []).map((x: any) => ({ id: x.id, buyer: x.buyer, liked: x.liked, asked: x.asked_price == null ? null : Number(x.asked_price), cur: x.asked_cur, remark: x.remark || "", by: x.by_name, byDoc: x.by_doc, at: x.at }));
++}
++
+ Deno.serve(async (req) => {
+   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+   try {
+     if (req.method === "GET") return await serve(new URL(req.url));
+     const b: any = await req.json().catch(() => ({})), a = b.action;
+     if (b.sync_key) return await sync(b);
+-    if (a === "healthCron" || a === "watchCron") { // called by pg_cron; its key is read inside the database and never written in code
++    if (a === "healthCron" || a === "watchCron" || a === "backupCron") { // called by pg_cron; its key is read inside the database and never written in code
+       const ck = (await settings2(["cron_key"])).cron_key; if (!ck || b.cron_key !== ck) err("Not allowed.", 401);
+       if (a === "watchCron") { await rcMaybe().catch((e) => console.error(e)); await watch(true); const o = (await settings2(["health_open", "health_run"])); if (o.health_open) await healthRun(o.health_run); return json({ ok: true }); }
++      if (a === "backupCron") return json(await backupRun("Daily job"));
+       return json({ ok: true, ...(await healthRun("w" + new Date().toISOString().slice(0, 10))) });
+     }
+     if (a === "scan") return await scan(b); // public: no sign-in, only 7 fields
+@@ -656,6 +782,7 @@ Deno.serve(async (req) => {
+     if (a === "set") {
+       if (!STEPS.includes(b.step) || !["yes", "no", ""].includes(b.v)) err("Unknown step.");
+       if (!can(me, b.step)) err("You cannot answer this step.", 403);
++      if (b.step === "price" && b.v === "yes") err("A price is locked only by the Approve step, after it has been checked.", 403); // round 2 B: no way around Draft -> Checked -> Approved
+       let reopen = "";
+       if (b.step === "price" && b.v !== "yes") { // a finalised (locked) costing: only an admin can open it again, with a written reason
+         const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", Number(b.id)).eq("step", "price").maybeSingle();
+@@ -663,6 +790,7 @@ Deno.serve(async (req) => {
+       }
+       await rpc("fc_set_step", { p_id: Number(b.id), p_step: b.step, p_v: b.v, p_doc: me.id, p_name: me.name });
+       if (reopen) await sb.from("fc_log").insert({ article_id: Number(b.id), what: "Reopened after finalising", new: reopen, cost: true, by_doc: me.id, by_name: me.name });
++      if (b.step === "price" && b.v !== "yes") await sb.from("fc_approvals").update({ state: "draft", checked_at: null, approved_at: null, updated_at: new Date().toISOString() }).eq("article_id", Number(b.id)); // sent back or reopened: the check starts again
+       return json({ ok: true, article: await one(me, Number(b.id)) });
+     }
+     if (a === "add") {
+@@ -792,20 +920,96 @@ Deno.serve(async (req) => {
+       const okIds = new Set([...(known || []), ...(had || [])].map((x: any) => x.doc_id)); if (list.some((x: any) => !okIds.has(x.id) || !x.name)) err("One of these people is not in Rugs Zone.");
+       await rpc("fc_people_save", { p_people: list, p_by: me.id }); return json({ ok: true });
+     }
++    if (a === "scanStaff") { // round 2 C: a signed-in staff member who scans a label sees the article card; the price only with cost access
++      const pid = String(b.p || "").trim().toLowerCase(); if (!/^[0-9a-f-]{36}$/.test(pid)) err("This link is not valid.", 404);
++      const x = await scanStaff(me, pid); return json({ ok: true, found: !!x, article: x });
++    }
++    if (a === "noteAdd") { // round 2 D: a buyer visit note
++      const r = await row(b.id), buyer = txt(b.buyer, 80); if (!buyer) err("Please write the buyer's name.", 422); if (b.liked !== true && b.liked !== false) err("Please say whether the buyer liked it.", 422);
++      const ap = b.asked === "" || b.asked == null ? null : nm(b.asked); if (ap === "") err("The asked price must be a number.", 422);
++      const { error } = await sb.from("fc_visit_notes").insert({ article_id: r.id, buyer, liked: b.liked, asked_price: ap, asked_cur: pick(b.cur, ["USD", "INR", "EUR", "GBP"], "USD"), remark: txt(b.remark, 500), by_doc: me.id, by_name: me.name }); if (error) throw error;
++      await log(r.id, "Buyer note: " + buyer + (b.liked ? " liked it" : " did not like it"), me); return json({ ok: true, notes: await noteList(r.id) });
++    }
++    if (a === "noteList") { const r = await row(b.id); return json({ ok: true, notes: await noteList(r.id) }); }
++    if (a === "noteDel") {
++      const { data: n } = await sb.from("fc_visit_notes").select("id,article_id,by_doc").eq("id", Number(b.nid) || 0).eq("is_deleted", false).maybeSingle(); if (!n) err("This note is no longer here.", 404);
++      if (n!.by_doc !== me.id && !me.admin) err("Only the person who wrote it, or an admin, can remove a note.", 403);
++      await sb.from("fc_visit_notes").update({ is_deleted: true }).eq("id", n!.id); await log(n!.article_id, "Buyer note removed", me); return json({ ok: true, notes: await noteList(n!.article_id) });
++    }
++    if (a === "afterFair") { const [notes, list] = await Promise.all([allRows("fc_visit_notes"), articles(me)]); const rows = rankAfterFair(notes, list); return json({ ok: true, rows, notes: rows.reduce((t: number, r: any) => t + r.notes, 0), buyers: new Set(notes.filter((n: any) => !n.is_deleted).map((n: any) => String(n.buyer).toLowerCase())).size }); }
++    if (a === "backupNow") { if (!me.admin) err("Only an admin can do this.", 403); const r = await backupRun(me.name); return json(r.ok ? { ...r, state: await backupState() } : r); }
++    if (a === "backupList") { if (!me.admin) err("Only an admin can do this.", 403); const tok = await driveToken(); return json({ ok: true, files: (await backupFiles(tok)).map((x) => ({ id: x.id, name: x.name, size: Number(x.size) || 0 })), state: await backupState() }); }
++    if (a === "backupPreview" || a === "backupRestore") { // round 2 E: the preview only shows; restore is admin only, needs a reason and writes a log line
++      if (!me.admin) err("Only an admin can do this.", 403); const tok = await driveToken(), bk = await backupRead(tok, txt(b.file, 200));
++      const cur = await allRows("fc_articles", "id,no,sheet,rev,is_deleted"), d = backupDiff(bk, cur, await lockedSet());
++      if (a === "backupPreview") return json({ ok: true, backup: { day: bk.day, at: bk.at, articles: (bk.articles || []).length }, would: d.would.filter((x: any) => !x.empty).slice(0, 200).map((x: any) => x.no), wouldN: d.would.filter((x: any) => !x.empty).length, blank: d.would.filter((x: any) => x.empty).length, locked: d.locked.slice(0, 200), lockedN: d.locked.length, gone: d.gone.slice(0, 200), goneN: d.gone.length, added: d.added.slice(0, 200), addedN: d.added.length, same: d.same });
++      const why = txt(b.reason, 300); if (why.length < 10) err("Please write the reason for the restore (at least 10 letters).", 422);
++      const byNo = new Map(((bk.articles || []) as any[]).map((x) => [x.no, x])), done: string[] = [], skipped: any[] = [];
++      for (const w of d.would) {
++        if (w.empty) continue; const src = byNo.get(w.no); const c0 = cur.find((x: any) => x.id === w.id);
++        try { const s2 = clean(src.sheet), k = calc(s2); await rpc("fc_save_sheet", { p_id: w.id, p_rev: Number(c0?.rev) || 0, p_kind: "draft", p_sheet: s2, p_amt: k.final, p_unit: s2.unit, p_log: [{ what: "Restored from backup " + (bk.day || ""), old: null, new: why }, ...diff(c0?.sheet, s2)], p_doc: me.id, p_name: me.name }); await snapshot(w.id, s2, "restore", me); done.push(w.no); }
++        catch (e) { skipped.push({ no: w.no, why: String((e as Error).message || e).slice(0, 120) }); }
++      }
++      const st = await settings2(["restore_log"]); let lg: any[] = []; try { lg = JSON.parse(st.restore_log || "[]"); } catch { lg = []; } lg.unshift({ at: new Date().toISOString(), by: me.name, backup: bk.day, why, restored: done.length, skipped: skipped.length + d.locked.length }); await put({ restore_log: JSON.stringify(lg.slice(0, 100)) });
++      return json({ ok: true, restored: done.length, skippedLocked: d.locked.length, skipped });
++    }
+     if (!seesCost(me)) err("You cannot open costings.", 403);
+-    if (a === "rates") { const out: any[] = []; for (let i = 0; i < 10; i++) { const { data } = await sb.from("fc_rates").select("title,unit,rate").order("title").range(i * 1000, i * 1000 + 999); out.push(...(data || []).map((r: any) => [r.title, r.unit, Number(r.rate)])); if ((data || []).length < 1000) break; } return json({ ok: true, rates: out }); }
++    if (a === "rates") { const out: any[] = []; for (let i = 0; i < 10; i++) { const { data } = await sb.from("fc_rates").select("title,unit,rate").order("title").range(i * 1000, i * 1000 + 999); out.push(...(data || []).map((r: any) => [r.title, r.unit, Number(r.rate)])); if ((data || []).length < 1000) break; }
++      const book = rateCurrent(await allRows("fc_rate_book"), istDay()).filter((r: any) => r.currency === "INR"), bn = new Set(book.map((r: any) => String(r.item).trim().toLowerCase())); // the rate book wins over the old list for the same name
++      return json({ ok: true, rates: [...out.filter((r) => !bn.has(String(r[0]).trim().toLowerCase())), ...book.map((r: any) => [r.item, r.unit, Number(r.rate)])] }); }
++    if (a === "rateBook") { const rows = await allRows("fc_rate_book"), today = istDay(); return json({ ok: true, current: rateCurrent(rows, today), history: rows.slice().reverse().slice(0, 300), today, canEdit: me.admin }); }
++    if (a === "rateUses" || a === "rateSet") {
++      if (!me.admin) err("Only an admin can change the rate book.", 403);
++      const item = txt(b.item, 120), kind = pick(b.kind, RATE_KINDS, ""), rate = nm(b.rate), unit = txt(b.unit, 20), cur = pick(b.currency, ["INR", "USD"], "INR"), vf = /^\d{4}-\d{2}-\d{2}$/.test(String(b.valid_from || "")) ? String(b.valid_from) : istDay();
++      if (!item) err("Please write the item name.", 422); if (!kind) err("Please choose yarn, process or forwarding.", 422); if (rate === "") err("The rate must be a number.", 422);
++      const { data: ar } = await sb.from("fc_articles").select("id,no,sheet").eq("is_deleted", false).limit(2000), lk = await lockedSet();
++      const uses = rateUsage((ar || []).map((x: any) => ({ no: x.no, sheet: x.sheet, locked: lk.has(x.id) })), item, kind, Number(rate));
++      if (a === "rateSet") { const { error } = await sb.from("fc_rate_book").insert({ item, kind, unit, rate, currency: cur, valid_from: vf, set_by: me.id, set_by_name: me.name }); if (error) throw error; }
++      return json({ ok: true, uses, ...(a === "rateSet" ? { current: rateCurrent(await allRows("fc_rate_book"), istDay()) } : {}) });
++    }
++    if (a === "approve") { // round 2 B: Draft -> Checked -> Approved. The server decides who may move each step.
++      const mv = pick(b.move, ["check", "approve", "back"], ""); if (!mv) err("Unknown step.");
++      const r = await row(b.id), ap = await apRow(r.id), { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "sheet").maybeSingle(), reason = txt(b.reason, 300);
++      const m = approvalMove(ap, me, mv, { sheetSent: st?.v === "yes", reasonOk: reason.length >= 5 }); if (m.err) err(m.err, 403);
++      const now = new Date().toISOString(), cost = true;
++      if (mv === "check") {
++        await sb.from("fc_approvals").update({ state: "checked", checked_at: now, updated_at: now }).eq("article_id", r.id);
++        await sb.from("fc_log").insert({ article_id: r.id, what: "Checked", new: me.name, cost, by_doc: me.id, by_name: me.name });
++        await notify([ap.approver], "Costing to approve: " + r.no, me.name + " checked the costing of " + r.no + ". It waits for your approval.", "approve:" + r.id);
++      } else if (mv === "approve") {
++        const s = clean(r.sheet), c = calc(s); if (c.needArea) err("Enter the finished width and length first."); if (c.missing) err("Fill the missing figures first. Use 0 if there is no cost."); if (!(c.final > 0)) err("The final price must be more than 0.");
++        await rpc("fc_save_sheet", { p_id: r.id, p_rev: Number(r.rev) || 0, p_kind: "lock", p_sheet: s, p_amt: c.final, p_unit: s.unit, p_log: diff(r.sheet, s), p_doc: me.id, p_name: me.name });
++        await snapshot(r.id, s, "lock", me);
++        await sb.from("fc_approvals").update({ state: "approved", approved_at: now, updated_at: now }).eq("article_id", r.id);
++        await sb.from("fc_log").insert({ article_id: r.id, what: "Approved", new: me.name, cost, by_doc: me.id, by_name: me.name });
++        await notify([ap.sent_by, ap.checker], "Costing approved: " + r.no, me.name + " approved the costing of " + r.no + ". The price is locked.", "approved:" + r.id);
++      } else {
++        await rpc("fc_set_step", { p_id: r.id, p_step: "price", p_v: "no", p_doc: me.id, p_name: me.name });
++        await sb.from("fc_approvals").update({ state: "draft", checked_at: null, approved_at: null, updated_at: now }).eq("article_id", r.id);
++        await sb.from("fc_log").insert({ article_id: r.id, what: "Sent back", new: reason, cost, by_doc: me.id, by_name: me.name });
++        await notify([ap.sent_by, me.id === ap.checker ? ap.approver : ap.checker].filter((x: string) => x !== me.id), "Costing sent back: " + r.no, me.name + " sent the costing of " + r.no + " back: " + reason, "back:" + r.id);
++      }
++      return json({ ok: true, article: await one(me, r.id) });
++    }
+     if (a === "sheetGet") {
+       const r = await row(b.id), { data } = await sb.from("fc_log").select("what,old,new,by_name,at").eq("article_id", r.id).order("id", { ascending: false }).limit(200);
+       return json({ ok: true, sheet: r.sheet, rev: r.rev, conf: await confState(), card: await link(r.card), log: (data || []).map((x: any) => ({ what: x.what, from: x.old, to: x.new, by: x.by_name, at: x.at })) });
+     }
+     if (a === "sheetSave") {
+       const kind = pick(b.kind, ["draft", "send", "lock"], ""); if (!kind) err("Unknown action.");
+-      if (!can(me, kind === "lock" ? "price" : "sheet")) err("You cannot do this.", 403);
++      if (kind === "lock") err("The price is locked by the Approve step, after the costing has been checked.", 403);
++      if (!can(me, "sheet")) err("You cannot do this.", 403);
+       const r = await row(b.id), s = clean(b.sheet), c = calc(s);
+       if (kind !== "draft") { if (c.needArea) err("Enter the finished width and length first."); if (c.missing) err("Fill the missing figures first. Use 0 if there is no cost."); if (kind === "lock" && !(c.final > 0)) err("The final price must be more than 0."); }
+-      if (kind === "lock") { const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "sheet").maybeSingle(); if (st?.v !== "yes") err("This costing has not been sent for approval yet."); }
++      if (kind === "send") { const { data: ppl } = await sb.from("fc_people").select("doc_id,name,admin,cost,steps"), why = approvalPick(me, txt(b.checker, 80), txt(b.approver, 80), ppl || []); if (why) err(why, 422); } // round 2 B: sending needs a checker and an approver
+       await rpc("fc_save_sheet", { p_id: r.id, p_rev: Number(b.rev) || 0, p_kind: kind, p_sheet: s, p_amt: c.final, p_unit: s.unit, p_log: diff(r.sheet, s), p_doc: me.id, p_name: me.name });
+       await snapshot(r.id, s, kind, me); // item 6: every save is kept (newest 50 per costing)
++      if (kind === "send") {
++        const { data: ppl } = await sb.from("fc_people").select("doc_id,name"), nm2 = (id: string) => (ppl || []).find((x: any) => x.doc_id === id)?.name || id, now = new Date().toISOString();
++        const { error: e2 } = await sb.from("fc_approvals").upsert({ article_id: r.id, state: "draft", sent_by: me.id, sent_by_name: me.name, sent_at: now, checker: txt(b.checker, 80), checker_name: nm2(txt(b.checker, 80)), checked_at: null, approver: txt(b.approver, 80), approver_name: nm2(txt(b.approver, 80)), approved_at: null, updated_at: now }); if (e2) throw e2;
++        await sb.from("fc_log").insert({ article_id: r.id, what: "Sent for check", new: "checker " + nm2(txt(b.checker, 80)) + ", approver " + nm2(txt(b.approver, 80)), cost: true, by_doc: me.id, by_name: me.name });
++        await notify([txt(b.checker, 80)], "Costing to check: " + r.no, me.name + " sent the costing of " + r.no + " for you to check.", "check:" + r.id);
++      }
+       return json({ ok: true, article: await one(me, r.id) });
+     }
+     if (a === "versions") { // item 6: list of saved versions, each with its field-by-field difference to the one before
