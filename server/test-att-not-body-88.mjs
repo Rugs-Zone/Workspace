@@ -1,0 +1,23 @@
+/* test-att-not-body-88.mjs - 24 Dec 2026, bug 88: an attached document must never be shown as the mail's own words. */
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."); let ok = 0, bad = 0;
+const ck = (n, c, x) => { c ? ok++ : bad++; console.log((c ? "PASS  " : "FAIL  ") + n + (c ? "" : "  <- " + JSON.stringify(x))); };
+const src = fs.readFileSync(process.env.BUNDLE_FILE || path.join(root, "server/local-server/rugs-mail.bundle.mjs"), "utf8").replace(/\r\n/g, "\n");
+const cut = (a, z) => { const i = src.indexOf(a), j = src.indexOf(z, i); if (i < 0 || j < 0) throw new Error("not found: " + a); return src.slice(i, j); };
+const code = cut("function partOf(p, mime2) {", "function attachments(p") + cut("function bigPart(p, mime2) {", "\n}") + "\n}\n";
+const has = src.includes("function isFile88") ? cut("function isFile88(", "function partOf(p, mime2) {") : "";
+const { partOf, bigPart } = new Function("dec", has + code + "return { partOf, bigPart };")(s => Buffer.from(s, "base64url").toString());
+const b = s => ({ data: Buffer.from(s).toString("base64url") });
+const file = (type, text, name, disp) => ({ mimeType: type, filename: name, headers: disp ? [{ name: "Content-Disposition", value: disp }] : [], body: { ...b(text), attachmentId: "A" } });
+const body = (type, text) => ({ mimeType: type, filename: "", headers: [], body: b(text) });
+let m = { mimeType: "multipart/mixed", parts: [body("text/plain", "my words"), file("text/html", "<p>their document</p>", "report.html", "attachment; filename=report.html")] };
+ck("an attached .html file is not the mail's text", partOf(m, "text/html") === "" && partOf(m, "text/plain") === "my words", [partOf(m, "text/html")]);
+m = { mimeType: "multipart/mixed", parts: [file("text/plain", "log lines", "log.txt", "inline"), body("text/plain", "my words")] };
+ck("a named text file before the text is skipped", partOf(m, "text/plain") === "my words", partOf(m, "text/plain"));
+m = { mimeType: "multipart/mixed", parts: [body("text/plain", "see attached"), { mimeType: "message/rfc822", filename: "old.eml", headers: [], body: {}, parts: [body("text/html", "<p>old mail</p>")] }] };
+ck("the text of an attached mail is not this mail's text", partOf(m, "text/html") === "" && partOf(m, "text/plain") === "see attached", partOf(m, "text/html"));
+ck("the same holds for large parts", bigPart({ mimeType: "multipart/mixed", parts: [{ mimeType: "text/html", filename: "big.html", headers: [], body: { attachmentId: "BIG" } }] }, "text/html") === null, "");
+m = { mimeType: "multipart/alternative", parts: [body("text/plain", "a"), body("text/html", "<p>a</p>")] };
+ck("an ordinary mail reads as before", partOf(m, "text/html") === "<p>a</p>" && partOf(body("text/plain", "solo"), "text/plain") === "solo", "");
+ck("a large body without a file name is still found", bigPart({ mimeType: "text/html", filename: "", headers: [], body: { attachmentId: "H" } }, "text/html") === "H", "");
+console.log(ok + " PASS, " + bad + " FAIL"); process.exit(bad ? 1 : 0);

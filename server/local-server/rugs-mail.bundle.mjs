@@ -468,8 +468,12 @@ async function tokHash(t) {
 }
 var oneLine = (v) => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 var nameOf = (h) => (h || "").replace(/<.*$/, "").replace(/"/g, "").trim();
+/* __att88: a named or attached part (and an attached mail) is a file, never this mail's own words */
+function isFile88(p) {
+  return !!p.filename || (p.headers || []).some((h) => h.name.toLowerCase() === "content-disposition" && /^\s*attachment/i.test(h.value || ""));
+}
 function partOf(p, mime2) {
-  if (!p) return "";
+  if (!p || isFile88(p)) return "";
   if (p.mimeType === mime2 && p.body?.data) return dec(p.body.data);
   for (const c of p.parts || []) {
     const r = partOf(c, mime2);
@@ -606,7 +610,7 @@ async function log(box, tid, uid, kind, text) {
 }
 /* __bigbody 8 Dec 2026: Gmail leaves a very large text/html (pictures inside) as an attachment id, with no data; partOf() then found nothing and the mail was saved and shown with no words */
 function bigPart(p, mime2) {
-  if (!p) return null;
+  if (!p || isFile88(p)) return null;
   if (p.mimeType === mime2 && !p.body?.data && p.body?.attachmentId) return p.body.attachmentId;
   for (const c of p.parts || []) { const r = bigPart(c, mime2); if (r) return r; }
   return null;
