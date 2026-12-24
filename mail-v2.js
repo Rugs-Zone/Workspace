@@ -305,7 +305,7 @@
         if (typeof window.rzPdfMount === "function") { VW.kind = "pdf"; window.rzPdfMount(body, b.u8, a.name); }
         else body.innerHTML = '<iframe class="v2vframe" title="' + txt(a.name) + '" src="' + url + '"></iframe>';
       }
-      else body.innerHTML = '<pre class="v2vtext">' + txt(new TextDecoder().decode(b.u8).slice(0, 300000)) + '</pre>';
+      else body.innerHTML = '<pre class="v2vtext">' + txt(new TextDecoder().decode(b.u8).slice(0, 300000)) + '</pre>' + (new TextDecoder().decode(b.u8).length > 300000 ? '<p role="note">Only the first part is shown here. Press Download for the whole file.</p>' : '');
     }).catch(function (e) { fail(e && e.message ? e.message : "Could not load the file."); });
   }
   document.addEventListener("click", function (e) {
