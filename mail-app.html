@@ -3095,10 +3095,13 @@ function attSplit(m){
  const show=[],hide=[];
  if(!m)return{show,hide};
  const dr=(m.files||[]).filter(x=>x&&x.name);
- const list=dr.length?dr:(m.atts||[]).filter(x=>x&&x.name);
+ const used=new Set(),list=(m.atts||[]).filter(x=>x&&x.name).map(a=>{   /* __keep90 */
+  const i=dr.findIndex((f,i)=>!used.has(i)&&f.name===a.name&&(!f.size||!a.size||f.size===a.size));
+  if(i<0)return a;used.add(i);return Object.assign({},a,dr[i])});
+ dr.forEach((f,i)=>{if(!used.has(i))list.push(f)});
  const meta=nm=>((m.atts||[]).find(x=>x&&x.name===nm)||{});
  list.forEach(x=>{
-  const a=Object.assign({},meta(x.name),x);
+  const a=Object.assign({},meta(x.name),x);/* x already holds its own Gmail details */
   const img=isImgAtt(a),small=(a.size||0)<INL_SMALL,inline=a.inline===true||!!a.cid;
   const junk=img&&(bodyUsesAtt(m,a)||(inline&&small)||(inline&&(a.size||0)<150*1024)||(inline&&SIG_NAME.test(String(a.name||''))&&(a.size||0)<500*1024)/* __signotatt */||(small&&SIG_NAME.test(String(a.name||''))));
   (junk?hide:show).push(x)});
@@ -3392,13 +3395,14 @@ function pdfMount(el,bytes,name){
  const setPg=()=>{if(!doc)return;const mid=sc.scrollTop+sc.clientHeight/3;let n=1;
   for(let i=0;i<wraps.length;i++){if(wraps[i].offsetTop<=mid)n=i+1;else break}
   pg.textContent='Page '+n+' of '+doc.numPages};
- const draw=w=>{const g=gen,i=+w.dataset.p;w.dataset.done='1';
-  doc.getPage(i).then(p=>{if(g!==gen)return;
+ let tok=0;const drop=w=>{delete w.dataset.done;const c=w.querySelector('canvas');if(c)c.width=c.height=0;w.innerHTML=''};/* __near92 */
+ const draw=w=>{const g=gen,i=+w.dataset.p,mine=w.dataset.done=String(++tok);
+  doc.getPage(i).then(p=>{if(g!==gen||w.dataset.done!==mine)return;
    const dpr=Math.min(window.devicePixelRatio||1,2),vp=p.getViewport({scale}),vq=p.getViewport({scale:scale*dpr});
    const cv=document.createElement('canvas');cv.width=Math.floor(vq.width);cv.height=Math.floor(vq.height);
    cv.style.width=Math.floor(vp.width)+'px';cv.style.height=Math.floor(vp.height)+'px';
    w.style.width=cv.style.width;w.style.height=cv.style.height;
-   return p.render({canvasContext:cv.getContext('2d'),viewport:vq}).promise.then(()=>{if(g!==gen)return;w.innerHTML='';w.appendChild(cv)})})
+   return p.render({canvasContext:cv.getContext('2d'),viewport:vq}).promise.then(()=>{if(g!==gen||w.dataset.done!==mine){cv.width=cv.height=0;return}w.innerHTML='';w.appendChild(cv)})})
   .catch(()=>{if(g===gen)w.innerHTML='<span class="pdfv-perr">Page '+i+' could not be drawn</span>'})};
  const layout=()=>{gen++;if(io)io.disconnect();
   if(fit)scale=fitScale();zl.textContent=Math.round(scale*100)+'%';
@@ -3408,7 +3412,7 @@ function pdfMount(el,bytes,name){
    w.style.width=Math.floor(baseW*scale)+'px';w.style.height=Math.floor(baseH*scale)+'px';
    w.setAttribute('aria-label','Page '+i);sc.appendChild(w);wraps.push(w)}
   sc.scrollTop=keep*sc.scrollHeight;
-  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.done)draw(e.target)}),{root:sc,rootMargin:'600px 0px'});
+  io=new IntersectionObserver(es=>es.forEach(e=>{const w=e.target;if(e.isIntersecting){if(!w.dataset.done)draw(w)}else if(w.dataset.done)drop(w)}),{root:sc,rootMargin:'600px 0px'});
   wraps.forEach(w=>io.observe(w));setPg()};
  el.querySelector('.pdfv-bar').addEventListener('click',e=>{const b=e.target.closest('[data-pz]');if(!b||!doc)return;
   const k=b.dataset.pz;if(k==='fit')fit=true;else{fit=false;scale=Math.max(.25,Math.min(4,scale*(k==='in'?1.2:1/1.2)))}layout()});
@@ -4280,7 +4284,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-17';
+const APP_BUILD='2026-12-24-18';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

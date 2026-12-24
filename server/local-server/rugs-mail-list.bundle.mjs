@@ -411,11 +411,11 @@ const RZ_PACK = `select jsonb_build_object(
        'mailbox', m.mailbox, 'gmail_id', m.gmail_id, 'gmail_thread_id', m.gmail_thread_id, 'direction', m.direction,
        'from_email', m.from_email, 'from_name', left(m.from_name, 80), 'to_text', left(m.to_text, 200), 'cc_text', left(m.cc_text, 200),
        'body_text', left(m.body_text, 300), 'sent_at', m.sent_at, 'sent_by', m.sent_by, 'rfc_message_id', m.rfc_message_id,
-       'attachments', case when m.has_attachments then coalesce((select jsonb_agg(jsonb_build_object('name', left(a->>'name', 120), 'mime', a->>'mime', 'size', (a->>'size')::bigint))
+       'attachments', case when m.has_attachments then coalesce((select jsonb_agg(jsonb_build_object('name', a->>'name', 'mime', a->>'mime', 'size', (a->>'size')::bigint))
                                 from (select a from jsonb_array_elements(case when jsonb_typeof(m.attachments) = 'array' then m.attachments else '[]'::jsonb end) a
-                                      where not (coalesce(a->>'mime','') like 'image/%' and coalesce((a->>'size')::bigint,0) < 40000) limit 12) z), '[]'::jsonb) else '[]'::jsonb end,
+                                      where not (coalesce(a->>'mime','') like 'image/%' and coalesce((a->>'size')::bigint,0) < 40000) limit 200) z), '[]'::jsonb) else '[]'::jsonb end,
        'drive_status', m.drive_status,
-       'drive_files', case when m.drive_status = 'done' then (select jsonb_agg(jsonb_build_object('name', left(f->>'name', 120), 'size', f->'size', 'link', f->>'link', 'big', f->'big'))
+       'drive_files', case when m.drive_status = 'done' then (select jsonb_agg(jsonb_build_object('name', f->>'name', 'size', f->'size', 'link', f->>'link', 'big', f->'big'))
                                 from jsonb_array_elements(case when jsonb_typeof(m.drive_files) = 'array' then m.drive_files else '[]'::jsonb end) f) end) order by m.sent_at)
      from rm_messages m join t on t.mailbox = m.mailbox and t.gmail_thread_id = m.gmail_thread_id), '[]'::jsonb),
    'activity', coalesce((select jsonb_agg(jsonb_build_object('mailbox', a.mailbox, 'gmail_thread_id', a.gmail_thread_id, 'user_id', a.user_id, 'kind', a.kind, 'text', left(a.text, 600), 'at', a.at) order by a.at)

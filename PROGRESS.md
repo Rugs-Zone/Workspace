@@ -207,3 +207,9 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-17, NOT pushed): bug 67 - Work offline now stops every list, mail, search, file and picture download. test-offline-67 6.
 - 24 Dec 2026 (app 2026-12-24-17, NOT pushed): bug 68 - new mail is counted by message, and the notice is not lost when another refresh fetched it. test-newmail-68 6.
 - 24 Dec 2026 (server 2026-12-24-h, NOT pushed): bug 78 - a mail the normal sync saved is no longer reported as fetched by the missing-mail check. test-gap-alert-78 3.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 85 - files inside an attached mail are fetched and size-checked, never saved empty. test-att-inside-eml-85 3.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 90 - after the Drive copy every file of the mail stays listed; Drive adds its link. test-drive-files-90 5.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 92 - a long PDF keeps only the pages near the screen drawn. test-pdf-pages-92 4.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 94 - search results carry the whole file list with full names. test-search-files-94 3.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 96 - each Drive upload is recorded at once, so a retry makes no duplicates. test-drive-copy-96-97 6.
+- 24 Dec 2026 (app 2026-12-24-18, server 2026-12-24-i, NOT pushed): bug 97 - one mailbox's Drive problem no longer stops the others. test-drive-copy-96-97 6.

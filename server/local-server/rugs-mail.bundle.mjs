@@ -1213,17 +1213,23 @@ async function folder(tok, box, key, name, parent) {
 var skipAtt = (a) => /^image\//i.test(a.mime || "") && (a.size || 0) < 4e4;
 var slimAtts = (a) => (Array.isArray(a) ? a : []).map((x) => ({ name: x.name, mime: x.mime, size: x.size, ...x.inline ? { inline: true } : {}, ...x.cid ? { cid: x.cid } : {} }));
 async function driveCopy(limit = 5, t0 = Date.now()) {
-  const cols = "mailbox,gmail_id,gmail_thread_id,direction,from_email,to_text,sent_at,attachments,drive_tries";
-  const { data: fresh } = await sb.from("rm_messages").select(cols).eq("has_attachments", true).is("drive_status", null).order("sent_at", { ascending: false }).limit(limit);
+  const cols = "mailbox,gmail_id,gmail_thread_id,direction,from_email,to_text,sent_at,attachments,drive_tries,drive_files";
+  const off = driveCopy.off || (driveCopy.off = /* @__PURE__ */ new Map());   /* __drive97 */
+  for (const [box, at] of off) if (Date.now() - at > 9e5) off.delete(box);
+  const skip = (q) => { for (const box of off.keys()) q = q.neq("mailbox", box); return q; };
+  let setup = "";
+  const { data: fresh } = await skip(sb.from("rm_messages").select(cols)).eq("has_attachments", true).is("drive_status", null).order("sent_at", { ascending: false }).limit(limit);
   let ms = fresh || [];
   if (ms.length < limit) {
-    const { data: retry } = await sb.from("rm_messages").select(cols).eq("drive_status", "error").lt("drive_tries", 3).order("sent_at", { ascending: false }).limit(limit - ms.length);
+    const { data: retry } = await skip(sb.from("rm_messages").select(cols)).eq("drive_status", "error").lt("drive_tries", 3).order("sent_at", { ascending: false }).limit(limit - ms.length);
     ms = ms.concat(retry || []);
   }
   let n = 0;
   for (const m of ms) {
     if (Date.now() - t0 > DEADLINE_MS) break;
+    if (off.has(m.mailbox)) continue;
     const files = [];
+    const had = (Array.isArray(m.drive_files) ? m.drive_files : []).filter((f) => f && f.id && f.name);   /* __drive96 */
     try {
       const atts = (m.attachments || []).filter((a) => !skipAtt(a) && a.id);   /* 24 Nov 2026: an expanded attached mail has no id to fetch */
       if (!atts.length) {
@@ -1237,6 +1243,8 @@ async function driveCopy(limit = 5, t0 = Date.now()) {
       const sub = await folder(dt, m.mailbox, "d:" + dom, dom, root);
       const day = String(m.sent_at).slice(0, 10);
       for (const a of atts) {
+        const k = had.findIndex((f) => f.name === a.name && f.size === a.size);
+        if (k >= 0) { files.push(had.splice(k, 1)[0]); continue; }
         if ((a.size || 0) > MAX_FILE) {
           files.push({ name: a.name, size: a.size, big: true });
           continue;
@@ -1256,17 +1264,23 @@ Content-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(a.mime || "") ? a.mime : "applicatio
 --${B}--`]);
         const f = await drv(dt, "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink", { method: "POST", headers: { "Content-Type": `multipart/related; boundary=${B}` }, body });
         files.push({ name: a.name, size: a.size, id: f.id, link: f.webViewLink });
+        const kept = await sb.from("rm_messages").update({ drive_files: files.concat(had) }).eq("mailbox", m.mailbox).eq("gmail_id", m.gmail_id);
+        if (kept.error) throw new Error("could not record the Drive copy: " + kept.error.message);
       }
       await sb.from("rm_messages").update({ drive_status: "done", drive_files: files, attachments: slimAtts(m.attachments) }).eq("mailbox", m.mailbox).eq("gmail_id", m.gmail_id);
       await sb.from("rm_threads").update({ updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("mailbox", m.mailbox).eq("gmail_thread_id", m.gmail_thread_id);
       n++;
     } catch (e) {
       const msg = String(e.message || e);
-      if (/drive\.file|Drive API is off|has not allowed/i.test(msg)) return { error: msg };
-      await sb.from("rm_messages").update({ drive_status: "error", drive_files: [{ error: msg.slice(0, 200) }], drive_tries: (Number(m.drive_tries) || 0) + 1 }).eq("mailbox", m.mailbox).eq("gmail_id", m.gmail_id);
+      if (/drive\.file|Drive API is off|has not allowed/i.test(msg)) {
+        off.set(m.mailbox, Date.now()); setup = msg;
+        console.log("Drive copy off for 15 min:", m.mailbox, msg);
+        continue;
+      }
+      await sb.from("rm_messages").update({ drive_status: "error", drive_files: [...files, ...had, { error: msg.slice(0, 200) }], drive_tries: (Number(m.drive_tries) || 0) + 1 }).eq("mailbox", m.mailbox).eq("gmail_id", m.gmail_id);
     }
   }
-  return { saved: n };
+  return setup ? { saved: n, error: setup } : { saved: n };
 }
 async function aiHeld() {
   try {
@@ -2201,6 +2215,14 @@ ${String(p.thread.body || "").slice(0, 3e3)}
       if (mb > 25) throw new E("This file is " + mb.toFixed(1) + " MB \u2014 too big to open in Rugs Email. Open the mail in Gmail to get it.");
       if (a2.rebuild) {
         /* an attached mail Gmail expanded: build the .eml back from its parts */
+        const fill = async (q) => {   /* __inner85 */
+          if ((q.parts || []).length) { for (const c of q.parts) await fill(c); return; }
+          const b = q.body;
+          if (!b) return;
+          if (!b.data && b.attachmentId) b.data = (await gTry(`messages/${mid}/attachments/${b.attachmentId}`)).data || "";
+          if (b.size && Buffer.from(String(b.data || ""), "base64").length < b.size) throw new E("Gmail did not send the whole file inside this attached mail - please try again");
+        };
+        await fill(a2.part);
         const raw = rfc822Raw(a2.part);
         return { name: a2.name, mime: "message/rfc822", b64: Buffer.from(raw, "utf8").toString("base64"), rebuilt: true };
       }
