@@ -4238,7 +4238,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-1';
+const APP_BUILD='2026-12-24-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -4304,7 +4304,7 @@ const hasAtt=t=>!!t.att||t.msgs.some(m=>(m.atts&&m.atts.length)||(m.files&&m.fil
 const sizeOf=t=>t.msgs.reduce((a,m)=>a+String(m.body||'').length+[...(m.files||[]),...(m.atts||[])].reduce((x,y)=>x+(+y.size||0),0),0);
 function mentionsMe(t){const first=(who(ME)?.name||'').split(' ')[0].toLowerCase();if(!first)return false;const k='@'+first;
  return notesOf(t).some(h=>String(h.txt||'').toLowerCase().includes(k)&&!String(h.txt).startsWith('📝 '+who(ME).name+':'))||t.msgs.some(m=>!m.ours&&!m.by&&String(m.body||'').toLowerCase().includes(k))}
-function toMe(t){const mine=myAddrs();if(!mine.length)return false;return (t.to||[]).some(a=>mine.includes(String(a).toLowerCase()))||t.msgs.some(m=>{const x=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase();return mine.some(a=>x.includes(a))})}
+function toMe(t){const mine=myAddrs();if(!mine.length)return false;return (t.to||[]).some(a=>mine.includes(String(a).toLowerCase()))||t.msgs.some(m=>{const x=(String(m.to||'')+' '+String(m.cc||'')).toLowerCase();/* __addr72: whole addresses only */const got=x.match(/[^\s<>"',;:()\[\]]+@[^\s<>"',;:()\[\]]+/g)||[];return mine.some(a=>got.includes(a))})}
 // conversations off: one row per mail (the row still opens its conversation)
 /* __precache 10 Dec 2026: the preview line is kept by mail id too, so a full reload of the list does not work out 7,500 previews again; and only the start of the mail is looked at */
 const RZPRE=new WeakMap(),RZPRE2=new Map();function rzPreOf(m){const b=String(m.body||'');let c=RZPRE.get(m);if(!c&&m.gid){c=RZPRE2.get(m.gid);if(c&&c.b===b)RZPRE.set(m,c)}if(!c||c.b!==b){let q=b.slice(0,700).replace(/\s+/g,' ');if(q.length<201&&b.length>700)q=b.slice(0,4000).replace(/\s+/g,' ');if(q.length<201&&b.length>4000)q=b.replace(/\s+/g,' ');c={b,p:q.slice(0,200)};RZPRE.set(m,c);if(m.gid){if(RZPRE2.size>20000)RZPRE2.clear();RZPRE2.set(m.gid,c)}}return c.p}
