@@ -223,3 +223,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (server 2026-12-24-b, not pushed): bug 89 - a sent mail saved without the Gmail read-back keeps its file names and sizes. test-sent-att-89 4. Full test 135: no new failures.
 - 24 Dec 2026 (server 2026-12-24-c, not pushed): bug 91 - an empty Gmail answer is an error, no longer saved as a file. test-empty-dl-91 4. Full test 136: no new failures.
 - 24 Dec 2026 (app 2026-12-24-2, not pushed): bug 72 - 'sent to me' now compares whole addresses, not part of one. test-whole-addr-72 4. Full test 137: no new failures.
+- 24 Dec 2026 (app 2026-12-24-3, not pushed): bug 87 - Download all never gives two files one name, so none is overwritten in the ZIP. test-zip-names-87 4. Full test 138: no new failures.
