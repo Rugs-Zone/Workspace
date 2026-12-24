@@ -3141,7 +3141,8 @@ function mimePart(raw){                   // one MIME entity (binary string)
  const type=(ct.split(';')[0]||'').trim().toLowerCase();
  if(/^multipart\//.test(type)){
   const b=hdrPar(ct,'boundary'),kids=[];
-  if(b)body.split(new RegExp('\\r?\\n?--'+reEsc(b)+'(?:--)?[ \\t]*\\r?\\n?')).slice(1)
+  /* __cut102: a border is a whole line of its own */
+  if(b)body.split(new RegExp('(?:^|\\r?\\n)--'+reEsc(b)+'(?:--)?[ \\t]*(?=\\r?\\n|$)')).slice(1).map(p=>p.replace(/^\r?\n/,''))
    .forEach(p=>{if(p&&p.trim())kids.push(mimePart(p))});
   return {type,h,kids};
  }
@@ -4239,7 +4240,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-8';
+const APP_BUILD='2026-12-24-9';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
