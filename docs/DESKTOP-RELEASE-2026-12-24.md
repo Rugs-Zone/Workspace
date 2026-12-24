@@ -1,5 +1,7 @@
 # Rugs Email desktop 1.8.8 (24 Dec 2026): DRAFT, not published
 
+**Newer: 1.8.9 is committed on this PC, not pushed and not built yet.** It adds: Work offline opens saved mail and files (needs web app 2026-12-24-20). Test and publish 1.8.9 instead of 1.8.8 once its draft exists; the steps below are the same.
+
 **Staff are on 1.8.6** (the newest published release). 1.8.7 was never published, so 1.8.8 brings 1.8.7's changes too.
 
 ## What is in 1.8.8
@@ -50,24 +52,24 @@ For offline tests, disconnect the internet (Wi-Fi off / cable out). Do not use t
 3. Leave "Set as a pre-release" unticked, tick "Set as the latest release", press **Publish release**.
 4. PCs check every hour, download quietly and install after 2 minutes idle.
 
-## Roll back a published 1.8.8
+## Roll back a published 1.8.8 or 1.8.9
 PCs never move to a lower version by themselves. Removing the release does not take 1.8.8 off any PC.
 
 **First, stop the spread:** releases page -> 1.8.8 -> Edit -> tick "Set as a pre-release" -> Update. 1.8.6 is offered again as latest. PCs that already downloaded 1.8.8 still install it.
 
-**Then, to put updated PCs back on the 1.8.7 code**, publish it under a higher number, 1.8.9. PowerShell, one line at a time:
+**Then, to put updated PCs back on the 1.8.7 code**, publish it under a higher number, 1.8.10. PowerShell, one line at a time:
 
 ```powershell
 cd C:\Users\Administrator\Desktop\rugs-email-app
 git pull --rebase
-git restore --source=07f4b02 -- offline.js pst.js
-npm version 1.8.9 --no-git-tag-version
-git commit -am "1.8.9: back to the 1.8.7 code"
+git restore --source=07f4b02 -- offline.js pst.js preload.js
+npm version 1.8.10 --no-git-tag-version
+git commit -am "1.8.10: back to the 1.8.7 code"
 git push
-git tag v1.8.9
-git push origin v1.8.9
+git tag v1.8.10
+git push origin v1.8.10
 ```
 
-Wait for Actions to finish, then publish the 1.8.9 draft as above. Trial on a copy (24 Dec): the syntax check passed and the code matched 1.8.7. The installer build and an update on a PC were not tried.
+Wait for Actions to finish, then publish the 1.8.10 draft as above. Trial on a copy (24 Dec): the syntax check passed and the code matched 1.8.7. The installer build and an update on a PC were not tried.
 
 Going back to the **1.8.6** code is not advised: 1.8.6 cannot read the saved files that 1.8.7 and later write.
