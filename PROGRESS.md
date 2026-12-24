@@ -198,3 +198,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (server 2026-12-24-f, not pushed): bug 70 - a recovered old mail no longer reopens work marked Done after it arrived. test-old-reopen-70 4. Full test 150: no new failures.
 - 24 Dec 2026 (app 2026-12-24-13, not pushed): bug 110 - 'Open in Drive' now opens the Drive link, not the local preview. test-open-drive-110 5. Full test 151: no new failures.
 - 24 Dec 2026 (app 2026-12-24-14, not pushed): bug 111 - a long text preview now says it shows only the first part. test-long-text-111 5. Full test 152: no new failures.
+- 24 Dec 2026 (server 2026-12-24-g, not pushed): bug 93 - small files that Gmail puts inside the message are now listed and open (mail read from now on). test-small-att-93 6. Full test 153: no new failures.

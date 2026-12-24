@@ -488,6 +488,8 @@ function attachments(p, out = []) {
   const cid = hv("content-id").replace(/[<>\s]/g, "") || hv("x-attachment-id").trim();
   const inline = /^\s*inline/i.test(disp) || (!!cid && !/^\s*attachment/i.test(disp));
   if (p.filename && p.body?.attachmentId) out.push({ id: p.body.attachmentId, name: p.filename, mime: p.mimeType, size: p.body.size || 0, ...inline ? { inline: true } : {}, ...cid ? { cid } : {} });
+  /* __small93: a small file can sit inside the message itself - `part` keeps its bytes out of the database */
+  else if (p.filename && p.body?.data) out.push({ id: "", name: p.filename, mime: p.mimeType, size: p.body.size || 0, ...inline ? { inline: true } : {}, ...cid ? { cid } : {}, part: p });
   /* 24 Nov 2026: a mail attached as a file that Gmail expanded instead of keeping whole - no
      attachmentId to fetch, so it is marked and the download rebuilds it from these parts */
   else if (/^message\/rfc822$/i.test(p.mimeType || "") && (p.parts || []).length) {
@@ -2179,7 +2181,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
         const raw = rfc822Raw(a2.part);
         return { name: a2.name, mime: "message/rfc822", b64: Buffer.from(raw, "utf8").toString("base64"), rebuilt: true };
       }
-      let data = a2.data || "";
+      let data = a2.data || a2.part?.body?.data || "";
       const aid = a2.id || a2.aid;
       if (!data && aid) data = (await gTry(`messages/${mid}/attachments/${aid}`)).data || "";
       const outA = { name: a2.name, mime: a2.mime, b64: toStdB64(data) };
@@ -2317,7 +2319,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
           if (!list.length) return "no mail with attachment found";
           for (const mm of list) {
             const m = await gmail(tok, `messages/${mm.id}?format=full`);
-            const a = attachments(m.payload).find((x) => (x.size || 0) < 8 * 1048576);
+            const a = attachments(m.payload).find((x) => (x.id || x.data) && (x.size || 0) < 8 * 1048576);
             if (!a) continue;
             let data = a.data || "";
             const aid = a.id || a.aid;
