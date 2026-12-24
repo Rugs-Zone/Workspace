@@ -2326,9 +2326,9 @@ function liveSend(t,m,fwd,isNew){const box=isNew?mailOf(dept(t.dept)):t.box,loca
 async function liveSync(){const r=await api('sync',{force:true});const err=r.find(x=>x.error);if(err)toast(err.mailbox+': '+err.error);
  const{newMail}=await loadList(false);ensureLabels();return newMail}
 
-async function poll(){if(polling||syncing||(document.hidden&&!(window.deskOn&&deskOn()))||!window.__liveReady)return;polling=true;
+async function poll(){if(polling||syncing||(document.hidden&&!(window.deskOn&&deskOn()))||!window.__liveReady)return null/* __upd66: did not run */;polling=true;
  try{const before=new Map(S.threads.map(t=>[t.id,t.msgs.length])),openBefore=openId?before.get(openId):null;
-  const{newMail,changed}=await loadList(!lastList);if(!changed)return;/*__pollspeed*/if(typeof window.__pollSkip==='function'&&window.__pollSkip())return;ensureLabels();
+  const{newMail,changed}=await loadList(!lastList);if(!changed)return true;/*__pollspeed*/if(typeof window.__pollSkip==='function'&&window.__pollSkip())return true;ensureLabels();
   if(newMail){const fresh=S.threads.filter(t=>{if((before.get(t.id)||0)>=t.msgs.length)return false;const lm=t.msgs[t.msgs.length-1];return typeof recvMsg==='function'?recvMsg(lm,t):!lm.ours});   /* 24 Nov 2026 */
    fresh.forEach(t=>{const c=critOf(t);if(c.length){const g=alertGroups().find(x=>x.id===c[0]);S.notifs.unshift({t:`⚠ ${g?g.name:'Critical'}: ${cleanSub(t.sub)} — ${t.from}`,at:Date.now(),read:false})}});
    S.notifs.unshift({t:`📥 ${newMail} new mail`,at:Date.now(),read:false});save();playDing();
@@ -2336,8 +2336,9 @@ async function poll(){if(polling||syncing||(document.hidden&&!(window.deskOn&&de
    const crit=fresh.filter(t=>critOf(t).length);toast(crit.length?`⚠ ${crit.length} critical · 📥 ${newMail} new mail`:`📥 ${newMail} new mail`)}
   renderTop();renderFolders();
   if(app==='mail'){renderListKeep();const t=openId&&T_(openId);if(t&&openBefore!=null&&t.msgs.length>openBefore){liveOpen(t,{force:true});newInOpenBanner()}}
-  else if(app==='dash'&&!$('#layer').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){const pg=document.querySelector('#main .page'),sc=pg?pg.scrollTop:0,ws=scrollY;render();const np=document.querySelector('#main .page');if(np)np.scrollTop=sc;scrollTo(0,ws)}}
- catch(e){logErr(e)}finally{polling=false}}
+  else if(app==='dash'&&!$('#layer').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){const pg=document.querySelector('#main .page'),sc=pg?pg.scrollTop:0,ws=scrollY;render();const np=document.querySelector('#main .page');if(np)np.scrollTop=sc;scrollTo(0,ws)}
+ return true}
+ catch(e){logErr(e);return false}finally{polling=false}}
 
 /* __otp14 code box */
 window.__otpAsk=function(j){if(window.__otpP)return window.__otpP;
@@ -4238,7 +4239,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-5';
+const APP_BUILD='2026-12-24-6';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12493,7 +12494,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sr]');var w=document.getElementById('rzSR');if(w&&e.target===w){w.remove();return}if(!b)return;e.preventDefault();var a=b.dataset.sr;
   try{if(a==='x'){w&&w.remove();return}
    if(a==='all'){if(typeof syncNow==='function')syncNow();else if(typeof poll==='function')poll();toast('Checking all mailboxes\u2026')}
-   else if(a==='upd'){Promise.resolve(typeof poll==='function'?poll():null).then(function(){render();toast('Folder updated')}).catch(function(er){toast('Could not update: '+er.message)})}
+   else if(a==='upd'){Promise.resolve(typeof poll==='function'?poll():null).then(function(ok){render();toast(ok===false?'Could not update — check the internet and try again':ok===null?'Still checking — try again in a moment':'Folder updated')}).catch(function(er){toast('Could not update: '+er.message)})}
    else if(a==='send'){var n=0;(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m,i){if(m.failed){var bt=document.querySelector('[data-retry="'+t.id+':'+i+'"]');if(bt){bt.click();n++}}})});toast(n?'Sending '+n+' mail'+(n>1?'s':'')+' again':'Open a "Not sent" mail and press Try again')}
    else if(a==='off'){var on=!document.body.classList.contains('rz-offline');document.body.classList.toggle('rz-offline',on);
     if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.LITE&&!window.BOOSTWK?60000:window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}

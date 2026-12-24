@@ -226,3 +226,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-3, pushed): bug 87 - Download all never gives two files one name, so none is overwritten in the ZIP. test-zip-names-87 4. Full test 138: no new failures.
 - 24 Dec 2026 (app 2026-12-24-4, pushed): bug 73 - a recovered older mail now joins its conversation when older mail is loaded. test-older-mail-73 4. Full test 139: no new failures.
 - 24 Dec 2026 (app 2026-12-24-5, not pushed): bug 69 - a change of owner now always redraws; the check used only the ID's length and first letter. test-owner-change-69 4. Full test 140: no new failures.
+- 24 Dec 2026 (app 2026-12-24-6, not pushed): bug 66 - 'Folder updated' is shown only when it really updated; else it says it could not. test-folder-updated-66 4. Full test 141: no new failures.
