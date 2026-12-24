@@ -16,7 +16,7 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 15 Dec: Buyer Order Dashboard now reads Jet66 ERP (buyer-orders-api v32): 2441 lines synced, every 15 min; source=erp.
 - 15 Dec: Buyer Order Dashboard ERP only: Sheet fallback, Sheets option and compare removed (.tmp/deploy/finish.bat deploys + pushes).
 - 15 Dec: Egress fix: Sampling FMS re-downloaded 26 MB every 30s (~23 GB/day). New fn sampling-sync sends only changed rows, gzipped; hidden tab fetches nothing; unchanged refresh ~3 KB. Open tabs need Ctrl+Shift+R.
-- 15 Dec 2026 (server 2026-12-15-a): Jai Mala (Team Designing) - one-time job designer-check-2026-12-15 reports which auto rules gave designer@ mail to Mayank/Jatin and makes Jai Mala Manager of her team if she is not (sees all team mail, R3). Undo key saved. test-designer-check 6.
+- 15 Dec 2026 (server 2026-12-15-a): [name] (Team Designing) - one-time job designer-check-2026-12-15 reports which auto rules gave designer@ mail to [name]/[name] and makes [name] Manager of her team if she is not (sees all team mail, R3). Undo key saved. test-designer-check 6.
 - 15 Dec: Buyer codes from ERP now converted to ours (LB, TRENDS CARPET, BLT, ENV, PT) via table bo_buyer_alias; DB only, no deploy.
 - 15 Dec: NEW module Campaigns (Zoho-Campaigns style): lists, editor+templates, test send, throttled Gmail send as marketing@ (400/day default), opens/clicks/unsubscribe, reports. campaign-api v1, tables cmp_*, cron cmp-tick-1min, unsubscribe.html. Tile: admins + Manage Visibility 'campaigns'.
 

@@ -23,7 +23,7 @@ commit in that import line — or paste the whole file into the Supabase editor 
 
 Not a bug in Send. At **17:16 IST today** the admin ID (marketing@) used **🔁 Switch ID** to work
 as **Imran** (`ik`). One second later the server refused the next action with
-**428 "Please set your own password first"**, because Imran has never set his own password
+**428 "Please set your own password first"**, because [name] has never set his own password
 (`rm_users.must_change = true`).
 
 In rugs-mail v36 that rule blocks *everything except reading* — send, reply, assign, transfer.

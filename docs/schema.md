@@ -201,7 +201,7 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
 
 - `sampling_series` — article_key (RUG, PUF, CAR, CUS, THR, BSK, BTH), article_name, prefix (e.g. `RC-RUG-`), start_no, sort_order, active. Admin edits prefix and start number in the module's Settings tab.
 - `sampling_issued` — one row per number taken: article_key, seq, number_text, issued_on (IST day), issued_at, issued_by, issued_by_name, photo_path, photo_by_name, photo_at; unique (article_key, seq) so a number can never be given twice.
-- `sampling_roles` — doc_id → sampler (EMPCEUO44 Sartaj) / photographer (EMPZ6VDDA Prince Photographer, EMPFX4RM4 Montu) / admin (priyanshu_tomar_marketing, rajesh_kumar_showroom). The tile list `SAMPLING_IDS` in index.html must match.
+- `sampling_roles` — doc_id → sampler ([id] [name]) / photographer ([id] [name] Photographer, [id] [name]) / admin ([name], [name]_kumar_showroom). The tile list `SAMPLING_IDS` in index.html must match.
 - `sampling_undo_log` — every number undone within 5 minutes of taking (undo is blocked once a photo folder is added).
 - `sampling_next(article, n)` — the next n free numbers from start_no (service role only).
 - Edge function `sampling-api` (`state`, `numbers`, `issue`, `undo`, `photoSave`, `history`, `report`, `seriesSave`, `seriesAdd`) — Rugs Zone session token + a row in `sampling_roles`. After 7 numbers taken today for an article, 10 more are shown (then 10 more per further 7).

@@ -5,7 +5,7 @@
 --
 -- What it does:
 -- Workspace (deleg_doers): Priyanshu -> role super_admin, admin flags on, modules/sections/managed modules = his + Ritesh's.
---   Ritesh -> role employee, all flags off, no modules/sections, password replaced by an unknown value, sessions deleted.
+--   [name] -> role employee, all flags off, no modules/sections, password replaced by an unknown value, sessions deleted.
 -- Rugs Email (rm_users): Ritesh's conversations -> Priyanshu; Priyanshu gets perm.buddy; Ritesh inactive, no perms, sessions deleted.
 -- Courier (cd_users): Ritesh inactive, sessions deleted.
 -- His account rows are kept (not deleted) so his name still shows in old history.

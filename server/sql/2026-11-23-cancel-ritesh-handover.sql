@@ -7,7 +7,7 @@
 -- By the time it was found, Ritesh had already been removed by hand everywhere
 -- (Workspace record removed + 9 sessions revoked, Rugs Email user deleted, Courier
 -- login switched off), so the only things the job would still have done were:
---   * give PRIYANSHU TOMAR (doc_id priyanshu_tomar_marketing) super_admin plus the
+--   * give [name] (doc_id [name]) super_admin plus the
 --     UNION of Ritesh's visible_modules / visible_sections / managed_modules / module_roles
 --   * set perm.buddy = 1 on Rugs Email user 'adm'
 -- The user chose to cancel, so Priyanshu's access stays exactly as it was.
@@ -31,7 +31,7 @@
 -- AS $function$
 -- declare r deleg_doers; n_thr int;
 -- begin
---   select * into r from deleg_doers where doc_id='EMPAZHFHA';
+--   select * into r from deleg_doers where doc_id='[id]';
 --   -- 1. Workspace: give Priyanshu everything Ritesh had
 --   update deleg_doers p set
 --     role = 'super_admin', is_admin = true, can_assign = true, can_view_master = true, can_view_audit = true,
@@ -39,13 +39,13 @@
 --     visible_sections = (select jsonb_agg(distinct m) from (select jsonb_array_elements(coalesce(p.visible_sections,'[]'::jsonb)) m union select jsonb_array_elements(coalesce(r.visible_sections,'[]'::jsonb))) x),
 --     managed_modules = (select coalesce(jsonb_agg(distinct m),'[]'::jsonb) from (select jsonb_array_elements(coalesce(p.managed_modules,'[]'::jsonb)) m union select jsonb_array_elements(coalesce(r.managed_modules,'[]'::jsonb))) x),
 --     module_roles = coalesce(r.module_roles,'{}'::jsonb) || coalesce(p.module_roles,'{}'::jsonb)
---   where p.doc_id='priyanshu_tomar_marketing';
---   -- 2. Workspace: take everything from Ritesh and block his login
+--   where p.doc_id='[name]';
+--   -- 2. Workspace: take everything from [name] and block his login
 --   update deleg_doers set role='employee', is_admin=false, can_assign=false, can_view_master=false, can_view_audit=false,
 --     visible_modules='[]'::jsonb, visible_sections='[]'::jsonb, managed_modules='[]'::jsonb, module_roles='{}'::jsonb,
 --     pass = 'locked-' || md5(random()::text || clock_timestamp()::text) || md5(random()::text)
---   where doc_id='EMPAZHFHA';
---   delete from deleg_sessions where doc_id='EMPAZHFHA';
+--   where doc_id='[id]';
+--   delete from deleg_sessions where doc_id='[id]';
 --   -- 3. Rugs Email: his mail to Priyanshu, Ritesh switched off
 --   update rm_threads set owner_id='adm', updated_at=now() where owner_id='umvkv0zd018';
 --   get diagnostics n_thr = row_count;
@@ -53,7 +53,7 @@
 --   update rm_users set active=false, role='Executive', perm='{}'::jsonb where id='umvkv0zd018';
 --   delete from rm_sessions where user_id='umvkv0zd018';
 --   -- 4. Courier: switch his login off
---   delete from cd_sessions where uid in (select id from cd_users where doc_id='EMPAZHFHA');
---   update cd_users set active=false where doc_id='EMPAZHFHA';
+--   delete from cd_sessions where uid in (select id from cd_users where doc_id='[id]');
+--   update cd_users set active=false where doc_id='[id]';
 --   return 'done, mail threads moved: '||n_thr;
 -- end $function$;

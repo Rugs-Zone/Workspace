@@ -117,10 +117,10 @@ This one I cannot do on a guess - it decides who can see every mailbox in the co
 
 **I need four answers**
 
-1. **Neha's e-mail address**, and does she already have a Rugs Email login?
+1. **[name]'s e-mail address**, and does she already have a Rugs Email login?
 2. Her role - **Admin** (everything, can set passwords, change the shared lists) or **CRM for all teams** (sees every team's mail and hands it out, but no admin page)?
 3. Vinay's mailbox: Priya saw **only the critical mail** there (claims, shipment delays, cancellations). Should Neha get the same narrow view, or all of it?
-4. "All mails come in auto CC" - is that address meant to become **one more synced mailbox** (its own Inbox, like teampulse@), or just an **alias** on her login? And what should happen to Priya's own login - switch it off, or delete it the way Ritesh's was?
+4. "All mails come in auto CC" - is that address meant to become **one more synced mailbox** (its own Inbox, like teampulse@), or just an **alias** on her login? And what should happen to [name]'s own login - switch it off, or delete it the way [name]'s was?
 
 ---
 

@@ -453,7 +453,7 @@ in 7 conversations, newest 13 Nov. In a search session: **7 of 7 now in his Sent
 27 Nov 4:05 pm to Maud/Robin) **is** in his Rugs Email Sent — it was sent through Rugs Email from
 teampulse@ and every rule says yes. Of all 93 Loods 5 conversations, 67 have mail we sent, 42 are
 in his Sent and **25 are not — and all 25 hold no mail of his at all**: 71 mails by Shubham Aneja
-and 7 by Vinay Chugh, from their own logins. **R15** hides a colleague's sent mail, so Gmail's
+and 7 by [name] [name], from their own logins. **R15** hides a colleague's sent mail, so Gmail's
 Sent (the whole shared mailbox) and Rugs Email's Sent (yours) will never match. Changing that is
 a change to R15 — ask for it if the team wants it.
 
