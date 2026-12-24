@@ -26,7 +26,7 @@ Updated 14 Nov 2026. All tables have RLS on with no client policies; only the ed
 | assign, transfer, delete, dashboards, buddy | 0/1 switches (Admin → Users). |
 | domains | "ikea.com, kmart.com.au" — buyer domains auto-assigned to this person. |
 | aliases | "merchandiser4@rugscreation.com" — extra addresses that reach this person (Admin → Users → Aliases). Their own login always counts. |
-| crm_depts | ["alpha", …] — this person is the CRM ("To assign") for these teams (Person 28: every team except Shipping). |
+| crm_depts | ["alpha", …] — this person is the CRM ("To assign") for these teams (Priya: every team except Shipping). |
 
 ## Auto-assign (cron `rm-alias-assign`, every 5 minutes, in this order)
 
@@ -168,7 +168,7 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
   The director's EA copy (`[Copy for …]`) is an email only, and no other email is touched.
   Within the 24-hour window the same words go as plain text instead of a template.
 - **The message** is built from the task row when there is one: the task, `· due 02 Dec, 06:00 PM`
-  and `· from Person 17`; the pending list reads "You have 4 pending tasks — …" with the three nearest.
+  and `· from Vinay`; the pending list reads "You have 4 pending tasks — …" with the three nearest.
 - **One open question per task**: a second `New Task Assigned` for a task that still has a waiting
   `confirm` ask writes nothing, so nobody gets the same thing twice on the phone.
 - **The buttons already work**: `wa-webhook` records Mark as done / Revision (with a date) /
@@ -201,7 +201,7 @@ person. Nothing in `deleg-api` or `wa-webhook` was changed: the join is one data
 
 - `sampling_series` — article_key (RUG, PUF, CAR, CUS, THR, BSK, BTH), article_name, prefix (e.g. `RC-RUG-`), start_no, sort_order, active. Admin edits prefix and start number in the module's Settings tab.
 - `sampling_issued` — one row per number taken: article_key, seq, number_text, issued_on (IST day), issued_at, issued_by, issued_by_name, photo_path, photo_by_name, photo_at; unique (article_key, seq) so a number can never be given twice.
-- `sampling_roles` — doc_id → sampler (EMPCEUO44 Person 21) / photographer (EMPZ6VDDA Person 23 Photographer, EMPFX4RM4 Person 22) / admin (Person 9, rajesh_kumar_showroom). The tile list `SAMPLING_IDS` in index.html must match.
+- `sampling_roles` — doc_id → sampler (EMPCEUO44 Sartaj) / photographer (EMPZ6VDDA Prince Photographer, EMPFX4RM4 Montu) / admin (priyanshu_tomar_marketing, rajesh_kumar_showroom). The tile list `SAMPLING_IDS` in index.html must match.
 - `sampling_undo_log` — every number undone within 5 minutes of taking (undo is blocked once a photo folder is added).
 - `sampling_next(article, n)` — the next n free numbers from start_no (service role only).
 - Edge function `sampling-api` (`state`, `numbers`, `issue`, `undo`, `photoSave`, `history`, `report`, `seriesSave`, `seriesAdd`) — Rugs Zone session token + a row in `sampling_roles`. After 7 numbers taken today for an article, 10 more are shown (then 10 more per further 7).

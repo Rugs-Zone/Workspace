@@ -1,9 +1,9 @@
 # Rugs Mail: PROGRESS (handoff for a fresh chat)
 
-Owner: Person 9, Marketing Executive, Rugs Creation (beginner: explain steps simply).
+Owner: Priyanshu Tomar, Marketing Executive, Rugs Creation (beginner: explain steps simply).
 
 ## Goal
-Outlook-style web mail for ~36 staff after Google Workspace mailboxes closed. Person 9's team has a PST for every person and will do the import themselves.
+Outlook-style web mail for ~36 staff after Google Workspace mailboxes closed. Priyanshu's team has a PST for every person and will do the import themselves.
 
 ## Built (published artifact da17a5f2-9c8e-4d2a-ad5d-1052d5ee8949, version 1794768775-7b73)
 URL: https://claude.ai/artifact/TvzofCacszHnzeruhh3efi (files: index.html, pst.js)
@@ -37,7 +37,7 @@ URL: https://claude.ai/artifact/TvzofCacszHnzeruhh3efi (files: index.html, pst.j
 ## Brand
 Logo orange #FF5001 (bars/accents only), text-safe orange #b93c00, ink #2b2b2b, muted #595959, header black #0a0a0a. Font IBM Plex Sans.
 
-## Rules from Person 9
+## Rules from Priyanshu
 - One short status line (under 15 words) after file/database work. No pasted code/SQL/diffs unless asked. Long outputs go to a file.
 - Grep then Edit; never read/rewrite a whole file over 150 lines.
 - Load UI skills (frontend-design, dataink, ui-consistency, break-ui) only for new screens.

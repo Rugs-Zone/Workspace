@@ -1,6 +1,6 @@
 # Rugs Email desktop 1.8.7 (15 Dec 2026) - fix for "70 GB on C:"
 
-## What was wrong (measured on Person 9's PC, 15 Dec)
+## What was wrong (measured on Priyanshu's PC, 15 Dec)
 - `%APPDATA%\Rugs Email\Mail\<person>\attachment` held ~87,000 files, ~70 GB.
 - Every mail kept its OWN full copy of every attachment, as base64 text inside JSON (+33 %). A PDF in a 40-mail reply chain = 40 copies. In a sample of 2,000 files one file was there 48 times.
 - PST exports and Outlook files were NOT the cause (Documents\Rugs Email empty, Outlook Files 0.5 MB).

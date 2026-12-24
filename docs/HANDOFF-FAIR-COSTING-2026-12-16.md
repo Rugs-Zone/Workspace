@@ -9,12 +9,12 @@ Rugs Zone module for Heimtextil 2027 (HTX27). One line per article with 6 steps,
 
 | Step | Who |
 |---|---|
-| Shade card | Person 21 |
-| Photos | Person 22 / Person 23 |
-| Photo in Sourcewiz | Person 24 (Showroom), or done by itself when the article has photos in Rugs Connect |
-| Costing sheet | Person 9 (team not decided; added in People and access) |
-| Price confirmed and locked | Person 17 Sir / Person 25 Sir (Person 25, Sampling Manager) |
-| Price in Sourcewiz | Person 24 (Showroom) |
+| Shade card | Mohd Sartaj |
+| Photos | Montu / Prince |
+| Photo in Sourcewiz | Rajesh (Showroom), or done by itself when the article has photos in Rugs Connect |
+| Costing sheet | Priyanshu (team not decided; added in People and access) |
+| Price confirmed and locked | Vinay Sir / Mohit Sir (Mohit Sharma, Sampling Manager) |
+| Price in Sourcewiz | Rajesh (Showroom) |
 
 Screens: Dashboard, Articles, Costing. LOT 1 / LOT 2 / All lots switch on top.
 
@@ -36,7 +36,7 @@ Planned fix:
 - Built: box in Articles > Rugs Connect. The user types user name and password once (plus the email code if asked). The server keeps them encrypted, reads the product list every hour, only reads.
 - 158 local checks pass. The code is in `server/faircosting-api.index.ts` and `modules/fair-costing.html`, but the function is not deployed and `index.html` still has the version before it.
 - Not known yet: whether Rugs Connect asks for an email code at every sign-in (then it cannot be automatic), and the size of `GET /api/products` (15,677 products) on the server.
-- Told the user, not answered: ask Person 17 Sir for an OK, and a user that can only view products is safer than a personal ID.
+- Told the user, not answered: ask Vinay Sir for an OK, and a user that can only view products is safer than a personal ID.
 - To finish: publish (steps below), then the user signs in in the box themselves, then check the result.
 
 ### 3. Waiting for the user
@@ -77,7 +77,7 @@ If `.tmp` is ever lost, `modules/fair-costing.html` has everything: the style an
 ## How to publish a change
 
 1. Edit the `.tmp/fair-costing` files, then `bash .tmp/fair-costing/join.sh`.
-2. Test: stop the old local server on port 8792, start `node local.mjs` in `.tmp/fair-costing`, run `node api-test.mjs` (add `fill` to load the articles for a look in the browser at `http://127.0.0.1:8792/?as=Person 9`).
+2. Test: stop the old local server on port 8792, start `node local.mjs` in `.tmp/fair-costing`, run `node api-test.mjs` (add `fill` to load the articles for a look in the browser at `http://127.0.0.1:8792/?as=priyanshu`).
 3. Server: copy `server/faircosting-api.index.ts` to `.tmp/fcdep/supabase/functions/faircosting-api/index.ts`, then in `.tmp/fcdep`: `supabase functions deploy faircosting-api --project-ref asbgfjngxsabnnzgxugu --no-verify-jwt --use-api`.
 4. Page: `node server/patch-faircosting-module.js`, `node server/check-scripts.js`, one line in `PROGRESS.md`, commit and push.
 5. An open Rugs Zone page can show the old version until it is refreshed.
