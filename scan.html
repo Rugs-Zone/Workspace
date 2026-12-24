@@ -17,6 +17,14 @@ dl{margin:0;padding:6px 18px 16px}.row{display:flex;gap:12px;padding:10px 0;bord
 dt{flex:0 0 96px;color:#6b7280;font-size:13px;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}dd{margin:0;flex:1;font-weight:600;word-break:break-word}
 .more{margin:14px 0 0;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 1px 8px #0002}.more p{margin:0 0 10px;color:#4b5563;font-size:14px}
 .btn{display:block;text-align:center;background:#ff5a0a;color:#fff;text-decoration:none;font-weight:700;padding:13px;border-radius:10px}
+.st{margin:14px 0 0;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 1px 8px #0002;border-left:4px solid #0e0e10}
+.st h2{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:#6b7280}.st .big{font-size:20px;font-weight:700;margin:2px 0}.st .sub{color:#6b7280;font-size:14px}
+.chip{display:inline-block;background:#eef0f3;border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;margin:6px 6px 0 0}.chip.ok{background:#e3f4e9;color:#14532d}
+.px{margin-top:10px;padding:12px 14px;background:#f7f7f5;border-radius:10px}.px b{font-size:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pick{min-height:52px;border:2px solid #d1d5db;background:#fff;border-radius:12px;font:inherit;font-weight:700;color:#14161c}.pick.on{border-color:#0e0e10;background:#0e0e10;color:#fff}
+.st label{display:block;margin:12px 0 4px;font-size:13px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px}.st input,.st select,.st textarea{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cfd3da;border-radius:10px;background:#fff}
+.st textarea{min-height:76px}.rw{display:grid;grid-template-columns:1fr 96px;gap:10px}.go{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:10px;background:#ff5a0a;color:#fff;font:inherit;font-weight:700;font-size:17px}.go:disabled{opacity:.55}
+.er{color:#b42318;font-size:14px;min-height:18px;margin-top:8px}.nl{list-style:none;margin:10px 0 0;padding:0}.nl li{padding:9px 0;border-top:1px solid #eee;font-size:14px}.nl b{font-weight:700}
 .msg{padding:40px 18px;text-align:center;color:#4b5563}.foot{text-align:center;color:#9ca3af;font-size:12px;padding:18px 0 28px}
 </style>
 </head>
@@ -30,6 +38,40 @@ dt{flex:0 0 96px;color:#6b7280;font-size:13px;text-transform:uppercase;letter-sp
   function msg(t) { app.innerHTML = ""; var d = document.createElement("div"); d.className = "msg"; d.textContent = t; app.appendChild(d); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   if (!/^[0-9a-fA-F-]{36}$/.test(id)) { msg("This link is not valid."); return; }
+  // Signed in to Rugs Zone on this phone (staff)? Then show the Fair Costing card of this article: status, the price for cost users, buyer notes.
+  // Signed out, expired or not in Fair Costing: nothing is added and nothing is said.
+  function staff(after) {
+    var tok = ""; try { tok = (JSON.parse(localStorage.getItem("deleg_doer") || "null") || {}).session_token || ""; } catch (e) { tok = ""; }
+    if (!tok) return;
+    function call(action, body) { return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action: action, session_token: tok }, body || {})) }).then(function (r) { return r.json(); }); }
+    call("scanStaff", { p: id }).then(function (j) {
+      if (!j || !j.ok || !j.found) return;
+      var a = j.article, box = el("div", "st"), liked = null, list = el("ul", "nl");
+      box.appendChild(el("h2", "", "Fair Costing · staff only")); box.appendChild(el("div", "big", a.no)); box.appendChild(el("div", "sub", a.cat + " · " + a.lot));
+      box.appendChild(el("span", "chip" + (/^Approved/.test(a.status) ? " ok" : ""), a.status));
+      if (a.price) { var px = el("div", "px"); px.appendChild(el("span", "sub", a.price.locked ? "Locked price" : "Calculated price (not locked)")); px.appendChild(document.createElement("br")); px.appendChild(el("b", "", (a.price.cur === "INR" ? "₹" : "$") + Number(a.price.amt).toFixed(2) + (a.price.unit === "sqm" ? " per sqm" : a.price.unit ? " per piece" : ""))); box.appendChild(px); }
+      box.appendChild(el("h2", "", "")); box.lastChild.style.marginTop = "16px"; box.lastChild.textContent = "Buyer note";
+      var two = el("div", "two"), yes = el("button", "pick", "Liked"), no = el("button", "pick", "Not liked"); yes.type = no.type = "button";
+      function setL(v) { liked = v; yes.className = "pick" + (v === true ? " on" : ""); no.className = "pick" + (v === false ? " on" : ""); yes.setAttribute("aria-pressed", String(v === true)); no.setAttribute("aria-pressed", String(v === false)); }
+      yes.onclick = function () { setL(true); }; no.onclick = function () { setL(false); }; two.appendChild(yes); two.appendChild(no); box.appendChild(two);
+      function lab(t, f) { var l = el("label", "", t); l.htmlFor = f; box.appendChild(l); }
+      var by = el("input"); by.id = "nB"; by.maxLength = 80; by.autocomplete = "off"; lab("Buyer name", "nB"); box.appendChild(by);
+      var rw = el("div", "rw"), ask = el("input"), cur = el("select"); ask.id = "nA"; ask.type = "number"; ask.inputMode = "decimal"; ask.min = "0"; ask.step = "0.01"; ask.placeholder = "Asked price (optional)"; ask.setAttribute("aria-label", "Asked price");
+      ["USD", "INR", "EUR", "GBP"].forEach(function (c) { var o = el("option", "", c); o.value = c; cur.appendChild(o); }); cur.setAttribute("aria-label", "Currency"); rw.appendChild(ask); rw.appendChild(cur); lab("Asked price", "nA"); box.appendChild(rw);
+      var rm = el("textarea"); rm.id = "nR"; rm.maxLength = 500; lab("Remark", "nR"); box.appendChild(rm);
+      var er = el("div", "er"), go = el("button", "go", "Save note"); er.setAttribute("role", "alert"); go.type = "button"; box.appendChild(er); box.appendChild(go); box.appendChild(list);
+      function paint(L) { list.innerHTML = ""; (L || []).slice(0, 10).forEach(function (n) { var li = el("li"); li.appendChild(el("b", "", n.buyer)); li.appendChild(document.createTextNode(" · " + (n.liked ? "liked" : "not liked") + (n.asked != null ? " · asked " + n.asked + " " + n.cur : "") + (n.remark ? " · " + n.remark : "") + " (" + n.by + ")")); list.appendChild(li); }); }
+      paint(a.notes);
+      go.onclick = function () {
+        er.textContent = ""; if (liked === null) { er.textContent = "Please choose Liked or Not liked."; return; } if (!by.value.trim()) { er.textContent = "Please write the buyer's name."; return; }
+        go.disabled = true; call("noteAdd", { id: a.id, buyer: by.value, liked: liked, asked: ask.value, cur: cur.value, remark: rm.value }).then(function (x) {
+          go.disabled = false; if (!x.ok) { er.textContent = x.error || "Not saved. Please try again."; return; }
+          paint(x.notes); by.value = ask.value = rm.value = ""; setL(null); er.textContent = ""; go.textContent = "Saved. Add another"; setTimeout(function () { go.textContent = "Save note"; }, 2500);
+        }).catch(function () { go.disabled = false; er.textContent = "No connection. Please try again."; });
+      };
+      after.parentNode.insertBefore(box, after);
+    }).catch(function () { /* nothing extra is shown */ });
+  }
   fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "scan", p: id }) })
     .then(function (r) { return r.json(); })
     .then(function (j) {
@@ -44,6 +86,7 @@ dt{flex:0 0 96px;color:#6b7280;font-size:13px;text-transform:uppercase;letter-sp
       var more = el("div", "more"), a = el("a", "btn", "Sign in to Rugs Connect for full details");
       more.appendChild(el("p", "", "More details are for Rugs Connect members only.")); a.href = j.full; a.rel = "noopener"; more.appendChild(a);
       app.innerHTML = ""; app.appendChild(card); app.appendChild(more); app.appendChild(el("div", "foot", "Heimtextil 2027 · Hall 11.0 · Stand B79 | rugscreation.com"));
+      staff(more); // signed-in staff get one more card; everybody else sees only what is above
     })
     .catch(function () { msg("This product could not be shown just now. Please try again."); });
 })();

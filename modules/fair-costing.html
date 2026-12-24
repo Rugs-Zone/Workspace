@@ -233,11 +233,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   /* ---- frame ---- */
   function tabs() {
-    lotBar(); var n = all().filter(forMe).length, T = [["dash", "Dashboard"], ["list", "Articles"]]; if (seesCost()) T.push(["cost", "Costing"]); T.push(["miss", "Missing items"]); T.push(["lbl", "QR labels"]);
+    lotBar(); var n = all().filter(forMe).length, T = [["dash", "Dashboard"], ["list", "Articles"]]; if (seesCost()) T.push(["cost", "Costing"]); T.push(["miss", "Missing items"]); T.push(["fair", "After fair"]); if (seesCost()) T.push(["rate", "Rate book"]); T.push(["lbl", "QR labels"]);
     $("tabs").innerHTML = T.map(function (t) { return '<button data-a="tab" data-k="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + (t[0] === "list" && n ? '<i title="Waiting for you">' + n + "</i>" : "") + "</button>"; }).join("");
   }
-  function go(tab, then) { guard(function () { S.tab = tab; S.cur = null; if (then) then(); draw(); window.scrollTo(0, 0); refresh(); }); }
-  function draw() { tabs(); (S.tab === "dash" ? dash : S.tab === "list" ? page : S.tab === "lbl" ? lblPage : S.tab === "miss" ? missPage : work)(); }
+  function go(tab, then) { guard(function () { if (tab === "fair") S.af = null; if (tab === "rate") S.rb = null; S.tab = tab; S.cur = null; if (then) then(); draw(); window.scrollTo(0, 0); refresh(); }); }
+  function draw() { tabs(); (S.tab === "dash" ? dash : S.tab === "list" ? page : S.tab === "lbl" ? lblPage : S.tab === "miss" ? missPage : S.tab === "fair" ? fairPage : S.tab === "rate" ? ratePage : work)(); }
   function guard(next) {
     if (!S.dirty) return next();
     dlg("Leave this costing?", "<p>Your changes to " + esc(S.dirty) + ' are not saved yet.</p><div class="acts"><button class="btn" id="gStay">Stay and save</button><button class="btn sec" id="gGo">Leave without saving</button></div>');
@@ -252,10 +252,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (r.same) { S.health = r.health; S.healthAt = Date.now(); banner(); hb(); return; } // nothing changed: only the health line moves
       var same = JSON.stringify([S.list, S.recent, S.people]) === JSON.stringify([r.articles, r.recent, r.people]);
       take(r); if (same) return;
-      tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else if (S.tab === "miss") missPage(); else if (S.tab !== "lbl") items();
+      tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else if (S.tab === "miss") missPage(); else if (S.tab === "fair" || S.tab === "rate") { /* these pages load their own data */ } else if (S.tab !== "lbl") items();
     });
   }
-  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.rcOn = r.rcOn; S.staff = r.staff || []; S.recent = r.recent || []; S.token = r.token || ""; S.health = r.health || null; S.healthAt = Date.now(); $("meBox").textContent = S.me.name; banner(); fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
+  function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.rcOn = r.rcOn; S.staff = r.staff || []; S.recent = r.recent || []; setTimeout(lbPre, 600); S.token = r.token || ""; S.health = r.health || null; S.healthAt = Date.now(); $("meBox").textContent = S.me.name; banner(); fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000); // a hidden tab asks for nothing
   document.addEventListener("visibilitychange", function () { if (S.me && document.visibilityState === "visible") refresh(); });
 
@@ -268,9 +268,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var h = S.health, o = [], m;
     if (h.rc.on) { m = hmins(h.rc); o.push('<span class="h"><i class="dot ' + hlevel(m) + '" aria-hidden="true"></i>Rugs Connect last checked <b>' + hago(m) + "</b>" + (h.rc.error ? ' <span class="sub">· ' + esc(h.rc.error) + "</span>" : "") + (S.me.admin ? ' <button class="btn sec sm" data-a="rcNow">Check now</button>' : "") + "</span>"); }
     if (h.sync.on) { m = hmins(h.sync); o.push('<span class="h"><i class="dot ' + hlevel(m) + '" aria-hidden="true"></i>Folder sync last ran <b>' + hago(m) + "</b>" + (h.sync.error ? ' <span class="sub">· ' + esc(h.sync.error) + "</span>" : "") + "</span>"); }
+    if (h.backup) { m = h.backup.last ? h.backup.mins + Math.floor((Date.now() - S.healthAt) / 60000) : null; var lv = h.backup.error || m == null || m > 2880 ? "red" : m > 1800 ? "yellow" : "green";
+      o.push('<span class="h"><i class="dot ' + lv + '" aria-hidden="true"></i>Last backup <b>' + (m == null ? "never" : hago(m)) + "</b>" + (h.backup.error ? ' <span class="sub">· ' + esc(h.backup.error) + "</span>" : "") + (S.me.admin ? ' <button class="btn sec sm" data-a="bkNow">Back up now</button> <button class="btn sec sm" data-a="bkList">Restore preview</button>' : "") + "</span>"); }
     return o.join("");
   }
-  function healthHtml() { var h = S.health; return h && (h.rc.on || h.sync.on) ? '<div class="card hbar" id="hbar" role="status">' + hbInner() + "</div>" : ""; }
+  function healthHtml() { var h = S.health; return h && (h.rc.on || h.sync.on || h.backup) ? '<div class="card hbar" id="hbar" role="status">' + hbInner() + "</div>" : ""; }
   function hb() { var e = $("hbar"); if (e && S.health) e.innerHTML = hbInner(); }
   function banner() {
     var h = S.health, b = $("banner"), on = !!(S.me && S.me.admin && h && h.alert && h.alert.down); b.hidden = !on;
@@ -286,9 +288,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       '<div class="acts"><button class="btn sec sm" data-a="hcRe"' + (H.broken.length ? "" : " disabled") + '>Re-check these</button><button class="btn sec sm" data-a="hcRun">Check all now</button></div></section>';
   }
   /* reopen a finalised costing needs a written reason (5) */
-  function askReason(title, go) {
-    dlg(title, '<p>Please write why this finalised costing is opened again. It is saved in the history with your name.</p><label for="rsT">Reason</label><textarea id="rsT" rows="3"></textarea><p class="err" id="rsE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="rsGo">Reopen</button></div>');
-    $("rsGo").onclick = function () { var v = $("rsT").value.trim(); if (v.length < 10) { $("rsE").textContent = "Please write at least 10 letters."; return; } $("dlg").close(); go(v); };
+  function askReason(title, go, o) {
+    o = o || {}; var min = o.min || 10;
+    dlg(title, '<p>' + esc(o.text || "Please write why this finalised costing is opened again. It is saved in the history with your name.") + '</p><label for="rsT">Reason</label><textarea id="rsT" rows="3"></textarea><p class="err" id="rsE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="rsGo">' + esc(o.btn || "Reopen") + '</button></div>');
+    $("rsGo").onclick = function () { var v = $("rsT").value.trim(); if (v.length < min) { $("rsE").textContent = "Please write at least " + min + " letters."; return; } $("dlg").close(); go(v); };
   }
   /* values that still need confirming (7) */
   function rateKey() { if (!S.rmap && S.rates && S.rates.length) { S.rmap = {}; S.rates.forEach(function (x) { S.rmap[String(x[0]).toLowerCase() + "|" + Number(x[2])] = 1; }); } return S.rmap || {}; }
@@ -718,9 +721,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + N + " " + N + '" shape-rendering="crispEdges"><rect width="' + N + '" height="' + N + '" fill="#fff"/><path d="' + d + '" fill="#111"/><rect x="' + x + '" y="' + x + '" width="' + t + '" height="' + t + '" rx="' + t * 0.18 + '" fill="#fff"/><image x="' + (x + t * 0.22) + '" y="' + (x + t * 0.1) + '" width="' + t * 0.56 + '" height="' + t * 0.8 + '" preserveAspectRatio="xMidYMid meet" xlink:href="' + LB_IMG.m + '" href="' + LB_IMG.m + '"/></svg>');
   }
   var LB_W = {};
-  function lbWarm(keys) { // load the photos in the background so a preview opens at once
-    var q = keys.slice(), n = 0; function next() { var k = q.shift(), u, im; if (!k) return; u = lbImg((lbS().P || {})[k] || {}); if (!u || LB_W[u]) return next(); LB_W[u] = 1; im = new Image(); im.onload = im.onerror = next; im.src = u; }
-    for (n = 0; n < 4; n++) next();
+  function lbWarm(keys, first) { // load the photos in the background so a preview opens at once (the first few, then the rest)
+    var q = (first || []).concat(keys), n, W = 8;
+    function next() { var k = q.shift(), u, im; if (!k) return; u = lbImg((lbS().P || {})[k] || {}); if (!u || LB_W[u]) return next(); LB_W[u] = 1; im = new Image(); im.onload = function () { LB_W[u] = 2; next(); }; im.onerror = next; im.src = u; }
+    for (n = 0; n < W; n++) next();
+  }
+  function lbPre() { // read the Rugs Connect details and photos as soon as the screen is open, so the label tab is ready when it is clicked
+    var L = lbS(); if (L.P || L.busy || !S.rcOn || !S.list || !S.list.length) return; L.busy = true;
+    call("labels", { nos: S.list.map(function (a) { return a.no; }) }).then(function (r) {
+      L.busy = false; if (r.ok) { L.P = {}; Object.keys(r.products || {}).forEach(function (k) { L.P[lbCk(k)] = r.products[k]; }); L.pr = r.prints || {}; lbWarm(Object.keys(L.P)); } else L.err = r.error || "";
+      if (S.tab === "lbl") lblPage();
+    }).catch(function () { L.busy = false; });
   }
   function lbImg(p) { var v = String(lbPick(p, ["imageurls", "images", "image", "imageurl", "photo", "photos"]) || "").split(/;\s*/)[0].trim(); return /^\/[^\/]/.test(v) ? "https://rugsconnect.com" + v : /^(https?:\/\/|data:image\/)/.test(v) ? v : ""; }
   function lbCss(t, th) {
@@ -751,22 +762,29 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function lbSave() { var L = lbS(); try { localStorage.setItem("fc_lb", JSON.stringify({ pg: L.pg, t: L.t, th: L.th, f: L.f, rem: L.rem })); } catch (e) { /* private mode: nothing kept */ } }
   function lbProd(no) { var L = lbS(); return L.P ? L.P[lbCk(no)] : null; }
   function lblPage() {
-    var L = lbS(), A = all(), t = LB_T[L.t], ok = function (a) { return !S.rcOn || (a.rc !== null && a.rc !== undefined); }, nIn = A.filter(ok).length;
-    $("main").innerHTML = '<style>.lbw{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:18px;align-items:start}@media(max-width:860px){.lbw{grid-template-columns:1fr}}.lbp{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.lbc{box-shadow:0 1px 6px #0003;display:inline-block}.lbth{display:flex;flex-wrap:wrap;gap:6px}.lbth label{border:1px solid #ccd;border-radius:8px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lbth input{margin-right:6px}.lbpr{font-style:normal;font-size:12px;background:#fff1df;color:#9a4a00;border-radius:4px;padding:1px 6px;white-space:nowrap}.lbrow{display:flex;gap:6px;align-items:center;padding:2px 0}.lbrow input[type=text]{flex:1;min-width:0}.lbw .chk{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:400}.lbw input[type=checkbox],.lbw input[type=radio]{width:auto;min-width:0;margin:0}.lbw .lbrow .chk{margin:0}</style><div class="lbw"><div>' +
+    var L = lbS(), A = all(), cats = [], t = LB_T[L.t], ok = function (a) { return !S.rcOn || (a.rc !== null && a.rc !== undefined); }, nIn = A.filter(ok).length; A.forEach(function (a) { if (a.cat && cats.indexOf(a.cat) < 0) cats.push(a.cat); });
+    $("main").innerHTML = '<style>.lbtop{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:18px;align-items:start}@media(max-width:860px){.lbtop{grid-template-columns:1fr}}.lbp{max-height:calc(100vh - 16px);overflow:auto}.lbp{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.lbc{box-shadow:0 1px 6px #0003;display:inline-block}.lbth{display:flex;flex-wrap:wrap;gap:6px}.lbth label{border:1px solid #ccd;border-radius:8px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lbth input{margin-right:6px}.lbpr{font-style:normal;font-size:12px;background:#fff1df;color:#9a4a00;border-radius:4px;padding:1px 6px;white-space:nowrap}.lbrow{display:flex;gap:6px;align-items:center;padding:2px 0}.lbrow input[type=text]{flex:1;min-width:0}.lbw .chk{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 2px 0;font-weight:400}.lbw input[type=checkbox],.lbw input[type=radio]{width:auto;min-width:0;margin:0}.lbw .lbrow .chk{margin:0}.lbw{padding-bottom:90px}.lbart{border-top:1px solid #ccd;padding-top:12px;margin-top:18px}.lbflt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.lbflt input[type=search]{width:220px}.lbflt select{width:auto}.lbch{display:flex;flex-wrap:wrap;gap:6px}.lbch .btn[aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}#lbL{max-height:56vh;overflow:auto;margin-top:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:2px 18px;padding-right:6px}#lbL .lbit{padding:3px 0;border-bottom:1px solid #eef}#lbL .lbit{flex-wrap:wrap}#lbL .lbit .chk{min-width:150px;flex-wrap:wrap}#lbL .lbn{white-space:nowrap}#lbL .lbit input[type=text]{min-width:140px}.lbact{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;background:#fff;border-top:1px solid #ccd;padding:10px 4px;margin-bottom:10px}.lbact .err{margin:0 auto 0 0}</style><div class="lbw"><div class="lbtop"><div>' +
       '<h2 style="margin:0 0 4px">QR labels</h2><p class="sub">QR, photo and details come from Rugs Connect. Pick the size and look, tick the articles, then print or save as PDF (many labels on each A4 sheet).</p>' +
       '<div class="f"><label for="lbT">Label size</label><select id="lbT">' + LB_T.map(function (x, i) { return '<option value="' + i + '"' + (i === L.t ? " selected" : "") + ">" + esc(x.n + " — " + x.d) + "</option>"; }).join("") + "</select></div>" +
       '<div class="f"><label for="lbPg">Paper</label><select id="lbPg"><option value="A"' + (L.pg === "A" ? " selected" : "") + '>A4 sheet - many labels on each page</option><option value="L"' + (L.pg === "L" ? " selected" : "") + '>Exact label size - one label per page (sticker printer)</option></select></div>' +
       '<fieldset class="f"><legend>Look</legend><div class="lbth" id="lbTh">' + LB_TH.map(function (x) { return '<label title="' + esc(x[2]) + '"><input type="radio" name="lbth" value="' + x[0] + '"' + (x[0] === L.th ? " checked" : "") + ">" + esc(x[0] + " · " + x[1]) + "</label>"; }).join("") + "</div></fieldset>" +
       '<fieldset class="f" id="lbA"><legend>Details on the label <span class="sub" id="lbM"></span></legend>' + LB_F.slice(1).map(function (x) { return '<label class="chk"><input type="checkbox" value="' + x[0] + '"' + (L.f.indexOf(x[0]) >= 0 ? " checked" : "") + "> " + esc(x[1]) + "</label> "; }).join("") + "</fieldset>" +
-      '<fieldset class="f"><legend>Articles <span class="sub" id="lbC"></span></legend><div class="acts"><button type="button" class="btn sec sm" id="lbAll">Tick all</button><button type="button" class="btn sec sm" id="lbNone">Tick none</button></div>' +
-      '<div class="lbrow"><input type="text" id="lbRA" placeholder="Same remark for all ticked (e.g. price)" aria-label="Same remark for all ticked articles"><button type="button" class="btn sec sm" id="lbRB">Apply</button></div>' +
-      '<div id="lbL" style="max-height:340px;overflow:auto;margin-top:6px">' + A.map(function (a, i) { return '<div class="lbrow"><label class="chk" style="min-width:128px"><input type="checkbox" data-i="' + i + '"' + (ok(a) ? (L.off[a.no] ? "" : " checked") : " disabled") + '> <span class="lbn" data-i="' + i + '" style="cursor:' + (ok(a) ? "pointer" : "not-allowed") + (ok(a) ? "" : ";opacity:.45") + '">' + esc(a.no) + '</span><em class="lbpr" data-p="' + i + '" hidden></em></label><input type="text" data-r="' + i + '"' + (ok(a) ? "" : ' disabled title="Not in Rugs Connect yet"') + ' value="' + esc(L.rem[a.no] || "") + '" placeholder="' + (ok(a) ? "Remarks" : "Not in Rugs Connect") + '" aria-label="Remarks for ' + esc(a.no) + '"></div>'; }).join("") + "</div></fieldset>" +
-      '<p class="err" id="lbE" role="alert"></p><div class="acts"><button class="btn" id="lbGo">Print or save as PDF</button><button class="btn sec" data-a="lbHist">History</button></div></div><div class="lbp"><div class="sub" id="lbI"></div><div id="lbV"></div></div></div>';
+      '</div><div class="lbp"><div class="sub" id="lbI"></div><div id="lbV"></div></div></div>' +
+      '<div class="lbart"><h3 style="margin:0 0 6px;font-size:16px">Articles <span class="sub" id="lbC"></span></h3>' +
+      '<div class="lbflt"><input type="search" id="lbQ" placeholder="Search article number" aria-label="Search article number"><select id="lbCat" aria-label="Filter by kind"><option value="">All kinds</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + '</select><div class="lbch" id="lbCh">' + [["all", "All"], ["on", "Ticked"], ["off", "Not ticked"], ["np", "Not printed"], ["pr", "Printed"], ["rc", "In Rugs Connect"], ["nrc", "Not in Rugs Connect"]].map(function (x) { return '<button type="button" class="btn sec sm" data-f="' + x[0] + '" aria-pressed="' + (x[0] === "all") + '">' + x[1] + "</button>"; }).join("") + '</div></div>' +
+      '<div class="lbrow"><button type="button" class="btn sec sm" id="lbAll">Tick shown</button><button type="button" class="btn sec sm" id="lbNone">Untick shown</button><input type="text" id="lbRA" placeholder="Same remark for all ticked (e.g. price)" aria-label="Same remark for all ticked articles"><button type="button" class="btn sec sm" id="lbRB">Apply to ticked</button></div>' +
+      '<div id="lbL">' + A.map(function (a, i) { return '<div class="lbrow lbit" data-row="' + i + '"><label class="chk"><input type="checkbox" data-i="' + i + '"' + (ok(a) ? (L.off[a.no] ? "" : " checked") : " disabled") + '> <span class="lbn" data-i="' + i + '" style="cursor:' + (ok(a) ? "pointer" : "not-allowed") + (ok(a) ? "" : ";opacity:.45") + '">' + esc(a.no) + '</span><em class="lbpr" data-p="' + i + '" hidden></em></label><input type="text" data-r="' + i + '"' + (ok(a) ? "" : ' disabled title="Not in Rugs Connect yet"') + ' value="' + esc(L.rem[a.no] || "") + '" placeholder="' + (ok(a) ? "Remarks (e.g. price)" : "Not in Rugs Connect") + '" aria-label="Remarks for ' + esc(a.no) + '"></div>'; }).join("") + '<p class="sub" id="lbNo" hidden>No article matches this filter.</p></div></div>' +
+      '<div class="lbact"><p class="err" id="lbE" role="alert"></p><span class="sub" id="lbC2"></span><button class="btn" id="lbGo">Print or save as PDF</button><button class="btn sec" data-a="lbHist">History</button></div></div>';
     function ticks() { return [].slice.call($("lbL").querySelectorAll("input[data-i]:checked:not(:disabled)")).map(function (c) { return A[+c.dataset.i]; }); }
     function fields() { return [].slice.call($("lbA").querySelectorAll("input:checked")).map(function (c) { return c.value; }); }
     function limit() { var m = LB_T[L.t].max, c = fields().length; $("lbA").disabled = !m; $("lbM").textContent = m ? "(up to " + m + ")" : "(this label has none)"; [].slice.call($("lbA").querySelectorAll("input")).forEach(function (i) { i.disabled = !!m && c >= m && !i.checked; }); }
-    function paintPr() { var m = L.pr || {}; [].slice.call($("lbL").querySelectorAll("em[data-p]")).forEach(function (e) { var r = m[lbCk(A[+e.dataset.p].no)]; e.hidden = !r; if (r) { e.textContent = "Printed " + when(r.at) + (r.by ? " · " + r.by : "") + (r.n > 1 ? " ×" + r.n : ""); e.title = "This label was already printed. You will be asked before printing it again."; } }); }
-    function count() { $("lbC").textContent = "(" + ticks().length + " ticked, " + nIn + " in Rugs Connect, " + (A.length - nIn) + " not there yet)"; }
+    function paintPr() { var m = L.pr || {}; [].slice.call($("lbL").querySelectorAll("em[data-p]")).forEach(function (e) { var r = m[lbCk(A[+e.dataset.p].no)]; e.hidden = !r; if (r) { e.textContent = "Printed " + when(r.at) + (r.by ? " · " + r.by : "") + (r.n > 1 ? " ×" + r.n : ""); e.title = "This label was already printed. You will be asked before printing it again."; } }); filt(); }
+    function count() { var t = "(" + ticks().length + " ticked, " + nIn + " in Rugs Connect, " + (A.length - nIn) + " not there yet)"; $("lbC").textContent = t; $("lbC2").textContent = ticks().length + " ticked"; }
+    function filt() { var m = L.fl || "all", q = ($("lbQ").value || "").trim().toUpperCase(), cat = $("lbCat").value, pr = L.pr || {}, n = 0;
+      [].slice.call($("lbL").querySelectorAll(".lbit")).forEach(function (r) { var a = A[+r.dataset.row], cb = r.querySelector("input[data-i]"), printed = !!pr[lbCk(a.no)], good = true;
+        if (m === "on") good = cb.checked && !cb.disabled; else if (m === "off") good = !cb.checked && !cb.disabled; else if (m === "np") good = ok(a) && !printed; else if (m === "pr") good = printed; else if (m === "rc") good = ok(a); else if (m === "nrc") good = !ok(a);
+        if (good && q && a.no.toUpperCase().indexOf(q) < 0) good = false; if (good && cat && a.cat !== cat) good = false; r.hidden = !good; if (good) n++; });
+      $("lbNo").hidden = n > 0; [].slice.call($("lbCh").querySelectorAll("button")).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.f === m)); }); }
     function css() { var s = $("lbCss"); if (!s) { s = document.createElement("style"); s.id = "lbCss"; document.head.appendChild(s); } s.textContent = lbCss(LB_T[L.t], L.th); }
     function view() {
       var tk = ticks(), cur = tk.filter(function (a) { return a.no === L.cur; })[0] || tk[0], p, miss = 0;
@@ -776,12 +794,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (L.err) { $("lbV").innerHTML = ""; $("lbI").textContent = L.err; return; }
       tk.forEach(function (a) { if (L.P && !lbProd(a.no)) miss++; });
       $("lbI").textContent = (p ? "Preview: " + cur.no + " (click an article number to preview another)." : cur.no + " is not in Rugs Connect yet.") + (miss ? " " + miss + " ticked article(s) are not in Rugs Connect and will be left out." : "");
+      if (p && lbImg(p) && LB_W[lbImg(p)] !== 2 && LB_T[L.t].img !== false) { var u0 = lbImg(p), im0 = new Image(), tok = (view.t = (view.t || 0) + 1); $("lbV").style.opacity = ".45"; im0.onload = im0.onerror = function () { LB_W[u0] = 2; if (view.t === tok && S.tab === "lbl") { $("lbV").style.opacity = ""; view(); } }; im0.src = u0; setTimeout(function () { if (view.t === tok) { LB_W[u0] = 2; $("lbV").style.opacity = ""; if (S.tab === "lbl") view(); } }, 4000); if ($("lbV").innerHTML) return; }
+      $("lbV").style.opacity = "";
       $("lbV").innerHTML = p ? '<div class="lbc">' + lbCard(LB_T[L.t], L.th, fields().filter(function (k) { return LB_T[L.t].att; }), p, cur.no, L.rem[cur.no] || "") + "</div>" : "";
     }
     function load() {
       if (L.P || L.busy) return; L.busy = true; L.err = ""; view();
       call("labels", { nos: A.map(function (a) { return a.no; }) }).then(function (r) {
-        L.busy = false; if (!r.ok) { L.err = r.error || "Rugs Connect could not be read."; } else { L.P = {}; Object.keys(r.products || {}).forEach(function (k) { L.P[lbCk(k)] = r.products[k]; }); lbWarm(Object.keys(L.P)); L.pr = r.prints || {}; if (S.tab === "lbl") paintPr(); }
+        L.busy = false; if (!r.ok) { L.err = r.error || "Rugs Connect could not be read."; } else { L.P = {}; Object.keys(r.products || {}).forEach(function (k) { L.P[lbCk(k)] = r.products[k]; }); lbWarm(Object.keys(L.P), ticks().map(function (a) { return lbCk(a.no); })); L.pr = r.prints || {}; if (S.tab === "lbl") paintPr(); }
         if (S.tab === "lbl") view();
       });
     }
@@ -792,7 +812,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     $("lbL").onchange = function (e) { var i = e.target.dataset.i; if (i !== undefined) { L.off[A[+i].no] = !e.target.checked; if (e.target.checked) L.cur = A[+i].no; } count(); view(); };
     $("lbL").oninput = function (e) { var i = e.target.dataset.r; if (i === undefined) return; L.rem[A[+i].no] = e.target.value; L.cur = A[+i].no; clearTimeout(lblPage.t); lblPage.t = setTimeout(function () { lbSave(); view(); }, 250); };
     $("lbL").onclick = function (e) { var i = e.target.dataset.i; if (e.target.className === "lbn" && i !== undefined && ok(A[+i])) { L.cur = A[+i].no; var cb = $("lbL").querySelector("input[data-i=\"" + i + "\"]"); if (cb && !cb.checked) { cb.checked = true; L.off[A[+i].no] = false; count(); } view(); } };
-    $("lbAll").onclick = $("lbNone").onclick = function () { var on = this.id === "lbAll"; [].slice.call($("lbL").querySelectorAll("input[data-i]:not(:disabled)")).forEach(function (c) { c.checked = on; L.off[A[+c.dataset.i].no] = !on; }); count(); view(); };
+    $("lbAll").onclick = $("lbNone").onclick = function () { var on = this.id === "lbAll"; [].slice.call($("lbL").querySelectorAll(".lbit:not([hidden]) input[data-i]:not(:disabled)")).forEach(function (c) { c.checked = on; L.off[A[+c.dataset.i].no] = !on; }); count(); filt(); view(); };
+    $("lbQ").oninput = $("lbCat").onchange = filt; $("lbCh").onclick = function (e) { var f = e.target.dataset && e.target.dataset.f; if (f) { L.fl = f; filt(); } };
     $("lbRB").onclick = function () { var v = $("lbRA").value.trim(); ticks().forEach(function (a) { L.rem[a.no] = v; }); [].slice.call($("lbL").querySelectorAll("input[data-r]")).forEach(function (c) { c.value = L.rem[A[+c.dataset.r].no] || ""; }); lbSave(); view(); };
     $("lbGo").onclick = function () {
       var er = $("lbE"), tk = ticks(), f = fields(), tt = LB_T[L.t], H = "", skip = [], w, dup; er.textContent = "";
@@ -871,7 +892,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return L;
   }
   function draftLike(a) { var k = cstate(a); return k === "draft" || k === "todo" || k === "back"; }
-  function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
+  function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">' + (a.ap && a.ap.state === "checked" ? "Checked, waiting for approval" : a.ap ? "Waiting for check" : "Waiting for approval") + "</span>" : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
   function items() {
     if (!$("cI")) return; loadPend(); $("cSo").hidden = S.cf !== "draft"; $("cSo").value = S.csort; var L = citems(), top = $("cI").scrollTop;
     $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? all().length : all().filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
@@ -1060,7 +1081,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       function drawC() {
         $("pane").innerHTML = '<div class="czh"><button class="btn sec sm back" data-a="back">All articles</button><h2>' + esc(a.no) + "</h2>" + cbadge(a) + (!sent && !lock ? '<span id="cPendTop" class="pchips"></span>' : "") + "</div>" +
           (lock ? '<p class="note">Locked by ' + esc(a.steps.price.by) + ", " + when(a.steps.price.at) + ". " + (S.me.admin ? "Reopen it to change anything." : "Only an admin can reopen it.") + "</p>" : "") +
-          (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div id="cConf" class="cconf"></div><div class="cz"><div>' +
+          apLine(a) + (warn ? '<p class="note warn" role="alert">' + esc(warn) + "</p>" : "") + '<div id="cConf" class="cconf"></div><div class="cz"><div>' +
           '<div class="cg">' + fld("Product type", '<select data-pt="1" aria-label="Product type"' + dis + ">" + (exT() ? "" : '<option value="">Choose…</option>') + PT.map(function (x) { return '<option value="' + x.k + '"' + (exT() === x ? " selected" : "") + ">" + esc(x.n) + "</option>"; }).join("") + "</select>") + fld("Designer", inp("designer", c.designer, { t: 1, a: "Designer" })) + fld("Sample size", inp("size", c.size, { t: 1, a: "Sample size" })) + fld("Size unit", '<select data-su="1" aria-label="Size unit"' + dis + '><option value="cm"' + (su === "cm" ? " selected" : "") + '>cm</option><option value="in"' + (su === "in" ? " selected" : "") + ">inch</option></select>") + fld("Finished width (" + (su === "in" ? "inch" : "cm") + ")", inp("w", sv(c.w), { a: "Finished width in " + (su === "in" ? "inches" : "cm") })) + fld("Finished length (" + (su === "in" ? "inch" : "cm") + ")", inp("l", sv(c.l), { a: "Finished length in " + (su === "in" ? "inches" : "cm") })) + fld("Piece weight (kg)", inp("wt", c.wt, { a: "Piece weight in kg" })) + fld("Total sqm", '<input id="cSq" readonly aria-label="Total sqm">') + fld("GSM", '<input id="cGsm" readonly aria-label="GSM">') + "</div>" + typeNote() +
           '<h3>Yarn, fabric and accessories' + tg("list2025") + '</h3><div class="xl"><table class="ct"><thead><tr><th>Quality</th><th>Color</th><th>Quantity</th><th>Unit</th><th>Wastage %</th><th>Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>' +
           c.yarn.map(function (y, i) { var p = "yarn." + i + "."; return "<tr><td>" + inp(p + "n", String(y.n || "").split(" | ")[0], { t: 1, a: "Quality", list: 1 }) + "</td><td>" + '<input data-c="1" value="' + esc(String(y.n || "").split(" | ")[1] || "") + '" aria-label="Color" placeholder="e.g. Brown"' + dis + ">" + "</td><td>" + inp(p + "qty", y.qty, { a: "Quantity", ph: 1 }) + "</td><td>" + sel(p + "u", String(y.n || "").split(" | ")[2] || y.u, [["kg", "kg"], ["g", "gram"], ["gsm", "gsm"], ["mtr", "mtr"], ["sqm", "sqm"], ["sqft", "sqft"], ["pc", "pc"]], "Unit") + "</td><td>" + inp(p + "waste", y.waste, { a: "Wastage percent" }) + "</td><td>" + inp(p + "rate", y.rate, { a: "Rate", ph: 1 }) + '</td><td class="n" data-o="lines.' + i + '"></td>' + rm("yarn", i, y.n) + "</tr>"; }).join("") + "</tbody></table></div>" + (edit ? '<button class="btn sec sm" data-ad="yarn">Add material</button>' : "") +
@@ -1072,9 +1093,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           '<label for="cNt">Accessories and remarks</label><textarea id="cNt" data-p="notes" rows="3"' + dis + ">" + esc(c.notes) + "</textarea>" +
           (r.log.length ? "<details><summary>Changes (" + r.log.length + ')</summary><ul class="hist">' + r.log.map(function (g) { return "<li><span>" + esc(g.what) + (g.from != null ? ": " + esc(g.from || "empty") + " → " + esc(g.to || "empty") : g.to ? ": " + esc(g.to) : "") + "</span><span>" + esc(g.by) + " · " + when(g.at) + "</span></li>"; }).join("") + "</ul></details>" : "") +
           '</div><aside><div><span class="fl">Article</span><button class="ph cardb" data-a="photo" data-id="' + a.id + '" aria-label="Open photos of ' + esc(a.no) + '"><img src="' + esc(a.img) + '" alt=""></button>' + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">See all ' + a.n + " photos</button>" : "") + '</div><div><span class="fl">Shade card</span>' + (card ? '<button class="ph cardb" id="zoom" aria-label="Open shade card larger"><img src="' + esc(card) + '" alt=""></button>' : edit ? '<p class="sub">Upload its photo and the costing is filled in for you.</p>' : '<p class="sub">No photo yet.</p>') +
-          (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span><button class="btn sec" id="cPrint">Print</button><button class="btn sec" id="cPdf" title="In the print window choose Save as PDF">Save as PDF</button><button class="btn sec" id="cXls">Excel</button><button class="btn sec" id="cHist">History</button>' +
-          (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && can("price") ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for approval" : "Finalise (send for approval)") + "</button>" : "") +
-          (edit && can("price") && sent ? '<button class="btn sec" data-sv="no">Not OK, send back</button><button class="btn" data-sv="lock">Confirm price and lock</button>' : "") + (lock && S.me.admin ? '<button class="btn" data-sv="unlock">Reopen</button>' : "") + "</div>";
+          (edit ? '<div class="acts">' + (card ? '<button class="btn sm" id="cSaved">Read this card</button>' : "") + '<button class="btn sm' + (card ? " sec" : "") + '" id="cRead">' + (card ? "Upload another photo" : "Upload shade card photo") + "</button></div>" : "") + '</div></aside></div><p class="err" id="cErr" role="alert"></p><div class="foot"><span class="sub" id="cMiss"></span><button class="btn sec" id="cPrint">Print</button><button class="btn sec" id="cPdf" title="In the print window choose Save as PDF">Save as PDF</button><button class="btn sec" id="cXls">Excel</button><button class="btn sec" id="cHist">History</button><button class="btn sec" id="cNotes">Buyer notes</button>' +
+          (edit && can("sheet") ? (sent ? "" : '<button class="btn sec" data-sv="draft">Save draft</button>') + '<button class="btn' + (sent && a.ap ? " sec" : "") + '" data-sv="send">' + (sent ? "Send again for check" : "Finalise (send for check)") + "</button>" : "") +
+          apBtns(a) + (lock && S.me.admin ? '<button class="btn" data-sv="unlock">Reopen</button>' : "") + "</div>";
         paint();
       }
       function paint() {
@@ -1110,12 +1131,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           if (Object.keys(c.chk).length) { er.textContent = "Please look at the highlighted fields first. Correct each one, or click Checked under it."; return; }
         }
         if (kind === "no" && S.dirty) { er.textContent = "You changed some figures. Confirm the price to keep them, or open the costing again to send it back unchanged."; return; }
+        if (kind === "send" && !keep.pick) { pickPeople(a, function (ch, ap) { keep.pick = { checker: ch, approver: ap }; keep("send", btn); }); return; }
+        if (kind === "no" && !keep.why) { askReason("Send " + a.no + " back?", function (w) { keep.why = w; keep(kind, btn); }, { text: "Please write why you send it back. The person who sent it will be told.", btn: "Send back", min: 5 }); return; }
         if (kind === "unlock" && !keep.why) { askReason("Reopen " + a.no + "?", function (w) { keep.why = w; keep(kind, btn); }); return; }
         btn.disabled = true; S.saving++;
-        (kind === "unlock" || kind === "no" ? call("set", { id: a.id, step: "price", v: kind === "no" ? "no" : "", reason: kind === "unlock" ? keep.why : undefined }) : call("sheetSave", { id: a.id, sheet: c, rev: r.rev, kind: kind })).then(function (x) {
-          keep.why = ""; if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; paint(); return; }
+        (kind === "unlock" ? call("set", { id: a.id, step: "price", v: "", reason: keep.why }) : kind === "no" ? call("approve", { id: a.id, move: "back", reason: keep.why }) : call("sheetSave", { id: a.id, sheet: c, rev: r.rev, kind: kind, checker: kind === "send" ? keep.pick.checker : undefined, approver: kind === "send" ? keep.pick.approver : undefined })).then(function (x) {
+          keep.why = ""; keep.pick = null; if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; paint(); return; }
           S.dirty = false; S.pc[a.id] = JSON.parse(JSON.stringify(c)); put(x.article); tabs();
-          toast(a.no + ": " + { draft: "draft saved", send: "sent for approval", lock: "price confirmed and locked", unlock: "unlocked", no: "sent back" }[kind]);
+          toast(a.no + ": " + { draft: "draft saved", send: "sent for check", lock: "price confirmed and locked", unlock: "unlocked", no: "sent back" }[kind]);
           if (S.cur !== a.id || !$("pane")) return;
           if (kind === "unlock" || kind === "draft") { S.cf = cstate(x.article); items(); costing(x.article); return; }
           var n = citems().filter(function (z) { return z.id !== a.id; })[0]; S.cur = null; $("wk").classList.remove("open");
@@ -1160,6 +1183,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         else if (b.id === "cPrint") printCosting(a, c, draftLike(a));
         else if (b.id === "cPdf") printCosting(a, c, draftLike(a), true);
         else if (b.id === "cXls") costXlsx(a, c);
+        else if (b.id === "cNotes") notesDlg(a);
+        else if (b.dataset.ap) apDo(b.dataset.ap, b);
         else if (b.id === "cHist") histDlg(a, r.rev, S.me.admin && !lock, function (x) { S.cf = cstate(x); items(); costing(x); });
         else if (b.dataset.sv) keep(b.dataset.sv, b);
         else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
@@ -1190,6 +1215,114 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
 
+  /* ===== round 2 (25 Dec 2026) ===== */
+  /* B: approval flow Draft -> Checked -> Approved */
+  function apLine(a) {
+    var p = a.ap; if (locked(a) || val(a, "sheet") !== "yes") return "";
+    if (!p) return '<p class="note">This costing was sent before the checking step existed. Press <b>Send again for check</b> and choose who checks and who approves.</p>';
+    return '<p class="note apl" role="status"><b>' + (p.state === "checked" ? "Checked, waiting for approval" : "Waiting for check") + "</b> · Sent by " + esc(p.sentBy || "") + " · Checker: " + esc(p.checkerName || "") + (p.state === "draft" ? " (to do)" : " (done)") + " · Approver: " + esc(p.approverName || "") + (p.state === "checked" ? " (to do)" : "") + "</p>";
+  }
+  function apBtns(a) {
+    var p = a.ap, me = S.me.id; if (!p || locked(a) || val(a, "sheet") !== "yes") return "";
+    return (p.state === "draft" && me === p.checker ? '<button class="btn" data-ap="check">Mark as checked</button>' : "") + (p.state === "checked" && me === p.approver ? '<button class="btn" data-ap="approve">Approve and lock</button>' : "") + (me === p.checker || me === p.approver ? '<button class="btn sec" data-sv="no">Not OK, send back</button>' : "");
+  }
+  function pickPeople(a, go) {
+    var ok = S.people.filter(function (p) { return p.admin || p.cost || p.steps.some(function (x) { return x === "sheet" || x === "price" || x === "pricewiz"; }); }), prev = a.ap || {};
+    function opt(sel) { return '<option value="">Choose…</option>' + ok.filter(function (p) { return S.me.admin || p.id !== S.me.id; }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join(""); }
+    dlg("Send " + a.no + " for check", '<p>Choose who checks the costing and who approves it. The price is locked only when the approver approves.</p><label for="apC">Checker</label><select id="apC">' + opt(prev.checker) + '</select><label for="apA">Approver</label><select id="apA">' + opt(prev.approver) + '</select><p class="err" id="apE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="apGo">Send</button></div>');
+    $("apGo").onclick = function () { var c = $("apC").value, q = $("apA").value; if (!c || !q) { $("apE").textContent = "Please choose both people."; return; } if (c === q) { $("apE").textContent = "They must be two different people."; return; } $("dlg").close(); go(c, q); };
+  }
+  function apDo(mv, btn) {
+    var er = $("cErr"); er.textContent = "";
+    var a = art(S.cur); if (!a) return;
+    if (S.dirty) { er.textContent = "You changed some figures. Press Send again for check to keep them first."; return; }
+    btn.disabled = true; S.saving++;
+    call("approve", { id: a.id, move: mv }).then(function (x) {
+      if (!x.ok) { btn.disabled = false; er.textContent = x.error || "Not saved. Please try again."; return; }
+      S.dirty = false; put(x.article); tabs(); toast(a.no + ": " + (mv === "check" ? "marked as checked. The approver is told." : "approved and locked")); S.cf = cstate(x.article); items(); costing(x.article);
+    });
+  }
+  /* A: rate book */
+  var RK = [["yarn", "Yarn"], ["process", "Process"], ["forwarding", "Forwarding"]];
+  function money2(r) { return (r.currency === "USD" ? "$" : "₹") + Number(r.rate).toLocaleString("en-IN", { maximumFractionDigits: 4 }); }
+  function ratePage() {
+    var R = S.rb;
+    if (!R) { $("main").innerHTML = '<div class="card empty">Loading…</div>'; call("rateBook").then(function (r) { if (!r.ok || !Array.isArray(r.current)) { $("main").innerHTML = '<div class="card empty">' + esc(r.error || "The rate book could not be loaded.") + "</div>"; return; } S.rb = r; if (S.tab === "rate") ratePage(); }); return; }
+    var k = S.rk || "", L = R.current.filter(function (x) { return !k || x.kind === k; }), ed = !!R.canEdit;
+    $("main").innerHTML = '<div class="bar"><b>Rate book</b><span class="sub">' + R.current.length + " rate" + (R.current.length === 1 ? "" : "s") + (ed ? ". Only admins change it." : ". Only admins can change it; you can read it.") + '</span></div>' +
+      (ed ? '<section class="card pad" aria-labelledby="rbH"><h2 id="rbH">Add or change a rate</h2><div class="cg"><div class="f"><label for="rbI">Item</label><input id="rbI" maxlength="120" autocomplete="off"></div><div class="f"><label for="rbK">Kind</label><select id="rbK">' + RK.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + '</select></div><div class="f"><label for="rbU">Unit</label><input id="rbU" maxlength="20" placeholder="kg, pc, sqm…"></div><div class="f"><label for="rbR">Rate</label><input id="rbR" type="number" min="0" step="0.01" inputmode="decimal"></div><div class="f"><label for="rbC">Currency</label><select id="rbC"><option>INR</option><option>USD</option></select></div><div class="f"><label for="rbD">Valid from</label><input id="rbD" type="date" value="' + esc(R.today) + '"></div></div><p class="err" id="rbE" role="alert"></p><div class="acts"><button class="btn sec" data-a="rateUse">Show which drafts use it</button><button class="btn" data-a="rateSave">Save rate</button></div><div id="rbU2"></div><p class="sub">A new rate is added as a new line, the old line stays in the history. No draft is changed by this.</p></section>' : "") +
+      '<div class="bar"><button class="chip' + (k ? "" : " on") + '" data-a="rateF" data-k="">All (' + R.current.length + ")</button>" + RK.map(function (x) { return '<button class="chip' + (k === x[0] ? " on" : "") + '" data-a="rateF" data-k="' + x[0] + '">' + x[1] + " (" + R.current.filter(function (y) { return y.kind === x[0]; }).length + ")</button>"; }).join("") + "</div>" +
+      (L.length ? '<div class="card" style="overflow:auto"><table class="tbl"><thead><tr><th scope="col" style="text-align:left">Item</th><th scope="col" style="text-align:left">Kind</th><th scope="col" style="text-align:left">Unit</th><th scope="col">Rate</th><th scope="col">Valid from</th><th scope="col" style="text-align:left">Set by</th></tr></thead><tbody>' + L.map(function (x) { return '<tr><td style="text-align:left"><b>' + esc(x.item) + '</b></td><td style="text-align:left">' + esc(x.kind) + '</td><td style="text-align:left">' + esc(x.unit || "") + "</td><td>" + money2(x) + "</td><td>" + esc(String(x.valid_from)) + '</td><td style="text-align:left">' + esc(x.set_by_name || "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="card empty"><p>' + (R.current.length ? "No rates of this kind." : "The rate book is empty. An admin adds the rates here; none are filled in for you.") + "</p></div>") +
+      (R.history.length > R.current.length ? '<details class="card pad"><summary>History (' + R.history.length + ' lines)</summary><ul class="feed">' + R.history.slice(0, 100).map(function (x) { return "<li><b>" + esc(x.item) + "</b> (" + esc(x.kind) + ") " + money2(x) + " from " + esc(String(x.valid_from)) + ' <span class="sub">· ' + esc(x.set_by_name || "") + " · " + when(x.at) + "</span></li>"; }).join("") + "</ul></details>" : "");
+  }
+  function rateGo(save, btn) {
+    var er = $("rbE"), body = { item: $("rbI").value, kind: $("rbK").value, unit: $("rbU").value, rate: $("rbR").value, currency: $("rbC").value, valid_from: $("rbD").value }; er.textContent = "";
+    if (!body.item.trim()) { er.textContent = "Please write the item name."; return; } if (body.rate === "") { er.textContent = "Please write the rate."; return; }
+    btn.disabled = true; call(save ? "rateSet" : "rateUses", body).then(function (r) {
+      btn.disabled = false; if (!r.ok) { er.textContent = r.error || "Not saved."; return; }
+      var u = r.uses || { drafts: [], same: 0, locked: 0 };
+      if (save) { S.rb = null; S.rates = null; S.rmap = null; toast("Rate saved"); }
+      var box = '<div class="note" role="status"><b>' + (u.drafts.length ? u.drafts.length + " place" + (u.drafts.length === 1 ? "" : "s") + " in drafts use this item with another rate" : "No draft uses this item with another rate") + "</b>" + (u.locked ? " · " + u.locked + " locked costing" + (u.locked === 1 ? "" : "s") + " also use it and stay as they are" : "") + (u.drafts.length ? '<ul class="feed">' + u.drafts.slice(0, 30).map(function (d) { return "<li>" + esc(d.no) + " · " + esc(d.where) + " · now " + (d.have == null ? "empty" : d.have) + " → book " + d.now + "</li>"; }).join("") + "</ul>" : "") + '<p class="sub">Nothing in any draft was changed. Change a draft yourself when you want the new rate.</p></div>';
+      if (save) { call("rateBook").then(function (x) { if (x.ok) { S.rb = x; } if (S.tab === "rate") { ratePage(); $("rbU2").innerHTML = box; } }); } else $("rbU2").innerHTML = box;
+    });
+  }
+  /* D: buyer visit notes, After fair page */
+  function cur2(c) { return c === "INR" ? "₹" : c === "EUR" ? "€" : c === "GBP" ? "£" : "$"; }
+  function askedTxt(x) { return (x.asked || []).map(function (y) { return y.buyer + " " + cur2(y.cur) + y.price; }).join(", "); }
+  function fairPage() {
+    var R = S.af;
+    if (!R) { $("main").innerHTML = '<div class="card empty">Loading…</div>'; call("afterFair").then(function (r) { if (!r.ok || !Array.isArray(r.rows)) { $("main").innerHTML = '<div class="card empty">' + esc(r.error || "The page could not be loaded.") + "</div>"; return; } S.af = r; if (S.tab === "fair") fairPage(); }); return; }
+    var ok = {}; all().forEach(function (a) { ok[a.id] = 1; }); var L = R.rows.filter(function (x) { return ok[x.id]; });
+    $("main").innerHTML = '<div class="bar"><b>After fair</b><span class="sub">' + R.notes + " note" + (R.notes === 1 ? "" : "s") + " from " + R.buyers + " buyer" + (R.buyers === 1 ? "" : "s") + '</span><span class="sp"></span><label class="sub" for="afSel" style="margin:0">Add a note for</label><select id="afSel" style="max-width:190px"><option value="">Choose an article…</option>' + all().map(function (a) { return '<option value="' + a.id + '">' + esc(a.no) + "</option>"; }).join("") + '</select><button class="btn sm" data-a="afAdd">Add note</button><button class="btn sec sm" data-a="afXls"' + (L.length ? "" : " disabled") + '>Export to Excel</button></div>' +
+      (L.length ? '<div class="card" style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Article</th><th scope="col" style="text-align:left">Category</th><th scope="col">Liked by</th><th scope="col">Not liked</th><th scope="col" style="text-align:left">Buyers who liked it</th><th scope="col" style="text-align:left">Asked prices</th></tr></thead><tbody>' + L.map(function (x, i) { return "<tr><td>" + (i + 1) + '</td><td style="text-align:left"><button class="lnk" data-a="notes" data-id="' + x.id + '"><b>' + esc(x.no) + '</b></button></td><td style="text-align:left">' + esc(x.cat) + "</td><td><b>" + x.liked + "</b></td><td>" + x.notLiked + '</td><td style="text-align:left">' + esc(x.buyers.join(", ")) + '</td><td style="text-align:left">' + esc(askedTxt(x)) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="card empty"><p>No buyer notes yet. Choose an article above, or scan its label with your phone, to add one.</p></div>');
+  }
+  function afXls() {
+    var ok = {}; all().forEach(function (a) { ok[a.id] = 1; }); var L = ((S.af || {}).rows || []).filter(function (x) { return ok[x.id]; });
+    saveXlsx("Fair Costing after fair", "After fair", [[{ v: "Rank", b: 1 }, { v: "Article", b: 1 }, { v: "Category", b: 1 }, { v: "Lot", b: 1 }, { v: "Buyers who liked", b: 1 }, { v: "Not liked", b: 1 }, { v: "Who liked it", b: 1 }, { v: "Asked prices", b: 1 }]].concat(L.map(function (x, i) { return [i + 1, x.no, x.cat, x.lot, x.liked, x.notLiked, x.buyers.join(", "), askedTxt(x)]; })), [7, 20, 14, 16, 16, 10, 36, 44]);
+  }
+  function notesDlg(a) {
+    if (!a) return; var liked = null;
+    dlg("Buyer notes · " + a.no, '<p class="sub">Loading…</p>', true);
+    function draw2(L) {
+      var d = $("dlg").querySelector(".pad"); if (!d) return;
+      d.innerHTML = (L.length ? '<ul class="feed">' + L.map(function (n) { return "<li><b>" + esc(n.buyer) + "</b> · " + (n.liked ? "liked" : "did not like") + (n.asked != null ? " · asked " + cur2(n.cur) + n.asked : "") + (n.remark ? " · " + esc(n.remark) : "") + ' <span class="sub">· ' + esc(n.by) + " · " + when(n.at) + "</span>" + (n.byDoc === S.me.id || S.me.admin ? ' <button class="lnk" data-nd="' + n.id + '">Remove</button>' : "") + "</li>"; }).join("") + "</ul>" : '<p class="sub">No notes for this article yet.</p>') +
+        '<h3>Add a note</h3><label for="nB">Buyer name</label><input id="nB" maxlength="80" autocomplete="off"><div class="acts" style="justify-content:flex-start;margin:8px 0"><button class="btn sec" id="nY" aria-pressed="false">Liked</button><button class="btn sec" id="nN" aria-pressed="false">Not liked</button></div><div class="two"><div><label for="nA">Asked price (optional)</label><input id="nA" type="number" min="0" step="0.01"></div><div><label for="nC">Currency</label><select id="nC"><option>USD</option><option>INR</option><option>EUR</option><option>GBP</option></select></div></div><label for="nR">Remark</label><textarea id="nR" rows="2" maxlength="500"></textarea><p class="err" id="nE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Close</button><button class="btn" id="nGo">Save note</button></div>';
+      function set(v) { liked = v; $("nY").classList.toggle("sec", v !== true); $("nN").classList.toggle("sec", v !== false); $("nY").setAttribute("aria-pressed", String(v === true)); $("nN").setAttribute("aria-pressed", String(v === false)); }
+      $("nY").onclick = function () { set(true); }; $("nN").onclick = function () { set(false); };
+      $("nGo").onclick = function () {
+        var e = $("nE"); e.textContent = ""; if (liked === null) { e.textContent = "Please choose Liked or Not liked."; return; } if (!$("nB").value.trim()) { e.textContent = "Please write the buyer's name."; return; }
+        this.disabled = true; var btn = this; call("noteAdd", { id: a.id, buyer: $("nB").value, liked: liked, asked: $("nA").value, cur: $("nC").value, remark: $("nR").value }).then(function (x) { btn.disabled = false; if (!x.ok) { e.textContent = x.error || "Not saved."; return; } S.af = null; liked = null; toast("Note saved"); draw2(x.notes); if (S.tab === "fair") fairPage(); });
+      };
+      d.onclick = function (ev) { var b = ev.target.closest("[data-nd]"); if (!b) return; b.disabled = true; call("noteDel", { nid: +b.dataset.nd }).then(function (x) { if (!x.ok) { b.disabled = false; toast(x.error || "Not removed."); return; } S.af = null; draw2(x.notes); if (S.tab === "fair") fairPage(); }); };
+    }
+    call("noteList", { id: a.id }).then(function (r) { if (!r.ok) { var p = $("dlg").querySelector("p"); if (p) p.textContent = r.error || "Could not load the notes."; return; } draw2(r.notes || []); });
+  }
+  /* E: backups, restore preview */
+  function bkDlg() {
+    dlg("Backups", '<p class="sub">Loading…</p>', true);
+    call("backupList").then(function (r) {
+      var d = $("dlg").querySelector(".pad"); if (!d) return; if (!r.ok) { d.innerHTML = '<p class="err">' + esc(r.error || "Could not list the backups.") + "</p>"; return; }
+      d.innerHTML = '<p class="sub">A backup of the articles, costings, photo list and Rugs Connect marks is saved to Google Drive (folder "Fair Costing Backups") every night at 2 am and kept for 30 days. Preview only shows what a restore would change.</p>' +
+        (r.files.length ? '<ul class="feed">' + r.files.map(function (f) { return "<li><b>" + esc(f.name.replace(/^fc-backup-|\.json$/g, "")) + '</b> <span class="sub">' + Math.round(f.size / 1024) + ' KB</span> <button class="lnk" data-a="bkPrev" data-k="' + esc(f.id) + '">Restore preview</button></li>'; }).join("") + "</ul>" : '<p class="sub">No backup has been saved yet. Press Back up now on the dashboard.</p>') + '<div id="bkOut"></div><div class="acts"><button class="btn sec" data-a="close">Close</button></div>';
+    });
+  }
+  function bkPrev(id) {
+    var o = $("bkOut"); if (!o) return; o.innerHTML = '<p class="sub">Reading the backup…</p>';
+    call("backupPreview", { file: id }).then(function (r) {
+      if (!r.ok) { o.innerHTML = '<p class="err">' + esc(r.error || "Could not read it.") + "</p>"; return; }
+      var li = function (t, n, L) { return "<li><b>" + n + "</b> " + t + (L.length ? ' <span class="sub">· ' + esc(L.slice(0, 12).join(", ")) + (n > 12 ? " …" : "") + "</span>" : "") + "</li>"; };
+      o.innerHTML = '<div class="note" role="status"><b>Backup of ' + esc(r.backup.day || "") + "</b> (" + r.backup.articles + ' articles). Nothing has been changed yet.<ul class="feed">' + li("costing" + (r.wouldN === 1 ? "" : "s") + " would go back to the backup version (saved as a new version, drafts)", r.wouldN, r.would) + li("locked costing" + (r.lockedN === 1 ? "" : "s") + " differ but stay as they are", r.lockedN, r.locked) + li("article" + (r.goneN === 1 ? "" : "s") + " in the backup are not here now (not brought back)", r.goneN, r.gone) + li("new article" + (r.addedN === 1 ? "" : "s") + " since the backup (not touched)", r.addedN, r.added) + "<li><b>" + r.same + "</b> unchanged</li></ul></div>" +
+        (S.me.admin && r.wouldN ? '<div class="acts"><button class="btn" data-a="bkRestore" data-k="' + esc(id) + '">Restore these ' + r.wouldN + " costing" + (r.wouldN === 1 ? "" : "s") + "…</button></div>" : "");
+    });
+  }
+  function bkRestore(id) {
+    askReason("Restore from this backup?", function (w) {
+      toast("Restoring…"); S.saving++; call("backupRestore", { file: id, reason: w }).then(function (r) {
+        if (!r.ok) { toast(r.error || "The restore did not work."); return; } toast("Restored " + r.restored + " costing" + (r.restored === 1 ? "" : "s") + (r.skipped && r.skipped.length ? ", " + r.skipped.length + " skipped" : "")); S.pc = {}; refresh();
+      });
+    }, { text: "Each costing that differs goes back to the backup version as a NEW version (you can restore again from its History). Locked costings are not touched. Please write the reason. It is saved with your name.", btn: "Restore" });
+  }
+
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-a]"); if (!b) return;
     var act = b.dataset.a, id = b.dataset.id, k = b.dataset.k, s = k && stepOf(k), clear = function () { S.q = S.cat = S.step = ""; S.mine = false; };
@@ -1204,6 +1337,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if (act === "missXls") missXls();
     else if (act === "lotXls") lotXls();
     else if (act === "lbHist") lbHist();
+    else if (act === "afXls") afXls();
+    else if (act === "afAdd") { var af = $("afSel"); if (af && af.value) notesDlg(art(af.value)); }
+    else if (act === "notes") notesDlg(art(id));
+    else if (act === "rateF") { S.rk = k; ratePage(); }
+    else if (act === "rateUse" || act === "rateSave") rateGo(act === "rateSave", b);
+    else if (act === "bkNow") { b.disabled = true; toast("Backing up…"); call("backupNow").then(function (r) { b.disabled = false; if (!r.ok) { toast(r.error || "The backup did not work."); return; } toast("Backup saved: " + r.name); if (S.health) { S.health.backup = { last: r.state.last, mins: 0, error: "", name: r.name }; S.healthAt = Date.now(); hb(); } }); }
+    else if (act === "bkList") bkDlg();
+    else if (act === "bkPrev") bkPrev(k);
+    else if (act === "bkRestore") bkRestore(k);
     else if (act === "stepGo") go("list", function () { clear(); S.step = k; });
     else if (act === "mine") { S.mine = !S.mine; b.classList.toggle("on", S.mine); b.setAttribute("aria-pressed", S.mine); body(); }
     else if (act === "reset") { clear(); page(); }

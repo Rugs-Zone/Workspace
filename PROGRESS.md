@@ -237,3 +237,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (Fair Costing upgrade 13, NOT pushed/deployed): new Missing items tab - chips with counts (not in Rugs Connect, no card, no price, no size, no costing), click opens article, Excel export.
 - 24 Dec 2026 (Fair Costing upgrade 14, NOT pushed/deployed): costing Save as PDF (print dialog, named file) and Excel with formulas; lot summary Excel (one row per article; no cost columns without cost access).
 - 24 Dec 2026 (Fair Costing upgrade 15, NOT pushed/deployed): state answer stripped of money fields on the server for people without cost access; costing actions sit behind the cost check; tested.
+- 25 Dec 2026: Fair Costing QR labels - filters, remark boxes no longer hidden, photos preloaded. NOT pushed/deployed.
