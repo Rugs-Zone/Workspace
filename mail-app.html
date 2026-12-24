@@ -3794,9 +3794,9 @@ const _rlA=renderList;renderList=function(){_rlA();if(!(view.type==='fav'&&(view
 const MORE={};
 function mergeList(r){const by={},ac={};(r.messages||[]).forEach(m=>{const k=m.mailbox+'|'+m.gmail_thread_id;(by[k]=by[k]||[]).push(m)});(r.activity||[]).forEach(a=>{const k=a.mailbox+'|'+a.gmail_thread_id;(ac[k]=ac[k]||[]).push(a)});
  const bd=boxDept(),have=new Map(S.threads.map((t,i)=>[t.id,i]));let n=0;
- (r.threads||[]).forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;if(have.has(id)){const o=S.threads[have.get(id)];const nl=Date.parse(row.last_msg_at)||0;if(!o||o._local||nl<=o.last)return;const k0=row.mailbox+'|'+row.gmail_thread_id,t0=mapRow(row,by[k0]||[],ac[k0]||[],o,home);if(t0.msgs.length>=o.msgs.length){metaSaved[id]=keepMine(t0,o);S.threads[have.get(id)]=t0;n++;
+ (r.threads||[]).forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;if(have.has(id)){const o=S.threads[have.get(id)];const nl=Date.parse(row.last_msg_at)||0;if(!o||o._local)return;const k0=row.mailbox+'|'+row.gmail_thread_id;/* __old73: a mail we do not have yet, whatever its date */if(nl<=o.last&&!(by[k0]||[]).some(m=>!o.msgs.some(x=>x.gid===m.gmail_id)))return;const t0=mapRow(row,by[k0]||[],ac[k0]||[],o,home);if(t0.msgs.length>=o.msgs.length){metaSaved[id]=keepMine(t0,o);S.threads[have.get(id)]=t0;n++;
    /* __newmsgs2: same as the poll - if this conversation is open, open the new mails too */
-   if(openMsgs[id]&&t0.msgs.length>o.msgs.length)for(let _j=o.msgs.length;_j<t0.msgs.length;_j++)openMsgs[id].add(_j)}return}const k=row.mailbox+'|'+row.gmail_thread_id,t=mapRow(row,by[k]||[],ac[k]||[],null,home);if(!t.msgs.length)return;S.threads.push(t);metaSaved[id]=JSON.stringify(metaOf(t));n++});return n}
+   if(openMsgs[id]&&nl>o.last&&t0.msgs.length>o.msgs.length)for(let _j=o.msgs.length;_j<t0.msgs.length;_j++)openMsgs[id].add(_j)}return}const k=row.mailbox+'|'+row.gmail_thread_id,t=mapRow(row,by[k]||[],ac[k]||[],null,home);if(!t.msgs.length)return;S.threads.push(t);metaSaved[id]=JSON.stringify(metaOf(t));n++});return n}
 /* 19 Nov 2026: phase "recent" = the newest RECENT_DAYS days (the sign-in screen waits for this, so
    the Inbox is complete when it opens); phase "all" = the rest of HIST_DAYS, quietly afterwards. */
 const RECENT_DAYS=30;
@@ -4238,7 +4238,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-3';
+const APP_BUILD='2026-12-24-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
