@@ -598,7 +598,7 @@ async function healthRun(runId: string, only?: number[]) {
   for (const x of (ph || []) as any[]) if (String(x.file).startsWith("gd:") && !seen.has(x.file)) { seen.add(x.file); todo.push({ kind: "photo", article_id: x.article_id, photo_id: x.id, file: x.file }); }
   const { data: ar } = await sb.from("fc_articles").select("id,card").eq("is_deleted", false).not("card", "is", null).limit(5000);
   for (const x of (ar || []) as any[]) if (String(x.card).startsWith("gd:") && !seen.has(x.card)) { seen.add(x.card); todo.push({ kind: "card", article_id: x.id, photo_id: null, file: x.card }); }
-  let list = todo; if (only) { const { data: bad } = await sb.from("fc_health_checks").select("file").in("id", only); const f = new Set((bad || []).map((x: any) => x.file)); list = todo.filter((x) => f.has(x.file)); }
+  let list = todo; if (only) { const { data: bad } = await sb.from("fc_health_checks").select("file").in("id", only); const f = new Set((bad || []).map((x: any) => x.file)); list = todo.filter((x) => f.has(x.file)); await sb.from("fc_health_checks").delete().in("id", only); } // only the old answers for these files are replaced
   const { data: done } = await sb.from("fc_health_checks").select("file").eq("run_id", runId).limit(30000), have = new Set((done || []).map((x: any) => x.file)); list = list.filter((x) => !have.has(x.file));
   let n = 0;
   for (let i = 0; i < list.length && Date.now() - t0 < 110000; i += 8) {
