@@ -3132,6 +3132,17 @@ function hdrSplit(block){                 // header block -> {name:value}
   h[k]=h[k]?h[k]+', '+v:v});
  return h}
 const hdrPar=(v,k)=>{const m=new RegExp(k+'\\s*=\\s*"([^"]*)"|'+k+'\\s*=\\s*([^;\\s]+)','i').exec(String(v||''));return m?(m[1]||m[2]||''):''};
+/* __name109: a file name in the encoded form (RFC 2231), whole or in numbered pieces */
+function hdrName(v,k){
+ v=String(v||'');let cs='',out='',enc=false;
+ const one=new RegExp('(?:^|;)\\s*'+k+'\\*(?:(\\d+)(\\*)?)?\\s*=\\s*("[^"]*"|[^;]*)','gi'),parts=[];let m;
+ while((m=one.exec(v)))parts.push({n:+(m[1]||0),enc:m[1]===undefined||!!m[2],v:m[3].trim().replace(/^"|"$/g,'')});
+ if(!parts.length)return '';
+ parts.sort((a,b)=>a.n-b.n).forEach((p,i)=>{let t=p.v;
+  if(p.enc){enc=true;if(!i){const q=t.match(/^([^']*)'[^']*'([\s\S]*)$/);if(q){cs=q[1];t=q[2]}}
+   t=t.replace(/%([0-9A-Fa-f]{2})/g,(x,h)=>String.fromCharCode(parseInt(h,16)))}
+  out+=t});
+ return enc?mimeText(out,cs):out}
 const reEsc=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function mimePart(raw){                   // one MIME entity (binary string)
  const cut=String(raw).search(/\r?\n\r?\n/);
@@ -3150,7 +3161,7 @@ function mimePart(raw){                   // one MIME entity (binary string)
  if(enc==='base64')body=b64Dec(body);
  else if(enc==='quoted-printable')body=qpDec(body);
  return {type,h,body,
-  name:hdrWord(hdrPar(h['content-disposition'],'filename')||hdrPar(ct,'name')),
+  name:hdrName(h['content-disposition'],'filename')||hdrName(ct,'name')||hdrWord(hdrPar(h['content-disposition'],'filename')||hdrPar(ct,'name')),
   cid:String(h['content-id']||'').replace(/[<>]/g,'').trim(),
   disp:String(h['content-disposition']||'').split(';')[0].trim().toLowerCase(),
   charset:hdrPar(ct,'charset')}}
@@ -4240,7 +4251,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-9';
+const APP_BUILD='2026-12-24-10';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */

@@ -230,3 +230,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026 (app 2026-12-24-7, not pushed): bug 103 - a picture name with % no longer stops an attached mail from opening. test-odd-pic-103 3. Full test 142: no new failures.
 - 24 Dec 2026 (app 2026-12-24-8, not pushed): bug 77 - every good mail check updates the last-checked time and removes the slow warning. test-last-check-77 4. Full test 143: no new failures.
 - 24 Dec 2026 (app 2026-12-24-9, not pushed): bug 102 - an attached mail's preview is no longer cut where the text only looks like a part border. test-eml-cut-102 4. Full test 144: no new failures.
+- 24 Dec 2026 (app 2026-12-24-10, not pushed): bug 109 - special file names in an attached mail are read, no longer shown as part.pdf. test-enc-name-109 5. Full test 145: no new failures.
