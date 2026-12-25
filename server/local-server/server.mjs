@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
    - the new version restarts 3 times in 5 minutes without ever running 90 s -> every .bak goes back, that version is skipped ---- */
 const STATE_FILE = path.join(here, "update-state.json");
 const readState = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")); } catch { return {}; } };
-const writeState = (o) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(o)); } catch {} };
+const writeState = (o) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify(o)); return true; } catch { return false; } };   /* __speed10: says whether it was saved */
 function rollBack(st, why) {
   console.log(new Date().toISOString(), "UPDATE ROLLBACK -", why, "- putting the old files back");
   /* __rb9: each file is read back and compared; 5 tries, a few seconds apart, then start anyway and say so - never retry for ever */
@@ -214,14 +214,21 @@ const onRequest = async (rq, rs) => {
       if (pj.action === "myRead") {
         if (me.switched_by) { rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, skipped: "switch id" })); }
         const items = (Array.isArray(pj.items) ? pj.items : []).slice(0, 500).filter((x) => x && x.mailbox && x.tid);
-        for (const x of items) await pool.query(`insert into public.rm_reads (user_id, mailbox, tid, at, u) values ($1, lower($2), $3, now(), $4)
-          on conflict (user_id, mailbox, tid) do update set at = now(), u = excluded.u`, [me.id, String(x.mailbox), String(x.tid), !!x.unread]);
+        /* __speed3 (25 Dec 2026): one statement for the whole chunk instead of one call per mark; last mark per mail wins */
+        const uniq = new Map();
+        for (const x of items) uniq.set(String(x.mailbox).toLowerCase() + "|" + String(x.tid), x);
+        const arr = [...uniq.values()];
+        if (arr.length) await pool.query(`insert into public.rm_reads (user_id, mailbox, tid, at, u)
+          select $1, lower(m), t, now(), u from unnest($2::text[], $3::text[], $4::boolean[]) as q(m, t, u)
+          on conflict (user_id, mailbox, tid) do update set at = now(), u = excluded.u`,
+          [me.id, arr.map((x) => String(x.mailbox)), arr.map((x) => String(x.tid)), arr.map((x) => !!x.unread)]);
         rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, saved: items.length }));
       }
       await pool.query(`insert into public.rm_reads (user_id, mailbox, tid, at, u) values ($1, '*', '*', now(), false) on conflict do nothing`, [me.id]);
       const since = Number(pj.since) || 0;
+      const wm13 = Date.now() - 3000;   /* __speed13: taken before the query, with overlap */
       const r = await pool.query(`select mailbox, tid, (extract(epoch from at) * 1000)::bigint at, u from public.rm_reads where user_id = $1 and (tid = '*' or at > to_timestamp($2 / 1000.0))`, [me.id, since]);
-      rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, now: Date.now(), rows: r.rows.map((x) => ({ m: x.mailbox, t: x.tid, at: Number(x.at), u: x.u })) }));
+      rs.writeHead(200, hh); return rs.end(JSON.stringify({ ok: true, now: wm13, rows: r.rows.map((x) => ({ m: x.mailbox, t: x.tid, at: Number(x.at), u: x.u })) }));
     }
     /* 10 Dec 2026: PC health. Every app sends one small report per 15 minutes (speed, errors, memory, PC specs - no mail text).
        pcHealth saves it, pcHealthList gives the admin the newest report per person and PC plus 7-day numbers. Kept 14 days. */
@@ -262,7 +269,7 @@ const onRequest = async (rq, rs) => {
       {
         const body = Buffer.from(JSON.stringify(r2.body));
         const hh = { ...SRV_CORS, "content-type": "application/json" };
-        const gz = gzipFor(rq, hh, body);
+        const gz = await gzipFor(rq, hh, body);
         if (gz) { hh["content-encoding"] = "gzip"; hh["vary"] = "Accept-Encoding"; hh["Content-Length"] = String(gz.length); }
         rs.writeHead(r2.status, hh);
         return rs.end(gz || body);
@@ -352,7 +359,7 @@ const onRequest = async (rq, rs) => {
     {
       const hh = { ...Object.fromEntries(res.headers), "access-control-allow-private-network": "true" };   // Chrome: public page -> localhost
       if (slim) { delete hh["content-length"]; delete hh["Content-Length"]; }
-      const gz = gzipFor(rq, hh, out);
+      const gz = await gzipFor(rq, hh, out);
       if (gz) { hh["content-encoding"] = "gzip"; hh["vary"] = "Accept-Encoding"; delete hh["content-length"]; hh["Content-Length"] = String(gz.length); }
       rs.writeHead(res.status, hh);
       rs.end(gz || out);
@@ -903,7 +910,8 @@ else setTimeout(() => searchIndex().catch((e) => log("search index error:", e.me
    Level 5 costs a few milliseconds and saves most of those bytes. Small answers, and
    anything already encoded, are left exactly as they were. */
 const GZ_MIN = 1024;
-function gzipFor(rq, headers, body) {
+const gzipAsync = (b) => new Promise((ok, no) => zlib.gzip(b, { level: 5 }, (e, r) => (e ? no(e) : ok(r))));   /* __speed10 (Codex #152) */
+async function gzipFor(rq, headers, body) {
   try {
     if (!body || body.length < GZ_MIN) return null;
     const ae = String(rq.headers["accept-encoding"] || "");
@@ -912,7 +920,7 @@ function gzipFor(rq, headers, body) {
     if (h["content-encoding"]) return null;
     const type = String(h["content-type"] || "");
     if (type && !/json|text|javascript|xml|html|csv/i.test(type)) return null;
-    return zlib.gzipSync(body, { level: 5 });
+    return await gzipAsync(body);
   } catch (e) { return null; }
 }
 /* __gzip:end */
@@ -1724,7 +1732,13 @@ const UPD_BASE = (process.env.UPDATE_BASE || "https://raw.githubusercontent.com/
 const UPD_FILES = ["server.mjs", "sbshim.mjs", "backup.mjs", "rugs-mail.bundle.mjs", "rugs-mail-list.bundle.mjs", "rugs-mail-task.bundle.mjs", "rugs-mail-switch.bundle.mjs", "rugs-mail-cal.bundle.mjs", "rugs-mail-push.bundle.mjs", "mail-watch.mjs"];
 const verFile = path.join(here, "version.txt");
 const myVer = () => { try { return fs.readFileSync(verFile, "utf8").trim(); } catch { return ""; } };
+let UPD_BUSY = 0;   /* __speed10 (Codex #154): one update check at a time; a stuck one is given up after 15 minutes */
 async function selfUpdate() {
+  if (UPD_BUSY && Date.now() - UPD_BUSY < 900000) return;
+  UPD_BUSY = Date.now();
+  try { return await selfUpdate1(); } finally { UPD_BUSY = 0; }
+}
+async function selfUpdate1() {
   const r = await fetch(UPD_BASE + "version.txt", { cache: "no-store" });
   if (!r.ok) return log("update check: the update address answered", r.status);
   const want = (await r.text()).trim();
@@ -1759,17 +1773,18 @@ async function selfUpdate() {
   const chk = path.join(os.tmpdir(), "rz-upd-" + process.pid);
   try {
     fs.mkdirSync(chk, { recursive: true });
-    const { spawnSync } = await import("node:child_process");
+    const { execFile } = await import("node:child_process");   /* __speed10: async, so mail requests are served while the code is checked */
     for (const [f, txt] of got) {
       const t = path.join(chk, f); fs.writeFileSync(t, txt);
-      const c = spawnSync(process.execPath, ["--check", t], { encoding: "utf8", timeout: 30000 });
+      const c = await new Promise((ok) => execFile(process.execPath, ["--check", t], { encoding: "utf8", timeout: 30000 }, (err, so, se) => ok({ status: err ? (typeof err.code === "number" ? err.code : 1) : 0, stderr: se, error: err })));
       if (c.status !== 0) return log("update stopped -", f, "has a code error, nothing was changed:", String(c.stderr || c.error || "").split("\n").slice(0, 3).join(" | ").slice(0, 300));
     }
   } finally { try { fs.rmSync(chk, { recursive: true, force: true }); } catch {} }
   const names = got.map((x) => x[0]), prevVer = myVer();
   const had = names.filter((f) => fs.existsSync(path.join(here, f)));   /* __rb9: which files must come back */
   for (const f of names) { const p = path.join(here, f); if (fs.existsSync(p)) fs.copyFileSync(p, p + ".bak"); }   /* back up ALL files first */
-  writeState({ phase: "swapping", from: prevVer, to: want, files: names, had });
+  /* __speed10 (Codex #150): no file is replaced unless the recovery record is really on disk */
+  if (writeState({ phase: "swapping", from: prevVer, to: want, files: names, had }) === false || readState().phase !== "swapping") return log("update stopped - the recovery record could not be saved, nothing was replaced");
   for (const [f, txt] of got) {
     const p = path.join(here, f);
     fs.writeFileSync(p + ".new", txt);

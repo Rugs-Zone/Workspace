@@ -482,6 +482,8 @@ async function rzFind(boxes, words, limit, deep, ids, f, offset, mine) {
   }
   /* ask for one more than we need, so the app knows whether a "Show more" is worth drawing */
   const lim = Math.min(Math.max(Number(limit) || 500, 1), 500);
+  /* __speed9 (Codex #142): past the 5,000 cap there is nothing more; before, every page after it repeated page 5,000 with more = true */
+  if (Number(offset) > 5000) return { threads: [], messages: [], activity: [], more: false, offset: Number(offset), limit: lim, capped: true };
   const off = Math.min(Math.max(Number(offset) || 0, 0), 5000);
   const pLim = P(lim + 1), pOff = P(off);
   const sql = "with k as (" + keys + "), t as materialized (select " + RZ_T_COLS +

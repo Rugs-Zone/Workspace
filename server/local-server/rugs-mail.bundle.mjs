@@ -2050,7 +2050,7 @@ async function handle(a, p, t0) {
         }
         if (Object.keys(patch).length) {
           patch.updated_at = (/* @__PURE__ */ new Date()).toISOString();
-          await sb.from("rm_threads").update(patch).eq("mailbox", c.mailbox).eq("gmail_thread_id", c.threadId);
+          { const { error: __speed4 } = await sb.from("rm_threads").update(patch).eq("mailbox", c.mailbox).eq("gmail_thread_id", c.threadId); if (__speed4) throw new E("Could not save this change - please try again", 503); }
         }
         if (before) {
           const did = await gmailWrite(c.mailbox, c.threadId, patch, before);
@@ -2116,7 +2116,7 @@ ${String(p.thread.body || "").slice(0, 3e3)}
         prefs.ooo.since = (/* @__PURE__ */ new Date()).toISOString();
         await sb.from("rm_threads").update({ ooo_sent: false }).eq("owner_id", u.id);
       }
-      await sb.from("rm_users").update({ prefs }).eq("id", u.id);
+      { const { error: __speed4 } = await sb.from("rm_users").update({ prefs }).eq("id", u.id); if (__speed4) throw new E("Could not save your settings - please try again", 503); }
       return { ok: true, prefs };
     }
     case "schedule": {

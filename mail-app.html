@@ -695,7 +695,7 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}/* __csp19: a test address must be this PC or our own domain - never somewhere else that would receive the sign-in key */if(MAIL_API_TEST&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-z0-9-]+\.)*(rugserp|rugscreation)\.com)(\/|$)/i.test(MAIL_API_TEST))MAIL_API_TEST='';
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){/* __off67 */if(/^(list|more|find|thread|sync|attachment|img|inlineImg)$/.test(action)&&document.body.classList.contains('rz-offline')){/* __offsaved */if(window.rzDesktop&&window.rzDesktop.version>=2&&!/^(find|sync)$/.test(action))p={...p,savedOnly:1};else throw new Error('Working offline - open Send / Receive and press Go online')}let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(action==='list'&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}
+async function api(action,p={}){/* __off67 */if(/^(list|more|find|thread|sync|attachment|img|inlineImg)$/.test(action)&&document.body.classList.contains('rz-offline')){/* __offsaved */if(window.rzDesktop&&window.rzDesktop.version>=2&&!/^(find|sync)$/.test(action))p={...p,savedOnly:1};else throw new Error('Working offline - open Send / Receive and press Go online')}let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(/^(list|more|find)$/.test(action)/* __speed11 */&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}
  const j=await r.json().catch(e=>(r.ok?{__bad:1}:{error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
  clearTimeout(_at);if(_ac&&_ac.signal.aborted&&(!j||j.__bad||j.error))throw new Error('Server is slow - no answer in 45 seconds');   /* __whole12 */
  /* __deskslim 15 Dec 2026: desktop app - the server sends a mail's attachments as 'att' so the app's PC copy does not pre-download every file of a year (70 GB on C:); here they get their normal name back. Older saved copies may still say 'attachments'. */
@@ -1431,7 +1431,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if(d.qsend){const t=T_(d.qsend),txt=$('#qr').value.trim(),p=$('#qrP').value.trim(),dv=$('#qrD').value;if(!txt){toast('Write a reply first');return}
   if((p&&!dv)||(!p&&dv)){toast('Add both the promise and its date');return}
   if(!d.qto){toast('No address found to reply to - open the full editor and type it');return}
-  /* __qclr44: emptied first, so the redraw has nothing to put back */['#qr','#qrP','#qrD'].forEach(i=>{const x=$(i);if(x)x.value=''});sendReply(t,txt,p,dv,false,false,'',true,{to:d.qto,cc:''});return}   /* __qr27: only the address on the screen */
+  /* __qclr44: emptied first, so the redraw has nothing to put back */try{rzQrDrop(t.id)}catch(e){logErr(e)}['#qr','#qrP','#qrD'].forEach(i=>{const x=$(i);if(x)x.value=''});sendReply(t,txt,p,dv,false,false,'',true,{to:d.qto,cc:''});return}   /* __qr27: only the address on the screen */
  if('newcirc'in d){circDlg();return}
  if(b.id==='bell'){bell();return}
  if(b.id==='meBtn'){meMenu();return}
@@ -2051,8 +2051,9 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
   if(rows.length){const oldest=rows.reduce((n,r)=>Math.min(n,Date.parse(r.last_msg_at)||0),Infinity);
    prev.forEach((o,id)=>{if(!seen.has(id)&&!o._local&&!o._cache&&o.last<oldest&&bd[String(o.box).toLowerCase()])out.push(o)})}
   Object.assign(metaSaved,ms);S.threads=out;return{newMail,changed,n:rows.length}}
+ const ix7=new Map();S.threads.forEach((t,i)=>{if(!ix7.has(t.id))ix7.set(t.id,i)});/* __speed7 */
  r.threads.forEach(row=>{const home=bd[String(row.mailbox).toLowerCase()];if(!home)return;const id=home+':'+row.gmail_thread_id;
-  const ex=S.threads.findIndex(t=>t.id===id),old=ex>=0?S.threads[ex]:null;
+  const ex=ix7.has(id)?ix7.get(id):-1,old=ex>=0?S.threads[ex]:null;
   const k=row.mailbox+'|'+row.gmail_thread_id;if(old&&old._rs&&!old._cache&&old._rs===rowSig(row,by[k]||[],ac[k]||[],id))return;   // nothing new in it
   const t=mapRow(row,by[k]||[],ac[k]||[],old,home);if(!t.msgs.length)return;
   if(!full){const had=new Set((old?old.msgs:[]).map(m=>m.gid)),known=old&&!old._cache;   /* 24 Nov 2026: a colleague's mail is mail we received */
@@ -2063,17 +2064,18 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
   /* __newmsgs: the 15-second poll can bring several mails at once - open EVERY one of
      them, not only the newest, or the ones in between stay folded with no sign of it. */
   if(openMsgs[id]&&t.msgs.length>old.msgs.length)for(let _i=old.msgs.length;_i<t.msgs.length;_i++)openMsgs[id].add(_i);
- }else S.threads.push(t);
+ }else{S.threads.push(t);ix7.set(id,S.threads.length-1)}
   metaSaved[id]=srv;t._rs=rowSig(row,by[k]||[],ac[k]||[],id);changed++});
  return{newMail,changed,n:(r.threads||[]).length}}
 
 /* save tracking changes (owner, status, promise, topic, folder, flag, read, transfer) + new activity */
 let flushT;function liveFlush(){if(!window.__liveReady)return;clearTimeout(flushT);flushT=setTimeout(flushNow,600)}
-function flushNow(){const ch=[];
+var FLT_N=0,FLT_T=null;/* __speed5 */try{window.addEventListener('online',function(){FLT_N=0;/* __speed5b */try{flushNow()}catch(e){logErr(e)}})}catch(e){logErr(e)}
+function flushNow(){const ch=[],undo=[];
  S.threads.forEach(t=>{if(t._local)return;const j=JSON.stringify(metaOf(t)),newH=t.hist.slice(t._hn||0);if(metaSaved[t.id]===j&&!newH.length)return;
   const old=metaSaved[t.id]?JSON.parse(metaSaved[t.id]):{},m=metaOf(t),patch={};for(const k in m)if(JSON.stringify(m[k])!==JSON.stringify(old[k]))patch[k]=m[k];
-  ch.push({mailbox:t.box,threadId:gidOf(t),patch,log:newH.map(h=>({kind:h.t,text:h.txt}))});metaSaved[t.id]=j;t._hn=t.hist.length});
- if(ch.length)api('meta',{changes:ch}).catch(e=>{toast('Not saved: '+e.message);loadList(true).then(render).catch(e=>logErr(e))});
+  ch.push({mailbox:t.box,threadId:gidOf(t),patch,log:newH.map(h=>({kind:h.t,text:h.txt}))});undo.push({id:t.id,was:metaSaved[t.id],now:j,hn:t._hn||0});metaSaved[t.id]=j;t._hn=t.hist.length});
+ if(ch.length)api('meta',{changes:ch}).then(()=>{FLT_N=0}).catch(e=>{/* __speed5: not saved = still pending, never marked saved */if(!e||!e.status||e.status>=500){undo.forEach(u=>{if(metaSaved[u.id]!==u.now)return;if(u.was===undefined)delete metaSaved[u.id];else metaSaved[u.id]=u.was;const t=T_(u.id);if(t)t._hn=u.hn});FLT_N++;toast('Not saved yet ('+((e&&e.message)||'no connection')+') - your change is kept and will be tried again');clearTimeout(FLT_T);if(FLT_N<=8)FLT_T=setTimeout(flushNow,Math.min(60000,2000*Math.pow(2,FLT_N-1)))}else{toast('Not saved: '+e.message);loadList(true).then(render).catch(e=>logErr(e))}});
  Object.keys(SHARED_MK).forEach(saveShared)}
 /* shared lists (admin only): fetch the latest copy, merge item by item (3-way: what I last loaded → what I have now → what the server has now), then save */
 const SHARED_MK={circulars:'__circ',cats:'__cats',rules:'__rules',blocked:'__blocked',templates:'__tpl',folders:'__fold'};
@@ -2601,9 +2603,18 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-crit]');if
  if(e.target.closest('[data-alertedit]')){e.preventDefault();e.stopPropagation();alertEdit()}},true);
 
 /* ---------- keep the screen still while new mail arrives ---------- */
+/* __speed2 (25 Dec 2026, Codex #160): one Quick-reply draft per user and conversation, kept in this tab's session storage */
+const QRD_K='rz-qrd';let QRD_T=0;
+function qrdAll(){try{return JSON.parse(sessionStorage.getItem(QRD_K)||'{}')}catch(e){return {}}}
+function rzQrGet(id){try{const d=qrdAll()[ME+'|'+id];return d&&(d.v||d.p||d.d)?d:null}catch(e){return null}}
+function rzQrPut(id,v,p,d){try{const a=qrdAll(),k=ME+'|'+id;if(v||p||d)a[k]={v:v||'',p:p||'',d:d||''};else delete a[k];sessionStorage.setItem(QRD_K,JSON.stringify(a))}catch(e){logErr(e)}}
+window.rzQrDrop=function(id){rzQrPut(id,'','','')};
+window.rzQrAny=function(){try{const a=qrdAll();return Object.keys(a).some(k=>k.indexOf(ME+'|')===0)||!!($('#qr')&&$('#qr').value.trim())}catch(e){return true}};
+document.addEventListener('input',e=>{const x=e.target;if(!x||!x.id||!/^(qr|qrP|qrD)$/.test(x.id))return;clearTimeout(QRD_T);const id=openId;QRD_T=setTimeout(()=>{if($('#qr'))rzQrPut(id,$('#qr').value,$('#qrP')?.value,$('#qrD')?.value)},250)},true);
+window.addEventListener('pagehide',()=>{try{if($('#qr')&&openId)rzQrPut(openId,$('#qr').value,$('#qrP')?.value,$("#qrD")?.value)}catch(e){logErr(e)}});
 const _rrBase=renderRead;
 renderRead=function(){const q=$('#qr'),keep=q&&q.dataset.t===String(openId)?{v:q.value,p:$('#qrP')?.value,d:$('#qrD')?.value,f:document.activeElement===q,s:q.selectionStart}:null,rb=document.querySelector('.rbody'),sc=rb?rb.scrollTop:0,same=rb&&rb.dataset.t===String(openId);
- _rrBase();const nq=$('#qr');if(nq)nq.dataset.t=String(openId);const nb=document.querySelector('.rbody');if(nb){nb.dataset.t=String(openId);if(same)nb.scrollTop=sc}
+ _rrBase();const nq=$('#qr');if(nq)nq.dataset.t=String(openId);/* __speed2: a draft saved for this conversation comes back */if(nq&&!keep){try{const d=rzQrGet(openId);if(d){nq.value=d.v||'';if($('#qrP'))$('#qrP').value=d.p||'';if($('#qrD'))$('#qrD').value=d.d||''}}catch(e){logErr(e)}}const nb=document.querySelector('.rbody');if(nb){nb.dataset.t=String(openId);if(same)nb.scrollTop=sc}
  if(keep&&nq){nq.value=keep.v;if($('#qrP'))$('#qrP').value=keep.p||'';if($('#qrD'))$('#qrD').value=keep.d||'';if(keep.f){nq.focus();try{nq.setSelectionRange(keep.s,keep.s)}catch(e){logErr(e)}}}};
 function renderListKeep(){const m=document.querySelector('.list .msgs'),sc=m?m.scrollTop:0;renderList();const n=document.querySelector('.list .msgs');if(n)n.scrollTop=sc}
 function newInOpenBanner(){const r=document.querySelector('.rtop');if(!r||r.querySelector('.newbar'))return;const b=document.createElement('button');b.className='btn newbar';b.style.cssText='margin-top:8px;width:100%;background:var(--blue);color:#fff;border-color:transparent';b.innerHTML=ico('inbox')+' New mail in this conversation — show it';b.onclick=()=>{b.remove();renderRead()};r.appendChild(b)}
@@ -3767,8 +3778,8 @@ function bkPaint(rows){try{const b=document.querySelector('.list .lhead .bkbar')
 const KEYS=[['j / ↓','Next mail'],['k / ↑','Previous mail'],['Enter','Open mail'],['r','Reply'],['Shift + R','Reply all'],['f','Forward'],['e','Archive'],['Delete / #','Delete (with undo)'],['d','Mark done'],['s','Flag / unflag'],['u','Mark unread'],['x','Select / unselect'],['p','Print'],['/','Search'],['n','New mail'],['Esc','Close'],['?','This list']];
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;if($('#layer').innerHTML&&e.key!=='?')return;
  if(e.key==='?'){e.preventDefault();const L=dlg('Keyboard shortcuts',`<div class="kgrid">${KEYS.map(([k,l])=>`<kbd>${esc(k)}</kbd><span>${esc(l)}</span>`).join('')}</div>`,`<button class="btn" data-c>Close</button>`);L.querySelector('[data-c]').onclick=()=>L.innerHTML='';return}
- if(app!=='mail')return;const rows=listRows(),i=rows.findIndex(t=>t.id===openId),t=openId&&T_(openId),k=e.key;
- const go=n=>{const x=rows[Math.max(0,Math.min(rows.length-1,n))];if(x){open(x.id);document.querySelector(`.list .m[data-open="${CSS.escape(x.id)}"]`)?.scrollIntoView({block:'nearest'})}};
+ if(app!=='mail')return;var KBR=window.__kbr;/* __speed12 */const rows=listRows(),i=(KBR&&KBR.id===openId&&rows[KBR.ix]&&rows[KBR.ix].id===openId)?KBR.ix:rows.findIndex(t=>t.id===openId),t=openId&&T_(openId),k=e.key;
+ const go=n=>{const ix=Math.max(0,Math.min(rows.length-1,n)),x=rows[ix];if(x){window.__kbr={id:x.id,ix};open(x.id);document.querySelector(`.list .m[data-open="${CSS.escape(x.id)}"]`)?.scrollIntoView({block:'nearest'})}};
  if(k==='j'||k==='ArrowDown'){e.preventDefault();go(i<0?0:i+1);return}
  if(k==='k'||k==='ArrowUp'){e.preventDefault();go(i<0?0:i-1);return}
  if(!t)return;const ro=canSee(t.dept)==='view';
@@ -4284,7 +4295,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-24-20';
+const APP_BUILD='2026-12-25-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -7289,8 +7300,12 @@ function loadedBytes(t){let b=0;try{((t&&t.msgs)||[]).forEach(m=>{if(m&&(m.raw||
 
 /* Put a conversation back to "not loaded": the preview stays, the heavy text goes, and
    opening it fetches it again (t.full=false is the app's own flag for that). */
+/* __speed1 (25 Dec 2026, Codex #129): unsent, failed or unsaved mail is never trimmed, so Try again sends the whole original. */
+function memHoldMsg(m){try{return !!(m&&(m.sending||m.failed||m._local||m.sched||m.scheduled))}catch(e){return false}}
+function memHoldThread(t){try{return !!(t&&(t._local||t._new||t._dirty||(t.msgs||[]).some(memHoldMsg)))}catch(e){return false}}
 function stripLoaded(t){
  let freed=0;
+ if(memHoldThread(t))return 0;
  try{
   ((t&&t.msgs)||[]).forEach(m=>{
    if(!m)return;
@@ -8738,6 +8753,7 @@ function srchFilters(raw) {
 function srchHasFilter(f) { return !!(f.from || f.to || f.subject || f.att || f.before || f.after || f.in); }
 /* replaces the 24 Nov serverFind: it now sends the filters, asks for 500 instead of 200,
    and can fetch the next 500 without throwing away the ones already on screen. */
+var FSEQ = {};/* __speed9: newest request per search text + page */
 serverFind = function (raw, again, offset) {
   const q = String(raw || '').trim();
   const f = q ? srchFilters(q) : {};
@@ -8747,8 +8763,10 @@ serverFind = function (raw, again, offset) {
   if (!again && !off && FND.q === q && (FND.busy || FND.at)) return;      /* already asked */
   FND = { q, ids: (FND.q === q && off) ? FND.ids : new Set(), busy: true, err: '', text: FND.text, at: 0, n: 0, ms: 0, more: false, off };
   try { renderListKeep(); } catch(e){logErr(e)}
+  const sk = q + '|' + off, mySeq = FSEQ[sk] = (FSEQ[sk] || 0) + 1;
   api('find', { q, f, limit: 500, offset: off }).then(r => {
     if (($('#q') ? $('#q').value : '').trim() !== q) return;              /* they typed on */
+    if (FSEQ[sk] !== mySeq) return;                                        /* a newer answer for this page is on its way or already here */
     if (!Array.isArray(r.words)) { FND = { q, ids: new Set(), busy: false, err: '', text: true, at: 0, n: 0, ms: 0, more: false, off: 0 }; return; }
     const before = new Set(S.threads.map(t => t.id)), bd = boxDept(), ids = new Set(FND.ids);
     mergeList(r);
@@ -8761,7 +8779,9 @@ serverFind = function (raw, again, offset) {
     render();
   }).catch(e => {
     if (($('#q') ? $('#q').value : '').trim() !== q) return;
-    FND = { q, ids: FND.ids, busy: false, err: e.message || 'Search failed', text: true, at: Date.now(), n: 0, ms: 0, more: false, off };
+    if (FSEQ[sk] !== mySeq) return;
+    FND = { q, ids: FND.ids, busy: false, err: off ? '' : (e.message || 'Search failed'), text: true, at: Date.now(), n: 0, ms: 0, more: !!off, off: Math.max(0, off - 500) };
+    if (off) toast('Could not get the next results - press Show more again');
     try { renderListKeep(); } catch(e2){logErr(e2)}
   });
 };
@@ -10958,7 +10978,7 @@ if(typeof stbarPaint==="function"){
 
  /* ---- M1: folding a mail up frees what fetching it cost ---- */
  function freeMsg(t,m){
-  if(!m||!m.wasLight||m.saved)return 0;   /* __savedcopy */
+  if(!m||!m.wasLight||m.saved||(typeof memHoldMsg==="function"&&memHoldMsg(m)))return 0;   /* __savedcopy */
   if(!m.raw&&!m.html)return 0;
   var f=0;
   try{
@@ -12169,8 +12189,23 @@ var key=function(t){return String(t.box||'').toLowerCase()+'|'+gidOf(t)};
 function lastIn(t){var a=0,ms=t.msgs||[];if(!ms.length)return t.last||0;
  for(var i=0;i<ms.length;i++){var m=ms[i];if(!m)continue;var inn=typeof recvMsg==='function'?recvMsg(m,t):!m.ours;if(inn&&m.at>a)a=m.at}return a}
 function mine(t){var r=R[key(t)],li=lastIn(t);if(r)return r.u?true:li>r.at+999;return li>B?true:!!t._su}
+/* __speed3 (25 Dec 2026, Codex #139/#146): a mark stays in Q until the server says it saved it. Sent in chunks of 200;
+   a failed or short answer keeps the marks and tries again later (2 s, 4 s ... 60 s) and when the internet comes back. */
+var QB=false,QF=0;
+function flushQ(){clearTimeout(qT);qT=null;if(QB)return;var ks=Object.keys(Q);if(!ks.length)return;
+ var take=ks.slice(0,200),objs=take.map(function(k){return Q[k]});QB=true;
+ var owner=OWNER;
+ api('myRead',{items:objs}).then(function(r){QB=false;
+  var ok=r&&r.ok&&(r.skipped||r.saved>=objs.length);
+  if(owner!==OWNER)return;
+  if(ok){QF=0;take.forEach(function(k,i){if(Q[k]===objs[i])delete Q[k]});if(Object.keys(Q).length)qT=setTimeout(flushQ,50)}
+  else retry()
+ }).catch(function(e){QB=false;logErr(e);if(owner===OWNER)retry()})}
+function retry(){QF=Math.min(QF+1,6);clearTimeout(qT);qT=setTimeout(flushQ,Math.min(60000,1000*Math.pow(2,QF)))}
+try{window.addEventListener('online',function(){QF=0;if(Object.keys(Q).length)flushQ()})}catch(e){logErr(e)}
+window.rzReadsPending=function(){return Object.keys(Q).length};
 function push(t,u){var k=key(t);R[k]={at:Date.now(),u:!!u};Q[k]={mailbox:String(t.box||'').toLowerCase(),tid:gidOf(t),unread:!!u};
- clearTimeout(qT);qT=setTimeout(function(){var items=Object.keys(Q).map(function(k){return Q[k]});Q={};if(items.length)api('myRead',{items:items}).catch(function(e){logErr(e)})},800)}
+ clearTimeout(qT);qT=setTimeout(flushQ,800)}
 /* __own18: marks belong to one sign-in. When it changes, forget them (and anything not sent yet) and fetch the new ones */
 var OWNER=null;function own(){var tk=typeof TOKEN==='undefined'?'':TOKEN;if(OWNER===tk)return;var first=OWNER===null;OWNER=tk;if(first)return;
  R={};B=0;READY=false;SINCE=0;FRESH={};Q={};clearTimeout(qT);
@@ -12544,7 +12579,7 @@ body.rz-offline .stbar,body.rz-offline #stT{color:#a4262c}
   try{if(a==='x'){w&&w.remove();return}
    if(a==='all'){if(typeof syncNow==='function')syncNow();else if(typeof poll==='function')poll();toast('Checking all mailboxes\u2026')}
    else if(a==='upd'){Promise.resolve(typeof poll==='function'?poll():null).then(function(ok){render();toast(ok===false?'Could not update — check the internet and try again':ok===null?'Still checking — try again in a moment':'Folder updated')}).catch(function(er){toast('Could not update: '+er.message)})}
-   else if(a==='send'){var n=0;(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m,i){if(m.failed){var bt=document.querySelector('[data-retry="'+t.id+':'+i+'"]');if(bt){bt.click();n++}}})});toast(n?'Sending '+n+' mail'+(n>1?'s':'')+' again':'Open a "Not sent" mail and press Try again')}
+   else if(a==='send'){var n=0,skip=0,stop0=function(){return 'one or more need a change first'};(S.threads||[]).forEach(function(t){(t.msgs||[]).forEach(function(m,i){if(m.failed){/* __speed8: same steps as the Try again button */var stop=(typeof rzRetryStop==='function')?rzRetryStop(m):null;if(stop){skip++;return}m.failed=false;m.failErr='';try{liveSend(t,m,m.fwd,!!m.wasNew);n++}catch(x){m.failed=true;logErr(x)}}})});try{render()}catch(x){logErr(x)}toast(n?'Sending '+n+' mail'+(n>1?'s':'')+' again'+(skip?' ('+skip+' need you to open them)':''):(skip?'Open the "Not sent" mail and press Try again - '+stop0():'No failed mail to send'))}
    else if(a==='off'){var on=!document.body.classList.contains('rz-offline');document.body.classList.toggle('rz-offline',on);
     if(on){_pollOn=pollT;clearInterval(pollT);pollT=0;toast('Working offline - no new mail is fetched until you go online')}else{clearInterval(pollT);pollT=setInterval(poll,window.LITE&&!window.BOOSTWK?60000:window.SLOW_PC?30000:15000);poll().catch(function(er){logErr(er)});toast('Back online')}}
    srWin()}catch(er){logErr(er);toast('Could not do that: '+er.message)}},true);
@@ -12890,7 +12925,7 @@ document.head.appendChild(st);
    If the PC freezes for 3 s or more, a one-time hint (at most once an hour) points to the button. */
 (function(){try{
  function heap(){try{return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0}catch(e){return 0}}
- function writing(){var ed=document.querySelector('#layer #cb');if(!ed)return false;var c=ed.cloneNode(true);c.querySelectorAll('[data-sig],[data-trail],blockquote').forEach(function(x){x.remove()});return !!(c.innerText||'').trim()}
+ function writing(){try{if(window.rzQrAny&&rzQrAny())return true}catch(e){logErr(e)}var ed=document.querySelector('#layer #cb');if(!ed)return false;var c=ed.cloneNode(true);c.querySelectorAll('[data-sig],[data-trail],blockquote').forEach(function(x){x.remove()});return !!(c.innerText||'').trim()}
  function go(){if(writing()){toast('Send or save the mail you are writing first, then press Boost');return}
   try{localStorage.setItem('rugs-lite','1');localStorage.setItem('rugs-boost',JSON.stringify({at:Date.now(),mb:heap()}))}catch(e){logErr(e)}
   toast('⚡ Boosting… Rugs Email restarts in a moment');setTimeout(function(){try{location.reload()}catch(e){logErr(e)}},600)}
@@ -13224,7 +13259,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  function key(t,m){return (m&&m.gid)||((t&&t.id)+'@'+(m&&m.at))}
  var _sv=0;function pfPut(map){/* __bulk19: nothing is dropped; the server says so if the settings ever get too large */
   S.prefs=Object.assign({},S.prefs,{pfold:map});window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);_sv=setTimeout(function(){api('savePrefs',{prefs:{pfold:PF()}}).catch(function(e){toast('Folder move not saved: '+e.message)})},400)}
- function live(f){try{return myFolders().indexOf(f)>=0}catch(e){logErr(e,'pfold');return false}}
+ var _LV=null;/* __speed6: folder names built once per list pass */function live(f){try{if(!_LV)_LV=new Set(myFolders());return _LV.has(f)}catch(e){logErr(e,'pfold');return false}}
  function mailsOf(t,mi){var ms=t.msgs||[];if(mi!=null&&mi!==''&&ms[+mi])return [ms[+mi]];return ms.slice()}
  function pfSet(map,t,mi,to){var ms=mailsOf(t,mi),was=ms.map(function(m){var k=key(t,m);return [k,map[k]]});
   ms.forEach(function(m){var k=key(t,m);if(to==='inbox')delete map[k];else map[k]=to});
@@ -13234,7 +13269,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  function hasPF(t,mi){var map=PF();return mailsOf(t,mi).some(function(m){return !!map[key(t,m)]})}
  window.rzPfold={move:pfMove,map:PF};
  /* 1 - the list: my folder shows my mails; everywhere else (Inbox, All, person ...) they are hidden for me */
- var _lr=listRows;listRows=function(){var r=_lr.apply(this,arguments);try{var map=PF();if(!Object.keys(map).length)return r;
+ var _lr=listRows;listRows=function(){_LV=null;var r=_lr.apply(this,arguments);try{var map=PF();if(!Object.keys(map).length)return r;
   var q=($('#q')&&$('#q').value||'').trim();
   if(view.type==='folder'){var F=view.folder;if(!own(F))return r;var have={};r.forEach(function(x){have[x.id+'|'+(x._one?x._mi:'')]=1;if(!x._one)have[x.id+'|*']=1});var add=[];
    (S.threads||[]).forEach(function(t){if(!t||!t.msgs||['deleted','purged','junk'].indexOf(t.folder)>=0||have[t.id+'|*'])return;try{if(!canSee(t.dept))return}catch(e){return}
@@ -13348,7 +13383,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 (function(){try{
  if(!window.rzDesktop)return;
  var K='rz-deskslim-1';
- function writing(){try{return !!document.querySelector('#layer [data-send], #layer [contenteditable="true"]')}catch(e){return true}}
+ function writing(){try{if(window.rzQrAny&&rzQrAny())return true;return !!document.querySelector('#layer [data-send], #layer [contenteditable="true"]')}catch(e){return true}}
  function go(){
   try{var me=typeof ME!=='undefined'?ME:'';if(!TOKEN||!me||!window.__liveReady)return setTimeout(go,5000);
    var done=JSON.parse(localStorage.getItem(K)||'{}');if(done[me])return;
