@@ -155,6 +155,45 @@ form[hidden]{display:none}.kf .f{margin-bottom:8px}.kf{border-top:1px solid var(
  #prt .tot td{font-weight:700}#prt .dr{font-weight:700;border:2px solid #000;display:inline-block;padding:1px 10px;margin-left:10px}
  #prt .fine{font-size:11px;color:#333;margin-top:10px}
 }
+/* ---- Dashboard stage: colour blocks, oversized type, depth, 3D rug, parallax, lighting ---- */
+.hero{--sy:0;--mx:0;--my:0;--lx:70%;position:relative;overflow:hidden;isolation:isolate;border-radius:calc(var(--radius-card) + 6px);margin-bottom:16px;min-height:clamp(380px,54vh,560px);background:#0d1128;color:#f2ecdd;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:end;box-shadow:0 30px 60px -30px rgba(13,17,40,.8),0 2px 0 rgba(255,255,255,.04) inset}
+.hero .hv{position:absolute;inset:0;pointer-events:none;transform:translate3d(calc(var(--mx)*var(--d,0)*-22px),calc(var(--sy)*var(--d,0)*-.32px),0)}
+.hero .light{background:radial-gradient(ellipse 46% 60% at var(--lx) 18%,rgba(255,206,128,.42),rgba(255,206,128,0) 70%),radial-gradient(ellipse 40% 50% at 6% 96%,rgba(66,98,255,.32),rgba(66,98,255,0) 70%);z-index:0}
+.hero .cone{z-index:1;background:linear-gradient(180deg,rgba(255,224,170,.22),rgba(255,224,170,0) 78%);clip-path:polygon(calc(var(--lx) - 6%) 0,calc(var(--lx) + 6%) 0,calc(var(--lx) + 30%) 100%,calc(var(--lx) - 30%) 100%);filter:blur(34px);opacity:.7;mix-blend-mode:screen}
+.hero .giant{z-index:1;display:flex;align-items:center;justify-content:flex-end;padding-right:2%;font:800 clamp(140px,31vw,520px)/.8 var(--font-heading);letter-spacing:-.06em;color:#161c3f;white-space:nowrap;user-select:none}
+.hero .stage{z-index:2;perspective:1100px;perspective-origin:50% 30%}
+.hero .rigs{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:translate3d(14vw,-4%,0) rotateX(calc(58deg + var(--my)*-7deg - var(--sy)*.012deg)) rotateZ(calc(-26deg + var(--mx)*9deg + var(--sy)*.05deg)) scale(var(--rs,1));animation:rugIn 1.3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rugIn{from{transform:translate3d(14vw,-30%,0) rotateX(80deg) rotateZ(-70deg) scale(var(--rs,1));opacity:0}to{opacity:1}}
+.hero .rug{position:absolute;left:-190px;top:-125px;width:380px;height:250px;border-radius:3px;background:#4a1a21;transform:translateZ(calc(var(--z,0)*1px))}
+.hero .rug.top{background:#7c2a33;box-shadow:inset 0 0 0 7px #7c2a33,inset 0 0 0 10px #e3a83a,inset 0 0 0 16px #26357a,inset 0 0 0 19px #e3a83a;overflow:visible}
+.hero .rug.top::before,.hero .rug.top::after{content:"";position:absolute;top:6px;bottom:6px;width:20px;background:repeating-linear-gradient(0deg,#e9dfc6 0 3px,transparent 3px 7px)}
+.hero .rug.top::before{left:-20px}.hero .rug.top::after{right:-20px}
+.hero .rug.top i{position:absolute;inset:30px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),#26357a;display:block}
+.hero .rug.top b{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px;transform:rotate(45deg);background:#e3a83a;box-shadow:inset 0 0 0 10px #7c2a33,inset 0 0 0 16px #e3a83a,inset 0 0 0 30px #26357a,inset 0 0 0 36px #e3a83a;display:block}
+.hero .rug.top u{position:absolute;inset:0;border-radius:3px;background:linear-gradient(105deg,rgba(255,236,196,0) calc(var(--lx) - 30%),rgba(255,236,196,.38) var(--lx),rgba(255,236,196,0) calc(var(--lx) + 22%));mix-blend-mode:soft-light;display:block}
+.hero .floor{position:absolute;left:-230px;top:-90px;width:460px;height:320px;border-radius:50%;background:rgba(0,0,0,.65);filter:blur(34px);transform:translateZ(-60px)}
+.hero .copy{position:relative;z-index:5;padding:clamp(22px,4vw,48px);display:grid;gap:14px;align-self:end;transform:translate3d(0,calc(var(--sy)*.08px),0)}
+.hero .big{font:800 clamp(110px,19vw,280px)/.82 var(--font-heading);letter-spacing:-.05em;color:#f2ecdd;text-shadow:0 18px 40px rgba(0,0,0,.55)}
+.hero .big small{font:700 .26em/1 var(--font-heading);letter-spacing:-.02em;color:#e3a83a;margin-left:.12em}
+.hero h2{font:700 clamp(18px,2vw,26px)/1.25 var(--font-heading);color:#f2ecdd;max-width:26ch}
+.hero p{margin:0;color:rgba(242,236,221,.78);max-width:46ch;font-size:15px}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap}
+.hero .btn{background:#e3a83a;color:#14161c;border-color:transparent;box-shadow:0 10px 24px -10px rgba(227,168,58,.8)}
+.hero .btn.sec{background:rgba(242,236,221,.08);color:#f2ecdd;border-color:rgba(242,236,221,.28);box-shadow:none}
+.hero .btn:focus-visible{outline-color:#f2ecdd}
+.hero .vig{z-index:4;background:radial-gradient(ellipse 80% 85% at 50% 45%,transparent 45%,rgba(0,0,0,.6) 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.07'/></svg>");transform:none}
+.stats .stat{border-color:transparent;box-shadow:0 14px 28px -18px rgba(13,17,40,.55),0 1px 0 rgba(255,255,255,.18) inset;transition:transform .18s,box-shadow .18s}
+button.stat:hover{transform:translateY(-3px);box-shadow:0 22px 34px -18px rgba(13,17,40,.65),0 1px 0 rgba(255,255,255,.18) inset;border-color:transparent}
+.stats .stat b{font-size:clamp(44px,5.4vw,76px);letter-spacing:-.04em;line-height:.95}
+.stats .stat span{color:inherit;opacity:.82}
+.stats .stat:nth-child(1){background:#26357a;color:#fff}
+.stats .stat:nth-child(2){background:#e3a83a;color:#14161c}
+.stats .stat:nth-child(3){background:#7c2a33;color:#fff}
+.stats .stat:nth-child(4){background:var(--brand);color:var(--brand-ink)}
+.stats .stat.act{box-shadow:0 0 0 3px var(--card),0 0 0 6px #e3a83a,0 18px 30px -16px rgba(13,17,40,.6)}
+.dash .card{box-shadow:0 14px 30px -22px rgba(13,17,40,.45)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);min-height:460px}.hero .rigs{--rs:.55;transform:translate3d(18vw,-14%,0) rotateX(58deg) rotateZ(-26deg) scale(.55)}.hero .giant{justify-content:center}.hero .big{font-size:clamp(96px,30vw,160px)}}
+@media(prefers-reduced-motion:reduce){.hero .rigs{animation:none}.stats .stat,button.stat:hover{transition:none;transform:none}}
 </style>
 </head>
 <body>
@@ -438,19 +477,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return '<section class="card pad"><h2>Drafts<i class="dcount">' + drs.length + "</i>" + (known ? '<span class="pcount">' + tot + " pending in all</span>" : "") + '</h2><p class="sub">Not counted as finished costings until they are sent for approval.</p>' +
       (drs.length ? '<ul class="feed">' + W.slice(0, 8).map(function (w) { var a = w[0], P = w[1]; return "<li><b>" + esc(a.no) + "</b>" + (P ? '<span class="pcount">' + (P.list.length ? P.list.length + " pending" : "Ready to finalise") + "</span>" : '<span class="sub"> checking…</span>') + ' <button class="lnk" data-a="cost" data-id="' + a.id + '">Open draft</button></li>'; }).join("") + "</ul>" + (drs.length > 8 ? '<p class="sub">and ' + (drs.length - 8) + " more under Costing, Drafts.</p>" : "") : '<p class="sub">No drafts.</p>') + "</section>";
   }
+  function heroHtml(d, n, mine) {
+    var open = n - d, fx = ($("fair") && $("fair").textContent || "").trim(), word = /heimtextil/i.test(fx) ? "HTX27" : (fx.split(/\s+/)[0] || "HTX27").toUpperCase().slice(0, 7), lay = "";
+    for (var i = 5; i >= 1; i--) lay += '<div class="rug" style="--z:-' + i * 2 + '"></div>';
+    var q = S.me && S.me.steps && S.me.steps.length && mine > 0;
+    return '<section class="hero" id="hero" aria-label="Fair progress"><div class="hv light"></div><div class="hv cone"></div><div class="hv giant" style="--d:.35" aria-hidden="true">' + esc(word) + '</div>' +
+      '<div class="hv stage" style="--d:.9" aria-hidden="true"><div class="rigs"><div class="floor"></div>' + lay + '<div class="rug top" style="--z:0"><i></i><b></b><u></u></div></div></div>' +
+      '<div class="copy"><div class="big">' + d + "<small>/ " + n + '</small></div><h2>articles fully finished</h2><p>' + (mine > 0 ? mine + " " + (mine === 1 ? "is" : "are") + " waiting for you. " : "") + open + " " + (open === 1 ? "is" : "are") + ' still open.</p>' +
+      '<div class="acts">' + (q ? '<button class="btn" data-a="mineGo">Open my queue</button>' : "") + '<button class="btn' + (q ? " sec" : "") + '" data-a="allGo">See all articles</button></div></div><div class="hv vig"></div></section>';
+  }
+  var heroOn = false;
+  function heroInit() {
+    var h = $("hero"); if (!h) return; var rm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches; if (rm) return;
+    if (heroOn) return; heroOn = true; var raf = 0;
+    function cur() { return document.getElementById("hero"); }
+    function sy() { return Math.max(0, Math.min(700, window.pageYOffset || document.documentElement.scrollTop || 0)); }
+    function set(k, v) { var e = cur(); if (e) e.style.setProperty(k, v); }
+    window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; set("--sy", sy()); }); }, { passive: true });
+    document.addEventListener("pointermove", function (e) { var el = cur(); if (!el || !el.offsetHeight) return; if (!raf) raf = requestAnimationFrame(function () { raf = 0; var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y)); set("--mx", (x - .5).toFixed(3)); set("--my", (y - .5).toFixed(3)); set("--lx", (30 + x * 55).toFixed(1) + "%"); }); }, { passive: true });
+  }
   function dash() {
     var R = S.recent.filter(function (r) { return !S.lot || r.lot === S.lot; }).slice(0, 12), L = all(), n = L.length, mine = L.filter(forMe).length, c = function (f) { return L.filter(f).length; };
     if (!n) { $("main").innerHTML = '<div class="card empty"><h2 class="ttl">No articles yet</h2><p>Add the fair articles to start. You can choose the whole photo folder at once.</p><div class="acts" style="justify-content:center">' + addButtons() + "</div></div>"; return; }
     function stat(v, l, act, k, hot) { var t = act ? "button" : "div"; return "<" + t + (act ? ' data-a="' + act + '" data-k="' + (k || "") + '"' : "") + ' class="card stat' + (hot ? " act" : "") + '"><b>' + v + "</b><span>" + l + "</span></" + t + ">"; }
     var drs = seesCost() ? L.filter(function (a) { return cstate(a) === "draft"; }) : null, dbox = drs ? draftsBox(drs) : "",
       sheets = c(function (a) { return val(a, "sheet") === "yes"; }), conf = c(locked), back = c(function (a) { return val(a, "price") === "no"; });
-    $("main").innerHTML = healthHtml() + '<div class="stats">' + (S.me.steps.length ? stat(mine, "Waiting for you", "mineGo", "", mine > 0) : stat(n - c(done), "Still open", "allGo")) + stat(n, "Articles", "allGo") + stat(sheets - conf - back, "Costings waiting for price approval", "stepGo", "price") + stat(c(done), "Fully finished") + "</div>" +
+    $("main").innerHTML = heroHtml(c(done), n, mine) + healthHtml() + '<div class="stats">' + (S.me.steps.length ? stat(mine, "Waiting for you", "mineGo", "", mine > 0) : stat(n - c(done), "Still open", "allGo")) + stat(n, "Articles", "allGo") + stat(sheets - conf - back, "Costings waiting for price approval", "stepGo", "price") + stat(c(done), "Fully finished") + "</div>" +
       '<div class="dash"><div class="stack"><section class="card pad"><h2>Progress by step</h2><div class="prog">' + STEPS.map(function (s) {
         var d = c(function (a) { return val(a, s.k) === "yes"; }), w = c(function (a) { return waiting(a, s); });
         return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
       }).join("") + (S.rcOn ? (function () { var d = c(function (a) { return a.rc > 0; }); return '<button data-a="rcList"><span><b>Photos in Rugs Connect</b><small>Checked by itself</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (n - d ? n - d + " not there" : "Finished") + "</span></button>"; })() : "") + '</div></section>' + dbox + brokenBox() + '<section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
       S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
       '</tbody></table></div><div class="acts"><button class="btn sec sm" data-a="lotXls">Lot summary (Excel)</button></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
+    heroInit();
   }
 
   /* ---- articles ---- */
