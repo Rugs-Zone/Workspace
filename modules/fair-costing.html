@@ -193,6 +193,10 @@ button.stat:hover{transform:translateY(-3px);box-shadow:0 22px 34px -18px rgba(1
 .stats .stat.act{box-shadow:0 0 0 3px var(--card),0 0 0 6px #e3a83a,0 18px 30px -16px rgba(13,17,40,.6)}
 .dash .card{box-shadow:0 14px 30px -22px rgba(13,17,40,.45)}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);min-height:460px}.hero .rigs{--rs:.55;transform:translate3d(18vw,-14%,0) rotateX(58deg) rotateZ(-26deg) scale(.55)}.hero .giant{justify-content:center}.hero .big{font-size:clamp(96px,30vw,160px)}}
+.fr{display:grid;gap:18px}.fr .cnt{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.fr .cnt div{border-radius:12px;padding:12px 14px;color:#fff}.fr .cnt b{display:block;font-size:34px;line-height:1;letter-spacing:-.03em}.fr .cnt span{font-size:12.5px;opacity:.88}
+.fr .cnt div:nth-child(1){background:#7c2a33}.fr .cnt div:nth-child(2){background:#26357a}.fr .cnt div:nth-child(3){background:#e3a83a;color:#14161c}.fr .cnt div:nth-child(4){background:#5b4a8a}.fr .cnt div:nth-child(5){background:var(--brand);color:var(--brand-ink)}
+.fr table{width:100%;border-collapse:collapse;font-size:13px}.fr th{text-align:left;color:var(--sub);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}.fr td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}.fr .nm{color:var(--sub);font-size:12px;max-width:420px;word-break:break-word}
+@media(max-width:860px){.fr .cnt{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.hero .rigs{animation:none}.stats .stat,button.stat:hover{transition:none;transform:none}}
 </style>
 </head>
@@ -508,7 +512,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return '<button data-a="stepGo" data-k="' + s.k + '"><span><b>' + s.name + "</b><small>" + esc(who(s)) + '</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (w ? w + " to do now" : d === n ? "Finished" : "Nothing to do yet") + "</span></button>";
       }).join("") + (S.rcOn ? (function () { var d = c(function (a) { return a.rc > 0; }); return '<button data-a="rcList"><span><b>Photos in Rugs Connect</b><small>Checked by itself</small></span><span class="meter"><em style="width:' + d / n * 100 + '%"></em></span><span class="num">' + d + " / " + n + '</span><span class="wait">' + (n - d ? n - d + " not there" : "Finished") + "</span></button>"; })() : "") + '</div></section>' + dbox + brokenBox() + '<section class="card pad"><h2>By category</h2><div style="overflow:auto"><table class="tbl"><thead><tr><th scope="col">Category</th><th scope="col">Articles</th><th scope="col">Photos done</th><th scope="col">Costing made</th><th scope="col">Price confirmed</th><th scope="col">Finished</th></tr></thead><tbody>' +
       S.cats.map(function (k) { var A = L.filter(function (a) { return a.cat === k; }), f = function (s) { return A.filter(function (a) { return val(a, s) === "yes"; }).length; }; return A.length ? "<tr><td>" + esc(k) + "</td><td>" + A.length + "</td><td>" + f("photo") + "</td><td>" + f("sheet") + "</td><td>" + f("price") + "</td><td>" + A.filter(done).length + "</td></tr>" : ""; }).join("") +
-      '</tbody></table></div><div class="acts"><button class="btn sec sm" data-a="lotXls">Lot summary (Excel)</button></div></section></div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
+      '</tbody></table></div><div class="acts"><button class="btn sec sm" data-a="lotXls">Lot summary (Excel)</button></div></section>' + (S.me.admin ? '<section class="card pad"><h2>Folder report</h2><p class="sub">Photos removed from the shoot folder, articles with no photos, deleted articles and articles not in Rugs Connect.</p><div class="acts"><button class="btn sm" data-a="folderRep">Open folder report</button></div></section>' : "") + '</div><section class="card pad"><h2>Latest updates</h2>' + (R.length ? '<ul class="feed">' + R.map(function (r) { return "<li><b>" + esc(r.no) + "</b><br>" + esc(r.what) + '<span class="who">' + esc(r.by) + " · " + when(r.at) + "</span></li>"; }).join("") + "</ul>" : '<p class="sub">Nothing yet.</p>') + "</section></div>";
     heroInit();
   }
 
@@ -571,6 +575,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var d = $("dlg"); d.className = wide ? "wide" : "";
     d.innerHTML = '<div class="hd"><h2 id="dlgT">' + esc(title) + '</h2><button class="btn sec sm" data-a="close">Close</button></div><div class="pad">' + html + "</div>";
     if (!d.open) d.showModal();
+  }
+  function folderRep() {
+    if (!S.me.admin) return; dlg("Folder report", '<p class="sub">Loading…</p>', true);
+    call("folderReport", {}).then(function (r) {
+      if (!r.ok) { dlg("Folder report", '<p class="err" role="alert">' + esc(r.error || "Could not load the report.") + '</p><div class="acts"><button class="btn sec" data-a="close">Close</button></div>', true); return; }
+      var nr = all().filter(function (a) { return S.rcOn && a.rc == null; }).map(function (a) { return { no: a.no, cat: a.cat, lot: a.lot, n: a.n }; }),
+        tbl = function (title, note, head, rows) { return "<section><h3>" + title + '</h3><p class="sub">' + note + "</p>" + (rows.length ? '<div class="tw"><table><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (x) { return "<tr>" + x.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" : '<p class="sub">Nothing here.</p>') + "</section>"; };
+      S.fr = { r: r, nr: nr };
+      dlg("Folder report", '<div class="fr"><div class="cnt"><div><b>' + r.removed.length + "</b><span>articles with photos removed</span></div><div><b>" + r.removed.reduce(function (t, x) { return t + x.n; }, 0) + "</b><span>photos removed in all</span></div><div><b>" + r.noPhotos.length + "</b><span>articles with no photos</span></div><div><b>" + (r.rejected || []).length + "</b><span>rejected samples</span></div><div><b>" + nr.length + "</b><span>not in Rugs Connect</span></div></div>" +
+        '<p class="sub">Removed photos are only hidden here. The file stays in Google Drive and the article keeps its answers and costing. ' + r.deleted.length + " article(s) were deleted from the list.</p>" +
+        tbl("Photos removed from the folder", "Newest first. The folder sync hides a photo when its file leaves the shoot folder or is renamed.", ["Article", "Category", "Lot", "Photos now", "Removed", "Last removed", "File names"], r.removed.map(function (x) { return ["<b>" + esc(x.no) + "</b>", esc(x.cat || ""), esc(x.lot || ""), x.now, x.n, esc(when(x.last)), '<span class="nm">' + esc(x.names.join("; ")) + "</span>"]; })) +
+        tbl("Rejected samples", "Photos kept in the folder REJECTED SAMPLE. These are not going to the fair, so the folder sync does not add them. If an article is still in the list, its photos show as removed.", ["Article", "Category", "Lot", "Photos in rejected folder", "Still in the list", "Photos showing now"], (r.rejected || []).map(function (x) { return ["<b>" + esc(x.no) + "</b>", esc(x.cat || ""), esc(x.lot || ""), x.n, x.inList ? "Yes" : "No", x.inList ? x.now : ""]; })) +
+        tbl("Articles with no photos", "These are in the list but have no photo showing.", ["Article", "Category", "Lot", "Removed before"], r.noPhotos.map(function (x) { return ["<b>" + esc(x.no) + "</b>", esc(x.cat || ""), esc(x.lot || ""), x.n]; })) +
+        tbl("Deleted articles", "Taken out of the list by a person.", ["Article", "Category", "Lot", "Added by", "Deleted"], r.deleted.map(function (x) { return ["<b>" + esc(x.no) + "</b>", esc(x.cat || ""), esc(x.lot || ""), esc(x.by || ""), esc(when(x.at))]; })) +
+        tbl("Not in Rugs Connect", "The product is not there yet.", ["Article", "Category", "Lot", "Photos"], nr.map(function (x) { return ["<b>" + esc(x.no) + "</b>", esc(x.cat || ""), esc(x.lot || ""), x.n]; })) +
+        '</div><div class="acts"><button class="btn sec" data-a="close">Close</button><button class="btn" data-a="frXls">Download as Excel</button></div>', true);
+    });
+  }
+  function frXls() {
+    var f = S.fr; if (!f) return; var rows = [["Group", "Article", "Category", "Lot", "Photos now", "Removed", "Last removed", "File names or note"]];
+    f.r.removed.forEach(function (x) { rows.push(["Photos removed", x.no, x.cat, x.lot, x.now, x.n, when(x.last), x.names.join("; ")]); });
+    f.r.noPhotos.forEach(function (x) { rows.push(["No photos", x.no, x.cat, x.lot, 0, x.n, "", ""]); });
+    (f.r.rejected || []).forEach(function (x) { rows.push(["Rejected sample", x.no, x.cat, x.lot, x.now, "", "", x.n + " photo(s) in REJECTED SAMPLE" + (x.inList ? ", still in the list" : "")]); });
+    f.r.deleted.forEach(function (x) { rows.push(["Deleted", x.no, x.cat, x.lot, "", "", when(x.at), "Added by " + (x.by || "")]); });
+    f.nr.forEach(function (x) { rows.push(["Not in Rugs Connect", x.no, x.cat, x.lot, x.n, "", "", ""]); });
+    saveXlsx("Fair Costing folder report", "Folder report", rows, [20, 18, 14, 14, 11, 9, 18, 70]);
   }
   function editArt(a) {
     if (!a || !S.me.admin) return;
@@ -1322,6 +1352,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if (act === "close") $("dlg").close();
     else if (act === "photo") showPhoto(art(id));
     else if (act === "edit") editArt(art(id));
+    else if (act === "folderRep") folderRep();
+    else if (act === "frXls") frXls();
     else if (act === "card") showPhoto(art(id), "card");
     else if (act === "cardAdd") addCard(art(id));
     else if (act === "cost") openCost(id);

@@ -250,3 +250,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 28 Dec 2026: removed the stray nested repo entry "workspace" (mode 160000, no URL in .gitmodules) from git and ignored workspace/ - it broke the GitHub Pages build. Folder itself untouched. NOT pushed.
 - 28 Dec 2026: Fair Costing dashboard: cinematic hero with 3D rug, parallax, colour-block tiles (embedded in index.html; check-scripts 243 ok, gate passed). NOT pushed.
 - 28 Dec 2026 (index.html, NOT pushed): Sampling FMS new look: colour-blocked dashboard hero with big late count, 3D rug picture, scroll parallax (CSS only), solid colour number tiles, larger page titles.
+- 28 Dec 2026: Fair Costing: Folder report (removed photos, no photos, rejected samples, deleted, not in RC) + sync skips REJECTED SAMPLE; needs faircosting-api deploy and fair-sync.ps1 on office PC

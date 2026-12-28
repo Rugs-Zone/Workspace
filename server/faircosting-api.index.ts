@@ -452,6 +452,7 @@ async function sync(b: any) {
     try { (globalThis as any).EdgeRuntime?.waitUntil(rcMaybe().catch((e) => console.error(e))); } catch { /* next time */ } // the office PC asks every 10 minutes, so the check runs without anybody opening the page
     return json({ ok: true, names: await photoNames(), cards: (data || []).filter((x: any) => !x.is_deleted && x.card && !x.card_auto).map((x: any) => x.no), removed: (data || []).filter((x: any) => x.is_deleted && !live.has(x.no)).map((x: any) => x.no) });
   }
+  if (b.action === "syncRejected") { const L = (Array.isArray(b.items) ? b.items : []).slice(0, 3000).map((x: any) => ({ no: txt(x?.no, 40).toUpperCase(), n: Math.max(0, Math.min(999, Number(x?.n) || 0)) })).filter((x: any) => /^[A-Z0-9][A-Z0-9-]{3,39}$/.test(x.no)); await put({ rejected: JSON.stringify(L) }); return json({ ok: true, n: L.length }); } // folder "REJECTED SAMPLE": samples that are not going to the fair
   if (b.action === "syncNote") { await put({ sync_error: txt(b.error, 300) }); return json({ ok: true }); } // the office PC says why it did not sync (share not readable ...)
   if (b.action === "syncFiles") { // every file that is in the folder now (name, size, time): photos that left the folder are only marked, never deleted
     const files = (Array.isArray(b.files) ? b.files : []).slice(0, 60000), listed: Record<string, Record<string, { s: number; t: string }>> = {};
@@ -764,6 +765,22 @@ Deno.serve(async (req) => {
       if (!can(me, "shade") && !can(me, "sheet") && !can(me, "price")) err("You cannot add a shade card.", 403);
       const r = await row(b.id), card = await saveImage(r.fair, r.no, "shade card", image(b.img)); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo added", me);
       return json({ ok: true, article: await one(me, r.id) });
+    }
+    if (a === "folderReport") { // admin: what has left the shoot folder, what has no photos, what was deleted
+      if (!me.admin) err("Only an admin can do this.", 403);
+      const page = async (mk: () => any) => { const out: any[] = []; for (let i = 0; i < 20; i++) { const { data, error } = await mk().range(i * 1000, i * 1000 + 999); if (error) throw error; out.push(...(data || [])); if ((data || []).length < 1000) break; } return out; };
+      const arts = await page(() => sb.from("fc_articles").select("id,no,cat,fair").eq("is_deleted", false).order("id"));
+      const rem = await page(() => sb.from("fc_photos").select("article_id,name,state_at").eq("state", "removed").order("id"));
+      const okc = await page(() => sb.from("fc_photos").select("article_id").eq("state", "ok").order("id"));
+      const del = await page(() => sb.from("fc_articles").select("no,cat,fair,created_by_name,updated_at").eq("is_deleted", true).order("id"));
+      const ok: Record<number, number> = {}; for (const p of okc) ok[p.article_id] = (ok[p.article_id] || 0) + 1;
+      const by: Record<number, any> = {}; for (const p of rem) { const x = by[p.article_id] ||= { names: [], last: "" }; x.names.push(p.name); if (p.state_at && p.state_at > x.last) x.last = p.state_at; }
+      const removed = arts.filter((x: any) => by[x.id]).map((x: any) => ({ no: x.no, cat: x.cat, lot: x.fair, now: ok[x.id] || 0, n: by[x.id].names.length, last: by[x.id].last, names: by[x.id].names })).sort((x: any, y: any) => (y.last || "").localeCompare(x.last || ""));
+      const noPhotos = arts.filter((x: any) => !ok[x.id]).map((x: any) => ({ no: x.no, cat: x.cat, lot: x.fair, n: by[x.id]?.names.length || 0 }));
+      const { data: rj } = await sb.from("fc_settings").select("value").eq("key", "rejected").maybeSingle(); let rl: any[] = []; try { rl = JSON.parse(String(rj?.value || "[]")); } catch (_) { rl = []; }
+      const rmap: Record<string, number> = {}; for (const x of rl) rmap[String(x.no).replace(/[^A-Z0-9]/g, "")] = x.n;
+      const rejected = rl.map((x: any) => { const key = String(x.no).replace(/[^A-Z0-9]/g, ""), ar = arts.find((y: any) => String(y.no).toUpperCase().replace(/[^A-Z0-9]/g, "") === key); return { no: x.no, n: x.n, inList: !!ar, cat: ar?.cat || "", lot: ar?.fair || "", now: ar ? ok[ar.id] || 0 : 0 }; });
+      return json({ ok: true, removed, noPhotos, rejected, deleted: del.map((x: any) => ({ no: x.no, cat: x.cat, lot: x.fair, by: x.created_by_name, at: x.updated_at })) });
     }
     if (a === "edit") { // an admin corrects the number, category or lot of an article; photos, answers and costing stay with it
       if (!me.admin) err("Only an admin can do this.", 403); const r = await row(b.id);

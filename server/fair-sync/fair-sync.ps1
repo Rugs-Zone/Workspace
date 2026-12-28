@@ -76,13 +76,14 @@ try {
   $jobs = @{}; $odd = 0; $cards2 = @{}; $seen = New-Object Collections.ArrayList; $lotNames = @(); $scanOk = $false
   if ($CardList) {
     foreach ($c in (Get-Content -LiteralPath $CardList -Raw -Encoding UTF8 | ConvertFrom-Json)) { if ($cards2[$c.no] -or $had.cards -contains $c.no) { continue }; $l = New-Object Collections.ArrayList; [void]$l.Add([pscustomobject]@{ no = $c.no; lot = $c.lot; file = (Join-Path $Root $c.file); name = (Split-Path $c.file -Leaf); card = $true; rank = 0; folder = ''; ready = (Join-Path $Ready ('cards\' + (Split-Path $c.file -Leaf) + '.jpg')) }); $jobs[$c.no] = $l }
-  } else { foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
+  } else { $rej = @{}; foreach ($lot in Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match 'LOT' } | Sort-Object Name) {
     $lotNames += $lot.Name
     foreach ($f in Get-ChildItem -LiteralPath $lot.FullName -Recurse -File | Where-Object { $_.Extension -match '^\.(jpe?g|png)$' }) {
       $card = $f.DirectoryName.Substring($lot.FullName.Length) -match 'SHADE'
       if ($card) { $m = [regex]::Match($f.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase'); if (-not $m.Success) { $m = [regex]::Match($f.Directory.Name, 'RC-?[A-Z]+\d*-\d+', 'IgnoreCase') }; $no = $m.Value.ToUpper() }
       else { $no = ''; if ($f.Name -match $strict) { $no = $Matches[1].ToUpper() } }
       if (-not $no) { $odd++; continue }
+      if ($f.DirectoryName.Substring($lot.FullName.Length) -match 'REJECT') { $rej[$no] = 1 + [int]$rej[$no]; continue }   # samples that are not going to the fair (folder 'REJECTED SAMPLE'): not added, listed in the folder report
       if (-not $card) { $seen.Add([pscustomobject]@{ no = $no; name = $f.Name; size = $f.Length; mtime = $f.LastWriteTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'); path = $f.FullName; lot = $lot.Name; card = [bool]$card; folder = $f.DirectoryName.Substring($lot.FullName.Length).Trim('').Split('')[0] }) }   # every file now in the folder, also the ones too new to send
       if ($f.LastWriteTime -ge $old -or $f.CreationTime -ge $old) { continue }
       if ($gone[$no]) { continue }   # removed in the portal: do not bring it back
@@ -104,6 +105,7 @@ try {
     elseif ($st -and $st.count -ge 20 -and $seen.Count -lt ($st.count * 0.5)) { $why = "only $($seen.Count) files now, was $($st.count) (less than half)" }
     if ($why) { Write-SyncLog "File list not sent: $why."; Send-Note "Folder sync did not compare the folder: $why." }
     else {
+      try { Invoke-RestMethod -Method Post -Uri $Api -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{ action = 'syncRejected'; sync_key = $key; items = @($rej.Keys | Sort-Object | ForEach-Object { @{ no = $_; n = $rej[$_] } }) } | ConvertTo-Json -Depth 4 -Compress))) -TimeoutSec 60 | Out-Null } catch { Write-SyncLog "Rejected list not sent: $($_.Exception.Message)" }
       $lines = $seen | Sort-Object no, name | ForEach-Object { "$($_.no)|$($_.name)|$($_.size)|$($_.mtime)" }
       $sha = [Security.Cryptography.SHA1]::Create(); $hash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))).Replace('-', '')
       $stale = (-not $st) -or ($st.hash -ne $hash) -or (((Get-Date) - [datetime]$st.at).TotalMinutes -gt 60)
