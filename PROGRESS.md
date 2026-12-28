@@ -249,3 +249,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 28 Dec 2026: Fair Costing embedded in index.html (not pushed) - folder sync reacts within seconds (fair-sync.ps1 -Watch, -Reschedule installs it), Folder sync dialog text updated; also admin Edit details for an article. check-scripts 243 ok.
 - 28 Dec 2026: removed the stray nested repo entry "workspace" (mode 160000, no URL in .gitmodules) from git and ignored workspace/ - it broke the GitHub Pages build. Folder itself untouched. NOT pushed.
 - 28 Dec 2026: Fair Costing dashboard: cinematic hero with 3D rug, parallax, colour-block tiles (embedded in index.html; check-scripts 243 ok, gate passed). NOT pushed.
+- 28 Dec 2026 (index.html, NOT pushed): Sampling FMS new look: colour-blocked dashboard hero with big late count, 3D rug picture, scroll parallax (CSS only), solid colour number tiles, larger page titles.
