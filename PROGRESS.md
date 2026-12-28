@@ -243,3 +243,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 25 Dec 2026: Fair Costing QR labels - article search accepts several numbers (comma separated) and ignores dashes/spaces; search box and the all-ticked remark box now have visible labels. NOT pushed (labels).
 - 25 Dec 2026: Fair Costing - counts shown: Articles tab = all articles, step list and Waiting for me show their counts, QR labels count shows in Rugs Connect / with photos. NOT pushed.
 - 25 Dec 2026: Fair Costing page checked - printed-date filter and order, search ignoring spaces/hyphens, clearer search/remark boxes, counts on filters, Articles total, Waiting for me count, To do counts are in; QR filter still says Not in Rugs Connect. NOT pushed.
+- 28 Dec 2026 (index.html, NOT pushed): Sampling FMS "Follow-ups" tab: every open step with person, time limit, days late, follow-up notes + next date, WhatsApp/bulk; failed saves now reported (were silent); phone width fixed.
