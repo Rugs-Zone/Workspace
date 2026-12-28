@@ -22,3 +22,6 @@ Team-Pulse-buyers.xlsx
 # server update safety net (never commit)
 update-state.json
 *.bak
+
+# nested git repo, not a submodule (broke the Pages build)
+workspace/

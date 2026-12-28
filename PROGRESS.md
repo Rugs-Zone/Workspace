@@ -247,3 +247,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 24 Dec 2026: Work offline fix pushed (web 2026-12-24-20 live); desktop 1.8.9 DRAFT built, NOT published; staff stay on 1.8.6.
 - 25 Dec 2026 (app 2026-12-25-1, server 2026-12-25-a, NOT pushed): speed+safety - failed mail never trimmed (#129), Quick reply kept (#160), read marks acked+retried, save errors reported, folder list 208->19 ms, merge 33->10 ms, Send all waiting, search pages, arrow keys, server update/gzip async.
 - 28 Dec 2026: Fair Costing embedded in index.html (not pushed) - folder sync reacts within seconds (fair-sync.ps1 -Watch, -Reschedule installs it), Folder sync dialog text updated; also admin Edit details for an article. check-scripts 243 ok.
+- 28 Dec 2026: removed the stray nested repo entry "workspace" (mode 160000, no URL in .gitmodules) from git and ignored workspace/ - it broke the GitHub Pages build. Folder itself untouched. NOT pushed.
