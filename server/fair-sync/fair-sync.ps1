@@ -4,7 +4,7 @@
 #   remove : fair-sync.ps1 -Remove    stops the automatic runs and forgets the key
 # It only READS the photo folder. Every "HTX27 LOT x" folder is a lot. A file inside a folder with SHADE in its name is a shade card.
 # The key (made in Fair Costing > Articles > Folder sync) can only add articles and photos. It is kept encrypted for this Windows user.
-param([switch]$Setup, [switch]$Remove, [switch]$Reschedule, [string]$CardList)   # -CardList list.json : [{no, lot, file}] - sends these photos in full size as shade cards, once
+param([switch]$Setup, [switch]$Remove, [switch]$Reschedule, [switch]$Watch, [string]$CardList)   # -CardList list.json : [{no, lot, file}] - sends these photos in full size as shade cards, once
 $ErrorActionPreference = 'Stop'
 $Root = '\\10.0.10.3\Team photography\Fairs\HEIMTEXTILE FAIR 2027'
 $Api  = 'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1/faircosting-api'
@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $Dir | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; [Net.ServicePointManager]::DefaultConnectionLimit = 12
 function Write-SyncLog($m) { $l = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m; Add-Content -LiteralPath $Log -Value $l -Encoding UTF8; Write-Host $l }
 
-if ($Remove) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $KeyFile -ErrorAction SilentlyContinue; Write-Host 'Automatic sync removed.'; return }
+if ($Remove) { Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName "$Task watch" -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $KeyFile -ErrorAction SilentlyContinue; Write-Host 'Automatic sync removed.'; return }
 if ($Reschedule) {
   if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'No saved key. Run with -Setup first.' -ForegroundColor Yellow; return }
   $me = $MyInvocation.MyCommand.Path; $copy = Join-Path $Dir 'fair-sync.ps1'; if ($me -ne $copy) { Copy-Item -LiteralPath $me -Destination $copy -Force }
@@ -22,7 +22,11 @@ if ($Reschedule) {
   $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(5) -RepetitionInterval (New-TimeSpan -Minutes 2)
   $s = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 6)
   Register-ScheduledTask -TaskName $Task -Action $a -Trigger $t -Settings $s -Force | Out-Null
-  Write-Host 'Done. The folder sync now checks every 2 minutes.' -ForegroundColor Green; return
+  $a2 = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$copy`" -Watch"
+  $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds(10) -RepetitionInterval (New-TimeSpan -Minutes 5)
+  $s2 = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+  Register-ScheduledTask -TaskName "$Task watch" -Action $a2 -Trigger $t2 -Settings $s2 -Force | Out-Null
+  Write-Host 'Done. The folder sync now reacts within seconds of a change (and still checks every 2 minutes).' -ForegroundColor Green; return
 }
 if ($Setup) {
   $plain = ''
@@ -42,6 +46,23 @@ if ($Setup) {
 }
 
 if (-not (Test-Path -LiteralPath $KeyFile)) { Write-Host 'Run with -Setup first.'; return }
+if ($Watch) {   # real time: wait for a change in the photo folder, then run one normal sync a few seconds later (the 2-minute task stays as the safety net)
+  $wm = New-Object Threading.Mutex($false, 'FairCostingWatch'); if (-not $wm.WaitOne(0)) { return }
+  $copy = Join-Path $Dir 'fair-sync.ps1'; $started = Get-Date
+  $st = [hashtable]::Synchronized(@{ dirty = $true; at = (Get-Date).AddSeconds(-10) })
+  $w = New-Object IO.FileSystemWatcher $Root; $w.IncludeSubdirectories = $true; $w.InternalBufferSize = 65536
+  $w.NotifyFilter = [IO.NotifyFilters]'FileName, DirectoryName, LastWrite, Size'
+  foreach ($ev in 'Created', 'Changed', 'Deleted', 'Renamed', 'Error') { Register-ObjectEvent -InputObject $w -EventName $ev -MessageData $st -Action { $Event.MessageData.dirty = $true; $Event.MessageData.at = Get-Date } | Out-Null }
+  $w.EnableRaisingEvents = $true; Write-SyncLog 'Watching the photo folder for changes.'
+  while (((Get-Date) - $started).TotalMinutes -lt 100) {
+    Start-Sleep -Seconds 3
+    if ($st.dirty -and (((Get-Date) - $st.at).TotalSeconds -ge 5)) {   # 5 quiet seconds: a big photo may still be copying
+      $st.dirty = $false
+      try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $copy | Out-Null } catch { Write-SyncLog "Watch run failed: $($_.Exception.Message)" }
+    }
+  }
+  $w.EnableRaisingEvents = $false; $w.Dispose(); return   # the 5-minute task starts a fresh watcher
+}
 $mutex = New-Object Threading.Mutex($false, $(if ($CardList) { 'FairCostingCards' } else { 'FairCostingSync' })); if (-not $mutex.WaitOne(0)) { return }
 try {
   if ((Test-Path -LiteralPath $Log) -and (Get-Item -LiteralPath $Log).Length -gt 2MB) { Move-Item -LiteralPath $Log -Destination "$Log.old" -Force }

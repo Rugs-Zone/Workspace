@@ -4217,6 +4217,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
           <option value="">All Status</option>
           <option value="Pending">Pending</option>
           <option value="Completed">Completed</option>
+          <option value="Overdue">Overdue</option>
         </select>
       </div>
       <div class="card"><div id="taskTableWrap"></div></div>
@@ -13171,7 +13172,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
     var nameFilter = document.getElementById("taskFilterName").value;
     if (nameFilter) list = list.filter(function (t) { return nameMatchesFilter_(t.assignee, nameFilter); });
     var statusFilter = document.getElementById("taskFilterStatus").value;
-    if (statusFilter) list = list.filter(function (t) { return t.status === statusFilter; });
+    if (statusFilter) list = list.filter(function (t) { return statusFilter === "Overdue" ? isOverdue(t) : t.status === statusFilter; });
     list.sort(function (a, b) {
       if (a.status !== b.status) return a.status === "Pending" ? -1 : 1;
       return new Date(b.ts || 0) - new Date(a.ts || 0);

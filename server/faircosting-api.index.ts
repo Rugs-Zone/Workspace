@@ -765,6 +765,18 @@ Deno.serve(async (req) => {
       const r = await row(b.id), card = await saveImage(r.fair, r.no, "shade card", image(b.img)); await sb.from("fc_articles").update({ card, card_auto: false }).eq("id", r.id); await log(r.id, "Shade card photo added", me);
       return json({ ok: true, article: await one(me, r.id) });
     }
+    if (a === "edit") { // an admin corrects the number, category or lot of an article; photos, answers and costing stay with it
+      if (!me.admin) err("Only an admin can do this.", 403); const r = await row(b.id);
+      const no = txt(b.no, 40).toUpperCase(); if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no)) err("Please check the article number. Use letters, numbers and dashes only.");
+      if (!CATS.includes(b.cat)) err("Please choose a category.");
+      const lot = txt(b.lot, 60) || r.fair; if (lot !== r.fair && !(await sb.from("fc_articles").select("id").eq("fair", lot).limit(1)).data?.length) err("Please choose a lot that is already in the list.");
+      if (no !== r.no) { const { data: ex } = await sb.from("fc_articles").select("id").eq("no", no).eq("is_deleted", false).neq("id", r.id).maybeSingle(); if (ex) err(no + " is already in the list.", 409); }
+      if (no === r.no && b.cat === r.cat && lot === r.fair) return json({ ok: true, article: await one(me, r.id) });
+      const { error } = await sb.from("fc_articles").update({ no, cat: b.cat, fair: lot }).eq("id", r.id);
+      if (error) { if (error.code === "23505") err(no + " is already in the list.", 409); throw error; }
+      await log(r.id, "Details changed: " + [no !== r.no ? "number " + r.no + " to " + no : "", b.cat !== r.cat ? "category " + r.cat + " to " + b.cat : "", lot !== r.fair ? "lot " + r.fair + " to " + lot : ""].filter(Boolean).join(", "), me);
+      return json({ ok: true, article: await one(me, r.id) });
+    }
     if (a === "photo" || a === "remove") {
       if (!me.admin) err("Only an admin can do this.", 403); const r = await row(b.id);
       if (a === "remove") { await sb.from("fc_articles").update({ is_deleted: true }).eq("id", r.id); await log(r.id, "Article removed", me); return json({ ok: true }); }

@@ -476,8 +476,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return '<div class="acts"><button class="btn sm" data-a="' + (s.k === "sheet" || s.k === "price" ? "cost" : "yes") + '"' + id + ">" + s.by + '</button><button class="btn sec sm" data-a="no"' + id + ">" + s.bn + "</button></div>" + cardL;
   }
   function row(a) {
-    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small>" + (S.lot ? "" : "<small>" + esc(a.lot) + "</small>") + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + "</div></div></td>" +
-      STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + (s.k === "photowiz" && S.rcOn ? (a.rc ? "" : '<span class="who">Rugs Connect: ' + (a.rc === 0 ? "no photos" : "not there yet") + "</span>") : "") + "</div></td>"; }).join("") + "</tr>";
+    return '<tr data-row="' + a.id + '"><td><div class="art"><button class="ph" data-a="photo" data-id="' + a.id + '" aria-label="Open photo of ' + esc(a.no) + '"><img loading="lazy" src="' + esc(a.img) + '" alt=""></button><div><b>' + esc(a.no) + "</b><small>" + esc(a.cat) + "</small>" + (S.lot ? "" : "<small>" + esc(a.lot) + "</small>") + (a.n > 1 ? '<button class="lnk" data-a="photo" data-id="' + a.id + '">' + a.n + " photos</button>" : "") + (S.me.admin ? '<button class="lnk" data-a="edit" data-id="' + a.id + '">Edit details</button>' : "") + "</div></div></td>" +
+      STEPS.map(function (s) { return '<td><div class="lab">' + s.name + "<small>" + esc(who(s)) + "</small></div><div>" + cell(a, s) + (s.k === "photowiz" && S.rcOn ? (a.rc ? '<span class="who">Rugs Connect has ' + a.rc + " of " + a.n + " photos" + (a.rc === a.n - 1 ? " (shade card is not sent there)" : a.rc < a.n ? " - " + (a.n - a.rc) + " not there" : a.rc > a.n ? " - " + (a.rc - a.n) + " more there" : "") + "</span>" :  '<span class="who">Rugs Connect: ' + (a.rc === 0 ? "no photos" : "not there yet") + "</span>") : "") + "</div></td>"; }).join("") + "</tr>";
   }
   function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from folder</button>'; }
   function body() {
@@ -512,6 +512,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var d = $("dlg"); d.className = wide ? "wide" : "";
     d.innerHTML = '<div class="hd"><h2 id="dlgT">' + esc(title) + '</h2><button class="btn sec sm" data-a="close">Close</button></div><div class="pad">' + html + "</div>";
     if (!d.open) d.showModal();
+  }
+  function editArt(a) {
+    if (!a || !S.me.admin) return;
+    var LT = lots().map(function (x) { return x.k; }), opt = function (v, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>"; };
+    dlg("Edit details of " + a.no, '<p class="sub">Change the number, category or lot if it was entered wrongly. Photos, answers and costing stay with the article.</p>' +
+      '<label for="edNo">Article number</label><input type="text" id="edNo" value="' + esc(a.no) + '" maxlength="40" autocomplete="off">' +
+      '<label for="edCat">Category</label><select id="edCat">' + S.cats.map(function (c) { return opt(c, a.cat); }).join("") + "</select>" +
+      '<label for="edLot">Lot</label><select id="edLot">' + LT.map(function (l) { return opt(l, a.lot); }).join("") + "</select>" +
+      '<p class="sub">If you change the number, rename the photo files in the shoot folder to the new number as well, or the folder sync may add the old number again.</p>' +
+      '<div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="edGo">Save changes</button></div><p class="err" id="edE" role="alert"></p>');
+    $("edGo").onclick = function () {
+      var b = this, no = $("edNo").value.trim().toUpperCase().replace(/\s+/g, "");
+      if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(no)) { $("edE").textContent = "Please check the article number. Use letters, numbers and dashes only."; return; }
+      b.disabled = true; $("edE").textContent = ""; S.saving++;
+      call("edit", { id: a.id, no: no, cat: $("edCat").value, lot: $("edLot").value }).then(function (r) {
+        if (!r.ok) { b.disabled = false; $("edE").textContent = r.error || "Could not save."; return; }
+        put(r.article); $("dlg").close(); draw(); toast("Details saved");
+      });
+    };
   }
   function showPhoto(a, at) {
     var cardOk = can("shade") || can("sheet") || can("price");
@@ -841,7 +860,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     dlg("Folder sync", '<div class="empty">Loading…</div>');
     call("syncGet").then(function show(r) {
       if (!r.ok) { dlg("Folder sync", '<p class="err">' + esc(r.error) + "</p>"); return; }
-      dlg("Folder sync", "<p>New photos in the fair folder on the photo server come here by themselves, every 2 minutes, while the sync PC is on. Each LOT folder becomes a lot. Photos in a folder with SHADE in its name are saved as shade cards.</p><p><b>" + (r.key ? "Your new sync key" : r.on ? (r.last ? "On. Last check: " + when(r.last) : "Key made by " + esc(r.by) + ". The PC has not connected yet.") : "Not connected yet.") + "</b></p>" +
+      dlg("Folder sync", "<p>New photos in the fair folder on the photo server come here by themselves, a few seconds after a change in the folder (and at least every 2 minutes), while the sync PC is on. Each LOT folder becomes a lot. Photos in a folder with SHADE in its name are saved as shade cards.</p><p><b>" + (r.key ? "Your new sync key" : r.on ? (r.last ? "On. Last check: " + when(r.last) : "Key made by " + esc(r.by) + ". The PC has not connected yet.") : "Not connected yet.") + "</b></p>" +
         (r.key ? '<div class="acts" style="margin-bottom:10px"><input id="syK" readonly aria-label="Sync key" value="' + esc(r.key) + '" style="flex:1;min-width:200px"><button class="btn" id="syC">Copy</button></div><p class="sub">It is shown only now. Paste it in the setup window on the sync PC. This key can only add articles and photos.</p>' : "") +
         '<div class="acts"><button class="btn' + (r.on ? " sec" : "") + '" id="syN">' + (r.on ? "Make a new key" : "Make a sync key") + "</button>" + (r.on ? '<button class="btn sec" id="syO">Disconnect</button>' : "") + '</div><p class="err" id="syE" role="alert"></p>' + (r.on && !r.key ? '<p class="sub">A new key stops the old one.</p>' : ""));
       function send(act) { $("syN").disabled = true; call(act).then(function (x) { if (!x.ok) { $("syE").textContent = x.error; $("syN").disabled = false; return; } show(x); }); }
@@ -1243,6 +1262,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     else if (act === "rcList") go("list", function () { clear(); S.step = "rc"; });
     else if (act === "close") $("dlg").close();
     else if (act === "photo") showPhoto(art(id));
+    else if (act === "edit") editArt(art(id));
     else if (act === "card") showPhoto(art(id), "card");
     else if (act === "cardAdd") addCard(art(id));
     else if (act === "cost") openCost(id);
