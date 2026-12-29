@@ -4166,7 +4166,9 @@ const hasRemote=h=>REMOTE_RE.test(h||'');
    become a top-level tab. This runs for every raw mail, not just ones with
    blocked pictures - picHTML used to return early (unchanged) whenever
    there was nothing to block, which skipped it entirely. */
-function picHTML(m,h){const BASE='<base target="_blank">';
+/* __lazyimg 30 Dec 2026: on screen only - a web picture that already says its width and height is loaded when it comes near the screen */
+function lazyImgs(h){return String(h||'').replace(/<img\b[^>]*>/gi,t=>{if(/\bloading\s*=/i.test(t)||!/\bsrc\s*=\s*["']?https?:/i.test(t)||!/\bwidth\s*=\s*["']?\d/i.test(t)||!/\bheight\s*=\s*["']?\d/i.test(t))return t;return t.replace(/^<img\b/i,'<img loading="lazy" decoding="async"')})}
+function picHTML(m,h){const BASE='<base target="_blank">';h=lazyImgs(h);
  const block=!picsOk(m)&&hasRemote(h),inj=BASE+(block?PIC_CSP:'')+'<style>img{max-width:100%;height:auto}body{overflow-wrap:anywhere}</style>'/*__design13*/;
  const hd=h.match(/<head\b[^>]*>/i);if(hd)return h.replace(hd[0],hd[0]+inj);
  const dt=h.match(/^\s*<!doctype[^>]*>/i);if(dt)return dt[0]+inj+h.slice(dt[0].length);
@@ -4295,7 +4297,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-25-1';
+const APP_BUILD='2026-12-30-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
