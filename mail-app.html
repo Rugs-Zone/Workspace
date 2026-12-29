@@ -1441,7 +1441,7 @@ document.addEventListener('keydown',e=>{if(document.body.classList.contains('sig
  if(e.key==='Enter'&&e.target.dataset.open){open(idv(e.target.dataset.open))}
  if(e.key==='/'){e.preventDefault();$('#q').focus()}
  if(e.key==='n'){e.preventDefault();compose({})}});
-document.addEventListener('input',e=>{if(e.target.id==='ctq'||e.target.id==='ctc'){ctQ=$('#ctq').value;ctC=$('#ctc').value;const l=$('#ctl');if(l)l.innerHTML=contactRows()}});
+document.addEventListener('input',e=>{if(e.target.id==='ctq'||e.target.id==='ctc'){ctQ=$('#ctq').value;ctC=$('#ctc').value;/* __fdebounce 30 Dec 2026: one redraw, 120 ms after the last key */clearTimeout(window.__ctT);window.__ctT=setTimeout(()=>{const l=$('#ctl');if(l)l.innerHTML=contactRows()},120)}});
 document.addEventListener('change',e=>{if(e.target.dataset.acc){const p=PEOPLE.find(z=>z.id===e.target.dataset.acc);p.access=p.access||{};const v=e.target.value;if(v)p.access[e.target.dataset.d]=v;else delete p.access[e.target.dataset.d];saveOrg(true);toast(`${p.name}: ${dept(e.target.dataset.d).name} — ${v?v==='full'?'full access':'view only':'hidden'}`);return}
  if(e.target.dataset.lab){const t=T_(e.target.dataset.lab),v=e.target.value;t.label=v;t.ai=false;hist(t,'a',`Topic set to ${v?LB(v).name:'none'} by ${who(ME).name}`);save();toast(v?`Topic: ${LB(v).name}`:'Topic removed');render();return}
  if(e.target.id==='ctc'){ctC=e.target.value;$('#ctl').innerHTML=contactRows();return}
@@ -4129,7 +4129,7 @@ function switchBox(){const ppl=PEOPLE.filter(p=>p.active&&p.id!==ME).sort((a,b)=
  ${ppl.map(p=>`<tr data-swn="${esc((p.name+' '+p.login).toLowerCase())}"><td><span class="nm2">${av(p.name,'sm')}${esc(p.name)}</span></td><td>${esc(p.login)}</td><td>${p.dept?esc(dept(p.dept).name):'—'}</td><td>${esc(p.role)}</td><td class="nowrap"><button class="btn pri" data-uswitch="${p.id}">🔁 Switch to this ID</button></td></tr>`).join('')||'<tr><td colspan="5">No other active users</td></tr>'}
  </tbody></table></div></section>`}
 const _paSw=pageAdmin;pageAdmin=function(){const h=_paSw();return adminTab==='switch'&&who(ME).role==='Admin'?h.replace(/<\/div>$/,switchBox()+'</div>'):h};
-document.addEventListener('input',e=>{if(e.target.id!=='swQ')return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('[data-swn]').forEach(r=>r.style.display=!q||r.dataset.swn.includes(q)?'':'none')});
+document.addEventListener('input',e=>{if(e.target.id!=='swQ')return;const el=e.target;clearTimeout(window.__swT);window.__swT=setTimeout(()=>{const q=el.value.trim().toLowerCase();document.querySelectorAll('[data-swn]').forEach(r=>r.style.display=!q||r.dataset.swn.includes(q)?'':'none')},120)});
 async function swTo(pid){const p=who(pid);if(!p)return;
  if(!confirm('Switch to '+p.name+"'s ID?\n\nYou will see and work in the Email Tracker as "+p.name+'. Press "Back to my ID" to return.'))return;
  try{const r=await fetch(SW_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,id:pid})});const j=await r.json().catch(()=>({error:'Server error '+r.status}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));
@@ -4297,7 +4297,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-30-1';
+const APP_BUILD='2026-12-30-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
