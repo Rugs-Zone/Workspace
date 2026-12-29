@@ -11,13 +11,15 @@ function world(records, o = {}) {
   const db = { history_id: "100", threads: {}, labelled: [], settings: {} };
   for (const r of records) db.threads[r.tid] ||= { folder: "inbox", prev_folder: null, unread: false };
   const sb = { from: t => { const f = {}; let op = "select", val;
-    const q = { select: () => q, eq: (c, v) => { f[c] = v; return q; }, maybeSingle: () => q,
+    const q = { select: () => q, eq: (c, v) => { f[c] = v; return q; }, maybeSingle: () => q, in: (c, l) => { f[c] = l; return q; }, order: () => q, range: () => q, insert: v => { op = "insert"; val = v; return q; },   /* 29 Dec 2026: the server now saves/reads in groups (.in) - the stand-in understands that; every check below is unchanged */
       update: v => { op = "update"; val = v; return q; }, upsert: v => { op = "upsert"; val = v; return q; },
       then: res => {
         if (o.broken && o.broken(t, op, f)) return res({ data: null, error: { message: "database down" } });
         if (t === "rm_mailboxes") { if (op === "update") db.history_id = val.history_id; return res({ data: { history_id: db.history_id } }); }
         if (t === "rm_settings") { if (op === "upsert") db.settings[val.key] = JSON.parse(JSON.stringify(val.value)); return res({ data: f.key in db.settings ? { value: db.settings[f.key] } : null }); }
-        if (t === "rm_messages") { if (op === "update") { db.labelled.push(f.gmail_id); return res({ data: [{ gmail_id: f.gmail_id }] }); } return res({ data: [] }); }
+        if (t === "rm_activity") return res({ data: null });
+        if (t === "rm_messages") { if (op === "update") { const ids = [].concat(f.gmail_id); db.labelled.push(...ids); return res({ data: ids.map(x => ({ gmail_id: x })) }); } return res({ data: [] }); }
+        if (Array.isArray(f.gmail_thread_id)) { const ids = f.gmail_thread_id.filter(x => db.threads[x]); if (op === "update") ids.forEach(x => Object.assign(db.threads[x], val)); return res({ data: ids.map(x => ({ gmail_thread_id: x, ...db.threads[x] })) }); }
         if (op === "update") Object.assign(db.threads[f.gmail_thread_id], val);
         return res({ data: db.threads[f.gmail_thread_id] || null });
       } }; return q; } };

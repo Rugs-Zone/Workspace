@@ -1146,48 +1146,78 @@ async function historySync(box, t0, budget = DEADLINE_MS) {
     }
     const tids = /* @__PURE__ */ new Set();
     const all = [...msgs];
-    for (let i = 0; i < all.length; i += 25) await Promise.all(all.slice(i, i + 25).map(async ([id, m]) => {
-      const { data } = dbUp(await sb.from("rm_messages").update({ labels: m.labels }).eq("mailbox", box).eq("gmail_id", id).select("gmail_id"));
-      if (data && data.length) tids.add(m.tid);
-    }));
-  const tlist = [...tids];
-  for (let i = 0; i < tlist.length; i += 10) await Promise.all(tlist.slice(i, i + 10).map(async (tid) => {
-    const { data: t } = dbUp(await sb.from("rm_threads").select("folder,prev_folder,unread").eq("mailbox", box).eq("gmail_thread_id", tid).maybeSingle());
-    if (!t) return;
-    const { data: ms } = dbUp(await sb.from("rm_messages").select("direction,from_email,labels").eq("mailbox", box).eq("gmail_thread_id", tid));
-    const patch = {};
-    const unread = (ms || []).some((x) => x.direction === "in" && !isOwn(String(x.from_email || "").toLowerCase()) && (x.labels || []).includes("UNREAD"));
-    if (unread !== !!t.unread) patch.unread = unread;
-    let folder2 = t.folder || "inbox", prev = t.prev_folder, note = "";
-    for (const e of ev.get(tid) || []) {
-      /* R13k (10 Dec 2026, Priyanshu): a mail deleted in GMAIL is NOT deleted in Rugs Email - it stays
-         where it is until somebody deletes it in Rugs Email. (Restoring from Gmail Trash still works.) */
-      if (e === "TRASH+") {
-        continue;
-      } else if (e === "TRASH-" && folder2 === "deleted") {
-        folder2 = prev && prev !== "deleted" ? prev : "inbox";
-        note = "restored from Trash in Gmail";
-      } else if (e === "INBOX-" && folder2 === "inbox") {
-        prev = "inbox";
-        folder2 = "archive";
-        note = "archived in Gmail";
-      } else if (e === "INBOX+" && (folder2 === "archive" || folder2 === "deleted")) {
-        prev = folder2;
-        folder2 = "inbox";
-        note = "moved back to Inbox in Gmail";
+    /* __speed2 29 Dec 2026: mails that get the same labels are saved in ONE call (was one call per mail) */
+    {
+      const same = /* @__PURE__ */ new Map();
+      for (const [id, m] of all) {
+        const lk = JSON.stringify(m.labels);
+        (same.get(lk) || same.set(lk, { labels: m.labels, ids: [] }).get(lk)).ids.push(id);
+      }
+      for (const s of same.values()) for (let i = 0; i < s.ids.length; i += 200) {
+        const { data } = dbUp(await sb.from("rm_messages").update({ labels: s.labels }).eq("mailbox", box).in("gmail_id", s.ids.slice(i, i + 200)).select("gmail_id"));
+        for (const r of data || []) tids.add(msgs.get(r.gmail_id).tid);
       }
     }
-    if (folder2 !== (t.folder || "inbox")) {
-      patch.folder = folder2;
-      patch.prev_folder = prev;
+    const tlist = [...tids];
+    const patches = /* @__PURE__ */ new Map(), notes = [];
+    let changedHere = 0;
+    for (let i = 0; i < tlist.length; i += 100) {
+      const part = tlist.slice(i, i + 100);
+      /* one read for the conversations, one (paged: the database gives 1000 rows at most) for all their mails */
+      const { data: trows } = dbUp(await sb.from("rm_threads").select("gmail_thread_id,folder,prev_folder,unread").eq("mailbox", box).in("gmail_thread_id", part));
+      const tmap = new Map((trows || []).map((r) => [r.gmail_thread_id, r]));
+      const mrows = [];
+      for (let f = 0; ; f += 1e3) {
+        const { data: pg } = dbUp(await sb.from("rm_messages").select("gmail_thread_id,direction,from_email,labels").eq("mailbox", box).in("gmail_thread_id", part).order("gmail_id").range(f, f + 999));
+        mrows.push(...pg || []);
+        if (!pg || pg.length < 1e3) break;
+      }
+      const byT = /* @__PURE__ */ new Map();
+      for (const x of mrows) (byT.get(x.gmail_thread_id) || byT.set(x.gmail_thread_id, []).get(x.gmail_thread_id)).push(x);
+      for (const tid of part) {
+        const t = tmap.get(tid);
+        if (!t) continue;
+        const ms = byT.get(tid) || [];
+        const patch = {};
+        const unread = ms.some((x) => x.direction === "in" && !isOwn(String(x.from_email || "").toLowerCase()) && (x.labels || []).includes("UNREAD"));
+        if (unread !== !!t.unread) patch.unread = unread;
+        let folder2 = t.folder || "inbox", prev = t.prev_folder, note = "";
+        for (const e of ev.get(tid) || []) {
+          /* R13k (10 Dec 2026, Priyanshu): a mail deleted in GMAIL is NOT deleted in Rugs Email - it stays
+             where it is until somebody deletes it in Rugs Email. (Restoring from Gmail Trash still works.) */
+          if (e === "TRASH+") {
+            continue;
+          } else if (e === "TRASH-" && folder2 === "deleted") {
+            folder2 = prev && prev !== "deleted" ? prev : "inbox";
+            note = "restored from Trash in Gmail";
+          } else if (e === "INBOX-" && folder2 === "inbox") {
+            prev = "inbox";
+            folder2 = "archive";
+            note = "archived in Gmail";
+          } else if (e === "INBOX+" && (folder2 === "archive" || folder2 === "deleted")) {
+            prev = folder2;
+            folder2 = "inbox";
+            note = "moved back to Inbox in Gmail";
+          }
+        }
+        if (folder2 !== (t.folder || "inbox")) {
+          patch.folder = folder2;
+          patch.prev_folder = prev;
+        }
+        if (Object.keys(patch).length) {
+          const pk = JSON.stringify(patch);
+          (patches.get(pk) || patches.set(pk, { patch, tids: [] }).get(pk)).tids.push(tid);
+          if (note) notes.push({ mailbox: box, gmail_thread_id: tid, user_id: null, kind: "n", text: "Changed in Gmail: " + note });
+          changedHere++;
+        }
+      }
     }
-    if (Object.keys(patch).length) {
-      patch.updated_at = (/* @__PURE__ */ new Date()).toISOString();
-      dbUp(await sb.from("rm_threads").update(patch).eq("mailbox", box).eq("gmail_thread_id", tid));
-      if (note) await log(box, tid, null, "n", "Changed in Gmail: " + note);
-      changed++;
+    /* conversations that get the same change are saved in ONE call */
+    for (const pg of patches.values()) for (let i = 0; i < pg.tids.length; i += 200) {
+      dbUp(await sb.from("rm_threads").update({ ...pg.patch, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("mailbox", box).in("gmail_thread_id", pg.tids.slice(i, i + 200)));
     }
-  }));
+    for (let i = 0; i < notes.length; i += 200) await sb.from("rm_activity").insert(notes.slice(i, i + 200));
+    changed += changedHere;
     messages += msgs.size;
     pages++;
     pt = j.nextPageToken || "";
