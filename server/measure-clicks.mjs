@@ -62,7 +62,7 @@ await page.evaluate((N) => {
   view = { type: "box", dept: "tp", folder: "inbox" }; app = "mail"; render();
 }, N);
 await page.waitForTimeout(4000);
-await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
+await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU }); await page.waitForTimeout(+(process.env.IDLE_MS || 9000));  /* a real person waits more than 6 s before the first click: the idle warm-up has run */
 /* timing helper: run `go` in the page, wait until `until()` is true and two frames were drawn; report ms and the longest task inside */
 const timed = async (name, go, until, opt = {}) => page.evaluate(async ([go, until, opt]) => {
   const g = (0, eval)("(" + go + ")"), u = (0, eval)("(" + until + ")"); const l0 = window.__lt2.length, d0 = JSON.stringify([window.__ls, window.__idb, window.__rd]), t0 = performance.now();

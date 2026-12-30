@@ -6,6 +6,7 @@ import { boot, ck, done, ROOT } from "./app-harness.mjs";
 const FILE = path.resolve(process.argv[2] || path.join(ROOT, "mail-app.html"));
 const { browser, page, errs } = await boot(FILE);
 const r = await page.evaluate(async () => {
+  window.__ec = 0; const ec = document.execCommand.bind(document); document.execCommand = function () { window.__ec++; return ec.apply(document, arguments); };
   const wait = ms => new Promise(z => setTimeout(z, ms)), o = {}, BOX = "teampulse@rugscreation.com";
   PEOPLE.length = 0; PEOPLE.push({ id: "jatin", name: "Jatin Munjal", login: "jatin@rugscreation.com", dept: "tp", role: "Executive", active: true, perm: { delete: true }, access: { tp: "full" } });
   DEPTS.length = 0; DEPTS.push({ id: "tp", name: "Team Pulse", box: "teampulse@", color: "#ff5001" });
@@ -44,6 +45,10 @@ const r = await page.evaluate(async () => {
   let rl = 0; const rlo = renderList; renderList = function () { rl++; return rlo.apply(this, arguments); };
   const b = [...L.querySelectorAll("button")].find(b => b.offsetParent !== null && /^\s*Send\s*$/.test(b.textContent)) || L.querySelector("[data-send]"); b.click();
   o.sendClosed = !document.querySelector("#layer #cb"); o.sendRlAtOnce = rl; await wait(500); o.sendRlLater = rl; renderList = rlo;
+  /* 8 editor setup commands run after the window is drawn; the idle warm-up runs once and leaves nothing behind */
+  document.getElementById("layer").innerHTML = ""; const ec0 = window.__ec; compose({ t: S.threads.find(t => t.folder === "inbox") }); o.ecSync = window.__ec - ec0; await wait(80); o.ecLater = window.__ec - ec0;
+  document.getElementById("layer").innerHTML = ""; document.activeElement && document.activeElement.blur(); for (let i = 0; i < 130 && !window.__rzWarm; i++) await wait(100); o.warmCalls = window.__rzWarm || 0; o.wst = [document.getElementById("layer").innerHTML.length, document.activeElement.tagName, document.hidden]; await wait(1300);
+  o.warmLeft = document.querySelectorAll('iframe[aria-hidden="true"][style*="-9999px"], body > div[aria-hidden="true"][style*="-9999px"]').length;
   return o;
 });
 ck("Junk: the row is off the screen the moment you click (same call)", r.jRowGoneAtOnce, r);
@@ -57,4 +62,6 @@ ck("Rail and folder list are not rebuilt when nothing changed, and still change 
 ck("Save: 6 saves = no write at once, one write later", r.saveNow === 0 && r.saveAfter === 1, [r.saveNow, r.saveAfter]);
 ck("Save: leaving the page writes at once, once; the saved data keeps the old format", r.savePagehide === 2 && r.saveNoDouble === 2 && r.fmt, [r.savePagehide, r.saveNoDouble, r.fmt]);
 ck("Send: the window is closed in the click; the list redraw comes after it", r.sendClosed && r.sendRlAtOnce === 0 && r.sendRlLater >= 1, [r.sendClosed, r.sendRlAtOnce, r.sendRlLater]);
+ck("Editor setup commands run after the window is drawn (none in the click, both just after)", r.ecSync === 0 && r.ecLater >= 2, [r.ecSync, r.ecLater]);
+ck("Idle warm-up runs once about 6 s after start and leaves no frame behind", r.warmCalls === 1 && r.warmLeft === 0, [r.warmCalls, r.warmLeft, r.wst]);
 ck("no page errors", !errs.length, errs); await browser.close(); done();
