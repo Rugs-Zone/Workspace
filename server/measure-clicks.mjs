@@ -42,6 +42,7 @@ const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
 await ctx.route(u => !/^(file|data|blob|about):/i.test(u.toString()), r => r.abort());
 const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e).slice(0, 200)));
 await page.addInitScript(INIT);
+if (process.env.LITE) await page.addInitScript(() => { try { localStorage.setItem('rugs-lite', '1'); } catch (e) {} });
 await page.addInitScript((SMS) => { window.__SMS = SMS; window.__sent = []; window.__lt2 = []; window.__rd = { ls: 0, idb: 0 }; { const gi = Storage.prototype.getItem; Storage.prototype.getItem = function () { window.__rd.ls++; return gi.apply(this, arguments); }; for (const m of ["get", "getAll", "openCursor", "getAllKeys", "count"]) { const o = IDBObjectStore.prototype[m]; if (o) IDBObjectStore.prototype[m] = function () { window.__rd.idb++; return o.apply(this, arguments); }; } } try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt2.push({ at: e.startTime, ms: Math.round(e.duration) }))).observe({ entryTypes: ["longtask"] }); } catch (e) {} }, SMS);
 await page.goto("file:///" + FILE.replace(/\\/g, "/"), { waitUntil: "domcontentloaded" }); await page.waitForTimeout(1500);
 const cdp = await ctx.newCDPSession(page);
@@ -74,6 +75,8 @@ const timed = async (name, go, until, opt = {}) => page.evaluate(async ([go, unt
 const settle = async (ms = 900) => page.waitForTimeout(ms);
 const rec = (n, v) => { (R.actions[n] = R.actions[n] || []).push(v); };
 const firstRowFolder = () => { const r = document.querySelector(".list .m[data-open]"); const id = r && r.getAttribute("data-open"); const t = id && S.threads.find(x => x.id === id); return t && t.folder; };
+if (process.env.INSTR) await page.evaluate(() => { window.__pt = {}; for (const n of ["renderFolders","renderList","renderRead","renderTop","renderRail","listRows","rzSetList","rowHTML","mailFp","applyLayout"]) { try { const o = (0, eval)(n); (0, eval)(n + "=function(){const t=performance.now();try{return arguments.length?o.apply(this,arguments):o.call(this)}finally{const d=performance.now()-t,r=window.__pt[\"" + n + "\"]||(window.__pt[\"" + n + "\"]={n:0,ms:0});r.n++;r.ms+=d}}"); } catch (e) {} } });
+if (process.env.PROFILE) { await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 500 }); await cdp.send("Profiler.start"); }
 for (const round of [1, 2]) {
   for (const f of ["archive", "junk", "deleted", "inbox"]) {
     rec((f === "inbox" ? "open Inbox" : "open " + f), await timed("f", `async()=>{document.querySelector('.fi[data-f="${f}"]').click()}`, `()=>{const r=document.querySelector(".list .m[data-open]");const id=r&&r.getAttribute("data-open");const t=id&&S.threads.find(x=>x.id===id);return !!t&&t.folder==="${f}"}`)); await settle(); }
@@ -91,14 +94,16 @@ for (const round of [1, 2]) {
   rec("Move to Archive (several: 5 mails)", await timed("m", `async()=>{SEL.clear();[...document.querySelectorAll(".list .m[data-open]")].slice(3,8).forEach(r=>SEL.add(r.getAttribute("data-open")));bulkMove("archive")}`, `()=>![...document.querySelectorAll(".list .m[data-open]")].some(r=>false)&&document.querySelectorAll(".list .m[data-open]").length>0&&!document.querySelector('.list .m[data-open="${id3}"]')`)); await settle();
   /* delete: the Delete key on the open mail */
   const id4 = await page.evaluate(() => { const r = document.querySelectorAll(".list .m[data-open]")[3]; r.click(); return r.getAttribute("data-open"); }); await page.waitForTimeout(900);
-  rec("Delete (Delete key)", await timed("x", `async()=>{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Delete",bubbles:true}))}`, `()=>!document.querySelector('.list .m[data-open="${id4}"]')`)); await settle();
+  rec("Delete (ribbon / bin)", await timed("x", `async()=>{SEL.clear();SEL.add("${id4}");bulkMove("deleted")}`, `()=>!document.querySelector('.list .m[data-open="${id4}"]')`)); await settle();
   /* send: reply to the first mail, one click on Send; the window must be gone (and the mail wait in the Outbox) */
   await page.evaluate(() => { const t = S.threads.find(x => x.folder === "inbox"); compose({ t }); }); await page.waitForTimeout(1200);
   await page.evaluate(() => { const L = document.getElementById("layer"); L.querySelector("#ct").value = "kelly@turner-bianca.com"; L.querySelector("#cb").insertAdjacentHTML("afterbegin", "<div>Hi Kelly, the PO details are below. Regards</div>"); });
   rec("Send (window closes)", await timed("s", `async()=>{const L=document.getElementById("layer");const b=[...L.querySelectorAll("button")].find(b=>b.offsetParent!==null&&/^\\s*Send\\s*$/.test(b.textContent))||L.querySelector("[data-send]");b.click()}`, `()=>!document.querySelector("#layer #cb")`)); await settle(1500);
   await page.evaluate(() => { document.querySelector('.fi[data-f="inbox"]').click(); }); await settle(1200);
 }
+if (process.env.PROFILE) { const { profile } = await cdp.send("Profiler.stop"); const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n])); const dt = profile.timeDeltas; profile.samples.forEach((id, i) => { const n = byId.get(id), k = (n.callFrame.functionName || "(anon)") + " @" + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + (dt[i] || 0)); }); R.profileTop = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => Math.round(v / 1000) + " ms  " + k); console.log(R.profileTop.join(String.fromCharCode(10))); }
 const med = a => { const v = a.filter(x => x && x.ms != null).map(x => x.ms).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
 R.summary = Object.fromEntries(Object.entries(R.actions).map(([k, a]) => [k, { disk: a.map(x => x.disk), ms: a.map(x => x.ms == null ? "never (" + (x.err || "timeout") + ")" : x.ms), longestTaskMs: Math.max(...a.map(x => x.longestTaskMs || 0)) }]));
+if (process.env.INSTR) { R.parts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__pt).map(([k, v]) => [k, v.n + " calls, " + Math.round(v.ms) + " ms"]))); console.log(JSON.stringify(R.parts, null, 1)); }
 R.pageErrors = errs; R.notes.push("CPU slowed " + CPU + "x in the browser, not a real i3. Fake server answers after " + SMS + " ms. Times are from the click until the screen shows the change (two frames drawn).");
 await browser.close(); fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(R, null, 1)); console.log(JSON.stringify(R.summary, null, 1));

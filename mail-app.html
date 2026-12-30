@@ -791,7 +791,9 @@ if(!S.org)S.org={depts:DEFAULT_DEPTS,people:DEFAULT_PEOPLE};
 function applyOrg(){DEPTS=S.org.depts.map(d=>({...d}));PEOPLE=mkPeople(S.org.people)}
 S.ui=S.ui||{col:{},wF:240,wL:400};S.profiles=S.profiles||{};
 applyOrg();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}if(window.__liveReady)liveFlush()};
+/*__clickspeed5*/const rzSaveNow=()=>{if(window.__rzSaveT){clearTimeout(window.__rzSaveT);window.__rzSaveT=0}try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}};
+const save=()=>{if(!window.__rzSaveT)window.__rzSaveT=setTimeout(rzSaveNow,800);if(window.__liveReady)liveFlush()};
+['pagehide','beforeunload'].forEach(ev=>addEventListener(ev,()=>{if(window.__rzSaveT)rzSaveNow()}));document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.__rzSaveT)rzSaveNow()});
 /* __otpteam __unlockall */const isPrivate=t=>false;
 
 /* ---------- state helpers ---------- */
@@ -865,7 +867,7 @@ function renderRail(){const late=S.threads.filter(t=>st(t)==='late'||st(t)==='to
  const items=[['dash','Home',0],['mail','Mail',unread],...(isAssigner()?[['assign','To assign',assignCount()]]:[]),['tasks','Promises',late],['contacts','Contacts',0],['files','Files',0],['cal','Calendar',0],['people','People',0],['news','Circulars',0],['act','Activity',0],...(who(ME).role==='Admin'?[['admin','Admin',0]]:[])];
  const isCur=id=>id==='assign'?(app==='mail'&&view.type==='fav'&&view.id==='assign'):id==='mail'?(app==='mail'&&!(view.type==='fav'&&view.id==='assign')):app===id;
  const b=([id,l,n])=>`<button data-app="${id}" aria-current="${isCur(id)}">${svg(id==='news'?'mega':id==='assign'?'users':id==='files'?'clip':id==='cal'?'clock':id)}${l}${n?`<span class="n">${n}</span>`:''}</button>`;
- $('#rail').innerHTML=items.map(b).join('');$('#mobnav').innerHTML=items.filter(i=>['dash','mail','assign','tasks','contacts','people'].includes(i[0])).map(b).join('')}
+ /*__clickspeed4*/{const a1=items.map(b).join(''),a2=items.filter(i=>['dash','mail','assign','tasks','contacts','people'].includes(i[0])).map(b).join(''),r=$('#rail'),m=$('#mobnav');if(r.__rzh!==a1||!r.firstChild){r.innerHTML=a1;r.__rzh=a1}if(m.__rzh!==a2||!m.firstChild){m.innerHTML=a2;m.__rzh=a2}}}
 function cnt(fn){return S.threads.filter(fn).length}
 /* Nov 2026: folders are personal — saved in the maker's own prefs. S.folders is the old shared list: it has no
    recorded maker, so an old folder shows only while it holds mail in this person's own mailbox (nothing gets stranded). */
@@ -894,7 +896,7 @@ function renderFolders(){
  +G('fav','Favourites',fav.map(([id,l,ic,n])=>`<button class="fi" data-fav="${id}" aria-current="${cur('fav',{id})}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${n?`<span class="c ${id==='late'||id==='needs'?'hot':''}">${n}</span>`:''}</button>`).join(''))
  +G('topics','Topics',LABELS.map(l=>{const n=S.threads.filter(t=>mrLab(t)===l.id&&t.dept===my.id/*__mr35lc*/&&st(t)!=='done'&&t.folder==='inbox').length;return`<button class="fi" data-lbside="${l.id}" aria-current="${lfilt===l.id&&view.type==='box'}"><span class="ddot" style="background:${l.c};border-radius:50%"></span><span class="lbl">${l.name}</span>${n?`<span class="c">${n}</span>`:''}</button>`}).join(''),'<span style="text-transform:none;letter-spacing:0;font-weight:600">✦ AI</span>')
  +(shared.length?G('shared',who(ME).role==='Admin'?'All department mailboxes':'Shared with me',shared.map(d=>{const n=cnt(t=>t.dept===d.id&&t.folder==='inbox'&&t.unread);return`<button class="fi" data-box="${d.id}" data-f="inbox" aria-current="${cur('box',{dept:d.id,folder:'inbox'})}"><span class="ddot" style="background:${d.color}"></span><span class="lbl">${esc(d.name)}${canSee(d.id)==='view'?' · view':''}</span>${n?`<span class="c">${n}</span>`:''}</button>`}).join('')):'');
- $('#folders').innerHTML=h}
+ {const f=$('#folders');if(f.__rzh!==h||!f.firstChild){f.innerHTML=h;f.__rzh=h}}}
 const inScope=t=>!!canSee(t.dept);
 function title(){const q=$('#q').value.trim();if(q)return`Results for “${q}”`;if(view.type==='crit')return view.id==='*'?'⚠ Critical issues — every team':'⚠ '+(alertGroups().find(g=>g.id===view.id)?.name||'Critical');if(view.type==='fav')return{mine:'My work',handled:'Handled by me',mylate:'My late promises',mytoday:'Due today — mine',needs:'Needs owner',assign:'To assign',late:'Late promises',today:'Due today',flag:'Flagged'}[view.id];if(view.type==='person')return who(view.id).name+(view.id===ME?' (you)':'');if(view.type==='folder')return view.folder;const f={inbox:'Inbox',sent:'Sent',drafts:'Drafts',archive:'Archive',junk:'Junk',deleted:'Deleted'}[view.folder];return view.dept===who(ME).dept?f:dept(view.dept).name+' · '+f}
 function mobilePicker(){const my=who(ME).dept;const opts=[['fav:mine','★ My work'],['fav:needs','★ Needs owner'],['fav:late','★ Late'],['fav:flag','★ Flagged'],...['inbox','sent','drafts','archive','junk','deleted'].map(f=>[`box:${my}:${f}`,dept(my).name+' · '+f[0].toUpperCase()+f.slice(1)]),...DEPTS.filter(d=>d.id!==my&&canSee(d.id)).map(d=>[`box:${d.id}:inbox`,d.name+' · Inbox'])];
@@ -3584,6 +3586,8 @@ function playDing(){if(S.ui&&S.ui.mute)return;try{_ac=_ac||new(window.AudioConte
 /* __acidle 10 Dec 2026: the sound engine used to start inside the first click and froze that click for up to 5 s on some PCs; now it starts a moment later, when the PC is free */
 document.addEventListener('pointerdown',()=>{const go=()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){logErr(e)}};setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:5000});else go()},3000)},{once:true});
 /* (11) undo bar — 10 seconds */
+/*__clickspeed1*/function rzFastDrop(ids){try{const L=document.querySelector('.list .msgs');if(!L)return;(ids||[]).forEach(id=>{const q=String(id).replace(/[^A-Za-z0-9_:.-]/g,'');if(q)L.querySelectorAll('.m[data-open="'+q+'"]').forEach(r=>r.remove())})}catch(e){logErr(e)}}
+let __rzRT=0;function rzRenderSoon(){if(__rzRT)return;__rzRT=setTimeout(()=>{__rzRT=0;try{render()}catch(e){logErr(e)}},60)}
 function undoToast(msg,undo){document.querySelectorAll('.undobar').forEach(x=>x.remove());const b=document.createElement('div');b.className='undobar';b.setAttribute('role','status');let n=10;
  b.innerHTML=`<span>${esc(msg)}</span><span class="sec">10s</span><button type="button">↶ Undo</button>`;document.body.appendChild(b);const sec=b.querySelector('.sec');
  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.remove();return}sec.textContent=n+'s'},1000);
@@ -3730,7 +3734,7 @@ document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.che
  if(c.id==='bkAsg'&&c.value){const pid=c.value;let n=0;[...SEL].map(T_).filter(Boolean).forEach(t=>{if(canSee(t.dept)==='full'&&who(pid)?.dept===t.dept){t.owner=pid;if(t.status==='new')t.status='open';hist(t,'a',`Assigned to ${who(pid).name} by ${who(ME).name}`);n++}});save();SEL.clear();toast(`${n} mail${n===1?'':'s'} assigned to ${who(pid).name.split(' ')[0]}`);render();return}
  if(c.id==='bkMove'&&c.value){bulkMove(c.value);return}});
 function bulkMove(to){if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const ts=[...SEL].map(T_).filter(t=>t&&canSee(t.dept)==='full'&&t.folder!==to);const back=ts.map(t=>[t,t.folder,t.prev]);
- ts.forEach(t=>{t.prev=t.folder;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name}`)});save();SEL.clear();if(openId&&ts.some(t=>t.id===openId))openId=null;render();
+ ts.forEach(t=>{t.prev=t.folder;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name}`)});save();rzFastDrop(ts.map(t=>t.id));SEL.clear();if(openId&&ts.some(t=>t.id===openId))openId=null;rzRenderSoon();
  if(to==='deleted'){toast(ts.length+' mail'+(ts.length===1?'':'s')+' deleted');return}undoToast(`${ts.length} mail${ts.length===1?'':'s'} moved to ${to}`,()=>{back.forEach(([t,f,p])=>{t.folder=f;t.prev=p;if(f!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`)});save();render()})}
 
 /* 24 Nov 2026: a bulk "Done" used to close everything ticked in one click with no question.
@@ -3790,7 +3794,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='p'){e.preventDefault();printThread(t);return}
  if(ro)return;
  if(k==='x'){SEL.has(t.id)?SEL.delete(t.id):SEL.add(t.id);renderListKeep();return}
- if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();openId=nx?nx.id:null;render();if(to==='deleted'){toast('Deleted');return}undoToast('Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
+ if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();rzFastDrop([t.id]);openId=nx?nx.id:null;rzRenderSoon();if(to==='deleted'){toast('Deleted');return}undoToast('Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
  if(k==='d'){done1(t);return}   /* 24 Nov 2026: warns + Undo when nobody answered */
  if(k==='s'){t.flag=!t.flag;save();render();return}
  if(k==='u'){t.unread=true;save();openId=null;render();return}});
@@ -4298,7 +4302,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-30-3';
+const APP_BUILD='2026-12-30-4';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -5076,7 +5080,7 @@ const _rfW=renderFolders;renderFolders=function(){_rfW();if(app!=='mail')return;
 (function(){const st=document.createElement('style');st.textContent='.fi.wsnf .ic{font-size:13px;filter:grayscale(.2)}';document.head.appendChild(st)})();
 
 /* ================= Nov 2026: speed — draw the mail list in pages of 150 rows ================= */
-const LIST_PAGE=window.LITE?40:window.SLOW_PC?60:150;let _capKey='',_cap=LIST_PAGE;
+const LIST_PAGE=window.LITE?40:window.SLOW_PC?60:150;const FIRST_PAGE=25;let _capKey='',_cap=LIST_PAGE;
 /* __caprows 26 Nov 2026: the drawing window counts CONVERSATIONS, not rows. It always meant
    to - a row used to BE a conversation - but with one row per mail the same 150-row window
    reached about four times less far down the Inbox, so mail people expected to see fell
@@ -5106,7 +5110,7 @@ function capRows(rows){
   if(id==null)continue;
   if(!seen.has(id)){if(seen.size>=cap)break;seen.add(id)}}
  return i}
-function listCap(n){const k=JSON.stringify([app,view,tab,filt,typeof lfilt==='undefined'?'':lfilt,($('#q')||{}).value||'']);if(k!==_capKey){_capKey=k;_cap=LIST_PAGE}return Math.min(n,_cap)}
+function listCap(n){const k=JSON.stringify([app,view,tab,filt,typeof lfilt==='undefined'?'':lfilt,($('#q')||{}).value||'']);if(k!==_capKey){_capKey=k;_cap=LIST_PAGE;/*__clickspeed2*/if(n>FIRST_PAGE+10&&LIST_PAGE>FIRST_PAGE&&!window.__rzFullList){_cap=FIRST_PAGE;clearTimeout(window.__rzFillT);window.__rzFillT=setTimeout(()=>{window.__rzFillT=0;if(_capKey===k&&_cap<LIST_PAGE){_cap=LIST_PAGE;try{renderListKeep()}catch(e){logErr(e)}}},450)}}return Math.min(n,_cap)}
 function hasRecv(t){return t.msgs.some(m=>recvMsg(m,t))}   /* 20 Nov 2026: one rule, so the Inbox list and every Inbox count agree (and a login code counts as received) */
 let _moreBusy=false;
 function listMore(){if(_moreBusy)return;_moreBusy=true;_cap+=300;requestAnimationFrame(()=>{try{renderListKeep()}finally{_moreBusy=false}})}
@@ -6721,6 +6725,8 @@ open=function(id){
  }
  else if(id!==_prevOpen)setTimeout(rzPaneTop,0);
  return r};
+/*__clickspeed3*/(function(){try{const _r=render;let on=0;render=function(){if(on){rzRenderSoon();return}return _r.apply(this,arguments)};
+document.addEventListener('click',e=>{try{if(e.target&&e.target.closest&&e.target.closest('#layer [data-send]')){on=1;setTimeout(()=>{on=0},0)}}catch(x){logErr(x)}},true)}catch(e){logErr(e)}})();
 /* __rowmail:end */</script>
 
 <script>/* __listspeed:start  25 Nov 2026: a redraw stops rebuilding a list that has not changed */
@@ -11266,7 +11272,7 @@ try{window.toCcOf=toCcOf}catch(e){logErr(e)}
    try{if(typeof fs36Draw==='function')fs36Draw()}catch(e){logErr(e)}
    return}
   var r=_rl.apply(this,arguments);
-  try{lk=k;lastBox=document.querySelector('.list .msgs')}catch(e){lk=null;lastBox=null}
+  try{lk=listKey36()/*__clickspeed2b*/;lastBox=document.querySelector('.list .msgs')}catch(e){lk=null;lastBox=null}
   ST.listDrawn++;
   return r};
  try{window.renderList=renderList}catch(e){logErr(e)}
