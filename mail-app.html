@@ -47,10 +47,11 @@ window.rzSafe=function(h){try{if(!h)return h;var d=new DOMParser().parseFromStri
     localStorage 'rugs-lite' = '1' on / '0' off (the PC health check never turns a '0' back on). */
  var lo=null;try{lo=localStorage.getItem('rugs-lite')}catch(e){lo=null}
  var hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;
- window.LITE=lo==='1'?true:lo==='0'?false:(dm<=4&&hc<=4);
+ var dk=false;try{dk=!!(window.rzDesktop&&window.rzDesktop.lowPower&&window.rzDesktop.lowPower.on)}catch(e){dk=false}
+ window.LITE=lo==='1'?true:lo==='0'?false:((dm<=4&&hc<=4)||dk);window.LITE_AUTO=(lo!=='1'&&lo!=='0');window.LITE_DESK=dk; /* __lowpower 30 Dec 2026 */
  /* __boostweek 14 Dec 2026: every PC in Boost (Lite) mode until 21 Dec 2026 10:30 IST */ window.BOOSTWK=Date.now()<Date.UTC(2026,11,21,5,0);if(window.BOOSTWK)window.LITE=true;
  if(window.LITE){window.SLOW_PC=true;document.documentElement.classList.add('slowpc','lite');
-  var ls=document.createElement('style');ls.textContent='.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}.lite .cmenu,.lite .dlg{border:1px solid #c8c8c8}';document.head.appendChild(ls)}
+  var ls=document.createElement('style');ls.textContent='.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;box-shadow:none!important;text-shadow:none!important}.lite,.lite *{scroll-behavior:auto!important}.lite .cmenu,.lite .dlg{border:1px solid #c8c8c8}';document.head.appendChild(ls)}
 }catch(e){window.LITE=false}})();
 (function(){try{if(!window.SLOW_PC)return;
  var si=window.setInterval;
@@ -1404,7 +1405,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lretry],[d
  if(d.qdel){e.stopPropagation();const t=T_(d.qdel);t.prev=t.folder;t.folder='deleted';hist(t,'n',`Deleted from Rugs Email by ${who(ME).name} — original kept in ${dept(t.dept).box}rugscreation.com`);save();if(openId==t.id)openId=null;toast('Deleted · the original stays in the company mailbox');render();return;undoToast('x',()=>{t.folder=t.prev&&t.prev!=='deleted'?t.prev:'inbox';reopenMail(t);hist(t,'n',`Delete undone by ${who(ME).name}`);save();render()});render();return}
  if(d.restore){e.stopPropagation();const t=T_(d.restore);t.folder=t.prev&&t.prev!=='deleted'?t.prev:'inbox';reopenMail(t);hist(t,'n',`Restored by ${who(ME).name}`);save();toast('Restored to '+t.folder);render();return}
  if(d.dashas!==undefined){dashAs=d.dashas;render();return}
- if(d.jump){e.preventDefault();{const k=d.jump.lastIndexOf('-'),tid=idv(d.jump.slice(0,k)),mi=d.jump.slice(k+1);(openMsgs[tid]=openMsgs[tid]||new Set()).add(+mi);renderRead()}const a=document.getElementById('msg-'+d.jump),box=a?.closest('.rbody');if(a&&box){setTimeout(()=>{let y=0,n=a;while(n&&n!==box){y+=n.offsetTop;n=n.offsetParent}if(n!==box)y=a.offsetTop-box.offsetTop;box.scrollTo({top:Math.max(0,y-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')},0)}return}
+ if(d.jump){e.preventDefault();{const k=d.jump.lastIndexOf('-'),tid=idv(d.jump.slice(0,k)),mi=d.jump.slice(k+1);(openMsgs[tid]=openMsgs[tid]||new Set()).add(+mi);renderRead()}const a=document.getElementById('msg-'+d.jump),box=a?.closest('.rbody');if(a&&box){setTimeout(()=>{let y=0,n=a;while(n&&n!==box){y+=n.offsetTop;n=n.offsetParent}if(n!==box)y=a.offsetTop-box.offsetTop;box.scrollTo({top:Math.max(0,y-12),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches||window.LITE?'auto':'smooth'});a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')},0)}return}
  if(d.full){const t=T_(d.full),v=$('#qr').value,pr=$('#qrP')?.value||'',pd=$('#qrD')?.value||'';compose({t,body:v});/* __prom48: the promise and its date come along */const a=$('#layer #cp'),b=$('#layer #cpd');if(a&&pr)a.value=pr;if(b&&pd)b.value=pd;return}
  if(d.who){app='mail';view={type:'person',id:d.who};lfilt='';filt='all';openId=null;render();return}
  if(d.lf!==undefined){lfilt=d.lf;renderList();return}
@@ -3871,11 +3872,11 @@ async function loadMoreBox(deptId,phase){const d=dept(deptId);if(!d||!window.__l
    DLS.oldest=st.cur;DLS.n=S.threads.filter(t=>t.dept===deptId&&!t._cache&&t.msgs.some(m=>!m.ours&&!m.by)).length;try{stbarPaint()}catch(e){logErr(e)}
    if(st.cur<=lim){if(all)st.done=true;st.recent=true;break}
    if(!all&&MORE_DL&&Date.now()>MORE_DL)break;   // sign-in has waited long enough: the rest goes on quietly
-   const r=await api('more',{box,before:st.cur,limit:500});if(r.history_days)HIST_DAYS=r.history_days;mergeList(r);
+   const r=await api('more',{box,before:st.cur,limit:window.LITE?200:500});if(r.history_days)HIST_DAYS=r.history_days;mergeList(r);
    const got=r.threads||[];
    if(got.length){const back=Math.min(...got.map(x=>Date.parse(x.last_msg_at)||Date.now()));st.cur=back<st.cur?back:st.cur-D}   /* never stand still */
    if(app==='mail')renderListKeep();renderFolders();if(MORE_PAGE)try{MORE_PAGE(deptId)}catch(e){logErr(e)}
-   if(got.length<500){st.done=true;st.recent=true;break}   /* a short page is the real end of the mailbox */
+   if(got.length<(window.LITE?200:500)){st.done=true;st.recent=true;break}   /* a short page is the real end of the mailbox */
    if(onePage)break;   /* 26 Nov 2026: scrolling asks for ONE page, not the whole year */
    if(all)await new Promise(go=>setTimeout(go,window.SLOW_PC?900:250))}}   // gentle on a small server and an old PC
  catch(e){if(!all)toast('Could not load older mail: '+e.message)}
@@ -4167,7 +4168,7 @@ const hasRemote=h=>REMOTE_RE.test(h||'');
    blocked pictures - picHTML used to return early (unchanged) whenever
    there was nothing to block, which skipped it entirely. */
 /* __lazyimg 30 Dec 2026: on screen only - a web picture that already says its width and height is loaded when it comes near the screen */
-function lazyImgs(h){return String(h||'').replace(/<img\b[^>]*>/gi,t=>{if(/\bloading\s*=/i.test(t)||!/\bsrc\s*=\s*["']?https?:/i.test(t)||!/\bwidth\s*=\s*["']?\d/i.test(t)||!/\bheight\s*=\s*["']?\d/i.test(t))return t;return t.replace(/^<img\b/i,'<img loading="lazy" decoding="async"')})}
+function lazyImgs(h){return String(h||'').replace(/<img\b[^>]*>/gi,t=>{if(/\bloading\s*=/i.test(t)||!/\bsrc\s*=\s*["']?https?:/i.test(t)||(!window.LITE&&(!/\bwidth\s*=\s*["']?\d/i.test(t)||!/\bheight\s*=\s*["']?\d/i.test(t))))return t;return t.replace(/^<img\b/i,'<img loading="lazy" decoding="async"')})}
 function picHTML(m,h){const BASE='<base target="_blank">';h=lazyImgs(h);
  const block=!picsOk(m)&&hasRemote(h),inj=BASE+(block?PIC_CSP:'')+'<style>img{max-width:100%;height:auto}body{overflow-wrap:anywhere}</style>'/*__design13*/;
  const hd=h.match(/<head\b[^>]*>/i);if(hd)return h.replace(hd[0],hd[0]+inj);
@@ -4297,7 +4298,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-30-2';
+const APP_BUILD='2026-12-30-3';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -9539,7 +9540,7 @@ function sibRow(t,mi,tries){
  }
  document.querySelectorAll('.m.sibhit').forEach(x=>x.classList.remove('sibhit'));
  el.classList.add('sibhit','sibsel');
- try{el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}catch(e){try{el.scrollIntoView()}catch(e2){logErr(e2)}}
+ try{el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches||window.LITE?'auto':'smooth'})}catch(e){try{el.scrollIntoView()}catch(e2){logErr(e2)}}
  try{el.setAttribute('tabindex','-1');el.focus({preventScroll:true})}catch(e){logErr(e)}
  setTimeout(()=>{try{el.classList.remove('sibhit')}catch(e){logErr(e)}},3000);
  toast('Shown in '+sibFolderName(sibFolderOf(t,mi)));
@@ -12929,21 +12930,21 @@ document.head.appendChild(st);
  function heap(){try{return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0}catch(e){return 0}}
  function writing(){try{if(window.rzQrAny&&rzQrAny())return true}catch(e){logErr(e)}var ed=document.querySelector('#layer #cb');if(!ed)return false;var c=ed.cloneNode(true);c.querySelectorAll('[data-sig],[data-trail],blockquote').forEach(function(x){x.remove()});return !!(c.innerText||'').trim()}
  function go(){if(writing()){toast('Send or save the mail you are writing first, then press Boost');return}
-  try{localStorage.setItem('rugs-lite','1');localStorage.setItem('rugs-boost',JSON.stringify({at:Date.now(),mb:heap()}))}catch(e){logErr(e)}
+  try{window.rzDesktop&&rzDesktop.setLowPower&&rzDesktop.setLowPower('on')}catch(e){logErr(e)}try{localStorage.setItem('rugs-lite','1');localStorage.setItem('rugs-boost',JSON.stringify({at:Date.now(),mb:heap()}))}catch(e){logErr(e)}
   toast('⚡ Boosting… Rugs Email restarts in a moment');setTimeout(function(){try{location.reload()}catch(e){logErr(e)}},600)}
  function open(){if(document.querySelector('#layer #cb')){toast(writing()?'Send or save the mail you are writing first, then press Boost':'Close the mail window first, then press Boost');return}var mb=heap(),lite=!!window.LITE;
   var L=dlg('⚡ Speed booster','<p style="margin:0 0 8px">Makes Rugs Email lighter and faster on this PC:</p>'
    +'<ul style="margin:0 0 8px 18px;padding:0;line-height:1.6"><li><b>Light mode on</b>: no animations, fewer mails drawn at once, less work in the background</li>'
    +'<li><b>Fresh start</b>: Rugs Email restarts and gives back the memory it collected during the day (you stay signed in)</li></ul>'
    +(mb?'<p class="lead" style="margin:0">Memory used now: <b>'+mb+' MB</b></p>':'')
-   +(lite?'<p class="lead" style="margin:6px 0 0">Light mode is already on.</p>':''),
-   (lite?'<button class="btn" data-boff>Turn light mode off</button>':'')+'<button class="btn" data-c>Cancel</button><button class="btn pri" data-boost>⚡ Boost now</button>');
+   +'<p class="lead" id="lpLine" style="margin:8px 0 0"><b>Low-power mode: '+(lite?'on'+(window.LITE_AUTO?' (automatic)':' (chosen)'):'off')+'</b>'+(lite?'':' - press Boost now to turn it on')+'</p>',
+   (lite?'<button class="btn" data-boff>Turn low-power mode off</button>':'')+'<button class="btn" data-c>Cancel</button><button class="btn pri" data-boost>⚡ Boost now</button>');
   L.querySelector('[data-c]').onclick=function(){L.innerHTML=''};
   L.querySelector('[data-boost]').onclick=function(){L.innerHTML='';go()};
-  var off=L.querySelector('[data-boff]');if(off)off.onclick=function(){L.innerHTML='';try{localStorage.setItem('rugs-lite','0')}catch(e){logErr(e)}toast('Light mode off - Rugs Email restarts');setTimeout(function(){location.reload()},600)}}
+  var off=L.querySelector('[data-boff]');if(off)off.onclick=function(){L.innerHTML='';try{localStorage.setItem('rugs-lite','0')}catch(e){logErr(e)}try{window.rzDesktop&&rzDesktop.setLowPower&&rzDesktop.setLowPower('off')}catch(e){logErr(e)}toast('Low-power mode off - Rugs Email restarts (the Windows app finishes at its next start)');setTimeout(function(){location.reload()},600)}}
  window.rzBoost=open;
  function paint(){try{var el=document.getElementById('statusbar');if(!el||el.querySelector('#stBoost'))return;
-  var b=document.createElement('button');b.type='button';b.id='stBoost';b.className='stboost';b.textContent='⚡ Boost';b.title='Speed booster - makes Rugs Email faster on this PC';
+  var b=document.createElement('button');b.type='button';b.id='stBoost';b.className='stboost';b.textContent='⚡ Boost';b.title='Speed booster - makes Rugs Email faster on this PC. Low-power mode: '+(window.LITE?'on'+(window.LITE_AUTO?' (automatic)':' (chosen)'):'off');
   var n=el.querySelector('#stN');el.insertBefore(b,n||el.firstChild)}catch(e){logErr(e)}}
  try{var _sp=stbarPaint;stbarPaint=function(){var r=_sp.apply(this,arguments);paint();return r}}catch(e){logErr(e)}
  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#stBoost');if(!b)return;e.preventDefault();open()});
