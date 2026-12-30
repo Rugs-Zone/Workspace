@@ -2074,11 +2074,11 @@ async function loadList2(full){const r=await api('list',full?(window.__rzFirstOk
 /* save tracking changes (owner, status, promise, topic, folder, flag, read, transfer) + new activity */
 let flushT;function liveFlush(){if(!window.__liveReady)return;clearTimeout(flushT);flushT=setTimeout(flushNow,600)}
 var FLT_N=0,FLT_T=null;/* __speed5 */try{window.addEventListener('online',function(){FLT_N=0;/* __speed5b */try{flushNow()}catch(e){logErr(e)}})}catch(e){logErr(e)}
-function flushNow(){const ch=[],undo=[];
+function flushNow(){const ch=[],undo=[],mv={};
  S.threads.forEach(t=>{if(t._local)return;const j=JSON.stringify(metaOf(t)),newH=t.hist.slice(t._hn||0);if(metaSaved[t.id]===j&&!newH.length)return;
   const old=metaSaved[t.id]?JSON.parse(metaSaved[t.id]):{},m=metaOf(t),patch={};for(const k in m)if(JSON.stringify(m[k])!==JSON.stringify(old[k]))patch[k]=m[k];
-  ch.push({mailbox:t.box,threadId:gidOf(t),patch,log:newH.map(h=>({kind:h.t,text:h.txt}))});undo.push({id:t.id,was:metaSaved[t.id],now:j,hn:t._hn||0});metaSaved[t.id]=j;t._hn=t.hist.length});
- if(ch.length)api('meta',{changes:ch}).then(()=>{FLT_N=0}).catch(e=>{/* __speed5: not saved = still pending, never marked saved */if(!e||!e.status||e.status>=500){undo.forEach(u=>{if(metaSaved[u.id]!==u.now)return;if(u.was===undefined)delete metaSaved[u.id];else metaSaved[u.id]=u.was;const t=T_(u.id);if(t)t._hn=u.hn});FLT_N++;toast('Not saved yet ('+((e&&e.message)||'no connection')+') - your change is kept and will be tried again');clearTimeout(FLT_T);if(FLT_N<=8)FLT_T=setTimeout(flushNow,Math.min(60000,2000*Math.pow(2,FLT_N-1)))}else{toast('Not saved: '+e.message);loadList(true).then(render).catch(e=>logErr(e))}});
+  ch.push({mailbox:t.box,threadId:gidOf(t),patch,log:newH.map(h=>({kind:h.t,text:h.txt}))});undo.push({id:t.id,was:metaSaved[t.id],now:j,hn:t._hn||0});if(__mvPend[t.id]){mv[t.id]=__mvPend[t.id];delete __mvPend[t.id]}metaSaved[t.id]=j;t._hn=t.hist.length});
+ if(ch.length)api('meta',{changes:ch}).then(()=>{FLT_N=0}).catch(e=>{try{rzMoveBack(mv,e)}catch(x){logErr(x)}/* __speed5: not saved = still pending, never marked saved */if(!e||!e.status||e.status>=500){undo.forEach(u=>{if(metaSaved[u.id]!==u.now)return;if(u.was===undefined)delete metaSaved[u.id];else metaSaved[u.id]=u.was;const t=T_(u.id);if(t)t._hn=u.hn});FLT_N++;toast('Not saved yet ('+((e&&e.message)||'no connection')+') - your change is kept and will be tried again');clearTimeout(FLT_T);if(FLT_N<=8)FLT_T=setTimeout(flushNow,Math.min(60000,2000*Math.pow(2,FLT_N-1)))}else{toast('Not saved: '+e.message);loadList(true).then(render).catch(e=>logErr(e))}});
  Object.keys(SHARED_MK).forEach(saveShared)}
 /* shared lists (admin only): fetch the latest copy, merge item by item (3-way: what I last loaded → what I have now → what the server has now), then save */
 const SHARED_MK={circulars:'__circ',cats:'__cats',rules:'__rules',blocked:'__blocked',templates:'__tpl',folders:'__fold'};
@@ -3586,6 +3586,11 @@ function playDing(){if(S.ui&&S.ui.mute)return;try{_ac=_ac||new(window.AudioConte
 /* __acidle 10 Dec 2026: the sound engine used to start inside the first click and froze that click for up to 5 s on some PCs; now it starts a moment later, when the PC is free */
 document.addEventListener('pointerdown',()=>{const go=()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){logErr(e)}};setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:5000});else go()},3000)},{once:true});
 /* (11) undo bar — 10 seconds */
+/*__clickspeed7*/const __mvPend={};function rzMovePend(t,from,prev,hl){try{__mvPend[t.id]={from,prev,hl,to:t.folder}}catch(e){logErr(e)}}
+function rzMoveBack(mv,e){const ids=Object.keys(mv||{});if(!ids.length)return;let n=0,to='';
+ ids.forEach(id=>{const t=T_(id),r=mv[id];if(!t||!r||t.folder!==r.to)return;t.folder=r.from;t.prev=r.prev;if(t.hist&&t.hist.length>r.hl)t.hist.length=r.hl;n++;to=r.to});
+ if(!n)return;const why=(e&&e.message)||'no connection',nm=({deleted:'deleted',junk:'moved to Junk',archive:'archived'})[to]||('moved to '+to);
+ setTimeout(()=>{try{toast('Not '+nm+': the server did not accept it ('+why+'). '+n+' mail'+(n===1?' is':'s are')+' back where '+(n===1?'it was':'they were')+'.');render()}catch(x){logErr(x)}},0)}
 /*__clickspeed1*/function rzFastDrop(ids){try{const L=document.querySelector('.list .msgs');if(!L)return;(ids||[]).forEach(id=>{const q=String(id).replace(/[^A-Za-z0-9_:.-]/g,'');if(q)L.querySelectorAll('.m[data-open="'+q+'"]').forEach(r=>r.remove())})}catch(e){logErr(e)}}
 let __rzRT=0;function rzRenderSoon(){if(__rzRT)return;__rzRT=setTimeout(()=>{__rzRT=0;try{render()}catch(e){logErr(e)}},60)}
 function undoToast(msg,undo){document.querySelectorAll('.undobar').forEach(x=>x.remove());const b=document.createElement('div');b.className='undobar';b.setAttribute('role','status');let n=10;
@@ -3734,7 +3739,7 @@ document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.che
  if(c.id==='bkAsg'&&c.value){const pid=c.value;let n=0;[...SEL].map(T_).filter(Boolean).forEach(t=>{if(canSee(t.dept)==='full'&&who(pid)?.dept===t.dept){t.owner=pid;if(t.status==='new')t.status='open';hist(t,'a',`Assigned to ${who(pid).name} by ${who(ME).name}`);n++}});save();SEL.clear();toast(`${n} mail${n===1?'':'s'} assigned to ${who(pid).name.split(' ')[0]}`);render();return}
  if(c.id==='bkMove'&&c.value){bulkMove(c.value);return}});
 function bulkMove(to){if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const ts=[...SEL].map(T_).filter(t=>t&&canSee(t.dept)==='full'&&t.folder!==to);const back=ts.map(t=>[t,t.folder,t.prev]);
- ts.forEach(t=>{t.prev=t.folder;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name}`)});save();rzFastDrop(ts.map(t=>t.id));SEL.clear();if(openId&&ts.some(t=>t.id===openId))openId=null;rzRenderSoon();
+ ts.forEach(t=>{const _f=t.folder,_p=t.prev,_hl=(t.hist||[]).length;t.prev=t.folder;t.folder=to;rzMovePend(t,_f,_p,_hl);hist(t,'n',`${to==='deleted'?'Deleted':'Moved to '+to} by ${who(ME).name}`)});save();rzFastDrop(ts.map(t=>t.id));SEL.clear();if(openId&&ts.some(t=>t.id===openId))openId=null;rzRenderSoon();
  if(to==='deleted'){toast(ts.length+' mail'+(ts.length===1?'':'s')+' deleted');return}undoToast(`${ts.length} mail${ts.length===1?'':'s'} moved to ${to}`,()=>{back.forEach(([t,f,p])=>{t.folder=f;t.prev=p;if(f!=='deleted')reopenMail(t);hist(t,'n',`Move undone by ${who(ME).name}`)});save();render()})}
 
 /* 24 Nov 2026: a bulk "Done" used to close everything ticked in one click with no question.
@@ -3794,7 +3799,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k==='p'){e.preventDefault();printThread(t);return}
  if(ro)return;
  if(k==='x'){SEL.has(t.id)?SEL.delete(t.id):SEL.add(t.id);renderListKeep();return}
- if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();rzFastDrop([t.id]);openId=nx?nx.id:null;rzRenderSoon();if(to==='deleted'){toast('Deleted');return}undoToast('Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
+ if(k==='e'||k==='Delete'||k==='#'){e.preventDefault();const to=k==='e'?'archive':'deleted';if(to==='deleted'&&!can('delete')){toast("You can't delete mail");return}const nx=rows[i+1]||rows[i-1];const from=t.folder,pv=t.prev;t.prev=from;t.folder=to;rzMovePend(t,from,pv,(t.hist||[]).length);hist(t,'n',`${to==='deleted'?'Deleted':'Archived'} by ${who(ME).name}`);save();rzFastDrop([t.id]);openId=nx?nx.id:null;rzRenderSoon();if(to==='deleted'){toast('Deleted');return}undoToast('Archived',()=>{t.folder=from;t.prev=pv;hist(t,'n',`Undone by ${who(ME).name}`);save();openId=t.id;render()});return}
  if(k==='d'){done1(t);return}   /* 24 Nov 2026: warns + Undo when nobody answered */
  if(k==='s'){t.flag=!t.flag;save();render();return}
  if(k==='u'){t.unread=true;save();openId=null;render();return}});
