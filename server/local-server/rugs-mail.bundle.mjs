@@ -742,6 +742,7 @@ async function rebuildThread(box, tid, newIn) {
   must(await sb.from("rm_threads").upsert(row, { onConflict: "mailbox,gmail_thread_id" }), "saving a conversation");
 }
 async function syncWindow(box, tok, from, to, left, t0, size = 200) {
+  await retryThreadsLater();   /* __later51 */
   const ids = [];
   let pt = "";
   do {
@@ -806,10 +807,24 @@ async function rebuildOrRetry(box, tid, newIn) {
     const n = (SYNC_FAILS.get(k) || 0) + 1;
     SYNC_FAILS.set(k, n);
     console.log(n < 5 ? "could not save a conversation, will retry" : "!!! WARNING - gave up after 5 tries, open this mail in Gmail", box, tid, String(e.message).slice(0, 120));
+    if (n >= 5) THREAD_LATER.set(k, { box, tid, newIn: !!newIn, at: Date.now() });   /* __later51: the period may move on, but this conversation is kept and retried slowly */
     return n >= 5;
   }
 }
 var SYNC_FAILS = /* @__PURE__ */ new Map();
+var THREAD_LATER = /* @__PURE__ */ new Map();
+/* __later51: conversations that failed 5 times are retried every 10 minutes (at most 3 per call) until they save */
+async function retryThreadsLater() {
+  let n = 0;
+  for (const [k, v] of THREAD_LATER) {
+    if (n >= 3) break;
+    if (Date.now() - v.at < 6e5) continue;
+    n++;
+    try { await rebuildThread(v.box, v.tid, v.newIn); THREAD_LATER.delete(k); SYNC_FAILS.delete(k); console.log("conversation saved on a later try", v.box, v.tid); }
+    catch (e) { v.at = Date.now(); console.log("!!! WARNING - conversation still not saved, will try again in 10 minutes", v.box, v.tid, String(e.message).slice(0, 120)); }
+  }
+  return THREAD_LATER.size;
+}
 async function historyDays() {
   const { data } = await sb.from("rm_settings").select("value").eq("key", "history_days").maybeSingle();
   const n = Number(data?.value);
