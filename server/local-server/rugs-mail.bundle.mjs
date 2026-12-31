@@ -742,7 +742,7 @@ async function rebuildThread(box, tid, newIn) {
   must(await sb.from("rm_threads").upsert(row, { onConflict: "mailbox,gmail_thread_id" }), "saving a conversation");
 }
 async function syncWindow(box, tok, from, to, left, t0, size = 200) {
-  await retryThreadsLater();   /* __later51 */
+  if (typeof retryThreadsLater === "function") await retryThreadsLater();   /* __later51 */
   const ids = [];
   let pt = "";
   do {
