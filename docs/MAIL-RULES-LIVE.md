@@ -165,7 +165,7 @@ is DONE** — see section A+ above.
 
 | # | Rule |
 |---|---|
-| R41 | **Reply all keeps colleagues.** Only my own mailbox and my own login are left out of To/Cc; anybody else, including @rugscreation.com colleagues, stays (`allCc` in mail-app.html) |
+| R41 | **Reply all keeps colleagues, from ONE mail only.** Reply all = the opened mail's own To + Cc (1 Jan 2027: never people from the other mails of the conversation). Only my own mailbox, my login and my aliases (Admin -> Users) are left out, and duplicates once; colleagues in that mail stay (`allCc`, test-reply-all-one-mail) |
 | R42 | **Silent errors are logged.** Every catch that used to be empty now calls `logErr()`; type `ERRLOG` in the browser console to read the last 100. A tab with an unsent reply asks before it closes |
 | R43 | **Deleting a user keeps his personal rules** (`rm_settings` key `deleted_user_prefs`) and the Admin picks who receives his conversations (default: his team's Manager, or Nobody = To assign). Server action `deleteUser` takes optional `to` |
 | R44 | **Mail HTML shown outside the sandboxed frame is cleaned** by `rzSafe()` — scripts, frames, forms, on* handlers and javascript: links removed. Mail from outside is in a sandbox frame with no scripts |

@@ -1635,7 +1635,9 @@ const ADR_RX=/[\w.+'-]+@[\w-]+(\.[\w-]+)+/g;
 function allCc(t){const own=new Set([String(t.email||'').toLowerCase()]),out=[];
  /* 4 Dec 2026 (__allcc_keep_internal): Reply all used to drop EVERY colleague (anything @rugscreation.com), so a mail sent to shipping@ + shipping1@ came back with shipping1@ missing. Now only MY OWN addresses (this mailbox and my login) are left out; colleagues stay in Cc. */
  try{own.add(String(t.box||mailOf(dept(t.dept))||'').toLowerCase());const me=who(ME)||{};[me.login,me.email].forEach(x=>{if(x)own.add(String(x).toLowerCase())});if(ME&&typeof ME==='string'&&ME.indexOf('@')>0)own.add(ME.toLowerCase())}catch(e){logErr(e)}
- (t.msgs||[]).forEach(m=>[m.email,...String(m.to||'').match(ADR_RX)||[],...String(m.cc||'').match(ADR_RX)||[]].forEach(e=>{e=String(e||'').toLowerCase();if(!e||own.has(e))return;own.add(e);out.push(e)}));
+ /* __ra-one: only THIS mail's own people - never anybody from the other mails of the conversation; my aliases are left out too */
+ try{(typeof myAddrs==='function'?myAddrs():[]).forEach(x=>own.add(String(x).toLowerCase()))}catch(e){logErr(e)}
+ {const ms=t.msgs||[],one=ms.length?[ms[ms.length-1]]:[];one.forEach(m=>[m.email,...String(m.to||'').match(ADR_RX)||[],...String(m.cc||'').match(ADR_RX)||[]].forEach(e=>{e=String(e||'').toLowerCase();if(!e||own.has(e))return;own.add(e);out.push(e)}))}
  return out.join(', ')}
 function adrBook(){const map=new Map(),add=(email,name,sub)=>{email=String(email||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email))return;const c=map.get(email);if(c){c.n++;if(!c.name&&name)c.name=name;return}map.set(email,{email,name:name||'',sub:sub||'',n:1})};
  try{contacts().forEach(c=>add(c.email,c.name,c.company||''))}catch(e){logErr(e)}
@@ -4307,7 +4309,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2026-12-31-1';
+const APP_BUILD='2027-01-01-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
