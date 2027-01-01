@@ -35,6 +35,7 @@ ok("older mail from a second buyer person: the first one and the colleague stay"
 s = await reply(2);
 ok("older mail we sent: its colleague stays", s.cc.split(",").includes("accounts@rugscreation.com"), JSON.stringify(s));
 s = await reply(null);
-ok("newest mail: as before", s.cc.includes("shipping@rugscreation.com") && s.cc.includes("audit@rugscreation.com"), JSON.stringify(s));
+/* 1 Jan 2027: the newest mail now answers ITS OWN To/Cc only (no people from older mails) - see test-reply-all-one-mail */
+ok("newest mail: only its own people (nobody from older mails)", s.cc === "" && s.to === "b@buyer.com", JSON.stringify(s));
 ok("no page errors", errs.length === 0, errs[0]);
 await browser.close(); console.log(pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
