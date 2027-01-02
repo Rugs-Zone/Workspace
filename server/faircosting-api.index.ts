@@ -111,14 +111,14 @@ function calc(c: any) {
   const yarn = c.yarn.reduce((t: number, y: any) => { if (y.rate === "" || y.qty === "") missing++; return t + num(y.qty) * uf(y) * (1 + num(y.waste) / 100) * num(y.rate); }, 0);
   // perimeter units: tag "pmtr" or "pft" on the process name ("BINDING | pft"); perimeter = 2 x (width + length) in metres, 1 mtr = 3.28084 ft; no size = 0
   const perim = num(c.w) > 0 && num(c.l) > 0 ? 2 * (num(c.w) + num(c.l)) / 100 : 0;
-  const pf = (p: any) => { const u = String(p?.n ?? "").split(" | ")[1]; return u === "pmtr" ? perim : u === "pft" ? perim * 3.28084 : p.u === "sqm" ? area : 1; };
+  const pf = (p: any) => { const u = String(p?.n ?? "").split(" | ")[1]; return u === "pmtr" ? perim : u === "pft" ? perim * 3.28084 : u === "sqft" ? area * 10.7639 : u === "gsm" ? area * 0.001 : u === "g" ? 0.001 : p.u === "sqm" ? area : 1; };
   const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * pf(p); }, 0);
   { const f0 = fixedFwd(c); if (f0 != null) { c = { ...c, fwd: f0, fwdBy: "usd" }; } }
   if (c.fwd === "") missing++;
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
   const usd = num(c.fx) ? (c.unit === "sqm" ? (area ? total / area : 0) : total) / num(c.fx) : 0;
-  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm" || /^(pmtr|pft)$/.test(String(p?.n ?? "").split(" | ")[1]))), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)), inr: r2(num(c.fx) ? usd * num(c.fx) : 0), usd: r2(usd) };
+  return { missing, needArea: !area && (c.unit === "sqm" || c.yarn.some((y: any) => String(y?.n ?? "").split(" | ")[2] === "gsm") || c.fwdBy === "sqm" || c.proc.some((p: any) => p.u === "sqm" || /^(pmtr|pft|sqft|gsm)$/.test(String(p?.n ?? "").split(" | ")[1]))), final: c.final === "" || c.final == null ? r2(usd) : r2(num(c.final)), inr: r2(num(c.fx) ? usd * num(c.fx) : 0), usd: r2(usd) };
 }
 const txt = (v: any, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const nm = (v: any) => { if (v === "" || v == null) return ""; const x = Number(v); return isFinite(x) && x >= 0 && x < 1e9 ? x : ""; };
