@@ -280,7 +280,24 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     $("tabs").innerHTML = T.map(function (t) { return '<button data-a="tab" data-k="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-current="page"' : "") + ">" + t[1] + (t[0] === "list" ? '<i title="All articles (' + n + ' have a step waiting for you)">' + all().length + "</i>" : "") + "</button>"; }).join("");
   }
   function go(tab, then) { guard(function () { S.tab = tab; S.cur = null; if (then) then(); draw(); window.scrollTo(0, 0); refresh(); }); }
-  function draw() { tabs(); (S.tab === "dash" ? dash : S.tab === "list" ? page : S.tab === "lbl" ? lblPage : S.tab === "miss" ? missPage : work)(); }
+  /* Keep the place in this browser tab, so a refresh reopens the same tab, article and filters (sessionStorage = this tab only). */
+  function saveView() { try { sessionStorage.setItem("fc-view", JSON.stringify({ tab: S.tab, cur: S.cur, cf: S.cf, cq: S.cq, q: S.q, cat: S.cat, step: S.step, mine: !!S.mine })); } catch (e) { /* private mode: nothing kept */ } }
+  function restoreView() {
+    var v = null; try { v = JSON.parse(sessionStorage.getItem("fc-view") || "null"); } catch (e) { v = null; } if (!v || ["dash", "list", "cost", "lbl", "miss"].indexOf(v.tab) < 0) return;
+    S.tab = v.tab; S.cf = typeof v.cf === "string" ? v.cf : S.cf; S.cq = typeof v.cq === "string" ? v.cq : ""; S.q = typeof v.q === "string" ? v.q : ""; S.cat = typeof v.cat === "string" ? v.cat : ""; S.step = typeof v.step === "string" ? v.step : ""; S.mine = !!v.mine;
+    var a = v.cur != null ? art(v.cur) : null; S.cur = v.tab === "cost" && a ? a.id : null;
+  }
+  /* After a photo or the shade card changed in the photo window, show it in the open costing at once (no refresh). */
+  function costRefresh(a) {
+    if (!a || S.tab !== "cost" || String(S.cur) !== String(a.id) || !$("pane")) return; var na = art(a.id) || a;
+    call("sheetGet", { id: na.id }).then(function (r) {
+      if (!r.ok || String(S.cur) !== String(na.id) || !$("pane")) return;
+      var m = $("pane").querySelector('aside .cardb[data-a="photo"] img'); if (m && na.img) m.src = na.img;
+      var z = $("zoom"), im = z && z.querySelector("img");
+      if (r.card) { if (im) im.src = r.card; else costing(na); } else if (im && !r.card) costing(na);
+    });
+  }
+  function draw() { saveView(); tabs(); (S.tab === "dash" ? dash : S.tab === "list" ? page : S.tab === "lbl" ? lblPage : S.tab === "miss" ? missPage : work)(); }
   function guard(next) {
     if (!S.dirty) return next();
     dlg("Leave this costing?", "<p>Your changes to " + esc(S.dirty) + ' are not saved yet.</p><div class="acts"><button class="btn" id="gStay">Stay and save</button><button class="btn sec" id="gGo">Leave without saving</button></div>');
@@ -544,6 +561,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function addButtons() { return '<button class="btn" data-a="add">Add article</button><button class="btn sec" data-a="import">Add from folder</button>'; }
   function body() {
+    saveView();
     if (!$("rows")) return; var L = shown();
     $("count").textContent = L.length === all().length ? L.length + " articles" : L.length + " of " + all().length + " articles";
     $("rows").innerHTML = L.length ? L.map(row).join("") : '<tr><td><div class="empty">' + (S.list.length ? 'No articles match. <button class="lnk" data-a="reset">Show all articles</button>' : "No articles yet. Add the first one.") + "</div></td></tr>";
@@ -650,7 +668,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var s = to === "card" ? L.map(function (p) { return p.name; }).indexOf("Shade card") : to === "main" || to == null ? L.map(function (p) { return !!p.main; }).indexOf(true) : to; pick(Math.max(0, Math.min(s, L.length - 1)));
       });
     }
-    function done2(r, msg, to) { if (!r.ok) return bad(r.error); put(r.article); a = r.article; if (S.tab === "list") body(); if (msg) toast(msg); load(to); }
+    function done2(r, msg, to) { if (!r.ok) return bad(r.error); put(r.article); a = r.article; if (S.tab === "list") body(); costRefresh(a); if (msg) toast(msg); load(to); }
     $("gT").onclick = function (e) { var b = e.target.closest("[data-n]"); if (b) pick(+b.dataset.n); };
     $("gP").onclick = function () { pick(k - 1); }; $("gN").onclick = function () { pick(k + 1); };
     $("gA").onclick = function () {
@@ -678,7 +696,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     load(at);
   }
   function addCard(a) {
-    pickPhoto(2200, function (img) { toast("Saving the shade card…"); S.saving++; call("cardSave", { id: a.id, img: img }).then(function (r) { if (!r.ok) return toast(r.error); put(r.article); if (S.tab === "list") body(); toast(a.no + ": shade card photo saved"); }); }, function () { toast("This photo could not be read. Please use a JPG or PNG."); });
+    pickPhoto(2200, function (img) { toast("Saving the shade card…"); S.saving++; call("cardSave", { id: a.id, img: img }).then(function (r) { if (!r.ok) return toast(r.error); put(r.article); if (S.tab === "list") body(); costRefresh(r.article); toast(a.no + ": shade card photo saved"); }); }, function () { toast("This photo could not be read. Please use a JPG or PNG."); });
   }
   function shrink(file, max) {
     return new Promise(function (res, rej) {
@@ -1008,6 +1026,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function draftLike(a) { var k = cstate(a); return k === "draft" || k === "todo" || k === "back"; }
   function cbadge(a) { var k = cstate(a), d = a.steps.price || {}; return k === "lock" ? '<span class="st yes">' + (d.amt ? "Locked at $" + Number(d.amt).toFixed(2) : "Locked") + "</span>" : k === "back" ? '<span class="st no">Sent back</span>' : k === "appr" ? '<span class="st wait">Waiting for approval</span>' : k === "draft" ? '<span class="st wait">Draft</span>' : '<span class="st">To make</span>'; }
   function items() {
+    saveView();
     if (!$("cI")) return; loadPend(); $("cSo").hidden = S.cf !== "draft"; $("cSo").value = S.csort; var L = citems(), top = $("cI").scrollTop;
     $("cFl").innerHTML = CF.map(function (f) { var n = f[0] === "all" ? all().length : all().filter(function (a) { return cstate(a) === f[0]; }).length; return '<option value="' + f[0] + '"' + (f[0] === S.cf ? " selected" : "") + ">" + f[1] + " (" + n + ")</option>"; }).join("");
     $("cI").innerHTML = L.length ? L.map(function (a) { return '<div class="irow"><button class="item' + (a.id === S.cur ? " on" : "") + '" data-a="cost" data-id="' + a.id + '"' + (a.id === S.cur ? ' aria-current="true"' : "") + '><img loading="lazy" src="' + esc(a.img) + '" alt=""><span><b>' + esc(a.no) + "</b>" + cbadge(a) + (cstate(a) === "draft" ? pndHtml(a) : "") + '</span></button><button class="btn sec sm" data-a="cprint" data-id="' + a.id + '" aria-label="Print costing of ' + esc(a.no) + '">Print</button></div>'; }).join("") : '<div class="empty">Nothing here.</div>';
@@ -1308,7 +1327,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         else if (b.id === "cXls") costXlsx(a, c);
         else if (b.id === "cHist") histDlg(a, r.rev, S.me.admin && !lock, function (x) { S.cf = cstate(x); items(); costing(x); });
         else if (b.dataset.sv) keep(b.dataset.sv, b);
-        else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc(card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
+        else if (b.id === "zoom") dlg("Shade card: " + a.no, '<img src="' + esc((b.querySelector("img") || {}).src || card) + '" alt="Shade card of ' + esc(a.no) + '" style="width:100%;display:block">', true);
         else if (b.id === "cSaved") { if (S.dirty && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Replace what is typed?"; return; } read({ id: a.id, saved: true }, b); }
         else if (b.id === "cRead") pickPhoto(2200, function (img) { if (S.cur === a.id && $("cRead")) read({ id: a.id, img: img }, $("cRead")); }, function () { $("cErr").textContent = "This photo could not be read. Please use a JPG or PNG."; });
       };
@@ -1377,7 +1396,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   if (!TOKEN) { $("main").innerHTML = '<div class="card empty">Open this page from <b>Rugs Zone → Fair Costing</b>. It needs your Rugs Zone sign-in.</div>'; return; }
-  call("state").then(function (r) { if (!r.ok) { $("main").innerHTML = '<div class="card empty">' + esc(r.error) + "</div>"; return; } take(r); draw(); });
+  call("state").then(function (r) { if (!r.ok) { $("main").innerHTML = '<div class="card empty">' + esc(r.error) + "</div>"; return; } take(r); restoreView(); draw(); });
 })();
 </script>
 </body>

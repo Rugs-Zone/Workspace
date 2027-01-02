@@ -266,3 +266,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 1 Jan 2027 (app 2027-01-01-2, NOT pushed): Reply all added people from OTHER mails of the conversation (allCc walked every mail); now only the opened mail's own To + Cc, minus my mailbox, login, aliases, duplicates. R41 updated. test-reply-all-one-mail 9.
 - 2 Jan 2027 (app 2027-01-02-1, local only): speed plan C part 1 - Phase 3 fixes #140,141,148,149,162 taken over; local save and memory sweep wait while the person types or clicks (max 3 s). Row drawing already capped + content-visibility, not changed. Full test 0 new failures (40 old).
 - 2 Jan 2027: Fair Costing: cushion forwarding fixed by size (30x50 1.15, 45x45 1.25, 50x50 1.50, 40x60 1.40 USD), USD rate 90, hand-tufted packaging 75 per sqm; needs faircosting-api deploy
+- 2 Jan 2027: Fair Costing: photo and shade card change shows at once in the open costing; refresh reopens the same tab, article and Fair Costing
