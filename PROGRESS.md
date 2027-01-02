@@ -271,3 +271,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 2 Jan 2027: Fair Costing: live view (5 s ping, open costing reloads when a colleague saves), admin can approve directly and unlock with any note; needs faircosting-api deploy (new ping action)
 - 2 Jan 2027: Fair Costing: process Rate per sqft/gsm/gram now change the amount (page + faircosting-api calc); needs faircosting-api deploy
 - 2 Jan 2027: Fair Costing: Costing list - date filter and latest activity / recently locked / recently sent sorts (page only)
+- 2 Jan 2027 (app 2027-01-02-2, local only, no server change): speed plan C part 2 - older-mail download and the 15 s follow-up list wait for a quiet moment (2.5 s, max 60 s); already in place: newest-300 first list, 30-day phase, since-delta, gzip. test-part2-idle-download 8.
