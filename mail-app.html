@@ -696,7 +696,7 @@ const MAIL_API_URL='https://mail-api.rugserp.com';
 let MAIL_API_TEST='';try{MAIL_API_TEST=(localStorage.getItem('rugs-mail-api')||'').replace(/\/+$/,'')}catch(e){logErr(e)}/* __csp19: a test address must be this PC or our own domain - never somewhere else that would receive the sign-in key */if(MAIL_API_TEST&&!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-z0-9-]+\.)*(rugserp|rugscreation)\.com)(\/|$)/i.test(MAIL_API_TEST))MAIL_API_TEST='';
 const API=((MAIL_API_TEST||MAIL_API_URL||'https://asbgfjngxsabnnzgxugu.supabase.co/functions/v1').replace(/\/+$/,''))+'/rugs-mail';
 let TOKEN='';try{TOKEN=localStorage.getItem('rugs-token')||''}catch(e){logErr(e)}
-async function api(action,p={}){/* __off67 */if(/^(list|more|find|thread|sync|attachment|img|inlineImg)$/.test(action)&&document.body.classList.contains('rz-offline')){/* __offsaved */if(window.rzDesktop&&window.rzDesktop.version>=2&&!/^(find|sync)$/.test(action))p={...p,savedOnly:1};else throw new Error('Working offline - open Send / Receive and press Go online')}let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(/^(list|more|find)$/.test(action)/* __speed11 */&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}
+async function api(action,p={}){/* __off67 */if(/^(list|more|find|thread|sync|attachment|img|inlineImg)$/.test(action)&&document.body.classList.contains('rz-offline')){/* __offsaved */if(window.rzDesktop&&window.rzDesktop.version>=2&&!/^(find|sync)$/.test(action))p={...p,savedOnly:1};else throw new Error('Working offline - open Send / Receive and press Go online')}let r;/* __auth401 9 Dec 2026: no call goes out without a sign-in, and calls made while the saved sign-in is still being checked wait for it (they used to go with the old key and come back 401) */if(action!=='login'&&action!=='otpStart'&&action!=='otpLogin'){if(!TOKEN)throw new Error('Please sign in');if(action!=='boot'&&!/^otp/.test(action)&&!window.__rzAuthOk)await new Promise(ok=>(window.__rzAuthWait=window.__rzAuthWait||[]).push(ok))}const _ac=(/^(list|more|find|boot)$/.test(action)/* __speed11 __ph3-148 */&&typeof AbortController==='function')?new AbortController():null,_at=_ac?setTimeout(()=>_ac.abort(),45000):0;try{r=await fetch(action==='list'||action==='img'||action==='more'||action==='find'||action==='imSend'||action==='imList'||action==='imRead'||action==='reportShot'?API+'-list':action==='taskDoers'||action==='taskCreate'?API+'-task':API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,token:TOKEN,...(window.rzDesktop&&(action==='list'||action==='more')?{attKey:'att'}:{})}),..._ac?{signal:_ac.signal}:{}})}catch(e){clearTimeout(_at);if(_ac&&_ac.signal.aborted)throw new Error('Server is slow - no answer in 45 seconds');throw new Error('No internet connection — try again')}
  const j=await r.json().catch(e=>(r.ok?{__bad:1}:{error:r.status===524||r.status===504||r.status===502?'Server is slow (error '+r.status+')':'Server error '+r.status}));
  clearTimeout(_at);if(_ac&&_ac.signal.aborted&&(!j||j.__bad||j.error))throw new Error('Server is slow - no answer in 45 seconds');   /* __whole12 */
  /* __deskslim 15 Dec 2026: desktop app - the server sends a mail's attachments as 'att' so the app's PC copy does not pre-download every file of a year (70 GB on C:); here they get their normal name back. Older saved copies may still say 'attachments'. */
@@ -792,7 +792,10 @@ function applyOrg(){DEPTS=S.org.depts.map(d=>({...d}));PEOPLE=mkPeople(S.org.peo
 S.ui=S.ui||{col:{},wF:240,wL:400};S.profiles=S.profiles||{};
 applyOrg();
 /*__clickspeed5*/const rzSaveNow=()=>{if(window.__rzSaveT){clearTimeout(window.__rzSaveT);window.__rzSaveT=0}try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}};
-const save=()=>{if(!window.__rzSaveT)window.__rzSaveT=setTimeout(rzSaveNow,800);if(window.__liveReady)liveFlush()};
+/* __ph1b */window.__rzLastIn=0;['keydown','mousedown','wheel','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{window.__rzLastIn=Date.now()},{capture:true,passive:true}));
+window.rzWorking=()=>Date.now()-(window.__rzLastIn||0)<600;
+const rzSaveLazy=()=>{if(window.__rzSaveT&&window.rzWorking()&&Date.now()-(window.__rzSaveAt||0)<3000){window.__rzSaveT=setTimeout(rzSaveLazy,500);return}rzSaveNow()};
+const save=()=>{if(!window.__rzSaveT){window.__rzSaveAt=Date.now();window.__rzSaveT=setTimeout(rzSaveLazy,800)}if(window.__liveReady)liveFlush()};
 ['pagehide','beforeunload'].forEach(ev=>addEventListener(ev,()=>{if(window.__rzSaveT)rzSaveNow()}));document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.__rzSaveT)rzSaveNow()});
 /* __otpteam __unlockall */const isPrivate=t=>false;
 
@@ -3734,7 +3737,8 @@ compose=function(o){_compT(o);const L=$('#layer'),q=x=>L.querySelector(x),ed=q('
 /* ================= Nov 2026 batch 3: select many, shortcuts, print, calendar, sound switch, Excel reports, Gmail file search ================= */
 /* (A) select several mails */
 const SEL=new Set();
-const _rowS=rowHTML;rowHTML=function(t){const h=_rowS(t);return h.replace(/<div draggable="true" class="m /,`<div draggable="true" class="m ${SEL.has(t.id)?'msel-on ':''}`).replace(/(<div draggable="true" class="m [^>]*>)/,`$1<label class="msel" title="Select"><input type="checkbox" data-msel="${t.id}" ${SEL.has(t.id)?'checked':''} aria-label="Select this mail"></label>`)};
+/* __ph3-162 */function rzRowOn(has,id,mi){if(!has)return false;if(mi==null||mi==='')return true;var m=window.rzSMI?window.rzSMI()[id]:null;if(!m||m['*'])return true;return !!m[mi]}
+const _rowS=rowHTML;rowHTML=function(t){const h=_rowS(t),on=rzRowOn(SEL.has(t.id),t.id,t&&t._one?t._mi:null);return h.replace(/<div draggable="true" class="m /,`<div draggable="true" class="m ${on?'msel-on ':''}`).replace(/(<div draggable="true" class="m [^>]*>)/,`$1<label class="msel" title="Select"><input type="checkbox" data-msel="${t.id}" ${on?'checked':''} aria-label="Select this mail"></label>`)};
 document.addEventListener('click',e=>{const c=e.target.closest('.msel');if(!c)return;e.stopPropagation()},true);
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset.msel){c.checked?SEL.add(c.dataset.msel):SEL.delete(c.dataset.msel);bkPaint();return}
  if(c.id==='mselAll'){const rows=listRows();if(c.checked)rows.forEach(t=>SEL.add(t.id));else SEL.clear();bkPaint(rows);return}
@@ -3785,7 +3789,7 @@ const _rlS=renderList;renderList=function(){_rlS();[...SEL].forEach(id=>{if(!T_(
    bar came seconds later on a big inbox. Now only the bar and the tick boxes on screen are updated. */
 function bkHTML(rows){rows=rows||listRows();const all=rows.length&&rows.every(t=>SEL.has(t.id));return `<div class="bkbar ${SEL.size?'on':''}"><label class="bkall"><input type="checkbox" id="mselAll" ${all?'checked':''} aria-label="Select all"> ${SEL.size?`<b>${SEL.size} selected</b>`:'Select all'}</label>${SEL.size?`<button class="btn" data-bk="read">Read</button><button class="btn" data-bk="unread">Unread</button>${can('assign')?`<select id="bkAsg" aria-label="Assign selected"><option value="">Assign to…</option>${PEOPLE.filter(p=>p.active!==false&&p.role!=='Admin'&&canSee(p.dept)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`:''}<button class="btn" data-bk="done">✓ Done</button><button class="btn" data-bk="flag">⚑ Flag</button><select id="bkMove" aria-label="Move selected"><option value="">Move to…</option>${FOLDERS_ALL().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}<option value="inbox">Inbox</option></select>${can('delete')?`<button class="btn" data-bk="delete">🗑 Delete</button>`:''}<button class="btn" data-bk="clear">✕</button>`:''}</div>`}
 function bkPaint(rows){try{const b=document.querySelector('.list .lhead .bkbar');if(!b){renderListKeep();return}b.outerHTML=bkHTML(rows);const LL=document.querySelector('.list');if(LL)LL.classList.toggle('hassel',SEL.size>0);
- document.querySelectorAll('.list [data-msel]').forEach(c=>{const on=SEL.has(c.dataset.msel);c.checked=on;const r=c.closest('.m');if(r)r.classList.toggle('msel-on',on)})}catch(e){logErr(e);renderListKeep()}}
+ document.querySelectorAll('.list [data-msel]').forEach(c=>{const r=c.closest('.m'),on=rzRowOn(SEL.has(c.dataset.msel),c.dataset.msel,r&&r.getAttribute('data-mi'));c.checked=on;if(r)r.classList.toggle('msel-on',on)})}catch(e){logErr(e);renderListKeep()}}
 /* (B) keyboard shortcuts — like Outlook / Gmail */
 const KEYS=[['j / ↓','Next mail'],['k / ↑','Previous mail'],['Enter','Open mail'],['r','Reply'],['Shift + R','Reply all'],['f','Forward'],['e','Archive'],['Delete / #','Delete (with undo)'],['d','Mark done'],['s','Flag / unflag'],['u','Mark unread'],['x','Select / unselect'],['p','Print'],['/','Search'],['n','New mail'],['Esc','Close'],['?','This list']];
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;if($('#layer').innerHTML&&e.key!=='?')return;
@@ -4309,7 +4313,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2027-01-01-2';
+const APP_BUILD='2027-01-02-1';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -7274,6 +7278,7 @@ function memTrim(store,budget,sizeOf,pinned){
 function memSweep(force){
  const now=Date.now();
  if(!force&&now-MEM_AT<MEM_EVERY)return;
+ if(!force&&window.rzWorking&&window.rzWorking())return;/* __ph1b: not while the person is typing or clicking; the next draw tries again */
  MEM_AT=now;
  try{
   const pin=memPinned();
@@ -12914,7 +12919,9 @@ function level(){
  if(dl!=null&&dl>0){bits.push('speed '+dl+' Mbps');if(dl<0.7)bad=1;else if(dl<2)mid=1}
  if(k!=null){bits.push('pictures '+(k>=1000?(k/1000).toFixed(1)+' Mbps':Math.round(k)+' kbps'));if(k<400)bad=1;else if(k<1500)mid=1}
  if(window.RZ_SLOW)mid=1;
- var why=bits.length?bits.join(' · '):'measured from this page';
+ /* __ph3-149 */var fresh=false;try{fresh=!!(S&&S.lastSync&&Date.now()-S.lastSync<180000)}catch(e){fresh=false}
+ if(!bits.length&&!mid&&!fresh)return{l:'grey',t:'Net checking',why:'No measurement yet - this turns green after the next successful mail check.'};
+ var why=bits.length?bits.join(' · '):'last mail check worked';
  if(bad)return{l:'red',t:'Net weak',why:why+'. Pictures in mails may not load - wait a moment and open the mail again.'};
  if(mid)return{l:'yellow',t:'Net slow',why:why+'. Big pictures and files may take longer.'};
  return{l:'green',t:'Net good',why:why};
@@ -12933,7 +12940,7 @@ try{new PerformanceObserver(function(list){list.getEntries().forEach(function(e)
  .observe({type:'resource',buffered:true})}catch(e){logErr(e)}
 var st=document.createElement('style');st.textContent='.stnet{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;margin:0 8px;white-space:nowrap;cursor:help}'
  +'.stnet:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}'
- +'.stnet.green{color:#1a7f37}.stnet.yellow{color:#9a6700}.stnet.red{color:#c62828}'
+ +'.stnet.green{color:#1a7f37}.stnet.grey{color:#6b7280}.stnet.yellow{color:#9a6700}.stnet.red{color:#c62828}'
  +'.stnet.yellow:before{background:#e3a008}';
 document.head.appendChild(st);
 }catch(e){logErr(e)}})();
@@ -13294,7 +13301,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   if(view.type==='folder'){var F=view.folder;if(!own(F))return r;var have={};r.forEach(function(x){have[x.id+'|'+(x._one?x._mi:'')]=1;if(!x._one)have[x.id+'|*']=1});var add=[];
    (S.threads||[]).forEach(function(t){if(!t||!t.msgs||['deleted','purged','junk'].indexOf(t.folder)>=0||have[t.id+'|*'])return;try{if(!canSee(t.dept))return}catch(e){return}
     if(q&&!(qMatch(t,parseQ(q))||(FND.q===q&&FND.ids.has(t.id))||(SEARCH_HITS&&SEARCH_Q===q&&SEARCH_HITS.has(t.box+'|'+gidOf(t)))))return;   /* __find15: a search shows only what matches */
-    t.msgs.forEach(function(m,i){if(map[key(t,m)]!==F||have[t.id+'|'+i])return;var p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=(typeof rzPreOf==='function'?rzPreOf(m):String(m.body||'').slice(0,200));p.unread=false;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=i;p._pf=1;add.push(p)})});
+    t.msgs.forEach(function(m,i){if(map[key(t,m)]!==F||have[t.id+'|'+i])return;var p=Object.create(t);p.last=m.at;p.from=m.from||t.from;p.email=m.email||t.email;p.pre=(typeof rzPreOf==='function'?rzPreOf(m):String(m.body||'').slice(0,200));p.unread=!!t.unread&&i===t.msgs.length-1/* __ph3-141 */;p.att=(m.atts&&m.atts.length)||(m.files&&m.files.length)?'1':'';p._one=true;p._mi=i;p._pf=1;add.push(p)})});
    if(add.length){r=r.concat(add);r.sort(function(a,b){return (b.last||0)-(a.last||0)})}return r}
   if(q||(view.type==='box'&&view.folder!=='inbox'))return r;
   return r.filter(function(x){if(x._one){var m=x.msgs&&x.msgs[x._mi],f=m&&map[key(x,m)];return !(f&&live(f))}
@@ -13314,7 +13321,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   else{var was=pfMove(t,mi,to);undoToast('Moved to '+to+' (only for you)',function(){pfUndo(was)})}
   e.preventDefault();e.stopImmediatePropagation();cmClose()}catch(x){logErr(x,'pfold')}},true);
  /* 4 - the select bar: remember WHICH mail of a conversation was ticked */
- var SMI={};window.addEventListener('change',function(e){try{var c=e.target;if(!c)return;if(SEL.size===0)SMI={};
+ var SMI={};window.rzSMI=function(){return SMI};window.addEventListener('change',function(e){try{var c=e.target;if(!c)return;if(SEL.size===0)SMI={};
   if(c.dataset&&c.dataset.msel){var r=c.closest('[data-mi]'),id=c.dataset.msel;if(!SMI[id])SMI[id]={};if(r){if(c.checked)SMI[id][r.dataset.mi]=1;else delete SMI[id][r.dataset.mi]}else SMI[id]['*']=1}
   else if(c.id==='mselAll'){SMI={};if(c.checked)listRows().forEach(function(x){if(!SMI[x.id])SMI[x.id]={};SMI[x.id][x._one?x._mi:'*']=1})}}catch(x){logErr(x,'pfold')}},true);
  var _bm=bulkMove;bulkMove=function(to){try{if(own(to)||to==='inbox'){var ids=[].concat(Array.from(SEL)),was=[],n=0,shared=[],map=Object.assign({},PF());
@@ -13331,7 +13338,11 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
    if(Object.keys(to).length){var map=Object.assign({},PF());Object.keys(map).forEach(function(k){if(to[map[k]])map[k]=to[map[k]]});
     var p={folders:list,pfold:map},ch=0,rules=mrRaw().map(function(r){if(r&&(!r.by||r.by===ME)&&r.a&&to[r.a.move]){ch=1;return Object.assign({},r,{a:Object.assign({},r.a,{move:to[r.a.move]})})}return r});
     if(ch){p[MR_KEY]=rules;MRV=''}
-    S.prefs=Object.assign({},S.prefs,p);window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);api('savePrefs',{prefs:p}).catch(function(e){toast('Not saved: '+e.message)});return}}catch(x){logErr(x,'pfold')}
+    S.prefs=Object.assign({},S.prefs,p);window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);api('savePrefs',{prefs:p}).catch(function(e){toast('Not saved: '+e.message)});return}
+   /* __ph3-140: a deleted folder takes my personal moves into it with it, so a new folder of the same name starts empty; saved in ONE save */
+   if(Array.isArray(list)&&list.length<old.length){var gone=old.filter(function(o){return list.indexOf(o)<0}),m0=PF(),hit=Object.keys(m0).filter(function(k){return gone.indexOf(m0[k])>=0});
+    if(hit.length){var m2=Object.assign({},m0);hit.forEach(function(k){delete m2[k]});var p2={folders:list,pfold:m2};S.prefs=Object.assign({},S.prefs,p2);window.__pfv=(window.__pfv||0)+1;clearTimeout(_sv);api('savePrefs',{prefs:p2}).catch(function(e){toast('Not saved: '+e.message)});return}}
+  }catch(x){logErr(x,'pfold')}
   return _sm.apply(this,arguments)};
 }catch(e){logErr(e,'pfold')}})();
 /* __pfold:end */
