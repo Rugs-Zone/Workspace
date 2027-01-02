@@ -651,6 +651,7 @@ Deno.serve(async (req) => {
     const p = await caller(b);
     if (a === "access") return json({ ok: true, allowed: !!p });
     const me: Me = p || err("Fair Costing is not switched on for you. Please ask Priyanshu.", 403);
+    if (a === "ping") return json({ ok: true, token: String((await sb.rpc("fc_ping")).data || "") }); // very light: only the fingerprint, so every open page can check every few seconds
     if (a === "state") {
       const token = String((await sb.rpc("fc_ping")).data || ""); // cheap fingerprint of everything the page shows; when it is the same the page keeps what it has
       try { (globalThis as any).EdgeRuntime?.waitUntil(watch().catch((e) => console.error(e))); } catch { /* next time */ }
@@ -670,7 +671,7 @@ Deno.serve(async (req) => {
       let reopen = "";
       if (b.step === "price" && b.v !== "yes") { // a finalised (locked) costing: only an admin can open it again, with a written reason
         const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", Number(b.id)).eq("step", "price").maybeSingle();
-        if (st?.v === "yes") { if (!me.admin) err("Only an admin can reopen a finalised costing.", 403); reopen = txt(b.reason, 300); if (reopen.length < 10) err("Please write the reason for reopening (at least 10 letters).", 422); }
+        if (st?.v === "yes") { if (!me.admin) err("Only an admin can reopen a finalised costing.", 403); reopen = txt(b.reason, 300); if (reopen.length < 1) err("Please write a short note for reopening. Any note is fine.", 422); }
       }
       await rpc("fc_set_step", { p_id: Number(b.id), p_step: b.step, p_v: b.v, p_doc: me.id, p_name: me.name });
       if (reopen) await sb.from("fc_log").insert({ article_id: Number(b.id), what: "Reopened after finalising", new: reopen, cost: true, by_doc: me.id, by_name: me.name });
@@ -842,7 +843,7 @@ Deno.serve(async (req) => {
       if (!can(me, kind === "lock" ? "price" : "sheet")) err("You cannot do this.", 403);
       const r = await row(b.id), s = clean(b.sheet), c = calc(s);
       if (kind !== "draft") { if (c.needArea) err("Enter the finished width and length first."); if (c.missing) err("Fill the missing figures first. Use 0 if there is no cost."); if (kind === "lock" && !(c.final > 0)) err("The final price must be more than 0."); }
-      if (kind === "lock") { const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "sheet").maybeSingle(); if (st?.v !== "yes") err("This costing has not been sent for approval yet."); }
+      if (kind === "lock" && !me.admin) { const { data: st } = await sb.from("fc_steps").select("v").eq("article_id", r.id).eq("step", "sheet").maybeSingle(); if (st?.v !== "yes") err("This costing has not been sent for approval yet."); }
       await rpc("fc_save_sheet", { p_id: r.id, p_rev: Number(b.rev) || 0, p_kind: kind, p_sheet: s, p_amt: c.final, p_unit: s.unit, p_log: diff(r.sheet, s), p_doc: me.id, p_name: me.name });
       await snapshot(r.id, s, kind, me); // item 6: every save is kept (newest 50 per costing)
       return json({ ok: true, article: await one(me, r.id) });

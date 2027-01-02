@@ -311,12 +311,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (!r.ok || n !== S.saving || S.dirty || $("dlg").open) return;
       if (r.same) { S.health = r.health; S.healthAt = Date.now(); banner(); hb(); return; } // nothing changed: only the health line moves
       var same = JSON.stringify([S.list, S.recent, S.people]) === JSON.stringify([r.articles, r.recent, r.people]);
+      var oa = S.tab === "cost" && S.cur != null ? art(S.cur) : null, oldRev = oa ? oa.rev : null;
       take(r); if (same) return;
+      var na = oa ? art(S.cur) : null, ae = document.activeElement, typing = ae && $("pane") && $("pane").contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      if (na && na.rev !== oldRev && !S.dirty && !typing) { tabs(); items(); costing(na); toast("Updated: a colleague saved " + na.no); return; } /* the open costing shows the newest version */
       tabs(); if (S.tab === "dash") dash(); else if (S.tab === "list") body(); else if (S.tab === "miss") missPage(); else if (S.tab !== "lbl") items();
     });
   }
   function take(r) { S.me = r.me; S.list = r.articles; S.cats = r.cats; S.people = r.people; S.rcOn = r.rcOn; S.staff = r.staff || []; S.recent = r.recent || []; setTimeout(lbPre, 600); S.token = r.token || ""; S.health = r.health || null; S.healthAt = Date.now(); $("meBox").textContent = S.me.name; banner(); fixLot(); $("fair").textContent = lots().length > 1 ? "" : r.fair || ""; }
   setInterval(function () { if (S.me && document.visibilityState === "visible") refresh(); }, 60000); // a hidden tab asks for nothing
+  /* Live view for the team: every 5 seconds a very light check (one fingerprint); only when it changed the full list is fetched. */
+  setInterval(function () {
+    if (!S.me || document.visibilityState !== "visible" || S.pingBusy) return; S.pingBusy = 1;
+    call("ping").then(function (r) { S.pingBusy = 0; if (r && r.ok && r.token && S.token && r.token !== S.token) refresh(); }).catch(function () { S.pingBusy = 0; });
+  }, 5000);
   document.addEventListener("visibilitychange", function () { if (S.me && document.visibilityState === "visible") refresh(); });
 
   /* ===== upgrades 24 Dec 2026 ===== */
@@ -347,8 +355,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   /* reopen a finalised costing needs a written reason (5) */
   function askReason(title, go) {
-    dlg(title, '<p>Please write why this finalised costing is opened again. It is saved in the history with your name.</p><label for="rsT">Reason</label><textarea id="rsT" rows="3"></textarea><p class="err" id="rsE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="rsGo">Reopen</button></div>');
-    $("rsGo").onclick = function () { var v = $("rsT").value.trim(); if (v.length < 10) { $("rsE").textContent = "Please write at least 10 letters."; return; } $("dlg").close(); go(v); };
+    dlg(title, '<p>Please write a short note about why this finalised costing is opened again. Any note is fine. It is saved in the history with your name.</p><label for="rsT">Note</label><textarea id="rsT" rows="3"></textarea><p class="err" id="rsE" role="alert"></p><div class="acts"><button class="btn sec" data-a="close">Cancel</button><button class="btn" id="rsGo">Reopen</button></div>');
+    $("rsGo").onclick = function () { var v = $("rsT").value.trim(); if (v.length < 1) { $("rsE").textContent = "Please write a note."; return; } $("dlg").close(); go(v); };
   }
   /* values that still need confirming (7) */
   function rateKey() { if (!S.rmap && S.rates && S.rates.length) { S.rmap = {}; S.rates.forEach(function (x) { S.rmap[String(x[0]).toLowerCase() + "|" + Number(x[2])] = 1; }); } return S.rmap || {}; }

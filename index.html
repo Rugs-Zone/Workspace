@@ -3781,6 +3781,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
   /* ---------- 🤖 Help-Bot ---------- */
   .hb-fab{position:fixed;right:18px;bottom:70px;z-index:95;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#6d28d9,#8b5cf6);color:#fff;border:0;border-radius:999px;padding:8px 16px 8px 8px;font:800 14px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 12px 28px -8px rgba(109,40,217,.65)}
   .hb-fab:hover{transform:translateY(-2px)}
+  body.fc-open #hbFab, body.fc-open #tsFab, body.fc-open #rcBuddy { display: none !important; }
   .hb-face{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ede9fe;font-size:20px;animation:hbBob 2.4s ease-in-out infinite}
   .hb-face.big{width:40px;height:40px;font-size:24px}
   @keyframes hbBob{50%{transform:translateY(-3px) rotate(-6deg)}}
@@ -11933,6 +11934,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
     return modes[key] === "redirect" ? "redirect" : "embed";
   }
   function goToView(view) {
+    try { document.body.classList.remove("fc-open"); } catch (e) {}
     try { if (view !== "faircosting") sessionStorage.removeItem("rz-reopen"); } catch (e) {}
     if (typeof moduleOffForView === "function" && moduleOffForView(view) && !(state.doer && state.doer.is_admin)) { toast("This module has been switched off by your admin."); return; }
     setTimeout(function () { try { applyModuleHeading(view); } catch (e) {} }, 0);
@@ -11974,7 +11976,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
     if (view === "samplingno" && !canSeeSamplingNo()) { toast("Sampling Numbers isn't switched on for you. Ask your admin (Manage Visibility)."); return; }
     if (view === "campaigns" && !canSeeCampaigns()) { toast("Campaigns isn't switched on for you. Ask your admin (Manage Visibility)."); return; }
     if (view === "faircosting" && !state.fcAccess) { toast("Fair Costing isn't switched on for you. Ask Priyanshu to add you."); return; }
-    try { sessionStorage.setItem("rz-reopen", "faircosting"); } catch (e) {}
+    if (view === "faircosting") {
+      try { sessionStorage.setItem("rz-reopen", "faircosting"); } catch (e) {}
+      try { document.body.classList.add("fc-open"); } catch (e) {}
+    }
     if (view === "hrms" && !canSeeHrms()) { toast("HRMS isn't switched on for you. Ask your admin (Manage Visibility)."); return; }
     if (view === "fxrates" && !canSeeFxRates()) { toast("USD–INR Rates isn't switched on for you. Ask your admin (Manage Visibility)."); return; }
     if (view === "spareparts" && !canManageModule("spareparts")) { toast("You don't have access to Spare Parts. Ask your admin (Module access)."); return; }
