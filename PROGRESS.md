@@ -270,3 +270,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 2 Jan 2027: Workspace: Help-Bot, Report a problem and the robot are hidden while Fair Costing is open
 - 2 Jan 2027: Fair Costing: live view (5 s ping, open costing reloads when a colleague saves), admin can approve directly and unlock with any note; needs faircosting-api deploy (new ping action)
 - 2 Jan 2027: Fair Costing: process Rate per sqft/gsm/gram now change the amount (page + faircosting-api calc); needs faircosting-api deploy
+- 2 Jan 2027: Fair Costing: Costing list - date filter and latest activity / recently locked / recently sent sorts (page only)
