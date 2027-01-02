@@ -1030,8 +1030,17 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* Same sums as the Excel "Consumption / Costing Sheet"; keep the same as calc() in server/faircosting-api.index.ts. */
   function num(v) { return v === "" || v == null || isNaN(v) ? 0 : +v; }
   function r2(v) { return Math.round(v * 100) / 100; }
+  /* Cushions: forwarding and packaging is fixed by size ($ per piece, set by the office on 2 Jan 2027). Same table as in faircosting-api. */
+  var CUSH_FWD = [[30, 50, 1.15], [45, 45, 1.25], [50, 50, 1.5], [40, 60, 1.4]];
+  function fixedFwd(c) {
+    if (!c || !/cushion/i.test(String(c.cat || "")) || /pouf/i.test(String(c.cat || ""))) return null;
+    var w = num(c.w), l = num(c.l); if (!(w > 0 && l > 0)) return null; var x = Math.min(w, l), y = Math.max(w, l);
+    for (var i = 0; i < CUSH_FWD.length; i++) if (Math.abs(x - CUSH_FWD[i][0]) <= 1.5 && Math.abs(y - CUSH_FWD[i][1]) <= 1.5) return CUSH_FWD[i][2];
+    return null;
+  }
   function calc(c) {
     var o = { lines: [], procs: [], missing: 0 };
+    var fx0 = fixedFwd(c); if (fx0 != null) { c.fwd = fx0; c.fwdBy = "usd"; }
     o.area = num(c.w) * num(c.l) / 10000;
     /* unit tag = 3rd part of the quality name ("Quality | Color | g"); rate is per kg for g and gsm; gsm x area (sqm) / 1000 = kg. Same as calc() in faircosting-api. */
     function uf(y) { var u = String(y.n || "").split(" | ")[2]; return u === "g" ? 0.001 : u === "gsm" ? o.area * 0.001 : 1; }
@@ -1053,7 +1062,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   /* ---- product types: defaults only, every figure stays editable. lo/hi = usual cost total per sqm (cushion: per piece) in rupees, a soft hint. ---- */
   var PT = [
     { k: "carpet", n: "Carpet / Rug (pitloom, handloom)", area: 1, rug: 1, fwd: 65, unit: "sqm", lo: 700, hi: 2200, ww: 10, lines: "Weaving, Binding" },
-    { k: "tufted", n: "Hand-tufted", area: 1, rug: 1, fwd: 65, unit: "sqm", lo: 1000, hi: 2200, ww: 10, lines: "Tufting (weaving is about 150 per sqm), Latex backing, Binding, Clipping" },
+    { k: "tufted", n: "Hand-tufted", area: 1, rug: 1, fwd: 75, unit: "sqm", lo: 1000, hi: 2200, ww: 10, lines: "Tufting (weaving is about 150 per sqm), Latex backing, Binding, Clipping" },
     { k: "scatter", n: "Scatter carpet", area: 1, rug: 1, fwd: 55, unit: "sqm", lo: 600, hi: 1100, ww: 10, lines: "Weaving, Binding" },
     { k: "bathmat", n: "Bathmat", area: 1, fwd: 55, unit: "pc", lo: 300, hi: 750, ww: 10, lines: "Weaving, Stitching, Clipping" },
     { k: "throw", n: "Throw", area: 1, fwd: 65, unit: "pc", lo: 230, hi: 500, ww: 10, lines: "Weaving, Tassel, Stitching, Clipping, Handwork" },
@@ -1149,7 +1158,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function blank(a) {
     var t = ptGuess("", a), d = ptDef(a, t);
     return { cat: t ? t.n : "", designer: "", date: new Date().toLocaleDateString("en-CA"), size: "", w: "", l: "", wt: "", unit: d.unit, yarn: [{ n: "", qty: "", u: "kg", waste: d.waste, rate: "" }], proc: t && t.rug ? [{ n: "", pcs: 1, u: "pc", rate: "" }, bindRow()] : [{ n: "", pcs: 1, u: "pc", rate: "" }],
-      fwd: d.fwd, fwdBy: d.fwdBy, oh: 35, margin: 0, fx: 95, final: "", notes: "", chk: {} };
+      fwd: d.fwd, fwdBy: d.fwdBy, oh: 35, margin: 0, fx: 90, final: "", notes: "", chk: {} };
   }
   function loadRates() {
     if (S.rates) return; S.rates = [];
@@ -1171,7 +1180,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var saved = !!r.sheet, offer = ""; /* a costing that was saved before keeps its figures: choosing a type only sets the type, the usual figures are offered */
       function applyType(nt) {
         var d = ptDef(a, nt);
-        c.cat = nt.n; c.fwd = d.fwd; c.fwdBy = d.fwdBy; c.unit = d.unit; c.oh = 35; c.margin = 0; c.fx = 95; c.final = ""; c.yarn.forEach(function (y) { setAuto(y, nt); });
+        c.cat = nt.n; c.fwd = d.fwd; c.fwdBy = d.fwdBy; c.unit = d.unit; c.oh = 35; c.margin = 0; c.fx = 90; c.final = ""; c.yarn.forEach(function (y) { setAuto(y, nt); });
         if (nt.rug && !c.proc.some(function (q) { return BIND.test(String(q.n || "").split(" | ")[0].trim()); })) c.proc.push(bindRow());
         offer = ""; touched(); drawC(); toast("Usual figures for " + nt.n.split(" (")[0] + " filled in. You can still change every one.");
       }
@@ -1214,7 +1223,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       function paint() {
         confPaint();
-        var o = calc(c);
+        var o = calc(c), fl = fixedFwd(c), fi = $("pane").querySelector('[data-p="fwd"]'), fbx = $("pane").querySelector('[data-p="fwdBy"]');
+        if (fi) { var wrap = fi.closest(".two"), nt = $("fwdLock"); if (fi.dataset.was == null) fi.dataset.was = fi.disabled ? "1" : "0"; if (fbx && fbx.dataset.was == null) fbx.dataset.was = fbx.disabled ? "1" : "0"; fi.disabled = fl != null || fi.dataset.was === "1"; if (fbx) fbx.disabled = fl != null || fbx.dataset.was === "1";
+          if (fl != null) { fi.value = fl.toFixed(2); if (fbx) fbx.value = "usd"; if (!nt && wrap) { nt = document.createElement("p"); nt.id = "fwdLock"; nt.className = "note hint"; wrap.parentNode.appendChild(nt); } if (nt) nt.textContent = "Fixed by size: $" + fl.toFixed(2) + " per piece for this cushion."; } else if (nt) nt.remove(); }
         $("pane").querySelectorAll("[data-o]").forEach(function (e) { var k = e.dataset.o.split("."); e.textContent = e.dataset.o === "sqm" && !o.area ? "No size given" : inr(k[1] ? o[k[0]][+k[1]] : o[k[0]]); });
         $("cUsd").textContent = o.needArea ? "Needs finished size" : "$" + o.usd.toFixed(2) + (c.unit === "sqm" ? " per sqm" : " per piece") + (o.missing ? " so far" : "");
         $("cFin").placeholder = o.needArea || o.missing ? "" : o.usd.toFixed(2);

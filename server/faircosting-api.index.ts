@@ -95,6 +95,14 @@ async function serve(u: URL) {
 }
 /* ---- costing sums: keep the same as calc() in modules/fair-costing.html (21 Dec 2026 b: perimeter units pmtr / pft) ---- */
 const num = (v: any) => (v === "" || v == null || isNaN(v) ? 0 : +v), r2 = (v: number) => Math.round(v * 100) / 100;
+// Cushions: forwarding and packaging is fixed by size ($ per piece, set by the office on 2 Jan 2027). Same table as in the page.
+const CUSH_FWD: number[][] = [[30, 50, 1.15], [45, 45, 1.25], [50, 50, 1.5], [40, 60, 1.4]];
+function fixedFwd(c: any): number | null {
+  const cat = String(c?.cat ?? ""); if (!/cushion/i.test(cat) || /pouf/i.test(cat)) return null;
+  const w = num(c.w), l = num(c.l); if (!(w > 0 && l > 0)) return null; const x = Math.min(w, l), y = Math.max(w, l);
+  for (const r of CUSH_FWD) if (Math.abs(x - r[0]) <= 1.5 && Math.abs(y - r[1]) <= 1.5) return r[2];
+  return null;
+}
 function calc(c: any) {
   let missing = 0;
   const area = num(c.w) * num(c.l) / 10000;
@@ -105,6 +113,7 @@ function calc(c: any) {
   const perim = num(c.w) > 0 && num(c.l) > 0 ? 2 * (num(c.w) + num(c.l)) / 100 : 0;
   const pf = (p: any) => { const u = String(p?.n ?? "").split(" | ")[1]; return u === "pmtr" ? perim : u === "pft" ? perim * 3.28084 : p.u === "sqm" ? area : 1; };
   const proc = c.proc.reduce((t: number, p: any) => { if (p.rate === "") missing++; return t + num(p.pcs) * num(p.rate) * pf(p); }, 0);
+  { const f0 = fixedFwd(c); if (f0 != null) { c = { ...c, fwd: f0, fwdBy: "usd" }; } }
   if (c.fwd === "") missing++;
   const base = yarn + proc + (c.fwdBy === "sqm" ? num(c.fwd) * area : c.fwdBy === "usd" ? num(c.fwd) * num(c.fx) : num(c.fwd));
   const total = base * (1 + num(c.oh) / 100) * (1 + num(c.margin) / 100);
@@ -119,6 +128,7 @@ function clean(s: any) {
     yarn: (Array.isArray(s?.yarn) ? s.yarn : []).slice(0, 60).map((y: any) => ({ n: txt(y?.n), qty: nm(y?.qty), u: pick(y?.u, ["kg", "g", "gsm", "mtr", "sqm", "sqft", "pc"], "kg"), waste: nm(y?.waste), rate: nm(y?.rate) })),
     proc: (Array.isArray(s?.proc) ? s.proc : []).slice(0, 60).map((p: any) => ({ n: txt(p?.n), pcs: nm(p?.pcs), u: pick(p?.u, ["pc", "sqm"], "pc"), rate: nm(p?.rate) })),
     fwd: nm(s?.fwd), fwdBy: pick(s?.fwdBy, ["sqm", "usd", "pc"], "usd"), oh: nm(s?.oh), margin: nm(s?.margin), fx: nm(s?.fx), final: nm(s?.final), notes: String(s?.notes ?? "").slice(0, 4000), chk: {} };
+  { const f0 = fixedFwd(o); if (f0 != null) { o.fwd = f0; o.fwdBy = "usd"; } }
   for (const k of Object.keys(s?.chk || {}).slice(0, 200)) if (/^[a-z]+(\.\d+\.[a-z]+)?$/i.test(k)) o.chk[k] = txt(s.chk[k], 200);
   if (s?.su === "in") o.su = "in"; // size unit shown on the page (inch); cm is the default and is not stored
   return o;
