@@ -794,6 +794,7 @@ applyOrg();
 /*__clickspeed5*/const rzSaveNow=()=>{if(window.__rzSaveT){clearTimeout(window.__rzSaveT);window.__rzSaveT=0}try{localStorage.setItem(KEY,JSON.stringify({ui:S.ui,drafts:S.drafts,notifs:(S.notifs||[]).slice(0,50),contactEdits:S.contactEdits}))}catch(e){logErr(e)}};
 /* __ph1b */window.__rzLastIn=0;['keydown','mousedown','wheel','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{window.__rzLastIn=Date.now()},{capture:true,passive:true}));
 window.rzWorking=()=>Date.now()-(window.__rzLastIn||0)<600;
+/* __ph2idle */window.rzIdleWait=function(maxMs){return new Promise(function(res){var t0=Date.now();(function tick(){var quiet=Date.now()-(window.__rzLastIn||0)>=2500;if(quiet||Date.now()-t0>=(maxMs||60000))return res();setTimeout(tick,400)})()})};
 const rzSaveLazy=()=>{if(window.__rzSaveT&&window.rzWorking()&&Date.now()-(window.__rzSaveAt||0)<3000){window.__rzSaveT=setTimeout(rzSaveLazy,500);return}rzSaveNow()};
 const save=()=>{if(!window.__rzSaveT){window.__rzSaveAt=Date.now();window.__rzSaveT=setTimeout(rzSaveLazy,800)}if(window.__liveReady)liveFlush()};
 ['pagehide','beforeunload'].forEach(ev=>addEventListener(ev,()=>{if(window.__rzSaveT)rzSaveNow()}));document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.__rzSaveT)rzSaveNow()});
@@ -3893,7 +3894,7 @@ async function loadMoreBox(deptId,phase){const d=dept(deptId);if(!d||!window.__l
    if(app==='mail')renderListKeep();renderFolders();if(MORE_PAGE)try{MORE_PAGE(deptId)}catch(e){logErr(e)}
    if(got.length<(window.LITE?200:500)){st.done=true;st.recent=true;break}   /* a short page is the real end of the mailbox */
    if(onePage)break;   /* 26 Nov 2026: scrolling asks for ONE page, not the whole year */
-   if(all)await new Promise(go=>setTimeout(go,window.SLOW_PC?900:250))}}   // gentle on a small server and an old PC
+   if(all){await new Promise(go=>setTimeout(go,window.SLOW_PC?900:250));if(!onePage&&window.rzIdleWait)await window.rzIdleWait(60000)}}}   // gentle on a small server and an old PC
  catch(e){if(!all)toast('Could not load older mail: '+e.message)}
  finally{st.busy=false;DLS.busy=false;if(st.done)DLS.doneAt=Date.now();try{stbarPaint()}catch(e){logErr(e)}if(app==='mail')renderListKeep()}}
 const _llM=loadList;loadList=async function(full){const r=await _llM(full);if(full)for(const k in MORE)delete MORE[k];return r};
@@ -4313,7 +4314,7 @@ const MDB_V=2;
    is writing (a compose window or dialog open, or text in quick reply): then a bar offers Refresh,
    and it reloads by itself as soon as they are done. To refresh everyone: change mail-version.txt
    and APP_BUILD together (pushing a new app with a new APP_BUILD does it automatically). */
-const APP_BUILD='2027-01-02-1';
+const APP_BUILD='2027-01-02-2';
 (function(){
  let pending=false,bar=null;
  /* 9 Dec 2026: no surprise reloads while someone is working - a new version waits for Refresh now, or 2 minutes with no mouse/keys (was 5, changed 9 Dec on request), or a hidden tab */
@@ -12325,7 +12326,7 @@ function rzHandedIds(){var o=[];try{for(var k in RZ_HO){var v=RZ_HO[k];var to=(v
   bar.querySelector('#rzSlowT').textContent='Server is slow - mail not received yet ('+msg+'). '+((i||0)<3?'Trying again\u2026':'Press Retry.');
  }catch(e){logErr(e)}};
  window.rzFullLater=function(){setTimeout(function(){try{if(!window.__liveReady)return;
-  loadList(true).then(function(){try{render()}catch(e){logErr(e)}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}},15000)};
+  (window.rzIdleWait?window.rzIdleWait(60000):Promise.resolve()).then(function(){return loadList(true)}).then(function(){try{render()}catch(e){logErr(e)}}).catch(function(e){logErr(e)})}catch(e){logErr(e)}},15000)};
 })();
 </script>
 <style id="olk-b1">/* __olkb1 9 Dec 2026 - Outlook classic look for the mail list (audit 2026-12-09, batch 1) */
