@@ -268,3 +268,4 @@ Older history moved unchanged to `docs/PROGRESS-ARCHIVE.md` (last move: 27 Nov 2
 - 2 Jan 2027: Fair Costing: cushion forwarding fixed by size (30x50 1.15, 45x45 1.25, 50x50 1.50, 40x60 1.40 USD), USD rate 90, hand-tufted packaging 75 per sqm; needs faircosting-api deploy
 - 2 Jan 2027: Fair Costing: photo and shade card change shows at once in the open costing; refresh reopens the same tab, article and Fair Costing
 - 2 Jan 2027: Workspace: Help-Bot, Report a problem and the robot are hidden while Fair Costing is open
+- 2 Jan 2027: Fair Costing: live view (5 s ping, open costing reloads when a colleague saves), admin can approve directly and unlock with any note; needs faircosting-api deploy (new ping action)
